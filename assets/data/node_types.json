@@ -1,0 +1,80 @@
+[
+  {
+    "id": "hub",
+    "name": "Transport Hub",
+    "actions": [
+      { "label": "Study the timetable", "text": "You memorise which buses actually exist.", "effects": [{ "type": "bus", "amount": 2 }] },
+      { "label": "Ask strangers for change", "text": "Some give. Most look through you.", "effects": [{ "type": "money", "amount": 15 }, { "type": "social", "amount": -1 }] }
+    ]
+  },
+  {
+    "id": "friend",
+    "name": "Friend's Flat",
+    "actions": [
+      { "label": "Do the dishes for your host", "text": "Paying rent in labour. Very traditional.", "effects": [{ "type": "social", "amount": 1 }] }
+    ]
+  },
+  {
+    "id": "bridge",
+    "name": "Under the Bridge",
+    "actions": [
+      { "label": "Look at the view", "text": "The red bridge, the valley, the lift. Beautiful, if you have somewhere to go after.", "effects": [{ "type": "social", "amount": 1 }] },
+      { "label": "Sell your textbooks", "text": "You'll need them for the exam. You also need to eat.", "effects": [{ "type": "money", "amount": 40 }, { "type": "grades", "amount": -1 }] }
+    ]
+  },
+  {
+    "id": "bar",
+    "name": "Bars",
+    "actions": [
+      { "label": "One cheap beer", "cost": 7, "text": "You make it last two hours.", "effects": [{ "type": "social", "amount": 1 }] },
+      { "label": "Go out properly", "cost": 30, "text": "It's going well. Until someone notices your accent.", "encounter": "aggressive_drunk" }
+    ]
+  },
+  {
+    "id": "restaurant",
+    "name": "Restaurants",
+    "actions": [
+      { "label": "Eat a sandwich", "cost": 14, "text": "A €14 sandwich. It has one slice of ham. The ham is proud.", "effects": [{ "type": "social", "amount": 1 }] },
+      { "label": "Work a shift washing dishes", "text": "Cash in hand. Hands in bleach.", "effects": [{ "type": "money", "amount": 90 }, { "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
+      { "label": "Eat and run", "text": "You order the cheapest thing and eye the door.", "encounter": "expensive_waiter" }
+    ]
+  },
+  {
+    "id": "job",
+    "name": "Business District",
+    "actions": [
+      { "label": "Work a student job", "text": "Scanning documents for a bank. They pay you more per hour than your rent per day. Almost.", "effects": [{ "type": "money", "amount": 150 }, { "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
+      { "label": "Unpaid internship", "text": "'Great for your CV.' Your CV can't buy groceries.", "effects": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": -1 }] }
+    ]
+  },
+  {
+    "id": "university",
+    "name": "University",
+    "actions": [
+      { "label": "Attend class", "text": "You find a seat. The professor looks at the clock. Then at you.", "encounter": "bad_professor" },
+      { "label": "Study in the library", "text": "Warm, quiet, free. The best home you've had.", "effects": [{ "type": "grades", "amount": 1 }, { "type": "ects", "amount": 1 }, { "type": "social", "amount": -1 }] },
+      { "label": "Apply for a student residence", "text": "There is a queue for the queue.", "encounter": "housing_office", "on_win": [{ "type": "set_housing", "tier": "residence" }] }
+    ]
+  },
+  {
+    "id": "residence",
+    "name": "Rooms for Rent",
+    "actions": [
+      { "label": "Go to a room viewing", "text": "Fifteen square metres, 'cosy', 'bright', 'close to everything'.", "encounter": "landlord", "on_win": [{ "type": "set_housing", "tier": "room" }] }
+    ]
+  },
+  {
+    "id": "cheap_residence",
+    "name": "Cheaper Rooms (Far Away)",
+    "actions": [
+      { "label": "Go to a room viewing", "text": "Cheaper. Only an hour and a half from campus. Each way.", "encounter": "landlord", "on_win": [{ "type": "set_housing", "tier": "room", "rent": 380 }] }
+    ]
+  },
+  {
+    "id": "abandoned",
+    "name": "Abandoned Building",
+    "actions": [
+      { "label": "Move in (squat)", "text": "No rent. No heating. No questions, until there are questions.", "effects": [{ "type": "set_housing", "tier": "squat" }] }
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+[
+  { "id": "rent_index", "kind": "event", "name": "Rent Index Adjustment", "text": "Your landlord discovered inflation.", "effects": [{ "type": "rent", "amount": 30 }] },
+  { "id": "bus_strike", "kind": "event", "name": "Bus 'Disruption'", "text": "Not a strike. A 'disruption'. Free buses, zero buses.", "effects": [{ "type": "bus", "amount": -2 }] },
+  { "id": "tram_works", "kind": "event", "name": "Tram Works on Avenue de la Liberté", "text": "They've been there since you were born.", "effects": [{ "type": "bus", "amount": -1 }] },
+  { "id": "spot_check", "kind": "event", "name": "Spot Check", "text": "Extra patrols 'for your safety'.", "effects": [{ "type": "spawn_enemy", "enemy": "police" }] },
+  { "id": "squat_raid", "kind": "event", "name": "Squat Clearance Operation", "text": "The building will stay empty, but legally empty.", "effects": [{ "type": "raid" }] },
+  { "id": "tax_letter", "kind": "event", "name": "Letter from the Tax Office", "text": "You owe €25. Nobody can explain why, in any of the three languages.", "effects": [{ "type": "money", "amount": -25 }] },
+  { "id": "cremant_festival", "kind": "event", "name": "Crémant Festival in Grund", "text": "Free tastings. Not free behaviour.", "effects": [{ "type": "spawn_enemy", "enemy": "aggressive_drunk", "node": "grund" }] },
+  { "id": "housing_debate", "kind": "event", "name": "Parliament Debates the Housing Crisis", "text": "For the 40th year in a row. Nothing changes. That's the joke.", "effects": [] },
+  { "id": "free_concert", "kind": "event", "name": "Free Concert at Kinnekswiss", "text": "Music is free. Beer is €8.", "effects": [{ "type": "social", "amount": 1 }] },
+  { "id": "missed_deadline", "kind": "event", "name": "Deadline on MyGuichet", "text": "The notification arrived in the spam folder, in Luxembourgish.", "effects": [{ "type": "grades", "amount": -1 }] },
+  { "id": "grant_delayed", "kind": "event", "name": "Your Grant Is Delayed", "text": "'Processing.' Your stomach is also processing. Nothing.", "effects": [{ "type": "social", "amount": -1 }] },
+  { "id": "group_project", "kind": "event", "name": "New Group Project", "text": "You've been assigned a partner. They've already started not doing anything.", "effects": [{ "type": "spawn_enemy", "enemy": "sabotaging_colleague" }] },
+
+  { "id": "bureaucracy", "kind": "modifier", "name": "Bureaucracy", "text": "There's a form for that. You don't have it.", "amount": -2 },
+  { "id": "language_barrier", "kind": "modifier", "name": "Language Barrier", "text": "Wrong language. Whatever language you chose.", "amount": -2 },
+  { "id": "wrong_form", "kind": "modifier", "name": "Wrong Form", "text": "That's the 2023 version.", "amount": -3 },
+  { "id": "closed_for_lunch", "kind": "modifier", "name": "Closed for Lunch", "text": "12:00 to 14:00. Sacred.", "amount": -4 },
+  { "id": "rain", "kind": "modifier", "name": "Rain", "text": "It's Luxembourg.", "amount": -1 },
+  { "id": "public_holiday", "kind": "modifier", "name": "Surprise Public Holiday", "text": "Everyone else knew.", "amount": -3 }
+]

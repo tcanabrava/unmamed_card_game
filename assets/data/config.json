@@ -1,0 +1,99 @@
+{
+  "deadline_rounds": 50,
+  "season_length": 10,
+  "start_money": 800,
+  "start_grades": 12,
+  "start_social": 5,
+  "start_housing": "couch",
+  "hand_start": 5,
+  "hand_max": 10,
+  "encounter_refill": 5,
+  "rent_interval": 5,
+  "expel_grades": 4,
+  "depression_recover": 3,
+  "burnout_rounds": 10,
+  "counter_bonus": 5,
+  "max_modifiers": 2,
+  "system_hand_max": 3,
+  "law_duration": 5,
+  "rest_draw": 2,
+  "rest_social": 1,
+  "police_die": 3,
+  "police_cooldown": 3,
+  "police_enemy": "police",
+  "draft_choices": 3,
+  "maps": ["summer", "autumn"],
+  "starting_deck": [
+    "polite_excuse",
+    "pretend_no_french",
+    "show_student_card",
+    "ask_nicely",
+    "bureaucratic_form",
+    "cry_a_little",
+    "bus_cancelled",
+    "third_coffee",
+    "deep_breath",
+    "mothers_sacrifice",
+    "mom_sent_money",
+    "portuguese_cafe"
+  ],
+  "housing": [
+    {
+      "id": "street",
+      "name": "Street",
+      "rent": 0,
+      "per_round": [{ "type": "social", "amount": -1 }],
+      "no_draw": true,
+      "home_node_type": "bridge"
+    },
+    {
+      "id": "squat",
+      "name": "Squat",
+      "rent": 0,
+      "raidable": true,
+      "home_node_type": "abandoned"
+    },
+    {
+      "id": "couch",
+      "name": "Friend's Couch",
+      "rent": 100,
+      "home_node_type": "friend"
+    },
+    {
+      "id": "room",
+      "name": "Room",
+      "rent": 550,
+      "home_node_type": "residence"
+    },
+    {
+      "id": "residence",
+      "name": "Student Residence",
+      "rent": 420,
+      "home_node_type": "residence"
+    }
+  ],
+  "final_exam": {
+    "name": "Master's Dissertation Defence",
+    "text": "Belval, room 3.420. Three professors, one of whom has clearly not read your thesis. They don't ask about the thesis. They ask about your year.",
+    "resolve": 5,
+    "patience": 7,
+    "target": 10,
+    "arrival": {
+      "question": "How did you arrive in Luxembourg?",
+      "answer": "On the free bus from Findel, with one suitcase and €800."
+    },
+    "eviction": {
+      "question": "What happened when you couldn't pay the rent?",
+      "answer": "You were evicted, and the landlord kept the deposit for 'wear and tear'."
+    },
+    "decoys": [
+      "A bank in Kirchberg offered you a job on the spot.",
+      "Your landlord lowered the rent because you seemed nice.",
+      "The bus arrived early. Twice.",
+      "You were invited to a Grand Ducal reception.",
+      "You found a two-room flat in Limpertsberg for €600.",
+      "The professor apologised for being late.",
+      "A politician answered your email."
+    ]
+  }
+}

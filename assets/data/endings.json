@@ -1,0 +1,21 @@
+[
+  { "id": "broke_red_bridge", "cause": "broke", "text": "…and is now living under the red bridge in Pfaffenthal. The view is lovely." },
+  { "id": "broke_lift", "cause": "broke", "text": "…and now sleeps in the Pfaffenthal lift. It's free, like the bus. It's also the warmest place in the city." },
+  { "id": "broke_bankrupt_bank", "cause": "broke", "text": "…and now sleeps in the doorway of a bank that manages €4 trillion." },
+
+  { "id": "gave_up_hipster", "cause": "gave_up", "text": "…became a hipster and now sells €7 flat whites to other students." },
+  { "id": "gave_up_crossborder", "cause": "gave_up", "text": "…now lives in Thionville and commutes 3 hours a day to a job they hate. Like everyone else." },
+  { "id": "gave_up_delivery", "cause": "gave_up", "text": "…delivers food on a bike to the people who got the flat they applied for." },
+
+  { "id": "expelled_home", "cause": "expelled", "text": "…went back home, and now tells everyone Luxembourg is 'basically a big bank with trees'." },
+  { "id": "expelled_influencer", "cause": "expelled", "text": "…became a 'Study in Europe' influencer. Business is great." },
+
+  { "id": "burnout_couch", "cause": "burnout", "text": "…stopped answering messages. Their friend's couch still has the shape of them." },
+  { "id": "burnout_flight", "cause": "burnout", "text": "…bought a one-way ticket home with the last €200. The flight was delayed. Of course it was." },
+
+  { "id": "failed_exam_resit", "cause": "failed_exam", "text": "…failed the defence and must resit next year. Next year's rent has already gone up." },
+  { "id": "failed_exam_jury", "cause": "failed_exam", "text": "…couldn't remember their own year. The Jury said that's 'very common' and charged the resit fee." },
+
+  { "id": "graduated_bonnevoie", "cause": "graduated", "text": "…GRADUATED! And now pays €2,400 for a studio in Bonnevoie." },
+  { "id": "graduated_bank", "cause": "graduated", "text": "…GRADUATED! Got a job at a bank in Kirchberg, and now evicts students for a living." }
+]

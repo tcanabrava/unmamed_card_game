@@ -1,0 +1,105 @@
+[
+  {
+    "id": "bad_professor",
+    "name": "Prof. Dr. Dr. Schmit",
+    "text": "Has two doctorates and no patience. Thinks the bus timetable is a moral failing.",
+    "resolve": 3,
+    "patience": 6,
+    "deck": ["you_are_late", "attendance_mandatory", "read_my_book"],
+    "win": [{ "type": "ects", "amount": 5 }, { "type": "grades", "amount": 1 }],
+    "lose": [{ "type": "grades", "amount": -1 }],
+    "rewards": ["office_hours", "quote_the_syllabus", "study_group"],
+    "memory": {
+      "question": "What did Prof. Schmit care about most in class?",
+      "answer": "Whether you arrived before 8:00, not what you learned."
+    }
+  },
+  {
+    "id": "sabotaging_colleague",
+    "name": "Sabotaging Colleague",
+    "text": "Group project partner. Has a trust fund and your slides.",
+    "resolve": 3,
+    "patience": 6,
+    "deck": ["steal_credit", "skip_meeting", "group_ignores_you"],
+    "win": [{ "type": "ects", "amount": 3 }, { "type": "social", "amount": 1 }],
+    "lose": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }],
+    "rewards": ["quote_the_syllabus", "group_chat_support"],
+    "memory": {
+      "question": "What happened in your group project?",
+      "answer": "A colleague presented your slides as theirs."
+    }
+  },
+  {
+    "id": "landlord",
+    "name": "The Landlord",
+    "text": "Owns six flats. Lives in none of them. 'Investor'.",
+    "resolve": 4,
+    "patience": 7,
+    "deck": ["three_months_deposit", "only_luxembourgish", "forty_in_the_queue"],
+    "lose": [{ "type": "social", "amount": -1 }, { "type": "money", "amount": -20 }],
+    "rewards": ["cite_the_law", "luxembourgish_phrase"],
+    "memory": {
+      "question": "What did the landlord ask for at the viewing?",
+      "answer": "Three months' deposit, an agency fee, and a 'preferably Luxembourgish' tenant."
+    }
+  },
+  {
+    "id": "housing_office",
+    "name": "University Housing Office",
+    "text": "Open Tuesdays and Thursdays, 10:00 to 11:30, except when closed.",
+    "resolve": 5,
+    "patience": 8,
+    "deck": ["missing_document", "come_back_monday", "waiting_list"],
+    "lose": [{ "type": "social", "amount": -1 }],
+    "rewards": ["bureaucratic_form"],
+    "memory": {
+      "question": "What was your number on the student residence waiting list?",
+      "answer": "Number 412."
+    }
+  },
+  {
+    "id": "police",
+    "name": "Police Patrol",
+    "text": "Two officers with a lot of time and a lot of questions.",
+    "resolve": 3,
+    "patience": 5,
+    "deck": ["papers_please", "fine_for_loitering", "you_match_a_description"],
+    "win": [{ "type": "social", "amount": 1 }],
+    "lose": [{ "type": "money", "amount": -60 }, { "type": "social", "amount": -1 }],
+    "rewards": ["pretend_tourist", "cite_the_law"],
+    "memory": {
+      "question": "Why did the police stop you?",
+      "answer": "You matched a description: young, foreign, tired."
+    }
+  },
+  {
+    "id": "aggressive_drunk",
+    "name": "Aggressive Drunk",
+    "text": "Fourth glass of Crémant. Fifth opinion about immigrants.",
+    "resolve": 2,
+    "patience": 4,
+    "deck": ["spilled_cremant", "wants_to_fight"],
+    "win": [{ "type": "social", "amount": 3 }],
+    "lose": [{ "type": "social", "amount": -1 }, { "type": "money", "amount": -15 }],
+    "rewards": ["cheap_compliment", "group_chat_support"],
+    "memory": {
+      "question": "What happened on your night out in Grund?",
+      "answer": "A drunk spilled Crémant on your only nice shirt."
+    }
+  },
+  {
+    "id": "expensive_waiter",
+    "name": "Ville Haute Waiter",
+    "text": "Has seen your shoes. Has judged your shoes.",
+    "resolve": 2,
+    "patience": 4,
+    "deck": ["bread_is_extra", "mandatory_tip", "call_the_manager"],
+    "win": [{ "type": "money", "amount": 25 }, { "type": "social", "amount": 1 }],
+    "lose": [{ "type": "money", "amount": -40 }],
+    "rewards": ["found_money", "pretend_no_french"],
+    "memory": {
+      "question": "What did you get at the restaurant in the Ville Haute?",
+      "answer": "A bill with 'bread', 'water' and 'chair' on it."
+    }
+  }
+]

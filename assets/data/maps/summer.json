@@ -1,0 +1,192 @@
+{
+  "id": "summer",
+  "name": "Chapter 1: Arrival",
+  "intro": "You step off the free bus at the Gare with one suitcase. You're sleeping on a friend's couch in Bonnevoie. Your friend's patience has an expiry date. Find a real room, then enrol at Limpertsberg.",
+  "start": "gare",
+  "exit": "limpertsberg",
+  "police_start": "kirchberg",
+  "politician_start": "ville_haute",
+  "objective": [
+    {
+      "type": "housing",
+      "at_least": "room"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "gare",
+      "name": "Gare Centrale",
+      "type": "hub",
+      "pos": [
+        470,
+        430
+      ]
+    },
+    {
+      "id": "bonnevoie",
+      "name": "Friend's Couch, Bonnevoie",
+      "type": "friend",
+      "pos": [
+        690,
+        460
+      ]
+    },
+    {
+      "id": "pfaffenthal",
+      "name": "Pfaffenthal (under the red bridge)",
+      "type": "bridge",
+      "pos": [
+        540,
+        175
+      ]
+    },
+    {
+      "id": "grund",
+      "name": "Grund",
+      "type": "bar",
+      "pos": [
+        620,
+        300
+      ],
+      "enemy": "aggressive_drunk"
+    },
+    {
+      "id": "ville_haute",
+      "name": "Ville Haute",
+      "type": "restaurant",
+      "pos": [
+        400,
+        280
+      ]
+    },
+    {
+      "id": "kirchberg",
+      "name": "Kirchberg",
+      "type": "job",
+      "pos": [
+        720,
+        90
+      ]
+    },
+    {
+      "id": "limpertsberg",
+      "name": "Campus Limpertsberg",
+      "type": "university",
+      "pos": [
+        330,
+        140
+      ]
+    },
+    {
+      "id": "belval",
+      "name": "Campus Belval",
+      "type": "university",
+      "pos": [
+        60,
+        740
+      ]
+    },
+    {
+      "id": "hollerich",
+      "name": "Abandoned Warehouse, Hollerich",
+      "type": "abandoned",
+      "pos": [
+        250,
+        440
+      ]
+    },
+    {
+      "id": "cloche_dor",
+      "name": "Cloche d'Or (new flats)",
+      "type": "residence",
+      "pos": [
+        420,
+        570
+      ]
+    },
+    {
+      "id": "esch",
+      "name": "Esch-sur-Alzette",
+      "type": "cheap_residence",
+      "pos": [
+        200,
+        670
+      ]
+    },
+    {
+      "id": "thionville",
+      "name": "Thionville (France)",
+      "type": "cheap_residence",
+      "pos": [
+        640,
+        750
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "gare",
+      "bonnevoie"
+    ],
+    [
+      "gare",
+      "hollerich"
+    ],
+    [
+      "gare",
+      "ville_haute"
+    ],
+    [
+      "gare",
+      "cloche_dor"
+    ],
+    [
+      "gare",
+      "esch"
+    ],
+    [
+      "gare",
+      "thionville"
+    ],
+    [
+      "ville_haute",
+      "grund"
+    ],
+    [
+      "ville_haute",
+      "limpertsberg"
+    ],
+    [
+      "ville_haute",
+      "pfaffenthal"
+    ],
+    [
+      "grund",
+      "pfaffenthal"
+    ],
+    [
+      "pfaffenthal",
+      "kirchberg"
+    ],
+    [
+      "kirchberg",
+      "limpertsberg"
+    ],
+    [
+      "esch",
+      "belval"
+    ],
+    [
+      "esch",
+      "thionville"
+    ],
+    [
+      "cloche_dor",
+      "hollerich"
+    ],
+    [
+      "bonnevoie",
+      "cloche_dor"
+    ]
+  ]
+}

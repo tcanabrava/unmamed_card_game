@@ -1,0 +1,208 @@
+[
+  {
+    "id": "polite_excuse",
+    "kind": "action",
+    "name": "Polite Excuse",
+    "text": "\"I'm so sorry, it won't happen again.\" It will.",
+    "difficulty": 10,
+    "counters": ["you_are_late", "skip_meeting"],
+    "good": { "text": "They accept it. For now.", "effects": [{ "type": "resolve", "amount": -1 }] },
+    "bad": { "text": "\"That's what you said last time.\"", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "pretend_no_french",
+    "kind": "action",
+    "name": "Pretend Not to Speak French",
+    "text": "Smile. Nod. Say 'sorry?' in a vague accent.",
+    "difficulty": 9,
+    "counters": ["only_luxembourgish", "bread_is_extra"],
+    "good": { "text": "They give up and walk away, muttering.", "effects": [{ "type": "resolve", "amount": -1 }] },
+    "bad": { "text": "They switch to perfect English. Then German. Then Portuguese.", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "show_student_card",
+    "kind": "action",
+    "name": "Show Student Card",
+    "text": "The magic plastic rectangle.",
+    "difficulty": 8,
+    "counters": ["papers_please"],
+    "good": { "text": "Student discount! Society briefly remembers you exist.", "effects": [{ "type": "resolve", "amount": -1 }] },
+    "bad": { "text": "It expired last week. The renewal form needs your student card.", "effects": [{ "type": "money", "amount": -10 }] }
+  },
+  {
+    "id": "ask_nicely",
+    "kind": "action",
+    "name": "Ask Nicely",
+    "text": "It has worked before. Once. In 2019.",
+    "difficulty": 11,
+    "good": { "text": "Against all odds, kindness.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "\"No.\"", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "bureaucratic_form",
+    "kind": "action",
+    "name": "Bureaucratic Form",
+    "text": "Fight paper with paper.",
+    "difficulty": 12,
+    "counters": ["missing_document", "come_back_monday"],
+    "good": { "text": "Stamped. Signed. Accepted. You almost cry.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "Form 4B requires Form 4A, which requires Form 4B.", "effects": [{ "type": "money", "amount": -10 }] }
+  },
+  {
+    "id": "cry_a_little",
+    "kind": "action",
+    "name": "Cry a Little",
+    "text": "Not even acting.",
+    "difficulty": 10,
+    "good": { "text": "They feel awkward enough to let it go.", "effects": [{ "type": "resolve", "amount": -1 }, { "type": "social", "amount": 1 }] },
+    "bad": { "text": "Someone films it. It's on the Uni group chat by dinner.", "effects": [{ "type": "social", "amount": -2 }] }
+  },
+  {
+    "id": "bus_cancelled",
+    "kind": "action",
+    "name": "The Bus Was Cancelled",
+    "text": "It was free. It was also imaginary.",
+    "difficulty": 7,
+    "counters": ["you_are_late", "skip_meeting"],
+    "good": { "text": "The professor sighs. They took the 16 too.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "\"Then take the earlier one.\"", "effects": [{ "type": "grades", "amount": -1 }] }
+  },
+  {
+    "id": "third_coffee",
+    "kind": "modifier",
+    "name": "Third Coffee",
+    "text": "Your hands shake, but your arguments are sharp.",
+    "roll_bonus": 2
+  },
+  {
+    "id": "deep_breath",
+    "kind": "modifier",
+    "name": "Deep Breath",
+    "text": "In for four. Out for four. Rent is due in three.",
+    "roll_bonus": 2
+  },
+  {
+    "id": "mothers_sacrifice",
+    "kind": "modifier",
+    "name": "Remember Your Mother's Sacrifice",
+    "text": "She sold the car for this. You can do this.",
+    "roll_bonus": 3
+  },
+  {
+    "id": "mom_sent_money",
+    "kind": "help",
+    "name": "Mom Sent Money",
+    "text": "A Western Union transfer and a voice message you can't listen to without crying.",
+    "good": { "text": "€100. Converted from home, it was a fortune. Here, it's two pizzas.", "effects": [{ "type": "money", "amount": 100 }] }
+  },
+  {
+    "id": "portuguese_cafe",
+    "kind": "help",
+    "name": "The Portuguese Café Owner Likes You",
+    "text": "A galão, a pastel de nata, and someone asking how you are. Really asking.",
+    "good": { "text": "You feel human for ten minutes.", "effects": [{ "type": "social", "amount": 2 }, { "type": "resolve", "amount": -1 }] }
+  },
+  {
+    "id": "luxembourgish_phrase",
+    "kind": "action",
+    "name": "Moien! Wéi geet et?",
+    "text": "You learned one sentence of Luxembourgish. Deploy it.",
+    "difficulty": 13,
+    "counters": ["only_luxembourgish"],
+    "good": { "text": "Shock. Respect. A local smiles at a foreigner.", "effects": [{ "type": "resolve", "amount": -3 }] },
+    "bad": { "text": "They answer with a long sentence. You nod at the wrong moment.", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "office_hours",
+    "kind": "action",
+    "name": "Show Up at Office Hours",
+    "text": "Tuesdays, 7:30 to 7:45, Belval, building with no signs.",
+    "difficulty": 9,
+    "counters": ["read_my_book", "attendance_mandatory"],
+    "good": { "text": "The professor is surprised anyone came. You're now their favourite.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "grades", "amount": 1 }] },
+    "bad": { "text": "Office hours were moved. The email was in German.", "effects": [{ "type": "grades", "amount": -1 }] }
+  },
+  {
+    "id": "cite_the_law",
+    "kind": "action",
+    "name": "Actually, Article 14…",
+    "text": "You read the whole Code civil on your phone at 3 a.m.",
+    "difficulty": 14,
+    "counters": ["fine_for_loitering", "papers_please", "three_months_deposit"],
+    "good": { "text": "Nobody expected a student to know the law. Least of all you.", "effects": [{ "type": "resolve", "amount": -3 }] },
+    "bad": { "text": "Article 14 was repealed in 2003. Lawyers are expensive.", "effects": [{ "type": "money", "amount": -40 }] }
+  },
+  {
+    "id": "pretend_tourist",
+    "kind": "action",
+    "name": "Pretend to Be a Tourist",
+    "text": "Camera out. Confused face. Ask for the Grand Duke's palace.",
+    "difficulty": 10,
+    "counters": ["papers_please", "you_match_a_description"],
+    "good": { "text": "Tourists spend money. They are protected here.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "Tourists also pay for things. You now owe for a guided tour.", "effects": [{ "type": "money", "amount": -30 }] }
+  },
+  {
+    "id": "quote_the_syllabus",
+    "kind": "action",
+    "name": "Quote the Syllabus",
+    "text": "Page 4, paragraph 2. You highlighted it.",
+    "difficulty": 11,
+    "counters": ["attendance_mandatory", "steal_credit"],
+    "good": { "text": "Hoisted by their own PDF.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "\"That's last year's syllabus.\"", "effects": [{ "type": "grades", "amount": -1 }] }
+  },
+  {
+    "id": "cheap_compliment",
+    "kind": "action",
+    "name": "Cheap Compliment",
+    "text": "\"Nice... shoes?\"",
+    "difficulty": 9,
+    "counters": ["wants_to_fight", "call_the_manager", "group_ignores_you"],
+    "good": { "text": "It works. People are starving for compliments here too.", "effects": [{ "type": "resolve", "amount": -1 }, { "type": "social", "amount": 1 }] },
+    "bad": { "text": "They're not shoes. You don't want to know what they are.", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "group_chat_support",
+    "kind": "help",
+    "name": "Group Chat Support",
+    "text": "\"same\" \"literally same\" \"we're all dying lol\"",
+    "good": { "text": "Shared misery is half the misery.", "effects": [{ "type": "social", "amount": 2 }] }
+  },
+  {
+    "id": "found_money",
+    "kind": "help",
+    "name": "Found €20 on the Tram",
+    "text": "Kirchberg line. Probably a banker's. They won't notice.",
+    "good": { "text": "Lunch is solved. Dinner remains a mystery.", "effects": [{ "type": "money", "amount": 20 }, { "type": "resolve", "amount": -1 }] }
+  },
+  {
+    "id": "free_transport",
+    "kind": "modifier",
+    "name": "Free Public Transport",
+    "text": "The one thing in this country that costs nothing.",
+    "bus_bonus": 3
+  },
+  {
+    "id": "velo_h",
+    "kind": "modifier",
+    "name": "Borrowed a Vel'OH!",
+    "text": "Uphill to Kirchberg. Your legs file a complaint.",
+    "bus_bonus": 2,
+    "roll_bonus": 1
+  },
+  {
+    "id": "energy_drink",
+    "kind": "modifier",
+    "name": "Energy Drink at 2 a.m.",
+    "text": "Your heart is doing something interesting.",
+    "roll_bonus": 4
+  },
+  {
+    "id": "study_group",
+    "kind": "help",
+    "name": "Study Group",
+    "text": "Five people, one laptop, zero sleep.",
+    "good": { "text": "Somehow, you learned something.", "effects": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": 1 }] }
+  }
+]

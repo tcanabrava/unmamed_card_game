@@ -1,0 +1,36 @@
+[
+  {
+    "id": "summer",
+    "name": "Summer",
+    "text": "You've arrived. The campus is empty, the city is full of tourists, and every room costs your kidney.",
+    "bus_modifier": 0,
+    "rent_multiplier": 1.0,
+    "cost_multiplier": 1.5
+  },
+  {
+    "id": "autumn",
+    "name": "Autumn",
+    "text": "Classes start. Rent contracts renew. Both go up.",
+    "bus_modifier": 0,
+    "rent_multiplier": 1.1,
+    "cost_multiplier": 1.0
+  },
+  {
+    "id": "winter",
+    "name": "Winter",
+    "text": "Dark at 16:30. Heating is extra. Buses are slower, you are sadder.",
+    "bus_modifier": -1,
+    "rent_multiplier": 1.3,
+    "cost_multiplier": 1.0,
+    "periodic": { "every": 4, "text": "It's been dark for days.", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+  {
+    "id": "spring",
+    "name": "Spring",
+    "text": "The flowers bloom. So does the exam schedule.",
+    "bus_modifier": 0,
+    "rent_multiplier": 1.0,
+    "cost_multiplier": 1.0,
+    "periodic": { "every": 3, "text": "Exam stress.", "effects": [{ "type": "social", "amount": -1 }] }
+  }
+]
