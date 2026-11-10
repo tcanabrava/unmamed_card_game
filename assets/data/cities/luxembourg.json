@@ -1,0 +1,5292 @@
+{
+ "id": "luxembourg",
+ "name": "Luxembourg City",
+ "districts": [
+  {
+   "id": "ville_haute",
+   "name": "Ville Haute",
+   "pos": [
+    1215,
+    1808
+   ],
+   "style": "old_town"
+  },
+  {
+   "id": "gare",
+   "name": "Gare",
+   "pos": [
+    1335,
+    2316
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "bonnevoie",
+   "name": "Bonnevoie",
+   "pos": [
+    1695,
+    2478
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "hollerich",
+   "name": "Hollerich",
+   "pos": [
+    825,
+    2386
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "gasperich",
+   "name": "Gasperich",
+   "pos": [
+    1095,
+    2963
+   ],
+   "style": "towers"
+  },
+  {
+   "id": "cloche_dor",
+   "name": "Cloche d'Or",
+   "pos": [
+    705,
+    3379
+   ],
+   "style": "towers"
+  },
+  {
+   "id": "cessange",
+   "name": "Cessange",
+   "pos": [
+    285,
+    2825
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "merl",
+   "name": "Merl",
+   "pos": [
+    375,
+    2201
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "belair",
+   "name": "Belair",
+   "pos": [
+    675,
+    1808
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "limpertsberg",
+   "name": "Limpertsberg",
+   "pos": [
+    1005,
+    1323
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "rollingergrund",
+   "name": "Rollingergrund",
+   "pos": [
+    405,
+    1231
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "muhlenbach",
+   "name": "Mühlenbach",
+   "pos": [
+    735,
+    815
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "eich",
+   "name": "Eich",
+   "pos": [
+    1305,
+    907
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "beggen",
+   "name": "Beggen",
+   "pos": [
+    1215,
+    261
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "dommeldange",
+   "name": "Dommeldange",
+   "pos": [
+    1635,
+    422
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "weimerskirch",
+   "name": "Weimerskirch",
+   "pos": [
+    1665,
+    1138
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "pfaffenthal",
+   "name": "Pfaffenthal",
+   "pos": [
+    1320,
+    1508
+   ],
+   "style": "old_town"
+  },
+  {
+   "id": "kirchberg",
+   "name": "Kirchberg",
+   "pos": [
+    2265,
+    930
+   ],
+   "style": "towers"
+  },
+  {
+   "id": "grund",
+   "name": "Grund",
+   "pos": [
+    1440,
+    1947
+   ],
+   "style": "old_town"
+  },
+  {
+   "id": "clausen",
+   "name": "Clausen",
+   "pos": [
+    1650,
+    1716
+   ],
+   "style": "old_town"
+  },
+  {
+   "id": "pulvermuhl",
+   "name": "Pulvermühl",
+   "pos": [
+    1785,
+    2108
+   ],
+   "style": "old_town"
+  },
+  {
+   "id": "neudorf",
+   "name": "Neudorf",
+   "pos": [
+    2070,
+    1462
+   ],
+   "style": "urban"
+  },
+  {
+   "id": "cents",
+   "name": "Cents",
+   "pos": [
+    2370,
+    1739
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "hamm",
+   "name": "Hamm",
+   "pos": [
+    2535,
+    2224
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "howald",
+   "name": "Howald",
+   "pos": [
+    1635,
+    3102
+   ],
+   "style": "suburb"
+  },
+  {
+   "id": "south",
+   "name": "The South (by train)",
+   "pos": [
+    1065,
+    3554
+   ],
+   "style": "village"
+  }
+ ],
+ "rivers": [
+  {
+   "name": "Alzette",
+   "points": [
+    [
+     2205,
+     4164
+    ],
+    [
+     2055,
+     3471
+    ],
+    [
+     1875,
+     2871
+    ],
+    [
+     1815,
+     2409
+    ],
+    [
+     1725,
+     2132
+    ],
+    [
+     1515,
+     1993
+    ],
+    [
+     1410,
+     1924
+    ],
+    [
+     1485,
+     1808
+    ],
+    [
+     1560,
+     1693
+    ],
+    [
+     1425,
+     1577
+    ],
+    [
+     1290,
+     1462
+    ],
+    [
+     1305,
+     1208
+    ],
+    [
+     1425,
+     930
+    ],
+    [
+     1485,
+     607
+    ],
+    [
+     1335,
+     237
+    ],
+    [
+     1245,
+     -271
+    ]
+   ]
+  },
+  {
+   "name": "Pétrusse",
+   "points": [
+    [
+     -225,
+     2501
+    ],
+    [
+     315,
+     2316
+    ],
+    [
+     675,
+     2108
+    ],
+    [
+     975,
+     2016
+    ],
+    [
+     1215,
+     1993
+    ],
+    [
+     1410,
+     1924
+    ]
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "kind": "forest",
+   "pos": [
+    2775,
+    -86
+   ],
+   "radius": 520
+  },
+  {
+   "kind": "forest",
+   "pos": [
+    105,
+    422
+   ],
+   "radius": 330
+  },
+  {
+   "kind": "forest",
+   "pos": [
+    405,
+    3795
+   ],
+   "radius": 330
+  },
+  {
+   "kind": "forest",
+   "pos": [
+    2415,
+    2594
+   ],
+   "radius": 220
+  },
+  {
+   "kind": "park",
+   "pos": [
+    1080,
+    1739
+   ],
+   "radius": 95
+  },
+  {
+   "kind": "park",
+   "pos": [
+    450,
+    2132
+   ],
+   "radius": 80
+  },
+  {
+   "kind": "park",
+   "pos": [
+    1035,
+    1878
+   ],
+   "radius": 45
+  }
+ ],
+ "nodes": [
+  {
+   "id": "hamilius",
+   "name": "Hamilius (tram)",
+   "type": "hub",
+   "pos": [
+    1148,
+    1668
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "place_armes",
+   "name": "Place d'Armes",
+   "type": "restaurant",
+   "pos": [
+    1228,
+    1940
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "grand_rue",
+   "name": "Grand-Rue cafés",
+   "type": "restaurant",
+   "pos": [
+    1275,
+    1810
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_1",
+   "name": "Grand-Rue",
+   "type": "street",
+   "pos": [
+    1504,
+    1840
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_2",
+   "name": "Rue Philippe II",
+   "type": "street",
+   "pos": [
+    1043,
+    1798
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_3",
+   "name": "Boulevard Royal",
+   "type": "street",
+   "pos": [
+    1022,
+    1956
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_4",
+   "name": "Place Guillaume II",
+   "type": "street",
+   "pos": [
+    1197,
+    2042
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_5",
+   "name": "Rue du Fossé",
+   "type": "street",
+   "pos": [
+    1162,
+    1936
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_6",
+   "name": "Côte d'Eich",
+   "type": "street",
+   "pos": [
+    1109,
+    1821
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_7",
+   "name": "Grand-Rue",
+   "type": "street",
+   "pos": [
+    939,
+    1872
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_8",
+   "name": "Rue Philippe II",
+   "type": "street",
+   "pos": [
+    1062,
+    1669
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_9",
+   "name": "Boulevard Royal",
+   "type": "street",
+   "pos": [
+    1406,
+    1983
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "ville_haute_10",
+   "name": "Place Guillaume II",
+   "type": "street",
+   "pos": [
+    1457,
+    1806
+   ],
+   "district": "ville_haute"
+  },
+  {
+   "id": "gare",
+   "name": "Gare Centrale",
+   "type": "hub",
+   "pos": [
+    1400,
+    2155
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "rue_strasbourg",
+   "name": "Rue de Strasbourg (bars)",
+   "type": "bar",
+   "pos": [
+    1478,
+    2420
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "place_paris",
+   "name": "Place de Paris",
+   "type": "restaurant",
+   "pos": [
+    1137,
+    2356
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_rooms",
+   "name": "Room above a kebab shop",
+   "type": "residence",
+   "pos": [
+    1166,
+    2199
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_empty",
+   "name": "Empty shopfront, Rue Joseph Junck",
+   "type": "abandoned",
+   "pos": [
+    1264,
+    2479
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_1",
+   "name": "Avenue de la Liberté",
+   "type": "street",
+   "pos": [
+    1579,
+    2281
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_2",
+   "name": "Rue de Strasbourg",
+   "type": "street",
+   "pos": [
+    1109,
+    2228
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_3",
+   "name": "Avenue de la Gare",
+   "type": "street",
+   "pos": [
+    1136,
+    2473
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_4",
+   "name": "Rue Joseph Junck",
+   "type": "street",
+   "pos": [
+    1422,
+    2507
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_5",
+   "name": "Rue du Fort Neipperg",
+   "type": "street",
+   "pos": [
+    1489,
+    2252
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_6",
+   "name": "Rue de Hollerich",
+   "type": "street",
+   "pos": [
+    1396,
+    2440
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_7",
+   "name": "Avenue de la Liberté",
+   "type": "street",
+   "pos": [
+    1335,
+    2203
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_8",
+   "name": "Rue de Strasbourg",
+   "type": "street",
+   "pos": [
+    1348,
+    2367
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_9",
+   "name": "Avenue de la Gare",
+   "type": "street",
+   "pos": [
+    1277,
+    2378
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "gare_10",
+   "name": "Rue Joseph Junck",
+   "type": "street",
+   "pos": [
+    1328,
+    2131
+   ],
+   "district": "gare"
+  },
+  {
+   "id": "bonnevoie_couch",
+   "name": "Friend's Couch, Bonnevoie",
+   "type": "friend",
+   "pos": [
+    1729,
+    2339
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_rooms",
+   "name": "Rooms, Rue de Bonnevoie",
+   "type": "residence",
+   "pos": [
+    1878,
+    2489
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_cafe",
+   "name": "Café on Rue Auguste Charles",
+   "type": "bar",
+   "pos": [
+    1591,
+    2644
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_1",
+   "name": "Rue de Bonnevoie",
+   "type": "street",
+   "pos": [
+    1808,
+    2236
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_2",
+   "name": "Rue Auguste Charles",
+   "type": "street",
+   "pos": [
+    1789,
+    2327
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_3",
+   "name": "Rue des Ardennes",
+   "type": "street",
+   "pos": [
+    1850,
+    2624
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_4",
+   "name": "Rue du Cimetière",
+   "type": "street",
+   "pos": [
+    1553,
+    2409
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_5",
+   "name": "Rue Pierre Krier",
+   "type": "street",
+   "pos": [
+    1650,
+    2605
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_6",
+   "name": "Route de Thionville",
+   "type": "street",
+   "pos": [
+    1738,
+    2624
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_7",
+   "name": "Rue Sigismond",
+   "type": "street",
+   "pos": [
+    1924,
+    2530
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_8",
+   "name": "Rue de Bonnevoie",
+   "type": "street",
+   "pos": [
+    1856,
+    2545
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_9",
+   "name": "Rue Auguste Charles",
+   "type": "street",
+   "pos": [
+    1507,
+    2506
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_10",
+   "name": "Rue des Ardennes",
+   "type": "street",
+   "pos": [
+    1668,
+    2379
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_11",
+   "name": "Rue du Cimetière",
+   "type": "street",
+   "pos": [
+    1645,
+    2669
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "bonnevoie_12",
+   "name": "Rue Pierre Krier",
+   "type": "street",
+   "pos": [
+    1512,
+    2578
+   ],
+   "district": "bonnevoie"
+  },
+  {
+   "id": "hollerich_warehouse",
+   "name": "Abandoned warehouse, Hollerich",
+   "type": "abandoned",
+   "pos": [
+    740,
+    2450
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "rotondes",
+   "name": "Rotondes",
+   "type": "bar",
+   "pos": [
+    976,
+    2419
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_rooms",
+   "name": "Rooms, Route d'Esch",
+   "type": "residence",
+   "pos": [
+    866,
+    2345
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_1",
+   "name": "Rue de Hollerich",
+   "type": "street",
+   "pos": [
+    1058,
+    2295
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_2",
+   "name": "Route d'Esch",
+   "type": "street",
+   "pos": [
+    1097,
+    2425
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_3",
+   "name": "Rue de Bouillon",
+   "type": "street",
+   "pos": [
+    1050,
+    2465
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_4",
+   "name": "Rue de la Déportation",
+   "type": "street",
+   "pos": [
+    1049,
+    2389
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_5",
+   "name": "Rue Michel Rodange",
+   "type": "street",
+   "pos": [
+    658,
+    2390
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_6",
+   "name": "Rue de Gasperich",
+   "type": "street",
+   "pos": [
+    663,
+    2473
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_7",
+   "name": "Rue de Hollerich",
+   "type": "street",
+   "pos": [
+    994,
+    2287
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_8",
+   "name": "Route d'Esch",
+   "type": "street",
+   "pos": [
+    698,
+    2341
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_9",
+   "name": "Rue de Bouillon",
+   "type": "street",
+   "pos": [
+    934,
+    2493
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "hollerich_10",
+   "name": "Rue de la Déportation",
+   "type": "street",
+   "pos": [
+    1013,
+    2527
+   ],
+   "district": "hollerich"
+  },
+  {
+   "id": "gasperich_rooms",
+   "name": "Rooms, Gasperich",
+   "type": "residence",
+   "pos": [
+    1166,
+    3076
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "ban_gasperich",
+   "name": "Ban de Gasperich offices",
+   "type": "job",
+   "pos": [
+    1262,
+    2950
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_1",
+   "name": "Rue de Gasperich",
+   "type": "street",
+   "pos": [
+    927,
+    2872
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_2",
+   "name": "Rue Christophe Plantin",
+   "type": "street",
+   "pos": [
+    1175,
+    3175
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_3",
+   "name": "Rue Jean Jaurès",
+   "type": "street",
+   "pos": [
+    1285,
+    3104
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_4",
+   "name": "Boulevard Kockelscheuer",
+   "type": "street",
+   "pos": [
+    944,
+    2983
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_5",
+   "name": "Rue Henri Koch",
+   "type": "street",
+   "pos": [
+    923,
+    3047
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_6",
+   "name": "Rue de la Forêt",
+   "type": "street",
+   "pos": [
+    850,
+    2877
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_7",
+   "name": "Rue de Gasperich",
+   "type": "street",
+   "pos": [
+    969,
+    2770
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_8",
+   "name": "Rue Christophe Plantin",
+   "type": "street",
+   "pos": [
+    1058,
+    3004
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_9",
+   "name": "Rue Jean Jaurès",
+   "type": "street",
+   "pos": [
+    1035,
+    3125
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "gasperich_10",
+   "name": "Boulevard Kockelscheuer",
+   "type": "street",
+   "pos": [
+    1335,
+    2873
+   ],
+   "district": "gasperich"
+  },
+  {
+   "id": "cloche_dor",
+   "name": "Cloche d'Or (new flats)",
+   "type": "residence",
+   "pos": [
+    737,
+    3245
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_offices",
+   "name": "Cloche d'Or office towers",
+   "type": "job",
+   "pos": [
+    818,
+    3507
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_mall",
+   "name": "Cloche d'Or shopping centre",
+   "type": "restaurant",
+   "pos": [
+    508,
+    3302
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_tram",
+   "name": "Tram: Cloche d'Or",
+   "type": "hub",
+   "pos": [
+    620,
+    3399
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_1",
+   "name": "Boulevard F.W. Raiffeisen",
+   "type": "street",
+   "pos": [
+    656,
+    3581
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_2",
+   "name": "Rue Eugène Ruppert",
+   "type": "street",
+   "pos": [
+    609,
+    3305
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_3",
+   "name": "Boulevard de Kockelscheuer",
+   "type": "street",
+   "pos": [
+    501,
+    3534
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_4",
+   "name": "Rue Jean Engling",
+   "type": "street",
+   "pos": [
+    779,
+    3553
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_5",
+   "name": "Rue Guillaume Kroll",
+   "type": "street",
+   "pos": [
+    908,
+    3229
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_6",
+   "name": "Boulevard F.W. Raiffeisen",
+   "type": "street",
+   "pos": [
+    573,
+    3237
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_7",
+   "name": "Rue Eugène Ruppert",
+   "type": "street",
+   "pos": [
+    512,
+    3402
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cloche_dor_8",
+   "name": "Boulevard de Kockelscheuer",
+   "type": "street",
+   "pos": [
+    663,
+    3188
+   ],
+   "district": "cloche_dor"
+  },
+  {
+   "id": "cessange_rooms",
+   "name": "Cheap rooms, Cessange",
+   "type": "cheap_residence",
+   "pos": [
+    450,
+    2873
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_1",
+   "name": "Rue de Cessange",
+   "type": "street",
+   "pos": [
+    294,
+    2939
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_2",
+   "name": "Route de Longwy",
+   "type": "street",
+   "pos": [
+    107,
+    2844
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_3",
+   "name": "Rue de Leudelange",
+   "type": "street",
+   "pos": [
+    184,
+    2681
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_4",
+   "name": "Rue Gaston Diderich",
+   "type": "street",
+   "pos": [
+    329,
+    2603
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_5",
+   "name": "Rue de Bettembourg",
+   "type": "street",
+   "pos": [
+    353,
+    2928
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_6",
+   "name": "Rue des Champs",
+   "type": "street",
+   "pos": [
+    177,
+    2973
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_7",
+   "name": "Rue de Cessange",
+   "type": "street",
+   "pos": [
+    409,
+    2810
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_8",
+   "name": "Route de Longwy",
+   "type": "street",
+   "pos": [
+    100,
+    2904
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_9",
+   "name": "Rue de Leudelange",
+   "type": "street",
+   "pos": [
+    425,
+    2744
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "cessange_10",
+   "name": "Rue Gaston Diderich",
+   "type": "street",
+   "pos": [
+    198,
+    2822
+   ],
+   "district": "cessange"
+  },
+  {
+   "id": "merl_rooms",
+   "name": "Rooms, Merl",
+   "type": "residence",
+   "pos": [
+    430,
+    2209
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_1",
+   "name": "Boulevard de Merl",
+   "type": "street",
+   "pos": [
+    407,
+    2315
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_2",
+   "name": "Rue de Merl",
+   "type": "street",
+   "pos": [
+    274,
+    2391
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_3",
+   "name": "Rue Charles Darwin",
+   "type": "street",
+   "pos": [
+    458,
+    2383
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_4",
+   "name": "Rue Nicolas Ries",
+   "type": "street",
+   "pos": [
+    486,
+    1999
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_5",
+   "name": "Rue Raymond Poincaré",
+   "type": "street",
+   "pos": [
+    223,
+    2259
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_6",
+   "name": "Allée Pierre de Mansfeld",
+   "type": "street",
+   "pos": [
+    418,
+    1984
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_7",
+   "name": "Boulevard de Merl",
+   "type": "street",
+   "pos": [
+    231,
+    2170
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_8",
+   "name": "Rue de Merl",
+   "type": "street",
+   "pos": [
+    261,
+    2099
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_9",
+   "name": "Rue Charles Darwin",
+   "type": "street",
+   "pos": [
+    570,
+    2257
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "merl_10",
+   "name": "Rue Nicolas Ries",
+   "type": "street",
+   "pos": [
+    558,
+    2190
+   ],
+   "district": "merl"
+  },
+  {
+   "id": "belair_rooms",
+   "name": "Rooms, Belair",
+   "type": "residence",
+   "pos": [
+    626,
+    1839
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_brasserie",
+   "name": "Brasserie, Avenue Gaston Diderich",
+   "type": "restaurant",
+   "pos": [
+    837,
+    1858
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_1",
+   "name": "Avenue Gaston Diderich",
+   "type": "street",
+   "pos": [
+    567,
+    1920
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_2",
+   "name": "Rue de Strassen",
+   "type": "street",
+   "pos": [
+    722,
+    1948
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_3",
+   "name": "Val Sainte-Croix",
+   "type": "street",
+   "pos": [
+    725,
+    1601
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_4",
+   "name": "Rue Albert Unden",
+   "type": "street",
+   "pos": [
+    866,
+    1697
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_5",
+   "name": "Avenue du X Septembre",
+   "type": "street",
+   "pos": [
+    474,
+    1797
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_6",
+   "name": "Rue Jules Wilhelm",
+   "type": "street",
+   "pos": [
+    711,
+    1866
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_7",
+   "name": "Avenue Gaston Diderich",
+   "type": "street",
+   "pos": [
+    437,
+    1856
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_8",
+   "name": "Rue de Strassen",
+   "type": "street",
+   "pos": [
+    773,
+    2014
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_9",
+   "name": "Val Sainte-Croix",
+   "type": "street",
+   "pos": [
+    657,
+    1653
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "belair_10",
+   "name": "Rue Albert Unden",
+   "type": "street",
+   "pos": [
+    554,
+    1636
+   ],
+   "district": "belair"
+  },
+  {
+   "id": "limpertsberg",
+   "name": "Campus Limpertsberg",
+   "type": "university",
+   "pos": [
+    1072,
+    1256
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "glacis",
+   "name": "Glacis (Schueberfouer grounds)",
+   "type": "bar",
+   "pos": [
+    886,
+    1440
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_rooms",
+   "name": "Rooms, Limpertsberg",
+   "type": "residence",
+   "pos": [
+    912,
+    1222
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_1",
+   "name": "Avenue de la Faïencerie",
+   "type": "street",
+   "pos": [
+    1196,
+    1241
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_2",
+   "name": "Avenue Pasteur",
+   "type": "street",
+   "pos": [
+    942,
+    1151
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_3",
+   "name": "Rue des Glacis",
+   "type": "street",
+   "pos": [
+    1142,
+    1488
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_4",
+   "name": "Rue Ermesinde",
+   "type": "street",
+   "pos": [
+    972,
+    1429
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_5",
+   "name": "Rue Henri VII",
+   "type": "street",
+   "pos": [
+    1171,
+    1386
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_6",
+   "name": "Avenue Victor Hugo",
+   "type": "street",
+   "pos": [
+    857,
+    1147
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_7",
+   "name": "Avenue de la Faïencerie",
+   "type": "street",
+   "pos": [
+    1203,
+    1312
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_8",
+   "name": "Avenue Pasteur",
+   "type": "street",
+   "pos": [
+    1085,
+    1505
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_9",
+   "name": "Rue des Glacis",
+   "type": "street",
+   "pos": [
+    798,
+    1286
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "limpertsberg_10",
+   "name": "Rue Ermesinde",
+   "type": "street",
+   "pos": [
+    1199,
+    1439
+   ],
+   "district": "limpertsberg"
+  },
+  {
+   "id": "rollingergrund_house",
+   "name": "Empty house, Rollingergrund",
+   "type": "abandoned",
+   "pos": [
+    294,
+    1249
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_1",
+   "name": "Rue de Rollingergrund",
+   "type": "street",
+   "pos": [
+    287,
+    1369
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_2",
+   "name": "Rue de Bridel",
+   "type": "street",
+   "pos": [
+    502,
+    1082
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_3",
+   "name": "Rue Wurth-Paquet",
+   "type": "street",
+   "pos": [
+    318,
+    1192
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_4",
+   "name": "Rue des Sept Arpents",
+   "type": "street",
+   "pos": [
+    460,
+    1183
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_5",
+   "name": "Rue de la Vallée",
+   "type": "street",
+   "pos": [
+    422,
+    1318
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_6",
+   "name": "Rue de Rollingergrund",
+   "type": "street",
+   "pos": [
+    506,
+    1293
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_7",
+   "name": "Rue de Bridel",
+   "type": "street",
+   "pos": [
+    580,
+    1382
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "rollingergrund_8",
+   "name": "Rue Wurth-Paquet",
+   "type": "street",
+   "pos": [
+    272,
+    1083
+   ],
+   "district": "rollingergrund"
+  },
+  {
+   "id": "muhlenbach_rooms",
+   "name": "Cheap rooms, Mühlenbach",
+   "type": "cheap_residence",
+   "pos": [
+    633,
+    710
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_1",
+   "name": "Rue de Mühlenbach",
+   "type": "street",
+   "pos": [
+    666,
+    996
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_2",
+   "name": "Rue Ernest Beres",
+   "type": "street",
+   "pos": [
+    572,
+    725
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_3",
+   "name": "Rue des Romains",
+   "type": "street",
+   "pos": [
+    843,
+    802
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_4",
+   "name": "Rue Mameranus",
+   "type": "street",
+   "pos": [
+    811,
+    872
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_5",
+   "name": "Rue Paul Wilwertz",
+   "type": "street",
+   "pos": [
+    874,
+    894
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_6",
+   "name": "Rue de Mühlenbach",
+   "type": "street",
+   "pos": [
+    809,
+    722
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_7",
+   "name": "Rue Ernest Beres",
+   "type": "street",
+   "pos": [
+    861,
+    685
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "muhlenbach_8",
+   "name": "Rue des Romains",
+   "type": "street",
+   "pos": [
+    650,
+    771
+   ],
+   "district": "muhlenbach"
+  },
+  {
+   "id": "eich_factory",
+   "name": "Old factory, Eich",
+   "type": "abandoned",
+   "pos": [
+    1439,
+    944
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_1",
+   "name": "Rue d'Eich",
+   "type": "street",
+   "pos": [
+    1285,
+    1061
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_2",
+   "name": "Rue de la Station",
+   "type": "street",
+   "pos": [
+    1211,
+    964
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_3",
+   "name": "Rue Tony Dutreux",
+   "type": "street",
+   "pos": [
+    1189,
+    829
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_4",
+   "name": "Rue des Près",
+   "type": "street",
+   "pos": [
+    1142,
+    789
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_5",
+   "name": "Rue Lehberg",
+   "type": "street",
+   "pos": [
+    1235,
+    774
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_6",
+   "name": "Rue d'Eich",
+   "type": "street",
+   "pos": [
+    1379,
+    990
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_7",
+   "name": "Rue de la Station",
+   "type": "street",
+   "pos": [
+    1138,
+    924
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "eich_8",
+   "name": "Rue Tony Dutreux",
+   "type": "street",
+   "pos": [
+    1361,
+    876
+   ],
+   "district": "eich"
+  },
+  {
+   "id": "beggen_rooms",
+   "name": "Cheap rooms, Beggen",
+   "type": "cheap_residence",
+   "pos": [
+    1105,
+    298
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_1",
+   "name": "Rue de Beggen",
+   "type": "street",
+   "pos": [
+    1260,
+    265
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_2",
+   "name": "Rue Edmond Dune",
+   "type": "street",
+   "pos": [
+    1110,
+    188
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_3",
+   "name": "Rue des Sources",
+   "type": "street",
+   "pos": [
+    1205,
+    100
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_4",
+   "name": "Rue Saint-Mathieu",
+   "type": "street",
+   "pos": [
+    1323,
+    179
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_5",
+   "name": "Rue Jean Schaack",
+   "type": "street",
+   "pos": [
+    1015,
+    233
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_6",
+   "name": "Rue de Beggen",
+   "type": "street",
+   "pos": [
+    1385,
+    229
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_7",
+   "name": "Rue Edmond Dune",
+   "type": "street",
+   "pos": [
+    1386,
+    163
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "beggen_8",
+   "name": "Rue des Sources",
+   "type": "street",
+   "pos": [
+    1068,
+    134
+   ],
+   "district": "beggen"
+  },
+  {
+   "id": "dommeldange_hotel",
+   "name": "Hotel kitchen, Dommeldange",
+   "type": "job",
+   "pos": [
+    1758,
+    434
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_1",
+   "name": "Rue de Dommeldange",
+   "type": "street",
+   "pos": [
+    1761,
+    331
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_2",
+   "name": "Rue Bour",
+   "type": "street",
+   "pos": [
+    1667,
+    231
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_3",
+   "name": "Rue Laurent Ménager",
+   "type": "street",
+   "pos": [
+    1661,
+    595
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_4",
+   "name": "Rue du Moulin",
+   "type": "street",
+   "pos": [
+    1819,
+    418
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_5",
+   "name": "Rue Jean-Pierre Lanners",
+   "type": "street",
+   "pos": [
+    1511,
+    502
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_6",
+   "name": "Rue de Dommeldange",
+   "type": "street",
+   "pos": [
+    1584,
+    248
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_7",
+   "name": "Rue Bour",
+   "type": "street",
+   "pos": [
+    1550,
+    404
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "dommeldange_8",
+   "name": "Rue Laurent Ménager",
+   "type": "street",
+   "pos": [
+    1591,
+    562
+   ],
+   "district": "dommeldange"
+  },
+  {
+   "id": "weimerskirch_rooms",
+   "name": "Rooms, Weimerskirch",
+   "type": "residence",
+   "pos": [
+    1750,
+    1078
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_1",
+   "name": "Rue de Weimerskirch",
+   "type": "street",
+   "pos": [
+    1640,
+    973
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_2",
+   "name": "Rue Jean-Pierre Brasseur",
+   "type": "street",
+   "pos": [
+    1786,
+    1260
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_3",
+   "name": "Rue Saint-Joseph",
+   "type": "street",
+   "pos": [
+    1684,
+    1029
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_4",
+   "name": "Rue de Kirchberg",
+   "type": "street",
+   "pos": [
+    1789,
+    1016
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_5",
+   "name": "Rue Neuve",
+   "type": "street",
+   "pos": [
+    1583,
+    1210
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_6",
+   "name": "Rue de Weimerskirch",
+   "type": "street",
+   "pos": [
+    1516,
+    1207
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_7",
+   "name": "Rue Jean-Pierre Brasseur",
+   "type": "street",
+   "pos": [
+    1532,
+    1072
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "weimerskirch_8",
+   "name": "Rue Saint-Joseph",
+   "type": "street",
+   "pos": [
+    1735,
+    1159
+   ],
+   "district": "weimerskirch"
+  },
+  {
+   "id": "pfaffenthal",
+   "name": "Pfaffenthal (under the red bridge)",
+   "type": "bridge",
+   "pos": [
+    1342,
+    1599
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_lift",
+   "name": "Pfaffenthal lift & funicular",
+   "type": "hub",
+   "pos": [
+    1276,
+    1416
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_1",
+   "name": "Rue Vauban",
+   "type": "street",
+   "pos": [
+    1424,
+    1578
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_2",
+   "name": "Rue Mohrfels",
+   "type": "street",
+   "pos": [
+    1294,
+    1636
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_3",
+   "name": "Rue Laurent Menager",
+   "type": "street",
+   "pos": [
+    1404,
+    1486
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_4",
+   "name": "Montée de Pfaffenthal",
+   "type": "street",
+   "pos": [
+    1460,
+    1457
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_5",
+   "name": "Rue Vauban",
+   "type": "street",
+   "pos": [
+    1433,
+    1395
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_6",
+   "name": "Rue Mohrfels",
+   "type": "street",
+   "pos": [
+    1233,
+    1376
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "pfaffenthal_7",
+   "name": "Rue Laurent Menager",
+   "type": "street",
+   "pos": [
+    1194,
+    1590
+   ],
+   "district": "pfaffenthal"
+  },
+  {
+   "id": "kirchberg",
+   "name": "Kirchberg banks",
+   "type": "job",
+   "pos": [
+    2082,
+    1038
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_campus",
+   "name": "Campus Kirchberg",
+   "type": "university",
+   "pos": [
+    2483,
+    1000
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "eu_institutions",
+   "name": "EU institutions",
+   "type": "job",
+   "pos": [
+    2054,
+    851
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "auchan",
+   "name": "Auchan Kirchberg",
+   "type": "restaurant",
+   "pos": [
+    2099,
+    694
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "philharmonie",
+   "name": "Tram: Philharmonie",
+   "type": "hub",
+   "pos": [
+    2577,
+    863
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_residence",
+   "name": "Rooms, Kirchberg",
+   "type": "residence",
+   "pos": [
+    2185,
+    1140
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_1",
+   "name": "Avenue J.F. Kennedy",
+   "type": "street",
+   "pos": [
+    2386,
+    1134
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_2",
+   "name": "Rue Alcide de Gasperi",
+   "type": "street",
+   "pos": [
+    2745,
+    969
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_3",
+   "name": "Place de l'Europe",
+   "type": "street",
+   "pos": [
+    2001,
+    658
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_4",
+   "name": "Rue Erasme",
+   "type": "street",
+   "pos": [
+    2289,
+    665
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_5",
+   "name": "Rue Léon Hengen",
+   "type": "street",
+   "pos": [
+    2350,
+    897
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_6",
+   "name": "Boulevard Konrad Adenauer",
+   "type": "street",
+   "pos": [
+    2263,
+    1219
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_7",
+   "name": "Rue Charles Darwin",
+   "type": "street",
+   "pos": [
+    2079,
+    1148
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_8",
+   "name": "Avenue John F. Kennedy",
+   "type": "street",
+   "pos": [
+    2267,
+    601
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_9",
+   "name": "Rue Coudenhove-Kalergi",
+   "type": "street",
+   "pos": [
+    1957,
+    721
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_10",
+   "name": "Rue Richard Coudenhove",
+   "type": "street",
+   "pos": [
+    2127,
+    1257
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_11",
+   "name": "Boulevard Pierre Frieden",
+   "type": "street",
+   "pos": [
+    2301,
+    1284
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_12",
+   "name": "Rue du Fort Thüngen",
+   "type": "street",
+   "pos": [
+    2626,
+    780
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_13",
+   "name": "Avenue J.F. Kennedy",
+   "type": "street",
+   "pos": [
+    2718,
+    1107
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_14",
+   "name": "Rue Alcide de Gasperi",
+   "type": "street",
+   "pos": [
+    2544,
+    975
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_15",
+   "name": "Place de l'Europe",
+   "type": "street",
+   "pos": [
+    1983,
+    1171
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_16",
+   "name": "Rue Erasme",
+   "type": "street",
+   "pos": [
+    2459,
+    894
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_17",
+   "name": "Rue Léon Hengen",
+   "type": "street",
+   "pos": [
+    2052,
+    1201
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_18",
+   "name": "Boulevard Konrad Adenauer",
+   "type": "street",
+   "pos": [
+    2047,
+    1259
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_19",
+   "name": "Rue Charles Darwin",
+   "type": "street",
+   "pos": [
+    2230,
+    667
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "kirchberg_20",
+   "name": "Avenue John F. Kennedy",
+   "type": "street",
+   "pos": [
+    1927,
+    957
+   ],
+   "district": "kirchberg"
+  },
+  {
+   "id": "grund",
+   "name": "Grund (bars)",
+   "type": "bar",
+   "pos": [
+    1391,
+    1832
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "neumunster",
+   "name": "Neumünster terrace",
+   "type": "restaurant",
+   "pos": [
+    1478,
+    1978
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_1",
+   "name": "Rue Münster",
+   "type": "street",
+   "pos": [
+    1290,
+    1920
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_2",
+   "name": "Bisserweg",
+   "type": "street",
+   "pos": [
+    1540,
+    1894
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_3",
+   "name": "Rue de Trèves",
+   "type": "street",
+   "pos": [
+    1489,
+    2042
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_4",
+   "name": "Montée du Grund",
+   "type": "street",
+   "pos": [
+    1577,
+    1982
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_5",
+   "name": "Rue Münster",
+   "type": "street",
+   "pos": [
+    1415,
+    1912
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_6",
+   "name": "Bisserweg",
+   "type": "street",
+   "pos": [
+    1353,
+    2050
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "grund_7",
+   "name": "Rue de Trèves",
+   "type": "street",
+   "pos": [
+    1338,
+    1971
+   ],
+   "district": "grund"
+  },
+  {
+   "id": "clausen_bars",
+   "name": "Rives de Clausen (bars)",
+   "type": "bar",
+   "pos": [
+    1560,
+    1748
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_brewery",
+   "name": "Old brewery, Clausen",
+   "type": "abandoned",
+   "pos": [
+    1707,
+    1750
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_1",
+   "name": "Rue de Clausen",
+   "type": "street",
+   "pos": [
+    1514,
+    1676
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_2",
+   "name": "Rives de Clausen",
+   "type": "street",
+   "pos": [
+    1715,
+    1674
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_3",
+   "name": "Montée de Clausen",
+   "type": "street",
+   "pos": [
+    1746,
+    1574
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_4",
+   "name": "Rue Malakoff",
+   "type": "street",
+   "pos": [
+    1621,
+    1854
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_5",
+   "name": "Rue de Clausen",
+   "type": "street",
+   "pos": [
+    1786,
+    1738
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_6",
+   "name": "Rives de Clausen",
+   "type": "street",
+   "pos": [
+    1551,
+    1625
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "clausen_7",
+   "name": "Montée de Clausen",
+   "type": "street",
+   "pos": [
+    1634,
+    1555
+   ],
+   "district": "clausen"
+  },
+  {
+   "id": "pulvermuhl_mill",
+   "name": "Abandoned mill, Pulvermühl",
+   "type": "abandoned",
+   "pos": [
+    1855,
+    2070
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_1",
+   "name": "Rue de la Pulvermühl",
+   "type": "street",
+   "pos": [
+    1731,
+    2196
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_2",
+   "name": "Rue Godchaux",
+   "type": "street",
+   "pos": [
+    1700,
+    2132
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_3",
+   "name": "Rue de Hamm",
+   "type": "street",
+   "pos": [
+    1860,
+    2008
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_4",
+   "name": "Rue Haute",
+   "type": "street",
+   "pos": [
+    1803,
+    2176
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_5",
+   "name": "Rue de la Pulvermühl",
+   "type": "street",
+   "pos": [
+    1623,
+    2136
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_6",
+   "name": "Rue Godchaux",
+   "type": "street",
+   "pos": [
+    1822,
+    1940
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "pulvermuhl_7",
+   "name": "Rue de Hamm",
+   "type": "street",
+   "pos": [
+    1642,
+    2026
+   ],
+   "district": "pulvermuhl"
+  },
+  {
+   "id": "neudorf_rooms",
+   "name": "Cheap rooms, Neudorf",
+   "type": "cheap_residence",
+   "pos": [
+    2196,
+    1376
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_1",
+   "name": "Rue de Neudorf",
+   "type": "street",
+   "pos": [
+    1923,
+    1283
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_2",
+   "name": "Rue du Fort Dumoulin",
+   "type": "street",
+   "pos": [
+    2146,
+    1318
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_3",
+   "name": "Rue Sainte-Barbe",
+   "type": "street",
+   "pos": [
+    2250,
+    1398
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_4",
+   "name": "Rue des Ardoisières",
+   "type": "street",
+   "pos": [
+    2000,
+    1435
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_5",
+   "name": "Rue Edmond Reiffers",
+   "type": "street",
+   "pos": [
+    2290,
+    1573
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_6",
+   "name": "Rue de Neudorf",
+   "type": "street",
+   "pos": [
+    2008,
+    1642
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_7",
+   "name": "Rue du Fort Dumoulin",
+   "type": "street",
+   "pos": [
+    1869,
+    1393
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "neudorf_8",
+   "name": "Rue Sainte-Barbe",
+   "type": "street",
+   "pos": [
+    2105,
+    1536
+   ],
+   "district": "neudorf"
+  },
+  {
+   "id": "cents_rooms",
+   "name": "Rooms, Cents",
+   "type": "residence",
+   "pos": [
+    2299,
+    1864
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_1",
+   "name": "Rue de Cents",
+   "type": "street",
+   "pos": [
+    2257,
+    1917
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_2",
+   "name": "Rue Jean-Pierre Probst",
+   "type": "street",
+   "pos": [
+    2451,
+    1783
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_3",
+   "name": "Rue Léandre Lacroix",
+   "type": "street",
+   "pos": [
+    2532,
+    1625
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_4",
+   "name": "Rue Tawioun",
+   "type": "street",
+   "pos": [
+    2469,
+    1557
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_5",
+   "name": "Rue Bernard Haal",
+   "type": "street",
+   "pos": [
+    2401,
+    1588
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_6",
+   "name": "Rue de Cents",
+   "type": "street",
+   "pos": [
+    2341,
+    1659
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_7",
+   "name": "Rue Jean-Pierre Probst",
+   "type": "street",
+   "pos": [
+    2567,
+    1698
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "cents_8",
+   "name": "Rue Léandre Lacroix",
+   "type": "street",
+   "pos": [
+    2454,
+    1892
+   ],
+   "district": "cents"
+  },
+  {
+   "id": "hamm_rooms",
+   "name": "Cheap rooms, Hamm",
+   "type": "cheap_residence",
+   "pos": [
+    2509,
+    2172
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_1",
+   "name": "Rue de Hamm",
+   "type": "street",
+   "pos": [
+    2678,
+    2065
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_2",
+   "name": "Rue Haute",
+   "type": "street",
+   "pos": [
+    2619,
+    2381
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_3",
+   "name": "Rue de Bitbourg",
+   "type": "street",
+   "pos": [
+    2387,
+    2121
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_4",
+   "name": "Rue Pafebierg",
+   "type": "street",
+   "pos": [
+    2415,
+    2404
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_5",
+   "name": "Rue Gustave Kahnt",
+   "type": "street",
+   "pos": [
+    2328,
+    2263
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_6",
+   "name": "Rue de Hamm",
+   "type": "street",
+   "pos": [
+    2326,
+    2172
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_7",
+   "name": "Rue Haute",
+   "type": "street",
+   "pos": [
+    2599,
+    2309
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "hamm_8",
+   "name": "Rue de Bitbourg",
+   "type": "street",
+   "pos": [
+    2458,
+    2030
+   ],
+   "district": "hamm"
+  },
+  {
+   "id": "howald_warehouses",
+   "name": "Howald warehouses",
+   "type": "job",
+   "pos": [
+    1562,
+    3093
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_1",
+   "name": "Rue des Scillas",
+   "type": "street",
+   "pos": [
+    1700,
+    3038
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_2",
+   "name": "Rue Jean Origer",
+   "type": "street",
+   "pos": [
+    1444,
+    2980
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_3",
+   "name": "Route de Thionville",
+   "type": "street",
+   "pos": [
+    1536,
+    2962
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_4",
+   "name": "Rue de Hesperange",
+   "type": "street",
+   "pos": [
+    1789,
+    3102
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_5",
+   "name": "Rue Ernie Reitz",
+   "type": "street",
+   "pos": [
+    1530,
+    3165
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_6",
+   "name": "Rue des Scillas",
+   "type": "street",
+   "pos": [
+    1469,
+    3073
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_7",
+   "name": "Rue Jean Origer",
+   "type": "street",
+   "pos": [
+    1557,
+    2900
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "howald_8",
+   "name": "Route de Thionville",
+   "type": "street",
+   "pos": [
+    1783,
+    3222
+   ],
+   "district": "howald"
+  },
+  {
+   "id": "bettembourg",
+   "name": "Bettembourg (train)",
+   "type": "hub",
+   "pos": [
+    1065,
+    3614
+   ],
+   "district": "south"
+  },
+  {
+   "id": "esch",
+   "name": "Esch-sur-Alzette",
+   "type": "cheap_residence",
+   "pos": [
+    165,
+    3892
+   ],
+   "district": "south"
+  },
+  {
+   "id": "belval",
+   "name": "Campus Belval",
+   "type": "university",
+   "pos": [
+    465,
+    4076
+   ],
+   "district": "south"
+  },
+  {
+   "id": "thionville",
+   "name": "Thionville (France)",
+   "type": "cheap_residence",
+   "pos": [
+    2115,
+    3892
+   ],
+   "district": "south"
+  }
+ ],
+ "edges": [
+  [
+   "auchan",
+   "eu_institutions",
+   "walk"
+  ],
+  [
+   "auchan",
+   "kirchberg_19",
+   "walk"
+  ],
+  [
+   "auchan",
+   "kirchberg_3",
+   "walk"
+  ],
+  [
+   "auchan",
+   "kirchberg_9",
+   "walk"
+  ],
+  [
+   "ban_gasperich",
+   "gasperich_10",
+   "walk"
+  ],
+  [
+   "ban_gasperich",
+   "gasperich_3",
+   "walk"
+  ],
+  [
+   "beggen_1",
+   "beggen_4",
+   "walk"
+  ],
+  [
+   "beggen_1",
+   "beggen_6",
+   "walk"
+  ],
+  [
+   "beggen_1",
+   "eich_5",
+   "bus"
+  ],
+  [
+   "beggen_2",
+   "beggen_3",
+   "walk"
+  ],
+  [
+   "beggen_2",
+   "beggen_5",
+   "walk"
+  ],
+  [
+   "beggen_2",
+   "beggen_8",
+   "walk"
+  ],
+  [
+   "beggen_2",
+   "beggen_rooms",
+   "walk"
+  ],
+  [
+   "beggen_3",
+   "beggen_4",
+   "walk"
+  ],
+  [
+   "beggen_3",
+   "beggen_8",
+   "walk"
+  ],
+  [
+   "beggen_4",
+   "beggen_6",
+   "walk"
+  ],
+  [
+   "beggen_4",
+   "beggen_7",
+   "walk"
+  ],
+  [
+   "beggen_5",
+   "beggen_8",
+   "walk"
+  ],
+  [
+   "beggen_5",
+   "beggen_rooms",
+   "walk"
+  ],
+  [
+   "beggen_5",
+   "muhlenbach_7",
+   "bus"
+  ],
+  [
+   "beggen_6",
+   "beggen_7",
+   "walk"
+  ],
+  [
+   "beggen_6",
+   "dommeldange_6",
+   "bus"
+  ],
+  [
+   "belair_1",
+   "belair_5",
+   "walk"
+  ],
+  [
+   "belair_1",
+   "belair_7",
+   "walk"
+  ],
+  [
+   "belair_1",
+   "belair_rooms",
+   "walk"
+  ],
+  [
+   "belair_1",
+   "merl_4",
+   "bus"
+  ],
+  [
+   "belair_10",
+   "belair_3",
+   "walk"
+  ],
+  [
+   "belair_10",
+   "belair_9",
+   "walk"
+  ],
+  [
+   "belair_10",
+   "rollingergrund_7",
+   "bus"
+  ],
+  [
+   "belair_2",
+   "belair_6",
+   "walk"
+  ],
+  [
+   "belair_2",
+   "belair_8",
+   "walk"
+  ],
+  [
+   "belair_2",
+   "belair_brasserie",
+   "walk"
+  ],
+  [
+   "belair_3",
+   "belair_4",
+   "walk"
+  ],
+  [
+   "belair_3",
+   "belair_9",
+   "walk"
+  ],
+  [
+   "belair_3",
+   "glacis",
+   "bus"
+  ],
+  [
+   "belair_4",
+   "belair_brasserie",
+   "walk"
+  ],
+  [
+   "belair_5",
+   "belair_7",
+   "walk"
+  ],
+  [
+   "belair_6",
+   "belair_8",
+   "walk"
+  ],
+  [
+   "belair_6",
+   "belair_brasserie",
+   "walk"
+  ],
+  [
+   "belair_6",
+   "belair_rooms",
+   "walk"
+  ],
+  [
+   "belair_brasserie",
+   "ville_haute_7",
+   "bus"
+  ],
+  [
+   "belval",
+   "esch",
+   "train"
+  ],
+  [
+   "bettembourg",
+   "esch",
+   "train"
+  ],
+  [
+   "bettembourg",
+   "gare",
+   "train"
+  ],
+  [
+   "bettembourg",
+   "thionville",
+   "train"
+  ],
+  [
+   "bonnevoie_1",
+   "bonnevoie_2",
+   "walk"
+  ],
+  [
+   "bonnevoie_1",
+   "bonnevoie_couch",
+   "walk"
+  ],
+  [
+   "bonnevoie_1",
+   "pulvermuhl_4",
+   "bus"
+  ],
+  [
+   "bonnevoie_10",
+   "bonnevoie_4",
+   "walk"
+  ],
+  [
+   "bonnevoie_10",
+   "bonnevoie_couch",
+   "walk"
+  ],
+  [
+   "bonnevoie_11",
+   "bonnevoie_5",
+   "walk"
+  ],
+  [
+   "bonnevoie_11",
+   "bonnevoie_6",
+   "walk"
+  ],
+  [
+   "bonnevoie_11",
+   "bonnevoie_cafe",
+   "walk"
+  ],
+  [
+   "bonnevoie_11",
+   "howald_7",
+   "bus"
+  ],
+  [
+   "bonnevoie_12",
+   "bonnevoie_9",
+   "walk"
+  ],
+  [
+   "bonnevoie_12",
+   "bonnevoie_cafe",
+   "walk"
+  ],
+  [
+   "bonnevoie_12",
+   "gasperich_10",
+   "bus"
+  ],
+  [
+   "bonnevoie_2",
+   "bonnevoie_couch",
+   "walk"
+  ],
+  [
+   "bonnevoie_3",
+   "bonnevoie_6",
+   "walk"
+  ],
+  [
+   "bonnevoie_3",
+   "bonnevoie_8",
+   "walk"
+  ],
+  [
+   "bonnevoie_4",
+   "bonnevoie_9",
+   "walk"
+  ],
+  [
+   "bonnevoie_5",
+   "bonnevoie_6",
+   "walk"
+  ],
+  [
+   "bonnevoie_5",
+   "bonnevoie_cafe",
+   "walk"
+  ],
+  [
+   "bonnevoie_7",
+   "bonnevoie_8",
+   "walk"
+  ],
+  [
+   "bonnevoie_7",
+   "bonnevoie_rooms",
+   "walk"
+  ],
+  [
+   "bonnevoie_7",
+   "hamm_5",
+   "bus"
+  ],
+  [
+   "bonnevoie_8",
+   "bonnevoie_rooms",
+   "walk"
+  ],
+  [
+   "bonnevoie_9",
+   "gare_4",
+   "bus"
+  ],
+  [
+   "cents_1",
+   "cents_8",
+   "walk"
+  ],
+  [
+   "cents_1",
+   "cents_rooms",
+   "walk"
+  ],
+  [
+   "cents_1",
+   "pulvermuhl_3",
+   "bus"
+  ],
+  [
+   "cents_2",
+   "cents_7",
+   "walk"
+  ],
+  [
+   "cents_2",
+   "cents_8",
+   "walk"
+  ],
+  [
+   "cents_3",
+   "cents_4",
+   "walk"
+  ],
+  [
+   "cents_3",
+   "cents_7",
+   "walk"
+  ],
+  [
+   "cents_4",
+   "cents_5",
+   "walk"
+  ],
+  [
+   "cents_4",
+   "cents_6",
+   "walk"
+  ],
+  [
+   "cents_5",
+   "cents_6",
+   "walk"
+  ],
+  [
+   "cents_5",
+   "kirchberg_11",
+   "bus"
+  ],
+  [
+   "cents_6",
+   "neudorf_5",
+   "bus"
+  ],
+  [
+   "cents_8",
+   "cents_rooms",
+   "walk"
+  ],
+  [
+   "cents_8",
+   "hamm_8",
+   "bus"
+  ],
+  [
+   "cessange_1",
+   "cessange_5",
+   "walk"
+  ],
+  [
+   "cessange_1",
+   "cessange_6",
+   "walk"
+  ],
+  [
+   "cessange_10",
+   "cessange_2",
+   "walk"
+  ],
+  [
+   "cessange_10",
+   "cessange_3",
+   "walk"
+  ],
+  [
+   "cessange_10",
+   "cessange_8",
+   "walk"
+  ],
+  [
+   "cessange_2",
+   "cessange_8",
+   "walk"
+  ],
+  [
+   "cessange_3",
+   "cessange_4",
+   "walk"
+  ],
+  [
+   "cessange_4",
+   "cessange_9",
+   "walk"
+  ],
+  [
+   "cessange_4",
+   "hollerich_6",
+   "bus"
+  ],
+  [
+   "cessange_4",
+   "merl_2",
+   "bus"
+  ],
+  [
+   "cessange_5",
+   "cessange_rooms",
+   "walk"
+  ],
+  [
+   "cessange_5",
+   "cloche_dor_6",
+   "bus"
+  ],
+  [
+   "cessange_6",
+   "cessange_8",
+   "walk"
+  ],
+  [
+   "cessange_7",
+   "cessange_9",
+   "walk"
+  ],
+  [
+   "cessange_7",
+   "cessange_rooms",
+   "walk"
+  ],
+  [
+   "cessange_9",
+   "cessange_rooms",
+   "walk"
+  ],
+  [
+   "cessange_rooms",
+   "gasperich_6",
+   "bus"
+  ],
+  [
+   "clausen_1",
+   "clausen_6",
+   "walk"
+  ],
+  [
+   "clausen_1",
+   "clausen_bars",
+   "walk"
+  ],
+  [
+   "clausen_1",
+   "pfaffenthal_1",
+   "bus"
+  ],
+  [
+   "clausen_2",
+   "clausen_3",
+   "walk"
+  ],
+  [
+   "clausen_2",
+   "clausen_5",
+   "walk"
+  ],
+  [
+   "clausen_2",
+   "clausen_brewery",
+   "walk"
+  ],
+  [
+   "clausen_3",
+   "clausen_7",
+   "walk"
+  ],
+  [
+   "clausen_3",
+   "neudorf_7",
+   "bus"
+  ],
+  [
+   "clausen_4",
+   "clausen_bars",
+   "walk"
+  ],
+  [
+   "clausen_4",
+   "clausen_brewery",
+   "walk"
+  ],
+  [
+   "clausen_4",
+   "grund_2",
+   "bus"
+  ],
+  [
+   "clausen_4",
+   "ville_haute_1",
+   "bus"
+  ],
+  [
+   "clausen_5",
+   "clausen_brewery",
+   "walk"
+  ],
+  [
+   "clausen_6",
+   "clausen_7",
+   "walk"
+  ],
+  [
+   "cloche_dor",
+   "cloche_dor_2",
+   "walk"
+  ],
+  [
+   "cloche_dor",
+   "cloche_dor_5",
+   "walk"
+  ],
+  [
+   "cloche_dor",
+   "cloche_dor_8",
+   "walk"
+  ],
+  [
+   "cloche_dor_1",
+   "cloche_dor_3",
+   "walk"
+  ],
+  [
+   "cloche_dor_1",
+   "cloche_dor_4",
+   "walk"
+  ],
+  [
+   "cloche_dor_1",
+   "cloche_offices",
+   "walk"
+  ],
+  [
+   "cloche_dor_2",
+   "cloche_dor_6",
+   "walk"
+  ],
+  [
+   "cloche_dor_2",
+   "cloche_tram",
+   "walk"
+  ],
+  [
+   "cloche_dor_3",
+   "cloche_dor_7",
+   "walk"
+  ],
+  [
+   "cloche_dor_4",
+   "cloche_offices",
+   "walk"
+  ],
+  [
+   "cloche_dor_5",
+   "cloche_dor_8",
+   "walk"
+  ],
+  [
+   "cloche_dor_5",
+   "gasperich_9",
+   "bus"
+  ],
+  [
+   "cloche_dor_5",
+   "howald_6",
+   "bus"
+  ],
+  [
+   "cloche_dor_6",
+   "cloche_dor_8",
+   "walk"
+  ],
+  [
+   "cloche_dor_6",
+   "cloche_mall",
+   "walk"
+  ],
+  [
+   "cloche_dor_7",
+   "cloche_mall",
+   "walk"
+  ],
+  [
+   "cloche_dor_7",
+   "cloche_tram",
+   "walk"
+  ],
+  [
+   "cloche_tram",
+   "gare",
+   "tram"
+  ],
+  [
+   "dommeldange_1",
+   "dommeldange_2",
+   "walk"
+  ],
+  [
+   "dommeldange_1",
+   "dommeldange_4",
+   "walk"
+  ],
+  [
+   "dommeldange_1",
+   "dommeldange_hotel",
+   "walk"
+  ],
+  [
+   "dommeldange_2",
+   "dommeldange_6",
+   "walk"
+  ],
+  [
+   "dommeldange_3",
+   "dommeldange_5",
+   "walk"
+  ],
+  [
+   "dommeldange_3",
+   "dommeldange_8",
+   "walk"
+  ],
+  [
+   "dommeldange_3",
+   "weimerskirch_1",
+   "bus"
+  ],
+  [
+   "dommeldange_4",
+   "dommeldange_hotel",
+   "walk"
+  ],
+  [
+   "dommeldange_4",
+   "kirchberg_3",
+   "bus"
+  ],
+  [
+   "dommeldange_5",
+   "dommeldange_7",
+   "walk"
+  ],
+  [
+   "dommeldange_5",
+   "dommeldange_8",
+   "walk"
+  ],
+  [
+   "dommeldange_5",
+   "eich_5",
+   "bus"
+  ],
+  [
+   "dommeldange_6",
+   "dommeldange_7",
+   "walk"
+  ],
+  [
+   "eich_1",
+   "eich_2",
+   "walk"
+  ],
+  [
+   "eich_1",
+   "eich_6",
+   "walk"
+  ],
+  [
+   "eich_1",
+   "pfaffenthal_6",
+   "bus"
+  ],
+  [
+   "eich_2",
+   "eich_7",
+   "walk"
+  ],
+  [
+   "eich_3",
+   "eich_4",
+   "walk"
+  ],
+  [
+   "eich_3",
+   "eich_5",
+   "walk"
+  ],
+  [
+   "eich_3",
+   "eich_7",
+   "walk"
+  ],
+  [
+   "eich_4",
+   "eich_5",
+   "walk"
+  ],
+  [
+   "eich_6",
+   "eich_8",
+   "walk"
+  ],
+  [
+   "eich_6",
+   "eich_factory",
+   "walk"
+  ],
+  [
+   "eich_6",
+   "weimerskirch_7",
+   "bus"
+  ],
+  [
+   "eich_7",
+   "muhlenbach_5",
+   "bus"
+  ],
+  [
+   "eich_8",
+   "eich_factory",
+   "walk"
+  ],
+  [
+   "eu_institutions",
+   "kirchberg_20",
+   "walk"
+  ],
+  [
+   "eu_institutions",
+   "kirchberg_9",
+   "walk"
+  ],
+  [
+   "gare",
+   "gare_10",
+   "walk"
+  ],
+  [
+   "gare",
+   "gare_5",
+   "walk"
+  ],
+  [
+   "gare",
+   "gare_7",
+   "walk"
+  ],
+  [
+   "gare",
+   "hamilius",
+   "tram"
+  ],
+  [
+   "gare_1",
+   "gare_5",
+   "walk"
+  ],
+  [
+   "gare_1",
+   "rue_strasbourg",
+   "walk"
+  ],
+  [
+   "gare_10",
+   "gare_7",
+   "walk"
+  ],
+  [
+   "gare_10",
+   "grund_6",
+   "bus"
+  ],
+  [
+   "gare_10",
+   "ville_haute_4",
+   "bus"
+  ],
+  [
+   "gare_2",
+   "gare_rooms",
+   "walk"
+  ],
+  [
+   "gare_2",
+   "place_paris",
+   "walk"
+  ],
+  [
+   "gare_3",
+   "gare_empty",
+   "walk"
+  ],
+  [
+   "gare_3",
+   "hollerich_2",
+   "bus"
+  ],
+  [
+   "gare_3",
+   "place_paris",
+   "walk"
+  ],
+  [
+   "gare_4",
+   "gare_6",
+   "walk"
+  ],
+  [
+   "gare_4",
+   "rue_strasbourg",
+   "walk"
+  ],
+  [
+   "gare_6",
+   "gare_8",
+   "walk"
+  ],
+  [
+   "gare_6",
+   "rue_strasbourg",
+   "walk"
+  ],
+  [
+   "gare_7",
+   "gare_8",
+   "walk"
+  ],
+  [
+   "gare_8",
+   "gare_9",
+   "walk"
+  ],
+  [
+   "gare_9",
+   "gare_empty",
+   "walk"
+  ],
+  [
+   "gare_rooms",
+   "place_paris",
+   "walk"
+  ],
+  [
+   "gasperich_1",
+   "gasperich_4",
+   "walk"
+  ],
+  [
+   "gasperich_1",
+   "gasperich_6",
+   "walk"
+  ],
+  [
+   "gasperich_1",
+   "gasperich_7",
+   "walk"
+  ],
+  [
+   "gasperich_10",
+   "gasperich_3",
+   "walk"
+  ],
+  [
+   "gasperich_10",
+   "howald_2",
+   "bus"
+  ],
+  [
+   "gasperich_2",
+   "gasperich_3",
+   "walk"
+  ],
+  [
+   "gasperich_2",
+   "gasperich_rooms",
+   "walk"
+  ],
+  [
+   "gasperich_3",
+   "gasperich_rooms",
+   "walk"
+  ],
+  [
+   "gasperich_4",
+   "gasperich_5",
+   "walk"
+  ],
+  [
+   "gasperich_4",
+   "gasperich_6",
+   "walk"
+  ],
+  [
+   "gasperich_4",
+   "gasperich_8",
+   "walk"
+  ],
+  [
+   "gasperich_5",
+   "gasperich_9",
+   "walk"
+  ],
+  [
+   "gasperich_6",
+   "gasperich_7",
+   "walk"
+  ],
+  [
+   "gasperich_7",
+   "hollerich_10",
+   "bus"
+  ],
+  [
+   "gasperich_8",
+   "gasperich_9",
+   "walk"
+  ],
+  [
+   "gasperich_8",
+   "gasperich_rooms",
+   "walk"
+  ],
+  [
+   "glacis",
+   "limpertsberg_4",
+   "walk"
+  ],
+  [
+   "glacis",
+   "limpertsberg_9",
+   "walk"
+  ],
+  [
+   "grand_rue",
+   "place_armes",
+   "walk"
+  ],
+  [
+   "grand_rue",
+   "ville_haute_10",
+   "walk"
+  ],
+  [
+   "grand_rue",
+   "ville_haute_6",
+   "walk"
+  ],
+  [
+   "grund",
+   "grund_1",
+   "walk"
+  ],
+  [
+   "grund",
+   "grund_5",
+   "walk"
+  ],
+  [
+   "grund_1",
+   "grund_5",
+   "walk"
+  ],
+  [
+   "grund_1",
+   "grund_7",
+   "walk"
+  ],
+  [
+   "grund_2",
+   "grund_4",
+   "walk"
+  ],
+  [
+   "grund_2",
+   "neumunster",
+   "walk"
+  ],
+  [
+   "grund_2",
+   "ville_haute_1",
+   "bus"
+  ],
+  [
+   "grund_3",
+   "grund_4",
+   "walk"
+  ],
+  [
+   "grund_3",
+   "grund_6",
+   "walk"
+  ],
+  [
+   "grund_3",
+   "neumunster",
+   "walk"
+  ],
+  [
+   "grund_4",
+   "neumunster",
+   "walk"
+  ],
+  [
+   "grund_4",
+   "pulvermuhl_7",
+   "bus"
+  ],
+  [
+   "grund_5",
+   "grund_7",
+   "walk"
+  ],
+  [
+   "grund_5",
+   "neumunster",
+   "walk"
+  ],
+  [
+   "grund_6",
+   "grund_7",
+   "walk"
+  ],
+  [
+   "hamilius",
+   "pfaffenthal_7",
+   "bus"
+  ],
+  [
+   "hamilius",
+   "pfaffenthal_lift",
+   "tram"
+  ],
+  [
+   "hamilius",
+   "ville_haute_6",
+   "walk"
+  ],
+  [
+   "hamilius",
+   "ville_haute_8",
+   "walk"
+  ],
+  [
+   "hamm_1",
+   "hamm_8",
+   "walk"
+  ],
+  [
+   "hamm_1",
+   "hamm_rooms",
+   "walk"
+  ],
+  [
+   "hamm_2",
+   "hamm_4",
+   "walk"
+  ],
+  [
+   "hamm_2",
+   "hamm_7",
+   "walk"
+  ],
+  [
+   "hamm_3",
+   "hamm_5",
+   "walk"
+  ],
+  [
+   "hamm_3",
+   "hamm_6",
+   "walk"
+  ],
+  [
+   "hamm_3",
+   "hamm_8",
+   "walk"
+  ],
+  [
+   "hamm_3",
+   "hamm_rooms",
+   "walk"
+  ],
+  [
+   "hamm_4",
+   "hamm_5",
+   "walk"
+  ],
+  [
+   "hamm_5",
+   "hamm_6",
+   "walk"
+  ],
+  [
+   "hamm_6",
+   "pulvermuhl_3",
+   "bus"
+  ],
+  [
+   "hamm_7",
+   "hamm_rooms",
+   "walk"
+  ],
+  [
+   "hamm_8",
+   "hamm_rooms",
+   "walk"
+  ],
+  [
+   "hollerich_1",
+   "hollerich_4",
+   "walk"
+  ],
+  [
+   "hollerich_1",
+   "hollerich_7",
+   "walk"
+  ],
+  [
+   "hollerich_10",
+   "hollerich_3",
+   "walk"
+  ],
+  [
+   "hollerich_10",
+   "hollerich_9",
+   "walk"
+  ],
+  [
+   "hollerich_2",
+   "hollerich_3",
+   "walk"
+  ],
+  [
+   "hollerich_2",
+   "hollerich_4",
+   "walk"
+  ],
+  [
+   "hollerich_3",
+   "hollerich_4",
+   "walk"
+  ],
+  [
+   "hollerich_4",
+   "hollerich_7",
+   "walk"
+  ],
+  [
+   "hollerich_4",
+   "rotondes",
+   "walk"
+  ],
+  [
+   "hollerich_5",
+   "hollerich_6",
+   "walk"
+  ],
+  [
+   "hollerich_5",
+   "hollerich_8",
+   "walk"
+  ],
+  [
+   "hollerich_5",
+   "hollerich_warehouse",
+   "walk"
+  ],
+  [
+   "hollerich_6",
+   "hollerich_warehouse",
+   "walk"
+  ],
+  [
+   "hollerich_7",
+   "hollerich_rooms",
+   "walk"
+  ],
+  [
+   "hollerich_8",
+   "hollerich_warehouse",
+   "walk"
+  ],
+  [
+   "hollerich_8",
+   "merl_9",
+   "bus"
+  ],
+  [
+   "hollerich_9",
+   "rotondes",
+   "walk"
+  ],
+  [
+   "hollerich_rooms",
+   "hollerich_warehouse",
+   "walk"
+  ],
+  [
+   "hollerich_rooms",
+   "rotondes",
+   "walk"
+  ],
+  [
+   "howald_1",
+   "howald_4",
+   "walk"
+  ],
+  [
+   "howald_1",
+   "howald_8",
+   "walk"
+  ],
+  [
+   "howald_1",
+   "howald_warehouses",
+   "walk"
+  ],
+  [
+   "howald_2",
+   "howald_3",
+   "walk"
+  ],
+  [
+   "howald_2",
+   "howald_6",
+   "walk"
+  ],
+  [
+   "howald_2",
+   "howald_7",
+   "walk"
+  ],
+  [
+   "howald_3",
+   "howald_7",
+   "walk"
+  ],
+  [
+   "howald_4",
+   "howald_8",
+   "walk"
+  ],
+  [
+   "howald_5",
+   "howald_6",
+   "walk"
+  ],
+  [
+   "howald_5",
+   "howald_warehouses",
+   "walk"
+  ],
+  [
+   "howald_6",
+   "howald_warehouses",
+   "walk"
+  ],
+  [
+   "kirchberg",
+   "kirchberg_20",
+   "walk"
+  ],
+  [
+   "kirchberg",
+   "kirchberg_7",
+   "walk"
+  ],
+  [
+   "kirchberg",
+   "kirchberg_residence",
+   "walk"
+  ],
+  [
+   "kirchberg_1",
+   "kirchberg_11",
+   "walk"
+  ],
+  [
+   "kirchberg_1",
+   "kirchberg_6",
+   "walk"
+  ],
+  [
+   "kirchberg_1",
+   "kirchberg_campus",
+   "walk"
+  ],
+  [
+   "kirchberg_10",
+   "kirchberg_17",
+   "walk"
+  ],
+  [
+   "kirchberg_10",
+   "kirchberg_18",
+   "walk"
+  ],
+  [
+   "kirchberg_10",
+   "neudorf_2",
+   "bus"
+  ],
+  [
+   "kirchberg_11",
+   "kirchberg_6",
+   "walk"
+  ],
+  [
+   "kirchberg_12",
+   "kirchberg_16",
+   "walk"
+  ],
+  [
+   "kirchberg_12",
+   "philharmonie",
+   "walk"
+  ],
+  [
+   "kirchberg_13",
+   "kirchberg_14",
+   "walk"
+  ],
+  [
+   "kirchberg_13",
+   "kirchberg_2",
+   "walk"
+  ],
+  [
+   "kirchberg_14",
+   "kirchberg_campus",
+   "walk"
+  ],
+  [
+   "kirchberg_14",
+   "philharmonie",
+   "walk"
+  ],
+  [
+   "kirchberg_15",
+   "kirchberg_17",
+   "walk"
+  ],
+  [
+   "kirchberg_15",
+   "kirchberg_7",
+   "walk"
+  ],
+  [
+   "kirchberg_15",
+   "pfaffenthal_5",
+   "bus"
+  ],
+  [
+   "kirchberg_16",
+   "kirchberg_5",
+   "walk"
+  ],
+  [
+   "kirchberg_16",
+   "kirchberg_campus",
+   "walk"
+  ],
+  [
+   "kirchberg_17",
+   "kirchberg_18",
+   "walk"
+  ],
+  [
+   "kirchberg_17",
+   "kirchberg_7",
+   "walk"
+  ],
+  [
+   "kirchberg_19",
+   "kirchberg_4",
+   "walk"
+  ],
+  [
+   "kirchberg_19",
+   "kirchberg_8",
+   "walk"
+  ],
+  [
+   "kirchberg_2",
+   "philharmonie",
+   "walk"
+  ],
+  [
+   "kirchberg_20",
+   "weimerskirch_4",
+   "bus"
+  ],
+  [
+   "kirchberg_3",
+   "kirchberg_9",
+   "walk"
+  ],
+  [
+   "kirchberg_4",
+   "kirchberg_8",
+   "walk"
+  ],
+  [
+   "kirchberg_5",
+   "kirchberg_campus",
+   "walk"
+  ],
+  [
+   "kirchberg_6",
+   "kirchberg_residence",
+   "walk"
+  ],
+  [
+   "kirchberg_7",
+   "kirchberg_residence",
+   "walk"
+  ],
+  [
+   "limpertsberg",
+   "limpertsberg_1",
+   "walk"
+  ],
+  [
+   "limpertsberg",
+   "limpertsberg_7",
+   "walk"
+  ],
+  [
+   "limpertsberg",
+   "limpertsberg_rooms",
+   "walk"
+  ],
+  [
+   "limpertsberg_1",
+   "limpertsberg_7",
+   "walk"
+  ],
+  [
+   "limpertsberg_10",
+   "limpertsberg_3",
+   "walk"
+  ],
+  [
+   "limpertsberg_10",
+   "limpertsberg_5",
+   "walk"
+  ],
+  [
+   "limpertsberg_10",
+   "limpertsberg_8",
+   "walk"
+  ],
+  [
+   "limpertsberg_2",
+   "limpertsberg_6",
+   "walk"
+  ],
+  [
+   "limpertsberg_2",
+   "limpertsberg_rooms",
+   "walk"
+  ],
+  [
+   "limpertsberg_3",
+   "limpertsberg_8",
+   "walk"
+  ],
+  [
+   "limpertsberg_4",
+   "limpertsberg_8",
+   "walk"
+  ],
+  [
+   "limpertsberg_5",
+   "limpertsberg_7",
+   "walk"
+  ],
+  [
+   "limpertsberg_5",
+   "pfaffenthal_6",
+   "bus"
+  ],
+  [
+   "limpertsberg_6",
+   "limpertsberg_9",
+   "walk"
+  ],
+  [
+   "limpertsberg_6",
+   "limpertsberg_rooms",
+   "walk"
+  ],
+  [
+   "limpertsberg_6",
+   "muhlenbach_1",
+   "bus"
+  ],
+  [
+   "limpertsberg_8",
+   "ville_haute_8",
+   "bus"
+  ],
+  [
+   "limpertsberg_9",
+   "limpertsberg_rooms",
+   "walk"
+  ],
+  [
+   "limpertsberg_9",
+   "rollingergrund_7",
+   "bus"
+  ],
+  [
+   "merl_1",
+   "merl_2",
+   "walk"
+  ],
+  [
+   "merl_1",
+   "merl_3",
+   "walk"
+  ],
+  [
+   "merl_1",
+   "merl_rooms",
+   "walk"
+  ],
+  [
+   "merl_10",
+   "merl_4",
+   "walk"
+  ],
+  [
+   "merl_10",
+   "merl_9",
+   "walk"
+  ],
+  [
+   "merl_10",
+   "merl_rooms",
+   "walk"
+  ],
+  [
+   "merl_2",
+   "merl_5",
+   "walk"
+  ],
+  [
+   "merl_3",
+   "merl_9",
+   "walk"
+  ],
+  [
+   "merl_4",
+   "merl_6",
+   "walk"
+  ],
+  [
+   "merl_5",
+   "merl_7",
+   "walk"
+  ],
+  [
+   "merl_5",
+   "merl_8",
+   "walk"
+  ],
+  [
+   "merl_6",
+   "merl_8",
+   "walk"
+  ],
+  [
+   "merl_7",
+   "merl_8",
+   "walk"
+  ],
+  [
+   "merl_9",
+   "merl_rooms",
+   "walk"
+  ],
+  [
+   "muhlenbach_1",
+   "muhlenbach_4",
+   "walk"
+  ],
+  [
+   "muhlenbach_1",
+   "muhlenbach_8",
+   "walk"
+  ],
+  [
+   "muhlenbach_1",
+   "rollingergrund_2",
+   "bus"
+  ],
+  [
+   "muhlenbach_2",
+   "muhlenbach_8",
+   "walk"
+  ],
+  [
+   "muhlenbach_2",
+   "muhlenbach_rooms",
+   "walk"
+  ],
+  [
+   "muhlenbach_3",
+   "muhlenbach_4",
+   "walk"
+  ],
+  [
+   "muhlenbach_3",
+   "muhlenbach_5",
+   "walk"
+  ],
+  [
+   "muhlenbach_3",
+   "muhlenbach_6",
+   "walk"
+  ],
+  [
+   "muhlenbach_3",
+   "muhlenbach_7",
+   "walk"
+  ],
+  [
+   "muhlenbach_4",
+   "muhlenbach_5",
+   "walk"
+  ],
+  [
+   "muhlenbach_6",
+   "muhlenbach_7",
+   "walk"
+  ],
+  [
+   "muhlenbach_6",
+   "muhlenbach_8",
+   "walk"
+  ],
+  [
+   "muhlenbach_8",
+   "muhlenbach_rooms",
+   "walk"
+  ],
+  [
+   "neudorf_1",
+   "neudorf_4",
+   "walk"
+  ],
+  [
+   "neudorf_1",
+   "neudorf_7",
+   "walk"
+  ],
+  [
+   "neudorf_1",
+   "weimerskirch_2",
+   "bus"
+  ],
+  [
+   "neudorf_2",
+   "neudorf_3",
+   "walk"
+  ],
+  [
+   "neudorf_2",
+   "neudorf_rooms",
+   "walk"
+  ],
+  [
+   "neudorf_3",
+   "neudorf_5",
+   "walk"
+  ],
+  [
+   "neudorf_3",
+   "neudorf_rooms",
+   "walk"
+  ],
+  [
+   "neudorf_4",
+   "neudorf_6",
+   "walk"
+  ],
+  [
+   "neudorf_4",
+   "neudorf_7",
+   "walk"
+  ],
+  [
+   "neudorf_4",
+   "neudorf_8",
+   "walk"
+  ],
+  [
+   "neudorf_5",
+   "neudorf_8",
+   "walk"
+  ],
+  [
+   "neudorf_6",
+   "neudorf_8",
+   "walk"
+  ],
+  [
+   "neudorf_8",
+   "neudorf_rooms",
+   "walk"
+  ],
+  [
+   "pfaffenthal",
+   "pfaffenthal_1",
+   "walk"
+  ],
+  [
+   "pfaffenthal",
+   "pfaffenthal_2",
+   "walk"
+  ],
+  [
+   "pfaffenthal",
+   "pfaffenthal_7",
+   "walk"
+  ],
+  [
+   "pfaffenthal_1",
+   "pfaffenthal_3",
+   "walk"
+  ],
+  [
+   "pfaffenthal_2",
+   "pfaffenthal_7",
+   "walk"
+  ],
+  [
+   "pfaffenthal_3",
+   "pfaffenthal_4",
+   "walk"
+  ],
+  [
+   "pfaffenthal_3",
+   "pfaffenthal_5",
+   "walk"
+  ],
+  [
+   "pfaffenthal_3",
+   "pfaffenthal_lift",
+   "walk"
+  ],
+  [
+   "pfaffenthal_4",
+   "pfaffenthal_5",
+   "walk"
+  ],
+  [
+   "pfaffenthal_5",
+   "pfaffenthal_6",
+   "walk"
+  ],
+  [
+   "pfaffenthal_5",
+   "weimerskirch_6",
+   "bus"
+  ],
+  [
+   "pfaffenthal_6",
+   "pfaffenthal_lift",
+   "walk"
+  ],
+  [
+   "pfaffenthal_lift",
+   "philharmonie",
+   "tram"
+  ],
+  [
+   "place_armes",
+   "ville_haute_4",
+   "walk"
+  ],
+  [
+   "place_armes",
+   "ville_haute_5",
+   "walk"
+  ],
+  [
+   "place_armes",
+   "ville_haute_9",
+   "walk"
+  ],
+  [
+   "pulvermuhl_1",
+   "pulvermuhl_2",
+   "walk"
+  ],
+  [
+   "pulvermuhl_1",
+   "pulvermuhl_4",
+   "walk"
+  ],
+  [
+   "pulvermuhl_2",
+   "pulvermuhl_4",
+   "walk"
+  ],
+  [
+   "pulvermuhl_2",
+   "pulvermuhl_5",
+   "walk"
+  ],
+  [
+   "pulvermuhl_2",
+   "pulvermuhl_7",
+   "walk"
+  ],
+  [
+   "pulvermuhl_3",
+   "pulvermuhl_6",
+   "walk"
+  ],
+  [
+   "pulvermuhl_3",
+   "pulvermuhl_mill",
+   "walk"
+  ],
+  [
+   "pulvermuhl_4",
+   "pulvermuhl_mill",
+   "walk"
+  ],
+  [
+   "pulvermuhl_5",
+   "pulvermuhl_7",
+   "walk"
+  ],
+  [
+   "pulvermuhl_6",
+   "pulvermuhl_mill",
+   "walk"
+  ],
+  [
+   "rollingergrund_1",
+   "rollingergrund_5",
+   "walk"
+  ],
+  [
+   "rollingergrund_1",
+   "rollingergrund_house",
+   "walk"
+  ],
+  [
+   "rollingergrund_2",
+   "rollingergrund_4",
+   "walk"
+  ],
+  [
+   "rollingergrund_2",
+   "rollingergrund_6",
+   "walk"
+  ],
+  [
+   "rollingergrund_3",
+   "rollingergrund_4",
+   "walk"
+  ],
+  [
+   "rollingergrund_3",
+   "rollingergrund_8",
+   "walk"
+  ],
+  [
+   "rollingergrund_3",
+   "rollingergrund_house",
+   "walk"
+  ],
+  [
+   "rollingergrund_4",
+   "rollingergrund_5",
+   "walk"
+  ],
+  [
+   "rollingergrund_4",
+   "rollingergrund_6",
+   "walk"
+  ],
+  [
+   "rollingergrund_5",
+   "rollingergrund_6",
+   "walk"
+  ],
+  [
+   "rollingergrund_5",
+   "rollingergrund_7",
+   "walk"
+  ],
+  [
+   "rollingergrund_6",
+   "rollingergrund_7",
+   "walk"
+  ],
+  [
+   "rollingergrund_8",
+   "rollingergrund_house",
+   "walk"
+  ],
+  [
+   "ville_haute_1",
+   "ville_haute_10",
+   "walk"
+  ],
+  [
+   "ville_haute_1",
+   "ville_haute_9",
+   "walk"
+  ],
+  [
+   "ville_haute_2",
+   "ville_haute_6",
+   "walk"
+  ],
+  [
+   "ville_haute_2",
+   "ville_haute_7",
+   "walk"
+  ],
+  [
+   "ville_haute_2",
+   "ville_haute_8",
+   "walk"
+  ],
+  [
+   "ville_haute_3",
+   "ville_haute_5",
+   "walk"
+  ],
+  [
+   "ville_haute_3",
+   "ville_haute_7",
+   "walk"
+  ],
+  [
+   "ville_haute_4",
+   "ville_haute_5",
+   "walk"
+  ],
+  [
+   "ville_haute_5",
+   "ville_haute_6",
+   "walk"
+  ],
+  [
+   "weimerskirch_1",
+   "weimerskirch_3",
+   "walk"
+  ],
+  [
+   "weimerskirch_1",
+   "weimerskirch_7",
+   "walk"
+  ],
+  [
+   "weimerskirch_2",
+   "weimerskirch_8",
+   "walk"
+  ],
+  [
+   "weimerskirch_2",
+   "weimerskirch_rooms",
+   "walk"
+  ],
+  [
+   "weimerskirch_3",
+   "weimerskirch_4",
+   "walk"
+  ],
+  [
+   "weimerskirch_3",
+   "weimerskirch_rooms",
+   "walk"
+  ],
+  [
+   "weimerskirch_4",
+   "weimerskirch_rooms",
+   "walk"
+  ],
+  [
+   "weimerskirch_5",
+   "weimerskirch_6",
+   "walk"
+  ],
+  [
+   "weimerskirch_5",
+   "weimerskirch_7",
+   "walk"
+  ],
+  [
+   "weimerskirch_6",
+   "weimerskirch_7",
+   "walk"
+  ],
+  [
+   "weimerskirch_8",
+   "weimerskirch_rooms",
+   "walk"
+  ]
+ ]
+}

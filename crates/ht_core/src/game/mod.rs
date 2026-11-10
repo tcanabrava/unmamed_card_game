@@ -1,0 +1,203 @@
+//! The rules: a state machine driven by player actions.
+//!
+//! The front-end (terminal now, Bevy later) looks at `game.phase`, shows the
+//! right choices, and calls one action method. Each action returns
+//! `Err(reason)` if it isn't allowed right now, and otherwise advances the
+//! game until it needs the player again. Narration is collected in a log that
+//! the front-end drains with `drain_log()`.
+
+mod actions;
+mod effects;
+mod encounter;
+mod exam;
+mod query;
+mod turn;
+mod types;
+
+pub use types::*;
+
+use crate::data::*;
+use crate::rng::Rng;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+#[derive(Debug, Clone)]
+pub struct Game {
+    pub data: Arc<GameData>,
+    pub seed: u64,
+    pub(crate) rng: Rng,
+    pub round: u32,
+    pub map_index: usize,
+    pub position: String,
+    pub previous: String,
+    pub student: Student,
+    pub hand: Vec<String>,
+    pub deck: Pile,
+    /// node id -> enemy id
+    pub node_enemies: BTreeMap<String, String>,
+    pub police: String,
+    /// Rounds left before the Police move again.
+    pub police_cooldown: u32,
+    pub politician: String,
+    /// node id -> law
+    pub laws: BTreeMap<String, ActiveLaw>,
+    system_events: Pile,
+    system_modifiers: Pile,
+    pub system_hand: Vec<String>,
+    pub memories: Vec<Memory>,
+    pub phase: Phase,
+    log: Vec<String>,
+    pending_end: Option<EndingCause>,
+}
+
+impl Game {
+    pub fn new(data: Arc<GameData>, seed: u64) -> Self {
+        let mut rng = Rng::new(seed);
+        let cfg = &data.config;
+        let housing = data.housing_index(&cfg.start_housing).expect("validated on load");
+        let ids_of = |kind: SystemKind| -> Vec<String> {
+            data.system_cards.values().filter(|c| c.kind == kind).map(|c| c.id.clone()).collect()
+        };
+        let deck = Pile::new(cfg.starting_deck.clone(), &mut rng);
+        let system_events = Pile::new(ids_of(SystemKind::Event), &mut rng);
+        let system_modifiers = Pile::new(ids_of(SystemKind::Modifier), &mut rng);
+
+        let mut game = Game {
+            seed,
+            rng,
+            round: 0,
+            map_index: 0,
+            position: String::new(),
+            previous: String::new(),
+            student: Student {
+                money: cfg.start_money,
+                grades: cfg.start_grades,
+                social: cfg.start_social,
+                ects: 0,
+                housing,
+                home: None,
+                rent: cfg.housing[housing].rent,
+                depressed: false,
+                depressed_rounds: 0,
+                bus_bonus: 0,
+            },
+            hand: Vec::new(),
+            deck,
+            node_enemies: BTreeMap::new(),
+            police: String::new(),
+            police_cooldown: 0,
+            politician: String::new(),
+            laws: BTreeMap::new(),
+            system_events,
+            system_modifiers,
+            system_hand: Vec::new(),
+            memories: Vec::new(),
+            phase: Phase::Bus,
+            log: Vec::new(),
+            pending_end: None,
+            data,
+        };
+        game.load_map(0);
+        for _ in 0..game.data.config.hand_start {
+            game.draw_card();
+        }
+        let arrival = game.data.config.final_exam.arrival.clone();
+        game.remember(arrival);
+        game.start_round();
+        game.settle();
+        game
+    }
+
+    pub(crate) fn say(&mut self, s: String) {
+        self.log.push(s);
+    }
+
+    pub(crate) fn set_end(&mut self, cause: EndingCause) {
+        if self.pending_end.is_none() {
+            self.pending_end = Some(cause);
+        }
+    }
+
+    /// Turns a pending game-over into the `GameOver` phase. Every public
+    /// action ends with this, so effects can end the game from anywhere.
+    pub(crate) fn settle(&mut self) {
+        let Some(cause) = self.pending_end else { return };
+        if self.is_over() {
+            return;
+        }
+        let pool: Vec<&Ending> = self.data.endings.iter().filter(|e| e.cause == cause).collect();
+        let text = self.rng.pick(&pool).map(|e| e.text.clone()).unwrap_or_default();
+        self.phase = Phase::GameOver { cause, text };
+    }
+
+    pub(crate) fn remember(&mut self, m: Memory) {
+        if !self.memories.iter().any(|x| x.question == m.question) {
+            self.memories.push(m);
+        }
+    }
+
+    pub(crate) fn draw_card(&mut self) -> bool {
+        if self.hand.len() >= self.data.config.hand_max {
+            return false;
+        }
+        match self.deck.draw(&mut self.rng) {
+            Some(c) => {
+                self.hand.push(c);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub(crate) fn add_card(&mut self, id: &str) {
+        let name = self.data.cards[id].name.clone();
+        if self.hand.len() < self.data.config.hand_max {
+            self.hand.push(id.to_string());
+            self.say(format!("New card: “{name}” (in your hand)."));
+        } else {
+            self.deck.discard.push(id.to_string());
+            self.say(format!("New card: “{name}” (hand full, shuffled into your deck)."));
+        }
+    }
+
+    pub(crate) fn discard_from_hand(&mut self, indices: &[usize]) {
+        let mut idx = indices.to_vec();
+        idx.sort_unstable_by(|a, b| b.cmp(a));
+        for i in idx {
+            let c = self.hand.remove(i);
+            self.deck.discard.push(c);
+        }
+    }
+
+    pub(crate) fn find_home(&self, tier: usize, from: &str) -> Option<String> {
+        let kind = self.data.config.housing[tier].home_node_type.as_ref()?;
+        let map = self.map();
+        let dist = map.distances(from);
+        map.nodes
+            .iter()
+            .filter(|n| &n.kind == kind)
+            .filter_map(|n| dist.get(&n.id).map(|d| (*d, n.id.clone())))
+            .min()
+            .map(|(_, id)| id)
+    }
+
+    pub(crate) fn load_map(&mut self, index: usize) {
+        self.map_index = index;
+        let map = &self.data.maps[index];
+        self.position = map.start.clone();
+        self.previous = map.start.clone();
+        self.police = map.police_start.clone();
+        self.politician = map.politician_start.clone();
+        self.node_enemies = map
+            .nodes
+            .iter()
+            .filter_map(|n| n.enemy.clone().map(|e| (n.id.clone(), e)))
+            .collect();
+        self.laws.clear();
+        let home_ok = self.student.home.as_ref().is_some_and(|h| map.node(h).is_some());
+        if !home_ok {
+            let start = map.start.clone();
+            self.student.home = self.find_home(self.student.housing, &start);
+        }
+    }
+}

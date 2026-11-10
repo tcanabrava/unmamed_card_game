@@ -1,0 +1,157 @@
+//! Bevy front-end.
+//!
+//! During a run the only view is the city map, which is much bigger than the
+//! window: it lives in world space under a 2D camera you can pan and zoom.
+//! Everything else is UI on top of it: the HUD at the top, the turn panel and
+//! log on the right, the hand as a fan of playing cards at the bottom, and
+//! encounters / draft / exam / ending in a panel over the map.
+//!
+//! Both the map entities and the UI are rebuilt from scratch whenever the
+//! game state changes. The `Game` is the only source of truth, so nothing has
+//! to be kept in sync by hand.
+
+mod camera;
+mod cards;
+mod dev;
+mod input;
+mod map_view;
+mod overlay;
+mod palette;
+mod panels;
+mod setup;
+mod state;
+mod terrain_view;
+mod weather;
+mod widgets;
+
+/// Everything the modules share: Bevy, the rules crate, and each other.
+mod prelude {
+    pub(crate) use crate::*;
+    pub(crate) use crate::camera::*;
+    pub(crate) use crate::cards::*;
+    pub(crate) use crate::dev::*;
+    pub(crate) use crate::input::*;
+    pub(crate) use crate::map_view::*;
+    pub(crate) use crate::overlay::*;
+    pub(crate) use crate::palette::*;
+    pub(crate) use crate::panels::*;
+    pub(crate) use crate::setup::*;
+    pub(crate) use crate::state::*;
+    pub(crate) use crate::terrain_view::*;
+    pub(crate) use crate::weather::*;
+    pub(crate) use crate::widgets::*;
+    pub(crate) use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
+    pub(crate) use bevy::picking::hover::HoverMap;
+    pub(crate) use bevy::picking::pointer::PointerId;
+    pub(crate) use bevy::picking::prelude::{PointerButton, PointerOut, PointerOver, PointerPress};
+    pub(crate) use bevy::prelude::*;
+    pub(crate) use ht_core::data::{CardKind, EdgeKind, Effect, GameData};
+    pub(crate) use ht_core::game::{Game, Phase};
+    pub(crate) use std::collections::{BTreeSet, VecDeque};
+    pub(crate) use std::sync::Arc;
+}
+
+use prelude::*;
+
+pub(crate) const TOP: f32 = 64.0;
+
+pub(crate) const RIGHT: f32 = 380.0;
+
+pub(crate) const LOG_KEEP: usize = 300;
+
+/// Poker-size playing card (63 x 88 mm) at ~96 dpi.
+pub(crate) const CARD_W: f32 = 240.0;
+
+pub(crate) const CARD_H: f32 = 336.0;
+
+/// How much of an idle card sticks up from the bottom of the window.
+pub(crate) const CARD_PEEK: f32 = 150.0;
+
+/// Radius of the circle the fan is laid out on.
+pub(crate) const FAN_RADIUS: f32 = 1500.0;
+
+pub(crate) const MIN_ZOOM: f32 = 0.35;
+
+pub(crate) const MAX_ZOOM: f32 = 3.5;
+
+/// Street names are only shown when zoomed in closer than this.
+pub(crate) const STREET_LABEL_ZOOM: f32 = 0.85;
+
+/// Developer options, mainly for automated screenshots.
+#[derive(Default)]
+pub struct GuiOptions {
+    /// Save a screenshot of the window to this file, then quit.
+    pub screenshot: Option<String>,
+    /// Let the bot make this many moves before showing the game.
+    pub bot_steps: usize,
+    /// Start with this hand card selected (lifted out of the fan).
+    pub pick_card: Option<usize>,
+    /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
+    pub zoom: Option<f32>,
+    /// The `assets/` folder (fonts, data).
+    pub assets: std::path::PathBuf,
+}
+
+pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
+    let mut game = Game::new(data.clone(), seed);
+    let mut bot_rng = ht_core::rng::Rng::new(seed ^ 0xB07);
+    for _ in 0..options.bot_steps {
+        if !ht_core::bot::smart_step(&mut game, &mut bot_rng) {
+            break;
+        }
+    }
+    let mut state = UiState {
+        game,
+        data,
+        dirty: true,
+        map_dirty: true,
+        log: VecDeque::new(),
+        selected: Vec::new(),
+        picked: options.pick_card,
+        last_size: Vec2::ZERO,
+        recenter: true,
+        turn_marker: (0, 0),
+    };
+    state.pull_log();
+
+    let mut app = App::new();
+    app.add_plugins(
+        DefaultPlugins
+            .set(AssetPlugin { file_path: options.assets.to_string_lossy().into_owned(), ..default() })
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: "Hostile Takeover".into(),
+                    resolution: (1600u32, 960u32).into(),
+                    ..default()
+                }),
+                ..default()
+            }),
+    )
+    .insert_resource(state)
+    .insert_resource(Weather::default())
+    .insert_resource(TerrainCache::default())
+    .insert_resource(CameraControl { zoom: options.zoom.unwrap_or(1.0), ..default() })
+    .add_systems(Startup, setup)
+    .add_systems(
+        Update,
+        (
+            handle_clicks,
+            handle_keys,
+            handle_map_mouse,
+            handle_hover,
+            camera_control,
+            update_terrain,
+            rebuild_map,
+            rebuild_ui,
+            street_label_visibility,
+            update_tooltip,
+            draw_map_edges,
+            draw_weather,
+        )
+            .chain(),
+    );
+    if let Some(path) = options.screenshot {
+        app.insert_resource(DevScreenshot { path, frame: 0 }).add_systems(Update, dev_screenshot);
+    }
+    app.run();
+}

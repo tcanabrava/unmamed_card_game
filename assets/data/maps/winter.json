@@ -1,0 +1,23 @@
+{
+  "id": "winter",
+  "name": "Chapter 3: Winter Exams",
+  "intro": "Dark at half past four, three centimetres of snow, and the exams are in Belval at 8:00. The Christmas market smells of Glühwein you can't afford. Pass enough exams, then sit the last one at Campus Belval.",
+  "city": "luxembourg",
+  "start": "kirchberg_campus",
+  "exit": "belval",
+  "police_start": "gare",
+  "politician_start": "hamilius",
+  "objective": [
+    {
+      "type": "ects",
+      "at_least": 40
+    }
+  ],
+  "enemies": {
+    "limpertsberg": "exam_proctor",
+    "kirchberg_campus": "exam_proctor",
+    "place_armes": "christmas_vendor",
+    "grand_rue": "christmas_vendor",
+    "rue_strasbourg": "aggressive_drunk"
+  }
+}

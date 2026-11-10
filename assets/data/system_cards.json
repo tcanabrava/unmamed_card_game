@@ -8,7 +8,7 @@
   { "id": "cremant_festival", "kind": "event", "name": "Crémant Festival in Grund", "text": "Free tastings. Not free behaviour.", "effects": [{ "type": "spawn_enemy", "enemy": "aggressive_drunk", "node": "grund" }] },
   { "id": "housing_debate", "kind": "event", "name": "Parliament Debates the Housing Crisis", "text": "For the 40th year in a row. Nothing changes. That's the joke.", "effects": [] },
   { "id": "free_concert", "kind": "event", "name": "Free Concert at Kinnekswiss", "text": "Music is free. Beer is €8.", "effects": [{ "type": "social", "amount": 1 }] },
-  { "id": "missed_deadline", "kind": "event", "name": "Deadline on MyGuichet", "text": "The notification arrived in the spam folder, in Luxembourgish.", "effects": [{ "type": "grades", "amount": -1 }] },
+  { "id": "missed_deadline", "kind": "event", "name": "Deadline on MyGuichet", "text": "The notification arrived in the spam folder, in Luxembourgish. Late fee: €20.", "effects": [{ "type": "money", "amount": -20 }] },
   { "id": "grant_delayed", "kind": "event", "name": "Your Grant Is Delayed", "text": "'Processing.' Your stomach is also processing. Nothing.", "effects": [{ "type": "social", "amount": -1 }] },
   { "id": "group_project", "kind": "event", "name": "New Group Project", "text": "You've been assigned a partner. They've already started not doing anything.", "effects": [{ "type": "spawn_enemy", "enemy": "sabotaging_colleague" }] },
 
@@ -17,5 +17,13 @@
   { "id": "wrong_form", "kind": "modifier", "name": "Wrong Form", "text": "That's the 2023 version.", "amount": -3 },
   { "id": "closed_for_lunch", "kind": "modifier", "name": "Closed for Lunch", "text": "12:00 to 14:00. Sacred.", "amount": -4 },
   { "id": "rain", "kind": "modifier", "name": "Rain", "text": "It's Luxembourg.", "amount": -1 },
-  { "id": "public_holiday", "kind": "modifier", "name": "Surprise Public Holiday", "text": "Everyone else knew.", "amount": -3 }
+  { "id": "public_holiday", "kind": "modifier", "name": "Surprise Public Holiday", "text": "Everyone else knew.", "amount": -3 },
+  { "id": "snow_chaos", "kind": "event", "name": "Snow Chaos", "text": "Three centimetres of snow. The whole country stops.", "effects": [{ "type": "bus", "amount": -3 }], "seasons": ["winter"] },
+  { "id": "heating_bill", "kind": "event", "name": "Heating Bill", "text": "The radiator was on 'low'. 'Low' costs €60.", "effects": [{ "type": "money", "amount": -60 }], "seasons": ["winter"] },
+  { "id": "christmas_market", "kind": "event", "name": "Winterlights Open", "text": "The Christmas market opens on Place d'Armes. So does your wallet.", "effects": [{ "type": "spawn_enemy", "enemy": "christmas_vendor", "node": "place_armes" }], "seasons": ["winter"] },
+  { "id": "exam_timetable", "kind": "event", "name": "Exam Timetable Changed", "text": "Your exam moved to Belval. At 8:00. On a Saturday.", "effects": [{ "type": "grades", "amount": -1 }, { "type": "spawn_enemy", "enemy": "exam_proctor", "node": "belval" }], "seasons": ["winter", "spring"] },
+  { "id": "pollen", "kind": "event", "name": "Pollen Season", "text": "Everything blooms. You sneeze through every conversation.", "effects": [{ "type": "social", "amount": -1 }], "seasons": ["spring"] },
+  { "id": "easter_closure", "kind": "event", "name": "Easter Holidays", "text": "Campus closed for two weeks. Your deadline isn't.", "effects": [{ "type": "bus", "amount": -1 }, { "type": "grades", "amount": -1 }], "seasons": ["spring"] },
+  { "id": "supervisor_email", "kind": "event", "name": "An Email From Your Supervisor", "text": "\"pls see me\". That's all it says.", "effects": [{ "type": "spawn_enemy", "enemy": "thesis_supervisor" }], "seasons": ["spring"] },
+  { "id": "schueberfouer", "kind": "event", "name": "Schueberfouer", "text": "The funfair is back on the Glacis. Rides cost more than your rent per minute.", "effects": [{ "type": "social", "amount": 1 }, { "type": "money", "amount": -15 }], "seasons": ["summer"] }
 ]

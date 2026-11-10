@@ -1,0 +1,86 @@
+//! Command-line options shared by the game binaries.
+
+use crate::GameData;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub const USAGE: &str = "\
+Usage: hostile_takeover [options]
+  --seed N          replay a specific game
+  --data DIR        load game data from DIR (default: assets/data)
+  --text            play in the terminal instead of the window
+  --auto            watch a bot play (in the terminal)
+Developer options (window only):
+  --screenshot FILE save a screenshot after start-up, then quit
+  --bot-steps N     let the bot make N moves first
+  --pick-card N     start with hand card N lifted out of the fan
+  --zoom Z          start with camera zoom Z (1 = 1:1, bigger = further away)";
+
+#[derive(Debug, Default)]
+pub struct Args {
+    pub seed: Option<u64>,
+    pub data: Option<PathBuf>,
+    pub text: bool,
+    pub auto: bool,
+    pub screenshot: Option<String>,
+    pub bot_steps: usize,
+    pub pick_card: Option<usize>,
+    pub zoom: Option<f32>,
+}
+
+impl Args {
+    /// Parses `std::env::args()`. Prints usage and exits on `--help` or errors.
+    pub fn parse() -> Self {
+        let mut a = Args::default();
+        let mut it = std::env::args().skip(1);
+        while let Some(arg) = it.next() {
+            let mut value = |name: &str| {
+                it.next().unwrap_or_else(|| {
+                    eprintln!("{name} needs a value\n\n{USAGE}");
+                    std::process::exit(2)
+                })
+            };
+            let bad = |name: &str| -> ! {
+                eprintln!("bad value for {name}\n\n{USAGE}");
+                std::process::exit(2)
+            };
+            match arg.as_str() {
+                "--seed" => a.seed = Some(value("--seed").parse().unwrap_or_else(|_| bad("--seed"))),
+                "--data" => a.data = Some(PathBuf::from(value("--data"))),
+                "--text" => a.text = true,
+                "--auto" => {
+                    a.auto = true;
+                    a.text = true;
+                }
+                "--screenshot" => a.screenshot = Some(value("--screenshot")),
+                "--bot-steps" => a.bot_steps = value("--bot-steps").parse().unwrap_or_else(|_| bad("--bot-steps")),
+                "--pick-card" => a.pick_card = Some(value("--pick-card").parse().unwrap_or_else(|_| bad("--pick-card"))),
+                "--zoom" => a.zoom = Some(value("--zoom").parse().unwrap_or_else(|_| bad("--zoom"))),
+                "-h" | "--help" => {
+                    println!("{USAGE}");
+                    std::process::exit(0)
+                }
+                other => {
+                    eprintln!("Unknown argument: {other}\n\n{USAGE}");
+                    std::process::exit(2)
+                }
+            }
+        }
+        a
+    }
+
+    /// Loads the game data, printing every problem and exiting if it is broken.
+    pub fn load_data(&self, assets: &std::path::Path) -> Arc<GameData> {
+        let dir = self.data.clone().unwrap_or_else(|| assets.join("data"));
+        match GameData::load(&dir) {
+            Ok(d) => Arc::new(d),
+            Err(errs) => {
+                eprintln!("Could not load game data from '{}':", dir.display());
+                for e in errs {
+                    eprintln!("  - {e}");
+                }
+                std::process::exit(1)
+            }
+        }
+    }
+}

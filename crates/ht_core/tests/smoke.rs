@@ -1,11 +1,11 @@
-use hostile_takeover::data::EndingCause;
-use hostile_takeover::rng::Rng;
-use hostile_takeover::{Game, GameData, Phase, bot};
+use ht_core::data::EndingCause;
+use ht_core::rng::Rng;
+use ht_core::{Game, GameData, Phase, bot};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn data() -> Arc<GameData> {
-    match GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/data")) {
+    match GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")) {
         Ok(d) => Arc::new(d),
         Err(errs) => panic!("game data is invalid:\n{}", errs.join("\n")),
     }
@@ -51,15 +51,8 @@ fn many_games_finish() {
 #[test]
 fn broken_data_reports_errors() {
     let dir = std::env::temp_dir().join(format!("ht_bad_data_{}", std::process::id()));
-    let src = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/data");
-    std::fs::create_dir_all(dir.join("maps")).unwrap();
-    for f in std::fs::read_dir(src).unwrap().chain(std::fs::read_dir(format!("{src}/maps")).unwrap()) {
-        let f = f.unwrap().path();
-        if f.is_file() {
-            let rel = f.strip_prefix(src).unwrap();
-            std::fs::copy(&f, dir.join(rel)).unwrap();
-        }
-    }
+    let src = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data");
+    copy_dir(std::path::Path::new(src), &dir);
     let cards = std::fs::read_to_string(dir.join("cards.json")).unwrap();
     std::fs::write(dir.join("cards.json"), cards.replace("\"you_are_late\", \"skip_meeting\"", "\"you_are_lat\"")).unwrap();
 
@@ -68,9 +61,9 @@ fn broken_data_reports_errors() {
     assert!(errs.iter().any(|e| e.contains("you_are_lat")), "{errs:?}");
 }
 
-/// A cheating student (money and morale topped up every step) should get
-/// through both maps, the draft and the Final Exam. This exercises the
-/// late-game code that random play almost never reaches.
+/// A cheating student (money, morale and grades topped up every step),
+/// played by the smart bot, should get through all four chapters, the
+/// drafts and the Final Exam. This exercises the late-game code.
 #[test]
 fn rich_student_reaches_the_exam() {
     let d = data();
@@ -78,18 +71,12 @@ fn rich_student_reaches_the_exam() {
     for seed in 0..100 {
         let mut game = Game::new(d.clone(), seed);
         let mut rng = Rng::new(seed);
-        game.data = {
-            // A longer deadline so the random walk has time to finish.
-            let mut dd = (*d).clone();
-            dd.config.deadline_rounds = 400;
-            Arc::new(dd)
-        };
         let mut steps = 0;
         loop {
             game.student.money = 10_000;
             game.student.social = 10;
             game.student.grades = game.student.grades.max(15);
-            if !bot::step(&mut game, &mut rng) {
+            if !bot::smart_step(&mut game, &mut rng) {
                 break;
             }
             steps += 1;
@@ -101,4 +88,40 @@ fn rich_student_reaches_the_exam() {
     println!("Rich-student endings: {endings:?}");
     let exams = endings.get(&EndingCause::Graduated).unwrap_or(&0) + endings.get(&EndingCause::FailedExam).unwrap_or(&0);
     assert!(exams > 50, "most rich students should reach the exam: {endings:?}");
+}
+
+/// Balance guard: with sensible play the game must be winnable but hard.
+/// Tune `assets/data` with `cargo run --release -p ht_core --example sim`.
+#[test]
+fn smart_bot_balance() {
+    let d = data();
+    let games = 400;
+    let mut graduated = 0;
+    let mut past_summer = 0;
+    for seed in 0..games {
+        let mut game = Game::new(d.clone(), seed);
+        let mut rng = Rng::new(seed ^ 0x51);
+        let end = bot::play_out(&mut game, &mut rng, bot::Bot::Smart, 50_000);
+        assert!(end.is_some(), "seed {seed}: game did not finish");
+        graduated += (end == Some(EndingCause::Graduated)) as u32;
+        past_summer += (game.map_index > 0 || end == Some(EndingCause::Graduated)) as u32;
+    }
+    let rate = graduated as f64 / games as f64;
+    println!("smart bot: {:.1}% graduated, {:.1}% past summer", rate * 100.0, past_summer as f64 * 100.0 / games as f64);
+    assert!(rate > 0.01, "nobody can win any more: {rate}");
+    assert!(rate < 0.5, "the game got too easy: {rate}");
+    assert!(past_summer as f64 / games as f64 > 0.8, "finding a room is too hard");
+}
+
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_dir(&path, &target);
+        } else {
+            std::fs::copy(&path, &target).unwrap();
+        }
+    }
 }

@@ -1,0 +1,10 @@
+[package]
+name = "ht_gui"
+description = "Hostile Takeover Bevy front-end."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bevy.workspace = true
+ht_core.workspace = true
+ht_terrain.workspace = true

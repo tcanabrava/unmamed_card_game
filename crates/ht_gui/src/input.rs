@@ -1,0 +1,207 @@
+//! Mouse and keyboard: UI clicks, hover effects, map clicks / drags / wheel.
+
+use crate::prelude::*;
+
+/// Finds the nearest entity (self or ancestor) that has component `C`.
+pub(crate) fn find_up<C: Component>(mut e: Entity, with: &Query<&C>, parents: &Query<&ChildOf>) -> Option<Entity> {
+    for _ in 0..16 {
+        if with.get(e).is_ok() {
+            return Some(e);
+        }
+        e = parents.get(e).ok()?.parent();
+    }
+    None
+}
+
+pub(crate) fn handle_clicks(
+    mut presses: MessageReader<PointerPress>,
+    actions: Query<&UiAction>,
+    parents: Query<&ChildOf>,
+    mut state: ResMut<UiState>,
+) {
+    // One action per frame: the UI is rebuilt right after, so later presses
+    // this frame would point at stale buttons.
+    let mut action = None;
+    let mut right_click = false;
+    for press in presses.read() {
+        if press.button == PointerButton::Secondary {
+            right_click = true;
+        }
+        if press.button != PointerButton::Primary || action.is_some() {
+            continue;
+        }
+        if let Some(e) = find_up(press.entity, &actions, &parents) {
+            action = actions.get(e).ok().cloned();
+        }
+    }
+    if let Some(a) = action {
+        state.dispatch(a);
+    } else if right_click && state.picked.is_some() {
+        state.picked = None;
+        state.dirty = true;
+    }
+}
+
+pub(crate) fn handle_keys(keys: Res<ButtonInput<KeyCode>>, mut state: ResMut<UiState>, mut cam: ResMut<CameraControl>) {
+    let digits = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+    ];
+    if keys.just_pressed(KeyCode::KeyC) {
+        state.recenter = true;
+    }
+    if keys.just_pressed(KeyCode::Escape) && state.picked.is_some() {
+        state.picked = None;
+        state.dirty = true;
+        return;
+    }
+    if keys.just_pressed(KeyCode::Equal) || keys.just_pressed(KeyCode::NumpadAdd) {
+        cam.zoom = (cam.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+    }
+    if keys.just_pressed(KeyCode::Minus) || keys.just_pressed(KeyCode::NumpadSubtract) {
+        cam.zoom = (cam.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+    }
+    let digit = digits.iter().position(|k| keys.just_pressed(*k));
+    let enter = keys.just_pressed(KeyCode::Enter) && state.picked.is_some();
+    let action = match &state.game.phase {
+        _ if enter => Some(UiAction::PlayPicked),
+        Phase::Bus if keys.just_pressed(KeyCode::Space) => Some(UiAction::RollBus),
+        Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyP) => Some(UiAction::Pass),
+        Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyF) => Some(UiAction::Flee),
+        Phase::Node => digit.map(UiAction::NodeOption),
+        Phase::Draft { .. } => digit.map(UiAction::Draft),
+        Phase::FinalExam(_) => digit.map(UiAction::Answer),
+        Phase::GameOver { .. } if keys.just_pressed(KeyCode::KeyN) => Some(UiAction::NewGame),
+        _ => None,
+    };
+    if let Some(a) = action {
+        state.dispatch(a);
+    }
+}
+
+/// Is the mouse over a UI panel/card (rather than the bare map)?
+pub(crate) fn pointer_over_ui(hover: &HoverMap, ui_nodes: &Query<(), With<Node>>) -> bool {
+    hover
+        .get(&PointerId::Mouse)
+        .is_some_and(|hits| hits.keys().any(|e| ui_nodes.get(*e).is_ok()))
+}
+
+pub(crate) fn cursor_world(window: &Window, camera: &Camera, cam_tf: &GlobalTransform) -> Option<Vec2> {
+    let cursor = window.cursor_position()?;
+    camera.viewport_to_world_2d(cam_tf, cursor).ok()
+}
+
+/// The map node closest to `p`, if it is close enough to count as "on" it.
+pub(crate) fn node_at(state: &UiState, p: Vec2, zoom: f32) -> Option<String> {
+    let reach = 22.0 * zoom.max(1.0);
+    state
+        .game
+        .map()
+        .nodes
+        .iter()
+        .map(|n| (world(n.pos).distance(p), n))
+        .filter(|(d, _)| *d < reach)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, n)| n.id.clone())
+}
+
+/// Mouse on the bare map: wheel zooms, dragging pans, a click travels.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn handle_map_mouse(
+    mut state: ResMut<UiState>,
+    mut cam: ResMut<CameraControl>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut wheel: MessageReader<MouseWheel>,
+    hover: Res<HoverMap>,
+    ui_nodes: Query<(), With<Node>>,
+    window: Single<&Window>,
+    camera: Single<(&Camera, &GlobalTransform)>,
+) {
+    let over_ui = pointer_over_ui(&hover, &ui_nodes);
+    let cursor = window.cursor_position();
+    for ev in wheel.read() {
+        if over_ui {
+            continue;
+        }
+        let lines = match ev.unit {
+            MouseScrollUnit::Line => ev.y,
+            MouseScrollUnit::Pixel => ev.y / 40.0,
+        };
+        cam.zoom = (cam.zoom * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM);
+    }
+
+    let any = [MouseButton::Left, MouseButton::Right, MouseButton::Middle];
+    if buttons.any_just_pressed(any)
+        && !over_ui
+        && let Some(c) = cursor
+    {
+        cam.press = Some((c, false));
+    }
+    if let (Some((start, dragging)), Some(c)) = (cam.press, cursor) {
+        let dragging = dragging || start.distance(c) > 6.0;
+        cam.press = Some((start, dragging));
+        if dragging && let Some(last) = cam.last_cursor {
+            let d = c - last;
+            let z = cam.zoom;
+            cam.target = None;
+            // Screen y is down, world y is up.
+            cam.pan += Vec2::new(-d.x, d.y) * z;
+        }
+    }
+    if buttons.just_released(MouseButton::Left)
+        && let Some((_, false)) = cam.press
+    {
+        // A click (not a drag) on the bare map.
+        let (camera, tf) = *camera;
+        if let Some(p) = cursor_world(&window, camera, tf) {
+            match node_at(&state, p, cam.zoom) {
+                Some(n) if state.game.destinations().iter().any(|(d, _)| *d == n) => {
+                    state.dispatch(UiAction::Travel(n));
+                }
+                _ if state.picked.is_some() => {
+                    state.picked = None;
+                    state.dirty = true;
+                }
+                _ => {}
+            }
+        }
+    }
+    if !buttons.any_pressed(any) {
+        cam.press = None;
+    }
+    cam.last_cursor = cursor;
+}
+
+#[allow(clippy::type_complexity)]
+pub(crate) fn handle_hover(
+    mut over: MessageReader<PointerOver>,
+    mut out: MessageReader<PointerOut>,
+    hoverables: Query<&Hoverable>,
+    fan: Query<&FanCard>,
+    parents: Query<&ChildOf>,
+    mut colors: Query<(&Hoverable, &mut BackgroundColor)>,
+    mut cards: Query<(&FanCard, &mut UiTransform, &mut ZIndex)>,
+) {
+    let events: Vec<(Entity, bool)> =
+        out.read().map(|e| (e.entity, false)).chain(over.read().map(|e| (e.entity, true))).collect();
+    for (ev, on) in events {
+        if let Some(e) = find_up(ev, &hoverables, &parents)
+            && let Ok((h, mut bg)) = colors.get_mut(e)
+        {
+            bg.0 = if on { h.hover } else { h.base };
+        }
+        if let Some(e) = find_up(ev, &fan, &parents)
+            && let Ok((f, mut tf, mut z)) = cards.get_mut(e)
+        {
+            *tf = if on { f.hover } else { f.rest };
+            z.0 = if on { 1000 } else { f.z };
+        }
+    }
+}

@@ -1,0 +1,39 @@
+//! Text-mode front-end: play Hostile Takeover in the terminal.
+//!
+//! Drives the same `ht_core::Game` state machine as the Bevy front-end.
+
+mod play;
+mod view;
+
+use ht_core::data::EndingCause;
+use ht_core::rng::Rng;
+use ht_core::{Game, GameData, Phase, bot};
+use std::sync::Arc;
+
+/// Plays one game in the terminal. With `auto`, the bot plays instead.
+pub fn run(data: Arc<GameData>, seed: u64, auto: bool) {
+    println!("HOSTILE TAKEOVER — seed {seed}  (type 'help' at any prompt)\n");
+    let mut game = Game::new(data, seed);
+    if auto {
+        let mut rng = Rng::new(seed ^ 0xB07);
+        loop {
+            view::print_log(&mut game);
+            if !bot::step(&mut game, &mut rng) {
+                break;
+            }
+        }
+    } else {
+        play::play(&mut game);
+    }
+    view::print_log(&mut game);
+    if let Phase::GameOver { cause, text } = &game.phase {
+        println!("\n████ {} ████", cause.title().to_uppercase());
+        if *cause == EndingCause::Graduated {
+            println!("After {} rounds, our student made it.", game.round);
+        } else {
+            println!("After {} rounds, our student gave it all up.", game.round);
+        }
+        println!("{text}");
+        println!("\n(seed {})", game.seed);
+    }
+}

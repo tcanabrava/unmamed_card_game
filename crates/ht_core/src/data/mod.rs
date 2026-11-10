@@ -1,0 +1,21 @@
+//! Game content loaded from JSON (`assets/data/`).
+//!
+//! Everything a designer may want to extend lives in JSON. Ids are stable
+//! `snake_case` strings that refer to each other; `GameData::load` checks all
+//! of them and reports every problem with its file and id.
+//!
+//! Collections are `BTreeMap`s (not `HashMap`s) so iteration order — and
+//! therefore every seeded run — is deterministic.
+
+mod cards;
+mod config;
+mod effect;
+mod load;
+mod validate;
+mod world;
+
+pub use cards::*;
+pub use config::*;
+pub use effect::*;
+pub use load::*;
+pub use world::*;

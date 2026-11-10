@@ -1,6 +1,5 @@
-//! A simple automatic player, used for smoke tests and (later) balance
-//! simulations. It is not smart: it plays mostly at random, but heads for the
-//! exit once the map objective is met.
+//! The random bot: mostly random legal moves, heading for the exit once the
+//! map objective is met. Good for smoke tests (it reaches odd corners).
 
 use crate::data::CardKind;
 use crate::game::{Game, NodeOptionKind, Phase};

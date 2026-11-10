@@ -1,13 +1,13 @@
 [
-  { "id": "you_are_late", "name": "You Are Late", "text": "Class started at 8:00. It's 8:07. The bus said 7:52.", "effects": [{ "type": "grades", "amount": -2 }] },
-  { "id": "attendance_mandatory", "name": "Attendance Is Mandatory", "text": "Including the 7:45 lecture in Belval. You live in the city.", "effects": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
+  { "id": "you_are_late", "name": "You Are Late", "text": "Class started at 8:00. It's 8:07. The bus said 7:52.", "effects": [{ "type": "grades", "amount": -1 }] },
+  { "id": "attendance_mandatory", "name": "Attendance Is Mandatory", "text": "Including the 7:45 lecture in Belval. You live in the city.", "effects": [{ "type": "social", "amount": -1 }] },
   { "id": "read_my_book", "name": "Read My Book", "text": "The required textbook is the professor's own. €45. No PDF.", "effects": [{ "type": "money", "amount": -45 }] },
 
   { "id": "steal_credit", "name": "Steals Your Slides", "text": "\"As I said in my slides...\" They were your slides.", "effects": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
   { "id": "skip_meeting", "name": "Meeting Moved Without Telling You", "text": "It's now at 7 a.m. in Kirchberg. It was in the WhatsApp group you're not in.", "effects": [{ "type": "grades", "amount": -1 }] },
   { "id": "group_ignores_you", "name": "The Group Ignores You", "text": "They're speaking Luxembourgish now. They weren't before.", "effects": [{ "type": "social", "amount": -1 }] },
 
-  { "id": "three_months_deposit", "name": "Three Months' Deposit", "text": "Plus agency fee. Plus a bank guarantee. Plus a kidney.", "effects": [{ "type": "money", "amount": -60 }] },
+  { "id": "three_months_deposit", "name": "Three Months' Deposit", "text": "Plus agency fee. Plus a bank guarantee. Plus a kidney. You do the maths in your head and feel very small.", "effects": [{ "type": "social", "amount": -1 }] },
   { "id": "only_luxembourgish", "name": "Preferably Luxembourgish-Speaking Tenant", "text": "\"It's not discrimination. It's a preference.\"", "effects": [{ "type": "social", "amount": -1 }] },
   { "id": "forty_in_the_queue", "name": "Forty People at the Viewing", "text": "Fifteen square metres. One window. Forty applicants. Two of them are bankers.", "effects": [{ "type": "social", "amount": -1 }, { "type": "bus", "amount": -1 }] },
 
@@ -16,7 +16,7 @@
   { "id": "waiting_list", "name": "The Waiting List", "text": "You are number 412. Graduation is in 9 months.", "effects": [{ "type": "social", "amount": -1 }] },
 
   { "id": "papers_please", "name": "Papers, Please", "text": "Your residence permit is 'in process'. It has been in process since March.", "effects": [{ "type": "social", "amount": -1 }] },
-  { "id": "fine_for_loitering", "name": "Fine for Loitering", "text": "Sitting on a bench is loitering if you look poor.", "effects": [{ "type": "money", "amount": -50 }] },
+  { "id": "fine_for_loitering", "name": "Fine for Loitering", "text": "Sitting on a bench is loitering if you look poor.", "effects": [{ "type": "money", "amount": -30 }] },
   { "id": "you_match_a_description", "name": "You Match a Description", "text": "The description: 'young, foreign, tired'.", "effects": [{ "type": "social", "amount": -2 }] },
 
   { "id": "spilled_cremant", "name": "Spilled Crémant on You", "text": "Your only nice shirt now smells of sparkling wine.", "effects": [{ "type": "money", "amount": -20 }] },
@@ -24,5 +24,15 @@
 
   { "id": "bread_is_extra", "name": "Bread Is Extra", "text": "So is water. So is the chair.", "effects": [{ "type": "money", "amount": -6 }] },
   { "id": "mandatory_tip", "name": "'Service Not Included'", "text": "The waiter stands next to the card machine and stares.", "effects": [{ "type": "money", "amount": -10 }] },
-  { "id": "call_the_manager", "name": "Calls the Manager", "text": "The manager is the waiter's cousin. Also the owner.", "effects": [{ "type": "social", "amount": -1 }] }
+  { "id": "call_the_manager", "name": "Calls the Manager", "text": "The manager is the waiter's cousin. Also the owner.", "effects": [{ "type": "social", "amount": -1 }] },
+  { "id": "phones_in_the_box", "name": "Phones in the Box", "text": "Your phone, your calculator, your dignity. In the box.", "effects": [{ "type": "grades", "amount": -1 }] },
+  { "id": "silence_please", "name": "Silence, Please", "text": "You sneezed. That counts as cheating now.", "effects": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
+  { "id": "expired_student_card", "name": "Your Card Expired Yesterday", "text": "No card, no exam. The office opens after the exam.", "effects": [{ "type": "grades", "amount": -2 }] },
+
+  { "id": "gluhwein_price", "name": "Glühwein: €6, Cup Deposit: €3", "text": "The cup has a reindeer on it. You will keep it. Everyone keeps it.", "effects": [{ "type": "money", "amount": -9 }] },
+  { "id": "tourist_crowd", "name": "Tourist Crowd", "text": "Four busloads from Trier, all stopping exactly in front of you.", "effects": [{ "type": "bus", "amount": -1 }] },
+
+  { "id": "rewrite_chapter", "name": "Rewrite Chapter Two", "text": "\"It's good, but it should be a different chapter.\"", "effects": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
+  { "id": "im_on_sabbatical", "name": "I'm on Sabbatical", "text": "Automatic reply from a beach. Back in October. Your defence is in June.", "effects": [{ "type": "grades", "amount": -2 }] },
+  { "id": "cite_my_paper", "name": "Cite My Paper", "text": "Seven times. In the introduction.", "effects": [{ "type": "social", "amount": -1 }] }
 ]

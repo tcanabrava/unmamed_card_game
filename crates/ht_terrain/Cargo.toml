@@ -1,0 +1,8 @@
+[package]
+name = "ht_terrain"
+description = "Procedural SimCity-style terrain under the Hostile Takeover city graph. No Bevy."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ht_core.workspace = true

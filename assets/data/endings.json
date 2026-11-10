@@ -17,5 +17,10 @@
   { "id": "failed_exam_jury", "cause": "failed_exam", "text": "…couldn't remember their own year. The Jury said that's 'very common' and charged the resit fee." },
 
   { "id": "graduated_bonnevoie", "cause": "graduated", "text": "…GRADUATED! And now pays €2,400 for a studio in Bonnevoie." },
-  { "id": "graduated_bank", "cause": "graduated", "text": "…GRADUATED! Got a job at a bank in Kirchberg, and now evicts students for a living." }
+  { "id": "graduated_bank", "cause": "graduated", "text": "…GRADUATED! Got a job at a bank in Kirchberg, and now evicts students for a living." },
+  { "id": "gave_up_frontalier", "cause": "gave_up", "text": "…now works in Luxembourg, lives in France, and spends four hours a day on the A31 thinking about what could have been." },
+  { "id": "expelled_snow", "cause": "expelled", "text": "…failed the winter exams after the bus got stuck in three centimetres of snow. The appeal was rejected in Luxembourgish." },
+  { "id": "burnout_spring", "cause": "burnout", "text": "…spent spring staring at the Alzette from the Grund. The river kept moving. They didn't." },
+  { "id": "failed_exam_chapter", "cause": "failed_exam", "text": "…was asked to rewrite chapter two. Again. They are still rewriting it." },
+  { "id": "graduated_frontalier", "cause": "graduated", "text": "…GRADUATED! Now commutes from Thionville to a job in Kirchberg that pays well enough to almost afford Thionville." }
 ]

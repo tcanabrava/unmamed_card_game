@@ -3071,9 +3071,40 @@ dependencies = [
 name = "hostile_takeover"
 version = "0.1.0"
 dependencies = [
- "bevy",
+ "ht_core",
+ "ht_gui",
+ "ht_text",
+]
+
+[[package]]
+name = "ht_core"
+version = "0.1.0"
+dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ht_gui"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "ht_core",
+ "ht_terrain",
+]
+
+[[package]]
+name = "ht_terrain"
+version = "0.1.0"
+dependencies = [
+ "ht_core",
+]
+
+[[package]]
+name = "ht_text"
+version = "0.1.0"
+dependencies = [
+ "ht_core",
 ]
 
 [[package]]

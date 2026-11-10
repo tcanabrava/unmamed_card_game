@@ -204,5 +204,73 @@
     "name": "Study Group",
     "text": "Five people, one laptop, zero sleep.",
     "good": { "text": "Somehow, you learned something.", "effects": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": 1 }] }
+  },
+  {
+    "id": "gluhwein_courage",
+    "kind": "modifier",
+    "name": "Glühwein Courage",
+    "text": "€6 a cup at the Christmas market. The cup is extra. The courage is free.",
+    "roll_bonus": 3
+  },
+  {
+    "id": "erasmus_friend",
+    "kind": "help",
+    "name": "Erasmus Friend",
+    "text": "They have been here three months and know everyone. You have been here a year and know the bus driver.",
+    "good": { "text": "They drag you to a party. You meet people. Humans!", "effects": [{ "type": "social", "amount": 2 }, { "type": "draw", "amount": 1 }] }
+  },
+  {
+    "id": "highlighted_notes",
+    "kind": "action",
+    "name": "Highlighted Notes",
+    "text": "Four colours. A system. You understand none of it, but it looks serious.",
+    "difficulty": 10,
+    "counters": ["phones_in_the_box", "rewrite_chapter"],
+    "good": { "text": "The proctor nods at your colour coding. Respect.", "effects": [{ "type": "resolve", "amount": -2 }] },
+    "bad": { "text": "The orange was the important one. You highlighted everything orange.", "effects": [{ "type": "grades", "amount": -1 }] }
+  },
+  {
+    "id": "doctors_note",
+    "kind": "help",
+    "name": "Doctor's Note",
+    "text": "The doctor in Esch saw you for four minutes and charged €52. Worth it.",
+    "good": { "text": "Officially sick. Officially excused.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "money", "amount": -10 }] }
+  },
+  {
+    "id": "pretend_you_read_it",
+    "kind": "action",
+    "name": "Pretend You Read It",
+    "text": "\"Yes, the methodology in chapter four was... bold.\"",
+    "difficulty": 13,
+    "counters": ["cite_my_paper", "read_my_book"],
+    "good": { "text": "They are flattered. Nobody else read it either.", "effects": [{ "type": "resolve", "amount": -3 }] },
+    "bad": { "text": "There is no chapter four.", "effects": [{ "type": "grades", "amount": -2 }] }
+  },
+  {
+    "id": "ask_a_chatbot",
+    "kind": "action",
+    "name": "Ask a Chatbot",
+    "text": "It answers with confidence. That is not the same as being right.",
+    "difficulty": 8,
+    "good": { "text": "It worked. You feel slightly dirty.", "effects": [{ "type": "resolve", "amount": -1 }] },
+    "bad": { "text": "It invented three sources and a professor. The professor is not amused.", "effects": [{ "type": "grades", "amount": -2 }] }
+  },
+  {
+    "id": "thermal_underwear",
+    "kind": "modifier",
+    "name": "Thermal Underwear",
+    "text": "Bought at Cactus, on sale. You can wait for any bus now.",
+    "roll_bonus": 1,
+    "bus_bonus": 2
+  },
+  {
+    "id": "silent_library",
+    "kind": "action",
+    "name": "The Silent Room",
+    "text": "Learning Centre, Belval, third floor. Heated. Wi-Fi. Nobody talks. Paradise.",
+    "difficulty": 9,
+    "counters": ["silence_please", "im_on_sabbatical"],
+    "good": { "text": "Four hours of real work. You don't recognise yourself.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "grades", "amount": 1 }] },
+    "bad": { "text": "Someone eats crisps for four hours.", "effects": [{ "type": "social", "amount": -1 }] }
   }
 ]

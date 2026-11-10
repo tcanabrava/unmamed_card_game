@@ -1,0 +1,144 @@
+//! `GameData`: loading every JSON file, then cross-checking them.
+
+use super::*;
+use serde::de::DeserializeOwned;
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+#[derive(Debug, Clone)]
+pub struct GameData {
+    pub config: Config,
+    pub cards: BTreeMap<String, Card>,
+    pub enemy_cards: BTreeMap<String, EnemyCard>,
+    pub enemies: BTreeMap<String, Enemy>,
+    pub system_cards: BTreeMap<String, SystemCard>,
+    pub laws: BTreeMap<String, Law>,
+    pub node_types: BTreeMap<String, NodeType>,
+    /// In calendar order.
+    pub seasons: Vec<Season>,
+    pub endings: Vec<Ending>,
+    /// In play order (`config.maps`).
+    pub maps: Vec<Map>,
+}
+
+trait HasId {
+    fn id(&self) -> &str;
+}
+
+macro_rules! has_id {
+    ($($t:ty),*) => { $(impl HasId for $t { fn id(&self) -> &str { &self.id } })* };
+}
+has_id!(Card, EnemyCard, Enemy, SystemCard, Law, NodeType, Ending);
+
+fn read<T: DeserializeOwned>(dir: &Path, file: &str, errs: &mut Vec<String>) -> Option<T> {
+    let path = dir.join(file);
+    let text = match fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) => {
+            errs.push(format!("{}: cannot read: {e}", path.display()));
+            return None;
+        }
+    };
+    match serde_json::from_str(&text) {
+        Ok(v) => Some(v),
+        Err(e) => {
+            errs.push(format!("{}: {e}", path.display()));
+            None
+        }
+    }
+}
+
+fn index<T: HasId>(file: &str, items: Vec<T>, errs: &mut Vec<String>) -> BTreeMap<String, T> {
+    let mut map = BTreeMap::new();
+    for item in items {
+        let id = item.id().to_string();
+        if map.insert(id.clone(), item).is_some() {
+            errs.push(format!("{file}: duplicate id '{id}'"));
+        }
+    }
+    map
+}
+
+impl GameData {
+    /// Loads and validates every file in `dir`. On failure returns *all*
+    /// problems found, not just the first one.
+    pub fn load(dir: impl AsRef<Path>) -> Result<Self, Vec<String>> {
+        let dir = dir.as_ref();
+        let mut errs = Vec::new();
+
+        let config: Option<Config> = read(dir, "config.json", &mut errs);
+        let cards: Option<Vec<Card>> = read(dir, "cards.json", &mut errs);
+        let enemy_cards: Option<Vec<EnemyCard>> = read(dir, "enemy_cards.json", &mut errs);
+        let enemies: Option<Vec<Enemy>> = read(dir, "enemies.json", &mut errs);
+        let system_cards: Option<Vec<SystemCard>> = read(dir, "system_cards.json", &mut errs);
+        let laws: Option<Vec<Law>> = read(dir, "laws.json", &mut errs);
+        let node_types: Option<Vec<NodeType>> = read(dir, "node_types.json", &mut errs);
+        let seasons: Option<Vec<Season>> = read(dir, "seasons.json", &mut errs);
+        let endings: Option<Vec<Ending>> = read(dir, "endings.json", &mut errs);
+
+        let mut maps = Vec::new();
+        if let Some(config) = &config {
+            for id in &config.maps {
+                let file = format!("maps/{id}.json");
+                if let Some(mut map) = read::<Map>(dir, &file, &mut errs) {
+                    if &map.id != id {
+                        errs.push(format!("{file}: id is '{}', expected '{id}'", map.id));
+                    }
+                    let city = match &map.city {
+                        Some(c) => {
+                            let city = read::<City>(dir, &format!("cities/{c}.json"), &mut errs);
+                            if let Some(city) = &city
+                                && &city.id != c
+                            {
+                                errs.push(format!("cities/{c}.json: id is '{}', expected '{c}'", city.id));
+                            }
+                            city
+                        }
+                        None => None,
+                    };
+                    map.build(city);
+                    maps.push(map);
+                }
+            }
+        }
+
+        // Any parse error makes cross-checking pointless.
+        let (
+            Some(config),
+            Some(cards),
+            Some(enemy_cards),
+            Some(enemies),
+            Some(system_cards),
+            Some(laws),
+            Some(node_types),
+            Some(seasons),
+            Some(endings),
+        ) = (config, cards, enemy_cards, enemies, system_cards, laws, node_types, seasons, endings)
+        else {
+            return Err(errs);
+        };
+        if !errs.is_empty() {
+            return Err(errs);
+        }
+
+        let data = GameData {
+            config,
+            cards: index("cards.json", cards, &mut errs),
+            enemy_cards: index("enemy_cards.json", enemy_cards, &mut errs),
+            enemies: index("enemies.json", enemies, &mut errs),
+            system_cards: index("system_cards.json", system_cards, &mut errs),
+            laws: index("laws.json", laws, &mut errs),
+            node_types: index("node_types.json", node_types, &mut errs),
+            seasons,
+            endings,
+            maps,
+        };
+        data.validate(&mut errs);
+        if errs.is_empty() { Ok(data) } else { Err(errs) }
+    }
+
+    pub fn housing_index(&self, id: &str) -> Option<usize> {
+        self.config.housing.iter().position(|h| h.id == id)
+    }
+}

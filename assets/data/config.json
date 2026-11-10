@@ -9,7 +9,9 @@
   "hand_max": 10,
   "encounter_refill": 5,
   "rent_interval": 5,
-  "expel_grades": 4,
+  "allowance": 150,
+  "allowance_text": "Money from home arrives: your family sent what they could. Converted, it's a lot there and not much here.",
+  "expel_grades": 3,
   "depression_recover": 3,
   "burnout_rounds": 10,
   "counter_bonus": 5,
@@ -18,11 +20,11 @@
   "law_duration": 5,
   "rest_draw": 2,
   "rest_social": 1,
-  "police_die": 3,
-  "police_cooldown": 3,
+  "police_die": 2,
+  "police_cooldown": 4,
   "police_enemy": "police",
   "draft_choices": 3,
-  "maps": ["summer", "autumn"],
+  "maps": ["summer", "autumn", "winter", "spring"],
   "starting_deck": [
     "polite_excuse",
     "pretend_no_french",
@@ -62,13 +64,13 @@
     {
       "id": "room",
       "name": "Room",
-      "rent": 550,
+      "rent": 420,
       "home_node_type": "residence"
     },
     {
       "id": "residence",
       "name": "Student Residence",
-      "rent": 420,
+      "rent": 320,
       "home_node_type": "residence"
     }
   ],
@@ -93,7 +95,10 @@
       "You were invited to a Grand Ducal reception.",
       "You found a two-room flat in Limpertsberg for €600.",
       "The professor apologised for being late.",
-      "A politician answered your email."
+      "A politician answered your email.",
+      "The supervisor replied the same day, with capital letters.",
+      "The Christmas market gave you a free Glühwein.",
+      "The snow was cleared before the bus came."
     ]
   }
 }

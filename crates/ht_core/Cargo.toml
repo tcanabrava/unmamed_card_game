@@ -1,0 +1,9 @@
+[package]
+name = "ht_core"
+description = "Hostile Takeover rules: data model, game state machine, bot. No Bevy."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

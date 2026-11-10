@@ -4,5 +4,7 @@
   { "id": "sunday_rules", "name": "Sunday Closing Rules", "text": "Closed. All of it. Go home. (Assuming you have one.)", "blocks": true },
   { "id": "deposit_reform", "name": "Deposit Reform", "text": "Deposits now capped at two months. Agency fees now 'consultancy'.", "on_enter": [{ "type": "social", "amount": -1 }] },
   { "id": "bike_lane", "name": "New Bike Lane", "text": "A politician did something useful. It will be removed after the election.", "on_enter": [{ "type": "bus", "amount": 2 }] },
-  { "id": "photo_op", "name": "Photo Opportunity", "text": "A minister is visiting. The area is closed for 'security'.", "blocks": true }
+  { "id": "photo_op", "name": "Photo Opportunity", "text": "A minister is visiting. The area is closed for 'security'.", "blocks": true },
+  { "id": "christmas_traffic", "name": "Christmas Traffic Plan", "text": "Buses diverted for the market. Everyone's late, nobody's sorry.", "on_enter": [{ "type": "bus", "amount": -2 }] },
+  { "id": "terrace_tax", "name": "Terrace Tax", "text": "Sitting outside is now a premium experience.", "on_enter": [{ "type": "money", "amount": -10 }] }
 ]

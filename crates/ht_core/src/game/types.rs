@@ -1,0 +1,143 @@
+//! Types the game state is made of.
+
+use crate::data::*;
+use crate::rng::Rng;
+
+#[derive(Debug, Clone)]
+pub struct Student {
+    pub money: i32,
+    pub grades: i32,
+    pub social: i32,
+    pub ects: i32,
+    /// Index into `config.housing`.
+    pub housing: usize,
+    /// Node where the student lives (where they can rest), if anywhere.
+    pub home: Option<String>,
+    pub rent: i32,
+    pub depressed: bool,
+    pub depressed_rounds: u32,
+    /// Added to the next bus roll.
+    pub bus_bonus: i32,
+}
+
+/// A draw pile with a discard pile that is reshuffled in when it runs out.
+#[derive(Debug, Clone, Default)]
+pub struct Pile {
+    pub draw: Vec<String>,
+    pub discard: Vec<String>,
+}
+
+impl Pile {
+    pub(crate) fn new(mut cards: Vec<String>, rng: &mut Rng) -> Self {
+        rng.shuffle(&mut cards);
+        Pile { draw: cards, discard: Vec::new() }
+    }
+
+    pub(crate) fn draw(&mut self, rng: &mut Rng) -> Option<String> {
+        if self.draw.is_empty() {
+            std::mem::swap(&mut self.draw, &mut self.discard);
+            rng.shuffle(&mut self.draw);
+        }
+        self.draw.pop()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Context {
+    /// Something was waiting on the node the student arrived at.
+    Arrival,
+    /// The student chose a node action that is a fight.
+    NodeAction,
+    /// The police caught the student during the System's turn.
+    SystemTurn,
+}
+
+#[derive(Debug, Clone)]
+pub enum Source {
+    NodeEnemy(String),
+    Police,
+    /// From a node action; carries the action's `on_win` effects.
+    Action(Vec<Effect>),
+}
+
+#[derive(Debug, Clone)]
+pub struct RollInfo {
+    pub card: String,
+    pub roll: u32,
+    pub modifiers: i32,
+    pub counter: bool,
+    pub system_modifier: Option<String>,
+    pub total: i32,
+    pub difficulty: i32,
+    pub success: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Encounter {
+    pub enemy: String,
+    pub resolve: i32,
+    pub patience: i32,
+    /// The enemy card that will hit the student unless blocked.
+    pub intent: String,
+    pub(crate) deck: Vec<String>,
+    pub(crate) next: usize,
+    pub context: Context,
+    pub source: Source,
+    pub last_roll: Option<RollInfo>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Exam {
+    pub resolve: i32,
+    pub patience: i32,
+    pub question: String,
+    pub options: Vec<String>,
+    pub(crate) correct: usize,
+    pub(crate) asked: Vec<usize>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Phase {
+    /// Start of the turn: play help/bus cards, then roll the bus.
+    Bus,
+    /// Pick a destination up to `steps` away.
+    Move { steps: u32 },
+    /// Pick a node option.
+    Node,
+    Encounter(Encounter),
+    /// Map cleared: choose one of these cards.
+    Draft { choices: Vec<String> },
+    FinalExam(Exam),
+    GameOver { cause: EndingCause, text: String },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeOptionKind {
+    Action(usize),
+    Rest,
+    Exit,
+    Leave,
+}
+
+#[derive(Debug, Clone)]
+pub struct NodeOption {
+    pub label: String,
+    pub kind: NodeOptionKind,
+    pub available: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ActiveLaw {
+    pub law: String,
+    pub expires: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EncounterResult {
+    Won,
+    Lost,
+    Fled,
+}
+
+pub type ActionResult = Result<(), String>;
+

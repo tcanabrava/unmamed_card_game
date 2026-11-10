@@ -4,10 +4,10 @@
     "name": "Prof. Dr. Dr. Schmit",
     "text": "Has two doctorates and no patience. Thinks the bus timetable is a moral failing.",
     "resolve": 3,
-    "patience": 6,
+    "patience": 5,
     "deck": ["you_are_late", "attendance_mandatory", "read_my_book"],
-    "win": [{ "type": "ects", "amount": 5 }, { "type": "grades", "amount": 1 }],
-    "lose": [{ "type": "grades", "amount": -1 }],
+    "win": [{ "type": "ects", "amount": 8 }, { "type": "grades", "amount": 2 }],
+    "lose": [{ "type": "social", "amount": -1 }],
     "rewards": ["office_hours", "quote_the_syllabus", "study_group"],
     "memory": {
       "question": "What did Prof. Schmit care about most in class?",
@@ -33,10 +33,10 @@
     "id": "landlord",
     "name": "The Landlord",
     "text": "Owns six flats. Lives in none of them. 'Investor'.",
-    "resolve": 4,
+    "resolve": 3,
     "patience": 7,
     "deck": ["three_months_deposit", "only_luxembourgish", "forty_in_the_queue"],
-    "lose": [{ "type": "social", "amount": -1 }, { "type": "money", "amount": -20 }],
+    "lose": [{ "type": "social", "amount": -1 }],
     "rewards": ["cite_the_law", "luxembourgish_phrase"],
     "memory": {
       "question": "What did the landlord ask for at the viewing?",
@@ -65,7 +65,7 @@
     "patience": 5,
     "deck": ["papers_please", "fine_for_loitering", "you_match_a_description"],
     "win": [{ "type": "social", "amount": 1 }],
-    "lose": [{ "type": "money", "amount": -60 }, { "type": "social", "amount": -1 }],
+    "lose": [{ "type": "money", "amount": -40 }, { "type": "social", "amount": -1 }],
     "rewards": ["pretend_tourist", "cite_the_law"],
     "memory": {
       "question": "Why did the police stop you?",
@@ -100,6 +100,51 @@
     "memory": {
       "question": "What did you get at the restaurant in the Ville Haute?",
       "answer": "A bill with 'bread', 'water' and 'chair' on it."
+    }
+  },
+  {
+    "id": "exam_proctor",
+    "name": "Exam Proctor",
+    "text": "Walks between the rows like a prison guard who loves the job.",
+    "resolve": 3,
+    "patience": 6,
+    "deck": ["phones_in_the_box", "silence_please", "expired_student_card"],
+    "win": [{ "type": "ects", "amount": 10 }, { "type": "grades", "amount": 2 }],
+    "lose": [{ "type": "grades", "amount": -2 }],
+    "rewards": ["highlighted_notes", "silent_library", "doctors_note"],
+    "memory": {
+      "question": "What did the proctor take from you before the winter exam?",
+      "answer": "Your phone, your calculator, and your dignity. In a box."
+    }
+  },
+  {
+    "id": "christmas_vendor",
+    "name": "Christmas Market Vendor",
+    "text": "Sells Glühwein, Gromperekichelcher and your last €20.",
+    "resolve": 2,
+    "patience": 4,
+    "deck": ["gluhwein_price", "tourist_crowd"],
+    "win": [{ "type": "social", "amount": 3 }],
+    "lose": [{ "type": "money", "amount": -20 }],
+    "rewards": ["gluhwein_courage", "erasmus_friend"],
+    "memory": {
+      "question": "What did you bring home from the Christmas market?",
+      "answer": "A Glühwein cup with a reindeer on it. It cost €3. You still have it."
+    }
+  },
+  {
+    "id": "thesis_supervisor",
+    "name": "Thesis Supervisor",
+    "text": "Answers emails every three weeks, always with one line and no capital letters.",
+    "resolve": 4,
+    "patience": 7,
+    "deck": ["rewrite_chapter", "im_on_sabbatical", "cite_my_paper"],
+    "win": [{ "type": "ects", "amount": 12 }, { "type": "grades", "amount": 1 }],
+    "lose": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }],
+    "rewards": ["pretend_you_read_it", "silent_library", "ask_a_chatbot"],
+    "memory": {
+      "question": "What did your thesis supervisor ask you to do with chapter two?",
+      "answer": "Rewrite it, but as a different chapter."
     }
   }
 ]
