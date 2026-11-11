@@ -12,7 +12,10 @@ pub(crate) struct Weather {
 
 impl Weather {
     fn rand(&mut self) -> f32 {
-        self.seed = self.seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        self.seed = self
+            .seed
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
         (self.seed >> 8) as f32 / (1u32 << 24) as f32
     }
 }
@@ -42,7 +45,7 @@ pub(crate) fn draw_weather(
     weather.particles.truncate(count);
     let dt = time.delta_secs();
     let t = time.elapsed_secs();
-    let zoom = tf.scale().x;
+
     for (p, s, ph) in weather.particles.iter_mut() {
         p.y += *s * dt;
         p.x += (t + *ph).sin() * 12.0 * dt;
@@ -51,9 +54,13 @@ pub(crate) fn draw_weather(
         }
         if p.x < size.x - RIGHT
             && p.y > TOP
-            && let Ok(w) = camera.viewport_to_world_2d(tf, *p)
+            && let Ok(ray) = camera.viewport_to_world(tf, *p)
+            && let Some(distance) =
+                ray.intersect_plane(Vec3::Z * (MAP_HEIGHT + 10.0), InfinitePlane3d::new(Vec3::Z))
         {
-            gizmos.circle_2d(w, radius * zoom, color);
+            let at = ray.get_point(distance);
+            let scale = distance * 2.0 * (std::f32::consts::PI / 6.0).tan() / size.y;
+            gizmos.circle(Isometry3d::new(at, tf.rotation()), radius * scale, color);
         }
     }
 }

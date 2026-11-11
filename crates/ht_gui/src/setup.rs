@@ -2,8 +2,24 @@
 
 use crate::prelude::*;
 
-pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets<Mesh>>) {
-    commands.spawn(Camera2d);
+pub(crate) fn setup(
+    mut commands: Commands,
+    assets: Res<AssetServer>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    commands.spawn((
+        Camera3d::default(),
+        Msaa::Sample4,
+        bevy::anti_alias::fxaa::Fxaa::default(),
+        Transform::from_xyz(0.0, 0.0, 1500.0),
+    ));
+    commands.spawn((
+        DirectionalLight {
+            illuminance: 12000.0,
+            ..default()
+        },
+        Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.45, -0.35, 0.0)),
+    ));
     let fonts = Fonts {
         regular: assets.load("fonts/DejaVuSans.ttf"),
         bold: assets.load("fonts/DejaVuSans-Bold.ttf"),
@@ -29,5 +45,7 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>, mut meshes
         )],
     ));
     commands.insert_resource(fonts);
-    commands.insert_resource(MapAssets { circle: meshes.add(Circle::new(1.0)) });
+    commands.insert_resource(MapAssets {
+        circle: meshes.add(Circle::new(1.0)),
+    });
 }

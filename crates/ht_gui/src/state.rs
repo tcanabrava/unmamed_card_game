@@ -40,9 +40,6 @@ pub(crate) struct UiRoot;
 pub(crate) struct MapRoot;
 
 #[derive(Component)]
-pub(crate) struct StreetLabel;
-
-#[derive(Component)]
 pub(crate) struct Tooltip;
 
 #[derive(Component, Clone, Debug)]
@@ -150,7 +147,10 @@ impl UiState {
             if let Some(pos) = self.selected.iter().position(|s| *s == i) {
                 self.selected.remove(pos);
             } else if self.selected.len() >= self.data.config.max_modifiers {
-                return Err(format!("At most {} modifiers per roll.", self.data.config.max_modifiers));
+                return Err(format!(
+                    "At most {} modifiers per roll.",
+                    self.data.config.max_modifiers
+                ));
             } else {
                 self.selected.push(i);
             }
@@ -169,7 +169,11 @@ impl UiState {
         match &self.game.phase {
             Phase::Bus => self.game.play_card(i),
             Phase::Encounter(_) => {
-                let mods = if card.kind == CardKind::Help { Vec::new() } else { self.selected.clone() };
+                let mods = if card.kind == CardKind::Help {
+                    Vec::new()
+                } else {
+                    self.selected.clone()
+                };
                 self.game.encounter_play(i, &mods)
             }
             _ => Err(format!("“{}” can't be played right now.", card.name)),

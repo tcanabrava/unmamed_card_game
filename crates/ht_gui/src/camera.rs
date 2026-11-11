@@ -1,10 +1,11 @@
-//! The 2D camera: pan, zoom, glide to the student, stay over the map.
+//! The perspective camera: pan, zoom, glide to the student, stay over the map.
 
 use crate::prelude::*;
 
 #[derive(Resource)]
 pub(crate) struct CameraControl {
     pub(crate) zoom: f32,
+    pub(crate) focus: Vec2,
     /// Where the camera is gliding to, if anywhere.
     pub(crate) target: Option<Vec2>,
     /// Mouse position when a button went down on the map, and whether the
@@ -17,7 +18,14 @@ pub(crate) struct CameraControl {
 
 impl Default for CameraControl {
     fn default() -> Self {
-        CameraControl { zoom: 1.0, target: None, press: None, last_cursor: None, pan: Vec2::ZERO }
+        CameraControl {
+            zoom: 1.0,
+            focus: Vec2::ZERO,
+            target: None,
+            press: None,
+            last_cursor: None,
+            pan: Vec2::ZERO,
+        }
     }
 }
 
@@ -26,7 +34,8 @@ pub(crate) fn camera_control(
     mut cam: ResMut<CameraControl>,
     keys: Res<ButtonInput<KeyCode>>,
     time: Res<Time>,
-    mut camera: Single<&mut Transform, With<Camera2d>>,
+    window: Single<&Window>,
+    mut camera: Single<&mut Transform, With<Camera3d>>,
 ) {
     let dt = time.delta_secs();
     if state.recenter {
@@ -56,12 +65,12 @@ pub(crate) fn camera_control(
     }
     if pan != Vec2::ZERO {
         cam.target = None;
-        camera.translation += pan.extend(0.0);
+        cam.focus += pan;
     }
     if let Some(t) = cam.target {
-        let p = camera.translation.truncate();
+        let p = cam.focus;
         let next = p.lerp(t, (dt * 6.0).min(1.0));
-        camera.translation = next.extend(camera.translation.z);
+        cam.focus = next;
         if next.distance(t) < 1.0 {
             cam.target = None;
         }
@@ -72,7 +81,12 @@ pub(crate) fn camera_control(
         lo = lo.min(world(n.pos));
         hi = hi.max(world(n.pos));
     }
-    let p = camera.translation.truncate().clamp(lo, hi);
-    camera.translation = p.extend(camera.translation.z);
-    camera.scale = Vec3::new(cam.zoom, cam.zoom, 1.0);
+    cam.focus = cam.focus.clamp(lo, hi);
+    // A 60-degree vertical field of view gives zoom=1 one world unit per
+    // screen pixel at the focus plane. Zooming in smoothly reveals facades.
+    let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
+    let tilt = ((1.5 - cam.zoom) / (1.5 - MIN_ZOOM)).clamp(0.0, 1.0) * 0.85;
+    let focus = cam.focus.extend(MAP_HEIGHT);
+    camera.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
+    camera.look_at(focus, Vec3::Y);
 }

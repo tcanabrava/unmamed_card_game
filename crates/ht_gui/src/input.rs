@@ -3,7 +3,11 @@
 use crate::prelude::*;
 
 /// Finds the nearest entity (self or ancestor) that has component `C`.
-pub(crate) fn find_up<C: Component>(mut e: Entity, with: &Query<&C>, parents: &Query<&ChildOf>) -> Option<Entity> {
+pub(crate) fn find_up<C: Component>(
+    mut e: Entity,
+    with: &Query<&C>,
+    parents: &Query<&ChildOf>,
+) -> Option<Entity> {
     for _ in 0..16 {
         if with.get(e).is_ok() {
             return Some(e);
@@ -42,7 +46,11 @@ pub(crate) fn handle_clicks(
     }
 }
 
-pub(crate) fn handle_keys(keys: Res<ButtonInput<KeyCode>>, mut state: ResMut<UiState>, mut cam: ResMut<CameraControl>) {
+pub(crate) fn handle_keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut state: ResMut<UiState>,
+    mut cam: ResMut<CameraControl>,
+) {
     let digits = [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -93,9 +101,15 @@ pub(crate) fn pointer_over_ui(hover: &HoverMap, ui_nodes: &Query<(), With<Node>>
         .is_some_and(|hits| hits.keys().any(|e| ui_nodes.get(*e).is_ok()))
 }
 
-pub(crate) fn cursor_world(window: &Window, camera: &Camera, cam_tf: &GlobalTransform) -> Option<Vec2> {
+pub(crate) fn cursor_world(
+    window: &Window,
+    camera: &Camera,
+    cam_tf: &GlobalTransform,
+) -> Option<Vec2> {
     let cursor = window.cursor_position()?;
-    camera.viewport_to_world_2d(cam_tf, cursor).ok()
+    let ray = camera.viewport_to_world(cam_tf, cursor).ok()?;
+    let distance = ray.intersect_plane(Vec3::Z * MAP_HEIGHT, InfinitePlane3d::new(Vec3::Z))?;
+    Some(ray.get_point(distance).truncate())
 }
 
 /// The map node closest to `p`, if it is close enough to count as "on" it.
@@ -148,11 +162,18 @@ pub(crate) fn handle_map_mouse(
         let dragging = dragging || start.distance(c) > 6.0;
         cam.press = Some((start, dragging));
         if dragging && let Some(last) = cam.last_cursor {
-            let d = c - last;
-            let z = cam.zoom;
+            let (camera, tf) = *camera;
+            let on_plane = |cursor| {
+                let ray = camera.viewport_to_world(tf, cursor).ok()?;
+                let distance =
+                    ray.intersect_plane(Vec3::Z * MAP_HEIGHT, InfinitePlane3d::new(Vec3::Z))?;
+                Some(ray.get_point(distance).truncate())
+            };
             cam.target = None;
             // Screen y is down, world y is up.
-            cam.pan += Vec2::new(-d.x, d.y) * z;
+            if let (Some(previous), Some(current)) = (on_plane(last), on_plane(c)) {
+                cam.pan += previous - current;
+            }
         }
     }
     if buttons.just_released(MouseButton::Left)
@@ -189,8 +210,11 @@ pub(crate) fn handle_hover(
     mut colors: Query<(&Hoverable, &mut BackgroundColor)>,
     mut cards: Query<(&FanCard, &mut UiTransform, &mut ZIndex)>,
 ) {
-    let events: Vec<(Entity, bool)> =
-        out.read().map(|e| (e.entity, false)).chain(over.read().map(|e| (e.entity, true))).collect();
+    let events: Vec<(Entity, bool)> = out
+        .read()
+        .map(|e| (e.entity, false))
+        .chain(over.read().map(|e| (e.entity, true)))
+        .collect();
     for (ev, on) in events {
         if let Some(e) = find_up(ev, &hoverables, &parents)
             && let Ok((h, mut bg)) = colors.get_mut(e)

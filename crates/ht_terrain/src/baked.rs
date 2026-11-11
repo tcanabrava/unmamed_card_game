@@ -1,0 +1,329 @@
+//! Build-time city assets. No generation or triangulation is needed to load them.
+use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
+use ht_core::data::Map;
+
+pub const CITY_SEED: u64 = 1867;
+const SEASONS: [Season; 4] = [
+    Season::Summer,
+    Season::Autumn,
+    Season::Winter,
+    Season::Spring,
+];
+const STYLES: [Style; 7] = [
+    Style::OldTown,
+    Style::Urban,
+    Style::Towers,
+    Style::Suburb,
+    Style::Village,
+    Style::Campus,
+    Style::Ruin,
+];
+
+/// Fingerprint only geometry inputs, so all seasons can share one baked city.
+/// Custom data must be baked with the same inputs rather than silently using stale geometry.
+pub fn map_fingerprint(map: &Map) -> u64 {
+    let nodes: Vec<_> = map
+        .nodes
+        .iter()
+        .map(|node| (&node.id, node.pos, &node.kind, &node.district))
+        .collect();
+    let districts: Vec<_> = map
+        .districts
+        .iter()
+        .map(|district| (&district.id, &district.style))
+        .collect();
+    let rivers: Vec<_> = map.rivers.iter().map(|river| &river.points).collect();
+    let input = format!(
+        "{:?}{:?}{:?}{:?}{:?}",
+        nodes, map.edges, districts, rivers, map.areas
+    );
+    input.bytes().fold(0xcbf29ce484222325, |hash, byte| {
+        (hash ^ byte as u64).wrapping_mul(0x100000001b3)
+    })
+}
+
+pub struct BakedMesh {
+    pub positions: Vec<[f32; 3]>,
+    pub normals: Vec<[f32; 3]>,
+    pub palette: Vec<u8>,
+}
+pub struct BakedCity {
+    pub width: u32,
+    pub height: u32,
+    pub centre: [f32; 2],
+    pub size: [f32; 2],
+    pub ground: Vec<u8>,
+    pub meshes: Vec<BakedMesh>,
+}
+
+/// All expensive work is performed by the Cargo build script.
+pub fn bake_city(map: &Map) -> Vec<u8> {
+    let terrain = generate(map, CITY_SEED);
+    let buildings = terrain.building_footprints(CITY_SEED);
+    let mut out = b"HTCITY02".to_vec();
+    write_u32(&mut out, terrain.width as u32);
+    write_u32(&mut out, terrain.height as u32);
+    for value in terrain.centre().into_iter().chain(terrain.size()) {
+        write_f32(&mut out, value);
+    }
+    // Pre-render each seasonal ground and compress flat colors losslessly.
+    for season in SEASONS {
+        let pixels = terrain.render_ground(season);
+        let mut runs = Vec::new();
+        let mut i = 0;
+        while i < pixels.len() {
+            let pixel = &pixels[i..i + 4];
+            let mut end = i + 4;
+            while end < pixels.len() && pixels[end..end + 4] == *pixel {
+                end += 4;
+            }
+            write_u32(&mut runs, ((end - i) / 4) as u32);
+            runs.extend_from_slice(pixel);
+            i = end;
+        }
+        write_u32(&mut out, runs.len() as u32);
+        out.extend(runs);
+    }
+    write_u32(&mut out, buildings.len().div_ceil(512) as u32);
+    for batch in buildings.chunks(512) {
+        let mut vertices = Vec::new();
+        for building in batch {
+            let Cell::Roof { style, tone, .. } = terrain.cells[building.sample] else {
+                unreachable!()
+            };
+            let palette = (style as u8 * 4 + tone % 4) * 2;
+            for triangle in roof_triangles(&building.rings) {
+                for p in triangle.into_iter().rev() {
+                    vertices.push(([p[0], -p[1], building.height], [0., 0., 1.], palette));
+                }
+            }
+            for ring in &building.rings {
+                for i in 0..ring.len() {
+                    let a = ring[i];
+                    let b = ring[(i + 1) % ring.len()];
+                    let dx = b[0] - a[0];
+                    let dy = -(b[1] - a[1]);
+                    let length = dx.hypot(dy);
+                    if length <= f32::EPSILON {
+                        continue;
+                    }
+                    let normal = [-dy / length, dx / length, 0.];
+                    let corners = [
+                        [a[0], -a[1], 0.],
+                        [a[0], -a[1], building.height],
+                        [b[0], -b[1], building.height],
+                        [b[0], -b[1], 0.],
+                    ];
+                    for index in [0, 1, 2, 0, 2, 3] {
+                        vertices.push((corners[index], normal, palette + 1));
+                    }
+                }
+            }
+        }
+        write_u32(&mut out, vertices.len() as u32);
+        for (position, normal, palette) in vertices {
+            for value in position.into_iter().chain(normal) {
+                write_f32(&mut out, value);
+            }
+            out.push(palette);
+        }
+    }
+    out
+}
+
+/// Decode baked vertices and the selected pre-rendered seasonal ground.
+pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
+    let mut reader = Reader(bytes);
+    if reader.take(8)? != b"HTCITY02" {
+        return Err("invalid baked city version".into());
+    }
+    let width = reader.u32()?;
+    let height = reader.u32()?;
+    let centre = [reader.f32()?, reader.f32()?];
+    let size = [reader.f32()?, reader.f32()?];
+    let mut ground = Vec::new();
+    for candidate in SEASONS {
+        let length = reader.u32()? as usize;
+        let mut runs = Reader(reader.take(length)?);
+        if candidate != season {
+            continue;
+        }
+        let expected = width as usize * height as usize * 4;
+        while !runs.0.is_empty() {
+            let count = runs.u32()? as usize;
+            let pixel = runs.take(4)?;
+            if count > (expected - ground.len()) / 4 {
+                return Err("invalid ground run".into());
+            }
+            for _ in 0..count {
+                ground.extend_from_slice(pixel);
+            }
+        }
+        if ground.len() != expected {
+            return Err("invalid ground size".into());
+        }
+    }
+    let count = reader.u32()?;
+    let mut meshes = Vec::new();
+    for _ in 0..count {
+        let count = reader.u32()? as usize;
+        if count > reader.0.len() / 25 {
+            return Err("truncated baked vertices".into());
+        }
+        let mut mesh = BakedMesh {
+            positions: Vec::with_capacity(count),
+            normals: Vec::with_capacity(count),
+            palette: Vec::with_capacity(count),
+        };
+        for _ in 0..count {
+            mesh.positions
+                .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+            mesh.normals
+                .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+            let index = reader.take(1)?[0];
+            if index >= 56 {
+                return Err("invalid baked material".into());
+            }
+            mesh.palette.push(index);
+        }
+        meshes.push(mesh);
+    }
+    if !reader.0.is_empty() {
+        return Err("trailing baked city bytes".into());
+    }
+    Ok(BakedCity {
+        width,
+        height,
+        centre,
+        size,
+        ground,
+        meshes,
+    })
+}
+
+/// Linear vertex colors; only this inexpensive palette changes with the season.
+pub fn building_palette(season: Season) -> Vec<[f32; 4]> {
+    let linear = |v: u8| {
+        let s = v as f32 / 255.;
+        if s <= 0.04045 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let mut colors = Vec::new();
+    for style in STYLES {
+        for tone in 0..4 {
+            let rgb = cell_color(
+                Cell::Roof {
+                    style,
+                    tone,
+                    shade: Shade::Flat,
+                },
+                season,
+            )
+            .map(linear);
+            colors.push([rgb[0], rgb[1], rgb[2], 1.]);
+            colors.push([rgb[0] * 0.8, rgb[1] * 0.8, rgb[2] * 0.8, 1.]);
+        }
+    }
+    colors
+}
+fn write_u32(out: &mut Vec<u8>, value: u32) {
+    out.extend_from_slice(&value.to_le_bytes());
+}
+fn write_f32(out: &mut Vec<u8>, value: f32) {
+    out.extend_from_slice(&value.to_le_bytes());
+}
+struct Reader<'a>(&'a [u8]);
+impl<'a> Reader<'a> {
+    fn take(&mut self, length: usize) -> Result<&'a [u8], String> {
+        if length > self.0.len() {
+            return Err("truncated baked city".into());
+        }
+        let (head, tail) = self.0.split_at(length);
+        self.0 = tail;
+        Ok(head)
+    }
+    fn u32(&mut self) -> Result<u32, String> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    fn f32(&mut self) -> Result<f32, String> {
+        Ok(f32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn baked_assets_preserve_ground_geometry_and_seasons() {
+        let data =
+            ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+                .unwrap();
+        let map = &data.maps[0];
+        let terrain = generate(map, CITY_SEED);
+        let bytes = bake_city(map);
+        let mut previous_positions = None;
+        for season in SEASONS {
+            let city = load_city(&bytes, season).unwrap();
+            assert_eq!(city.ground, terrain.render_ground(season));
+            assert_eq!(city.size, terrain.size());
+            assert_eq!(city.centre, terrain.centre());
+            assert!(!city.meshes.is_empty());
+            let positions: Vec<_> = city
+                .meshes
+                .iter()
+                .flat_map(|mesh| mesh.positions.iter().copied())
+                .collect();
+            if let Some(previous) = &previous_positions {
+                assert_eq!(&positions, previous);
+            }
+            previous_positions = Some(positions);
+            for mesh in &city.meshes {
+                assert_eq!(mesh.positions.len(), mesh.normals.len());
+                assert_eq!(mesh.positions.len(), mesh.palette.len());
+                assert_eq!(mesh.positions.len() % 3, 0);
+                for (triangle, normals) in mesh
+                    .positions
+                    .chunks_exact(3)
+                    .zip(mesh.normals.chunks_exact(3))
+                {
+                    let a = triangle[0];
+                    let b = triangle[1];
+                    let c = triangle[2];
+                    let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                    let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+                    let cross = [
+                        u[1] * v[2] - u[2] * v[1],
+                        u[2] * v[0] - u[0] * v[2],
+                        u[0] * v[1] - u[1] * v[0],
+                    ];
+                    assert!(
+                        cross
+                            .into_iter()
+                            .zip(normals[0])
+                            .map(|(a, b)| a * b)
+                            .sum::<f32>()
+                            > 0.0,
+                        "winding must match outward normal"
+                    );
+                }
+            }
+        }
+        assert_ne!(
+            building_palette(Season::Summer),
+            building_palette(Season::Winter)
+        );
+        for length in [0, 7, bytes.len() / 2, bytes.len() - 1] {
+            assert!(load_city(&bytes[..length], Season::Summer).is_err());
+        }
+        let mut renamed = map.clone();
+        renamed.nodes[0].name = "Only a display name".into();
+        assert_eq!(map_fingerprint(map), map_fingerprint(&renamed));
+        let mut changed = map.clone();
+        changed.nodes[0].pos[0] += 1.0;
+        assert_ne!(map_fingerprint(map), map_fingerprint(&changed));
+    }
+}

@@ -1,82 +1,113 @@
-//! The terrain under the city graph: generated once per city by
-//! `ht_terrain`, rendered once per season into a texture, drawn as a sprite.
-
+//! Load city geometry baked by build.rs; runtime only uploads meshes and seasonal colors.
 use crate::prelude::*;
 use bevy::asset::RenderAssetUsages;
 use bevy::image::ImageSampler;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use ht_terrain::{Season, Terrain};
-use std::collections::HashMap;
+use ht_terrain::{
+    Season,
+    baked::{building_palette, load_city, map_fingerprint},
+};
 
-/// Same city, same terrain: the seed doesn't depend on the game seed.
-const TERRAIN_SEED: u64 = 1867;
-/// Darken the terrain a little so the graph on top stays readable.
-const TERRAIN_TINT: Color = Color::srgb(0.82, 0.82, 0.82);
+include!(concat!(env!("OUT_DIR"), "/city_assets.rs"));
 
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
-    /// City (or map) the terrain was generated for.
-    city: Option<String>,
-    terrain: Option<Terrain>,
-    images: HashMap<Season, Handle<Image>>,
-    /// What the sprite currently shows.
-    shown: Option<(String, Season)>,
+    key: Option<(String, Season)>,
+    meshes: Vec<Handle<Mesh>>,
+    materials: Vec<Handle<StandardMaterial>>,
+    image: Option<Handle<Image>>,
 }
-
 #[derive(Component)]
-pub(crate) struct TerrainSprite;
+pub(crate) struct CityTerrain;
 
-fn to_image(terrain: &Terrain, season: Season) -> Image {
-    let mut image = Image::new(
-        Extent3d { width: terrain.width as u32, height: terrain.height as u32, depth_or_array_layers: 1 },
-        TextureDimension::D2,
-        terrain.render(season),
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    // Crisp pixels: the SimCity look.
-    image.sampler = ImageSampler::nearest();
-    image
-}
-
-/// Makes sure the sprite shows the terrain of the current map and season.
 pub(crate) fn update_terrain(
     mut commands: Commands,
     state: Res<UiState>,
     mut cache: ResMut<TerrainCache>,
     mut images: ResMut<Assets<Image>>,
-    sprites: Query<Entity, With<TerrainSprite>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    roots: Query<Entity, With<CityTerrain>>,
 ) {
     let map = state.game.map();
-    let city = map.city.clone().unwrap_or_else(|| map.id.clone());
-    let season = Season::from_id(&state.game.season().id);
-    let key = (city.clone(), season);
-    if cache.shown.as_ref() == Some(&key) {
+    let key = (map.id.clone(), Season::from_id(&state.game.season().id));
+    if cache.key.as_ref() == Some(&key) {
         return;
     }
-    if cache.city.as_ref() != Some(&city) {
-        cache.terrain = Some(ht_terrain::generate(map, TERRAIN_SEED));
-        cache.images.clear();
-        cache.city = Some(city);
+    for entity in &roots {
+        commands.entity(entity).despawn();
     }
-    let Some(terrain) = cache.terrain.as_ref() else { return };
-    let (size, centre) = (terrain.size(), terrain.centre());
-    let handle = match cache.images.get(&season) {
-        Some(h) => h.clone(),
-        None => {
-            let h = images.add(to_image(terrain, season));
-            cache.images.insert(season, h.clone());
-            h
-        }
-    };
-    for e in &sprites {
-        commands.entity(e).despawn();
+    for handle in cache.meshes.drain(..) {
+        meshes.remove(handle.id());
     }
+    for handle in cache.materials.drain(..) {
+        materials.remove(handle.id());
+    }
+    if let Some(handle) = cache.image.take() {
+        images.remove(handle.id());
+    }
+    let fingerprint = map_fingerprint(map);
+    let bytes = city_bytes(fingerprint).unwrap_or_else(|| panic!(
+        "No baked city for map {}. Rebuild with HT_CITY_DATA pointing to the data directory used by --data.", map.id
+    ));
+    let city = load_city(bytes, key.1).expect("embedded city asset is valid");
+    let mut image = Image::new(
+        Extent3d {
+            width: city.width,
+            height: city.height,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        city.ground,
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD,
+    );
+    image.sampler = ImageSampler::linear();
+    let image = images.add(image);
+    let ground_material = materials.add(StandardMaterial {
+        base_color_texture: Some(image.clone()),
+        unlit: true,
+        ..default()
+    });
+    let ground_mesh = meshes.add(Rectangle::from_size(Vec2::from(city.size)));
     commands.spawn((
-        TerrainSprite,
-        Sprite { image: handle, custom_size: Some(Vec2::from(size)), color: TERRAIN_TINT, ..default() },
-        Transform::from_translation(world(centre).extend(-10.0)),
+        CityTerrain,
+        Mesh3d(ground_mesh.clone()),
+        MeshMaterial3d(ground_material.clone()),
+        Transform::from_translation(world(city.centre).extend(0.0)),
         Pickable::IGNORE,
     ));
-    cache.shown = Some(key);
+    let building_material = materials.add(StandardMaterial {
+        perceptual_roughness: 0.9,
+        ..default()
+    });
+    let mut handles = vec![ground_mesh];
+    let palette = building_palette(key.1);
+    for baked in city.meshes {
+        let colors: Vec<_> = baked
+            .palette
+            .iter()
+            .map(|index| palette[*index as usize])
+            .collect();
+        let mut mesh = Mesh::new(
+            bevy::mesh::PrimitiveTopology::TriangleList,
+            RenderAssetUsages::RENDER_WORLD,
+        );
+        mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, baked.positions);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, baked.normals);
+        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
+        let handle = meshes.add(mesh);
+        commands.spawn((
+            CityTerrain,
+            Mesh3d(handle.clone()),
+            MeshMaterial3d(building_material.clone()),
+            Transform::default(),
+            Pickable::IGNORE,
+        ));
+        handles.push(handle);
+    }
+    cache.meshes = handles;
+    cache.materials = vec![ground_material, building_material];
+    cache.image = Some(image);
+    cache.key = Some(key);
 }

@@ -66,7 +66,7 @@ fn grass(season: Season, v: u8) -> Rgb {
     }
 }
 
-fn color(cell: Cell, season: Season) -> Rgb {
+pub fn cell_color(cell: Cell, season: Season) -> Rgb {
     let winter = season == Season::Winter;
     match cell {
         Cell::Grass(v) | Cell::Meadow(v) => grass(season, v),
@@ -137,11 +137,23 @@ fn color(cell: Cell, season: Season) -> Rgb {
 }
 
 impl Terrain {
+    /// Ground beneath vector buildings. Roof pixels become neutral yards so
+    /// refining a footprint cannot leave a painted stair-step roof at its base.
+    pub fn render_ground(&self, season: Season) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.cells.len() * 4);
+        for cell in &self.cells {
+            let ground = if cell.is_roof() { Cell::Yard } else { *cell };
+            out.extend_from_slice(&cell_color(ground, season));
+            out.push(255);
+        }
+        out
+    }
+
     /// RGBA8 pixels (row-major, top-left first) for `season`.
     pub fn render(&self, season: Season) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cells.len() * 4);
         for (i, cell) in self.cells.iter().enumerate() {
-            let c = color(*cell, season);
+            let c = cell_color(*cell, season);
             // A little per-texel grain so flat areas don't look plastic.
             let grain = (hash(0xC0FFEE, i as i64, 0) % 13) as i16 - 6;
             for v in c {
@@ -159,7 +171,7 @@ mod tests {
 
     #[test]
     fn winter_is_whiter_than_summer() {
-        let g = |s| color(Cell::Grass(0), s).iter().map(|v| *v as u32).sum::<u32>();
+        let g = |s| cell_color(Cell::Grass(0), s).iter().map(|v| *v as u32).sum::<u32>();
         assert!(g(Season::Winter) > g(Season::Summer) + 200);
     }
 }

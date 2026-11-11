@@ -8,3 +8,7 @@ edition.workspace = true
 bevy.workspace = true
 ht_core.workspace = true
 ht_terrain.workspace = true
+
+[build-dependencies]
+ht_core.workspace = true
+ht_terrain.workspace = true

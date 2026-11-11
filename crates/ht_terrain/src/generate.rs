@@ -15,8 +15,8 @@ use crate::lots;
 use crate::noise::{fbm, hash, hash01, value};
 use ht_core::data::{EdgeKind, Map};
 
-/// Map units per texel. The texture is drawn with nearest-neighbour
-/// filtering, so this is also the "pixel size" of the SimCity look.
+/// Map units per semantic texel. The 3D renderer refines building outlines
+/// into polygons rather than exposing this grid as stepped walls.
 pub const TEXEL: f32 = 3.0;
 /// Countryside drawn around the outermost nodes, in map units.
 const MARGIN: f32 = 450.0;

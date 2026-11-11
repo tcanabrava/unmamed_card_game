@@ -10,16 +10,22 @@
 //! - [`Terrain::render`] turns cells into RGBA pixels for a [`Season`], so
 //!   the same city can be green, orange, snowy or in blossom.
 //!
-//! No Bevy here: the GUI uploads the pixels as a texture, and the tests can
-//! check the terrain headless.
+//! - [`Terrain::building_footprints`] extracts simplified polygon outlines
+//!   for the 3D city, preserving courtyards and concave buildings.
+//!
+//! No Bevy here: geometry and semantic tests run headless.
 
+pub mod baked;
 mod cell;
+mod footprint;
 mod generate;
 mod geom;
+mod height;
 mod lots;
 mod noise;
 mod render;
 
 pub use cell::{Cell, Shade, Style};
+pub use footprint::{BuildingFootprint, roof_triangles};
 pub use generate::{Terrain, generate};
-pub use render::Season;
+pub use render::{Season, cell_color};

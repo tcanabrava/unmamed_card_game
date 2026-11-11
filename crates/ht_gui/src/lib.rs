@@ -1,7 +1,7 @@
 //! Bevy front-end.
 //!
 //! During a run the only view is the city map, which is much bigger than the
-//! window: it lives in world space under a 2D camera you can pan and zoom.
+//! window: it lives in world space under a perspective camera you can pan and zoom.
 //! Everything else is UI on top of it: the HUD at the top, the turn panel and
 //! log on the right, the hand as a fan of playing cards at the bottom, and
 //! encounters / draft / exam / ending in a panel over the map.
@@ -26,7 +26,6 @@ mod widgets;
 
 /// Everything the modules share: Bevy, the rules crate, and each other.
 mod prelude {
-    pub(crate) use crate::*;
     pub(crate) use crate::camera::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
@@ -40,6 +39,7 @@ mod prelude {
     pub(crate) use crate::terrain_view::*;
     pub(crate) use crate::weather::*;
     pub(crate) use crate::widgets::*;
+    pub(crate) use crate::*;
     pub(crate) use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
     pub(crate) use bevy::picking::hover::HoverMap;
     pub(crate) use bevy::picking::pointer::PointerId;
@@ -69,6 +69,9 @@ pub(crate) const CARD_PEEK: f32 = 150.0;
 
 /// Radius of the circle the fan is laid out on.
 pub(crate) const FAN_RADIUS: f32 = 1500.0;
+
+/// Navigation overlays sit above the tallest generated tower.
+pub(crate) const MAP_HEIGHT: f32 = 130.0;
 
 pub(crate) const MIN_ZOOM: f32 = 0.35;
 
@@ -117,7 +120,10 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
-            .set(AssetPlugin { file_path: options.assets.to_string_lossy().into_owned(), ..default() })
+            .set(AssetPlugin {
+                file_path: options.assets.to_string_lossy().into_owned(),
+                ..default()
+            })
             .set(WindowPlugin {
                 primary_window: Some(Window {
                     title: "Hostile Takeover".into(),
@@ -130,7 +136,10 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(state)
     .insert_resource(Weather::default())
     .insert_resource(TerrainCache::default())
-    .insert_resource(CameraControl { zoom: options.zoom.unwrap_or(1.0), ..default() })
+    .insert_resource(CameraControl {
+        zoom: options.zoom.unwrap_or(1.0),
+        ..default()
+    })
     .add_systems(Startup, setup)
     .add_systems(
         Update,
@@ -143,15 +152,22 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             update_terrain,
             rebuild_map,
             rebuild_ui,
-            street_label_visibility,
             update_tooltip,
             draw_map_edges,
             draw_weather,
         )
             .chain(),
     );
+    app.add_systems(
+        PostUpdate,
+        project_map_labels
+            .after(bevy::transform::TransformSystems::Propagate)
+            .after(bevy::camera::CameraUpdateSystems)
+            .before(bevy::ui::UiSystems::Layout),
+    );
     if let Some(path) = options.screenshot {
-        app.insert_resource(DevScreenshot { path, frame: 0 }).add_systems(Update, dev_screenshot);
+        app.insert_resource(DevScreenshot { path, frame: 0 })
+            .add_systems(Update, dev_screenshot);
     }
     app.run();
 }
