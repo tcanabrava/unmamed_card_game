@@ -47,6 +47,11 @@ pub(crate) fn camera_control(
             cam.target = Some(map_point(n, &terrain) + Vec2::new(RIGHT / 2.0, -90.0) * cam.zoom);
         }
     }
+    if let Some(id) = state.finder.focus.take()
+        && let Some(node) = state.game.map().node(&id)
+    {
+        cam.target = Some(map_point(node, &terrain) + Vec2::new(RIGHT / 2., -90.) * cam.zoom);
+    }
     let mut dir = Vec2::ZERO;
     if keys.any_pressed([KeyCode::KeyA, KeyCode::ArrowLeft]) {
         dir.x -= 1.0;

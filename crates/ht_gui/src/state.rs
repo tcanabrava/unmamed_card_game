@@ -6,6 +6,7 @@ use crate::prelude::*;
 pub(crate) struct UiState {
     pub(crate) game: Game,
     pub(crate) inspected: Option<String>,
+    pub(crate) finder: PlaceFinder,
     pub(crate) show_graph: bool,
     pub(crate) data: Arc<GameData>,
     /// UI needs rebuilding.
@@ -50,6 +51,9 @@ pub(crate) struct Tooltip;
 pub(crate) enum UiAction {
     RollBus,
     Inspect(String),
+    Locate(String),
+    FilterPlaces(PlaceFilter),
+    PlacePage(usize),
     CloseInspection,
     FindPlayer,
     ToggleGraph,
@@ -102,9 +106,29 @@ impl UiState {
     }
 
     pub(crate) fn dispatch(&mut self, action: UiAction) {
+        let filter_only = matches!(action, UiAction::PlacePage(_))
+            || matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
         let hand_before = self.game.hand.clone();
         let map_before = self.game.map_index;
         let result = match action {
+            UiAction::Locate(node) => {
+                if self.game.map().node(&node).is_some() {
+                    self.finder.focus = Some(node.clone());
+                    self.inspected = Some(node);
+                }
+                Ok(())
+            }
+            UiAction::FilterPlaces(filter) => {
+                self.finder.filter = filter;
+                self.finder.page = 0;
+                self.finder.focus = None;
+                self.inspected = None;
+                Ok(())
+            }
+            UiAction::PlacePage(page) => {
+                self.finder.page = page;
+                Ok(())
+            }
             UiAction::Inspect(node) => {
                 self.inspected = Some(node);
                 Ok(())
@@ -132,6 +156,8 @@ impl UiState {
                 let result = self.game.travel(&n);
                 if result.is_ok() {
                     self.inspected = None;
+                    self.finder.page = 0;
+                    self.finder.focus = None;
                     self.recenter = true;
                 }
                 result
@@ -144,6 +170,7 @@ impl UiState {
                 self.game = Game::new(self.data.clone(), ht_core::assets::time_seed());
                 self.log.clear();
                 self.inspected = None;
+                self.finder = PlaceFinder::default();
                 self.turn_marker = (0, 0);
                 Ok(())
             }
@@ -151,9 +178,15 @@ impl UiState {
         if let Err(e) = result {
             self.log.push_back(format!("✗ {e}"));
         }
+        if filter_only {
+            self.dirty = true;
+            return;
+        }
         self.pull_log();
         if self.game.map_index != map_before {
             self.inspected = None;
+            self.finder.page = 0;
+            self.finder.focus = None;
         }
         // Hand indices shift whenever cards are played or drawn.
         if self.game.hand != hand_before {
@@ -246,6 +279,7 @@ mod navigation_tests {
             recenter: false,
             turn_marker: (0, 0),
             inspected: None,
+            finder: PlaceFinder::default(),
             show_graph: false,
         };
         state.dispatch(UiAction::Inspect(destination.clone()));

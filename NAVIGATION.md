@@ -14,9 +14,17 @@
 - **Places:** category badges identify playable stops: U study, H housing,
   € work, F food, B bars, T transport, A shelter and V viewpoints. Most geographic
   buildings are scenery, rather than gameplay destinations.
+- **Place finder:** browse explored housing, study, work, food/bar and transport
+  stops by category. Results show gameplay stop distance, prioritize reachable
+  destinations during movement, and have three results per page. Unknown
+  reachable stops appear anonymously under All, never under purpose filters.
+  Selecting a row locates and inspects the stop; it does not spend movement or
+  reveal terrain. Filtering and browsing do not advance the turn. Back to places
+  preserves the selected category and page; a new game resets them.
 - **Inspect before travelling:** click a badge to see its purpose, available
   actions, costs, visible threats, stop count and route modes. Click **Travel here**
-  to confirm. Unknown reachable stops have question marks and reveal no names or
+  to confirm. Threat warnings and travel controls come before long descriptions;
+  use the mouse wheel over the panel to scroll through place details. Unknown reachable stops have question marks and reveal no names or
   threats before exploration. **Escape** closes inspection.
 - **Threats:** red triangles indicate enemies; blue diamonds identify police.
   Their labels, inspection details, minimap markers and location reports disappear
@@ -37,3 +45,9 @@ if a bound OSM record disappears, so anchors can be reviewed explicitly.
 Verification: release workspace tests cover exploration persistence/reset, fog
 opacity, hidden actor privacy including event reports, minimap projection, verified
 anchors, graph costs, and selection followed by explicit travel confirmation.
+
+For reproducible inspection screenshots:
+
+```sh
+cargo run --release -- --seed 1867 --bot-steps 1 --inspect-stop rue_strasbourg --screenshot /tmp/place-inspector.png
+```

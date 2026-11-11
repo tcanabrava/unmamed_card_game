@@ -20,6 +20,7 @@ mod navigation;
 mod overlay;
 mod palette;
 mod panels;
+mod places;
 mod setup;
 mod state;
 mod terrain_view;
@@ -38,6 +39,7 @@ mod prelude {
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
+    pub(crate) use crate::places::*;
     pub(crate) use crate::setup::*;
     pub(crate) use crate::state::*;
     pub(crate) use crate::terrain_view::*;
@@ -93,6 +95,8 @@ pub struct GuiOptions {
     pub bot_steps: usize,
     /// Start with this hand card selected (lifted out of the fan).
     pub pick_card: Option<usize>,
+    /// Initially inspect this stop, useful for reproducible UI screenshots.
+    pub inspect_stop: Option<String>,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
     /// The `assets/` folder (fonts, data).
@@ -107,6 +111,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             break;
         }
     }
+    let inspect_stop = options
+        .inspect_stop
+        .filter(|id| game.map().node(id).is_some());
     let mut state = UiState {
         game,
         data,
@@ -118,7 +125,11 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         last_size: Vec2::ZERO,
         recenter: true,
         turn_marker: (0, 0),
-        inspected: None,
+        inspected: inspect_stop.clone(),
+        finder: PlaceFinder {
+            focus: inspect_stop,
+            ..default()
+        },
         show_graph: false,
     };
     state.pull_log();
@@ -155,6 +166,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         (
             handle_clicks,
             handle_keys,
+            scroll_places,
             handle_minimap,
             handle_map_mouse,
             handle_hover,

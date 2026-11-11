@@ -14,6 +14,7 @@ Developer options (window only):
   --screenshot FILE save a screenshot after start-up, then quit
   --bot-steps N     let the bot make N moves first
   --pick-card N     start with hand card N lifted out of the fan
+  --inspect-stop ID open a stop inspection (for UI screenshots)
   --zoom Z          start with camera zoom Z (1 = 1:1, bigger = further away)";
 
 #[derive(Debug, Default)]
@@ -25,6 +26,7 @@ pub struct Args {
     pub screenshot: Option<String>,
     pub bot_steps: usize,
     pub pick_card: Option<usize>,
+    pub inspect_stop:Option<String>,
     pub zoom: Option<f32>,
 }
 
@@ -52,6 +54,7 @@ impl Args {
                     a.auto = true;
                     a.text = true;
                 }
+                "--inspect-stop" => a.inspect_stop=Some(value("--inspect-stop")),
                 "--screenshot" => a.screenshot = Some(value("--screenshot")),
                 "--bot-steps" => a.bot_steps = value("--bot-steps").parse().unwrap_or_else(|_| bad("--bot-steps")),
                 "--pick-card" => a.pick_card = Some(value("--pick-card").parse().unwrap_or_else(|_| bad("--pick-card"))),

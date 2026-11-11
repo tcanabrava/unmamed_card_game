@@ -21,6 +21,7 @@ fn main() {
             screenshot: args.screenshot,
             bot_steps: args.bot_steps,
             pick_card: args.pick_card,
+            inspect_stop: args.inspect_stop,
             zoom: args.zoom,
             assets,
         },

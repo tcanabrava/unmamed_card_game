@@ -73,64 +73,221 @@ fn inspector(
     terrain: &TerrainCache,
     height: f32,
 ) {
-    root.spawn((Node {position_type:PositionType::Absolute,left:Val::Px(16.),top:Val::Px(TOP+346.),width:Val::Px(282.),
-        max_height:Val::Px((height-TOP-346.-CARD_PEEK-24.).max(130.)),overflow:Overflow::scroll_y(),
-        flex_direction:FlexDirection::Column,padding:UiRect::all(Val::Px(12.)),row_gap:Val::Px(7.),border_radius:BorderRadius::all(Val::Px(9.)),..default()},
-        BackgroundColor(Color::srgba(0.025,0.04,0.065,0.96))))
-    .with_children(|panel| {
-        let g=&state.game;
-        let selected=state.inspected.as_deref().and_then(|id|g.map().node(id));
-        let Some(node)=selected else {
-            panel.spawn(bold(fonts,"Explore the city",18.,PLAYER_COLOR));
-            panel.spawn(text(fonts,format!("YOU · {}",g.node_name(&g.position)),13.,TEXT));
-            panel.spawn(text(fonts,"Badges mark playable places. Other buildings are scenery. Click a badge to inspect it.",13.,DIM));
-            panel.spawn(text(fonts,"[U] Study   [H] Housing   [€] Work\n[F] Food   [B] Bar   [T] Transport\n▲ Enemy   ◆ Police   ⚑ Chapter goal",12.,TEXT));
-            panel.spawn(text(fonts,"Bright: in sight · Dim: explored\nDark: unexplored. Moving reveals the city.",12.,DIM));
-            return;
-        };
-        let known=exploration.known(map_point(node,&terrain));
-        panel.spawn(bold(fonts,if known {format!("{} {}",place_badge(&node.kind),node.name)} else {"[?] Unexplored stop".into()},18.,TEXT));
-        panel.spawn(text(fonts,if terrain.anchors.contains_key(&node.id) {"Travel stop · OSM location"} else {"Travel stop · location approximate"},11.,DIM));
-        if known {
-            let kind=state.data.node_types.get(&node.kind);
-            if let Some(kind)=kind {
-                panel.spawn(text(fonts,&kind.name,14.,GOLD));
-                for action in &kind.actions {
-                    let cost=if action.cost>0 {format!(" · €{}",g.scaled_cost(action.cost))} else {String::new()};
-                    panel.spawn(text(fonts,format!("• {}{}",action.label,cost),12.,TEXT));
-                    if !action.effects.is_empty() {panel.spawn(text(fonts,effects_text(&action.effects),11.,DIM));}
+    root.spawn((
+        PlacePanel,
+        ScrollPosition::default(),
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(16.),
+            top: Val::Px(TOP + 346.),
+            width: Val::Px(282.),
+            max_height: Val::Px((height - TOP - 346. - CARD_PEEK - 24.).max(130.)),
+            overflow: Overflow::scroll_y(),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(Val::Px(12.)),
+            row_gap: Val::Px(7.),
+            border_radius: BorderRadius::all(Val::Px(9.)),
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.96)),
+    ))
+    .with_children(|outer| {
+        outer
+            .spawn(Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(7.),
+                flex_shrink: 0.,
+                ..default()
+            })
+            .with_children(|panel| {
+                let g = &state.game;
+                let selected = state.inspected.as_deref().and_then(|id| g.map().node(id));
+                let Some(node) = selected else {
+                    place_finder(panel, fonts, state, exploration, terrain);
+                    return;
+                };
+                let known = exploration.known(map_point(node, &terrain));
+                panel.spawn(bold(
+                    fonts,
+                    if known {
+                        format!("{} {}", place_badge(&node.kind), node.name)
+                    } else {
+                        "[?] Unexplored stop".into()
+                    },
+                    18.,
+                    TEXT,
+                ));
+                panel.spawn(text(
+                    fonts,
+                    if terrain.anchors.contains_key(&node.id) {
+                        "Travel stop · OSM location"
+                    } else {
+                        "Travel stop · location approximate"
+                    },
+                    11.,
+                    DIM,
+                ));
+                if exploration.visible(map_point(node, terrain)) {
+                    if let Some(enemy) = g.node_enemies.get(&node.id) {
+                        panel.spawn(bold(
+                            fonts,
+                            format!("▲ {}", state.data.enemies[enemy].name),
+                            13.,
+                            BAD,
+                        ));
+                    }
+                    if g.police == node.id {
+                        panel.spawn(bold(fonts, "◆ Police present", 13., BAD));
+                    }
                 }
-            }
-            if exploration.visible(map_point(node,&terrain)) {
-                if let Some(id)=g.node_enemies.get(&node.id) {
-                    let enemy=&state.data.enemies[id];
-                    panel.spawn(bold(fonts,format!("▲ {}",enemy.name),14.,BAD));
-                    panel.spawn(text(fonts,&enemy.text,12.,TEXT));
-                    panel.spawn(text(fonts,format!("Resolve {} · Patience {}",enemy.resolve,enemy.patience),12.,BAD));
+                if g.destinations().iter().any(|(id, _)| id == &node.id) {
+                    button(
+                        panel,
+                        fonts,
+                        if node.id == g.position {
+                            "Stay here"
+                        } else {
+                            "Travel here"
+                        },
+                        Some(UiAction::Travel(node.id.clone())),
+                    );
+                } else if !matches!(g.phase, Phase::Move { .. }) {
+                    panel.spawn(text(
+                        fonts,
+                        "Roll the bus on your turn to travel.",
+                        12.,
+                        DIM,
+                    ));
+                } else {
+                    panel.spawn(text(
+                        fonts,
+                        "Beyond this turn's travel allowance.",
+                        12.,
+                        DIM,
+                    ));
                 }
-                if g.police==node.id {panel.spawn(bold(fonts,"◆ Police — a visit can trigger an encounter",13.,Color::srgb(0.5,0.7,1.)));}
-            } else {panel.spawn(text(fonts,"Outside sight. Threat positions are unknown.",12.,DIM));}
-        } else {panel.spawn(text(fonts,"Travel here to discover its places and threats.",13.,DIM));}
-        let route=shortest_route(g.map(),&g.position,&node.id);
-        let stops=route.len().saturating_sub(1);
-        if node.id==g.position {panel.spawn(bold(fonts,"YOU ARE HERE",13.,PLAYER_COLOR));}
-        else if !route.is_empty() {
-            panel.spawn(bold(fonts,format!("{stops} stop{} away",if stops==1 {""} else {"s"}),14.,PLAYER_COLOR));
-            let mut modes=Vec::new();
-            for pair in route.windows(2) {
-                if let Some(edge)=g.map().edges.iter().find(|edge|(edge.a==pair[0]&&edge.b==pair[1])||(edge.b==pair[0]&&edge.a==pair[1])) {
-                    let mode=match edge.kind {EdgeKind::Walk=>"walk",EdgeKind::Bus=>"bus",EdgeKind::Tram=>"tram",EdgeKind::Train=>"train"};
-                    if modes.last()!=Some(&mode) {modes.push(mode);}
+
+                panel
+                    .spawn(Node {
+                        column_gap: Val::Px(6.),
+                        ..default()
+                    })
+                    .with_children(|controls| {
+                        chip(
+                            controls,
+                            fonts,
+                            "‹ Places",
+                            Some(UiAction::CloseInspection),
+                            false,
+                        );
+                        chip(
+                            controls,
+                            fonts,
+                            "Show on map",
+                            Some(UiAction::Locate(node.id.clone())),
+                            false,
+                        );
+                    });
+                panel.spawn(text(
+                    fonts,
+                    "Scroll for place actions and details",
+                    11.,
+                    DIM,
+                ));
+                if known {
+                    let kind = state.data.node_types.get(&node.kind);
+                    if let Some(kind) = kind {
+                        panel.spawn(text(fonts, &kind.name, 14., GOLD));
+                        for action in &kind.actions {
+                            let cost = if action.cost > 0 {
+                                format!(" · €{}", g.scaled_cost(action.cost))
+                            } else {
+                                String::new()
+                            };
+                            panel.spawn(text(
+                                fonts,
+                                format!("• {}{}", action.label, cost),
+                                12.,
+                                TEXT,
+                            ));
+                            if !action.effects.is_empty() {
+                                panel.spawn(text(fonts, effects_text(&action.effects), 11., DIM));
+                            }
+                        }
+                    }
+                    if exploration.visible(map_point(node, &terrain)) {
+                        if let Some(id) = g.node_enemies.get(&node.id) {
+                            let enemy = &state.data.enemies[id];
+                            panel.spawn(bold(fonts, format!("▲ {}", enemy.name), 14., BAD));
+                            panel.spawn(text(fonts, &enemy.text, 12., TEXT));
+                            panel.spawn(text(
+                                fonts,
+                                format!("Resolve {} · Patience {}", enemy.resolve, enemy.patience),
+                                12.,
+                                BAD,
+                            ));
+                        }
+                        if g.police == node.id {
+                            panel.spawn(bold(
+                                fonts,
+                                "◆ Police — a visit can trigger an encounter",
+                                13.,
+                                Color::srgb(0.5, 0.7, 1.),
+                            ));
+                        }
+                    } else {
+                        panel.spawn(text(
+                            fonts,
+                            "Outside sight. Threat positions are unknown.",
+                            12.,
+                            DIM,
+                        ));
+                    }
+                } else {
+                    panel.spawn(text(
+                        fonts,
+                        "Travel here to discover its places and threats.",
+                        13.,
+                        DIM,
+                    ));
                 }
-            }
-            panel.spawn(text(fonts,modes.join(" → "),12.,TEXT));
-        }
-        panel.spawn(text(fonts,"Travel links show stops, not street directions.",11.,DIM));
-        if g.destinations().iter().any(|(id,_)|id==&node.id) {
-            button(panel,fonts,if node.id==g.position {"Stay here"} else {"Travel here"},Some(UiAction::Travel(node.id.clone())));
-        } else if !matches!(g.phase,Phase::Move {..}) {panel.spawn(text(fonts,"Roll the bus on your turn to travel.",12.,DIM));}
-        else {panel.spawn(text(fonts,"Beyond this turn's travel allowance.",12.,DIM));}
-        button(panel,fonts,"Close",Some(UiAction::CloseInspection));
+                let route = shortest_route(g.map(), &g.position, &node.id);
+                let stops = route.len().saturating_sub(1);
+                if node.id == g.position {
+                    panel.spawn(bold(fonts, "YOU ARE HERE", 13., PLAYER_COLOR));
+                } else if !route.is_empty() {
+                    panel.spawn(bold(
+                        fonts,
+                        format!("{stops} stop{} away", if stops == 1 { "" } else { "s" }),
+                        14.,
+                        PLAYER_COLOR,
+                    ));
+                    let mut modes = Vec::new();
+                    for pair in route.windows(2) {
+                        if let Some(edge) = g.map().edges.iter().find(|edge| {
+                            (edge.a == pair[0] && edge.b == pair[1])
+                                || (edge.b == pair[0] && edge.a == pair[1])
+                        }) {
+                            let mode = match edge.kind {
+                                EdgeKind::Walk => "walk",
+                                EdgeKind::Bus => "bus",
+                                EdgeKind::Tram => "tram",
+                                EdgeKind::Train => "train",
+                            };
+                            if modes.last() != Some(&mode) {
+                                modes.push(mode);
+                            }
+                        }
+                    }
+                    panel.spawn(text(fonts, modes.join(" → "), 12., TEXT));
+                }
+                panel.spawn(text(
+                    fonts,
+                    "Travel links show stops, not street directions.",
+                    11.,
+                    DIM,
+                ));
+            });
     });
 }
 
@@ -355,7 +512,7 @@ pub(crate) fn update_navigation(
     };
     view.timer += time.delta_secs();
     let stamp = format!(
-        "{}:{}:{}:{}:{:?}:{:?}:{}:{}:{:?}",
+        "{}:{}:{}:{}:{:?}:{:?}:{}:{}:{:?}:{:?}:{}",
         state.game.seed,
         state.game.round,
         state.game.map_index,
@@ -364,7 +521,9 @@ pub(crate) fn update_navigation(
         state.inspected,
         state.show_graph,
         exploration.revision,
-        Vec2::new(window.width(), window.height())
+        Vec2::new(window.width(), window.height()),
+        state.finder.filter,
+        state.finder.page
     );
     let rebuild = view.stamp != stamp;
     if view.timer >= 0.1 || rebuild {
@@ -669,6 +828,7 @@ mod tests {
             recenter: false,
             turn_marker: (0, 0),
             inspected: None,
+            finder: PlaceFinder::default(),
             show_graph: false,
         };
         let mut exploration = Exploration::default();
