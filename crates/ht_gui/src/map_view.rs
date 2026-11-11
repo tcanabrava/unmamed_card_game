@@ -29,13 +29,15 @@ pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(String
     tags
 }
 
-/// A screen-readable label anchored to a point on the 3D navigation plane.
+/// A screen-readable label with explicit importance, independent of its text.
 #[derive(Component)]
 pub(crate) struct MapLabel {
+    id: String,
     at: Vec3,
     offset: f32,
-    street: bool,
-    important: bool,
+    role: MapRole,
+    fallback_size: Vec2,
+    previous: Option<Vec2>,
 }
 
 pub(crate) fn map_label(
@@ -46,27 +48,33 @@ pub(crate) fn map_label(
     color: Color,
     at: Vec2,
     offset: f32,
-    street: bool,
+    role: MapRole,
     navigation_height: f32,
+    owner: &str,
+    key: &str,
 ) {
+    let width = (s.chars().count() as f32 * size * 0.65 + 10.).min(320.);
     parent.spawn((
         MapLabel {
-            at: at.extend(navigation_height + 2.0),
+            id: format!("{owner}:{key}"),
+            at: at.extend(navigation_height + 2.),
             offset,
-            street,
-            important: s.starts_with("●")
-                || s.starts_with("▲")
-                || s.starts_with("◆")
-                || s.starts_with("⚑")
-                || s.starts_with("SELECTED"),
+            role,
+            fallback_size: Vec2::new(width, size * 1.3 + 4.),
+            previous: None,
         },
         Node {
             position_type: PositionType::Absolute,
-            padding: UiRect::axes(Val::Px(5.0), Val::Px(2.0)),
+            max_width: Val::Px(320.),
+            padding: UiRect::axes(Val::Px(5.), Val::Px(2.)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.62)),
-        Pickable::IGNORE,
+        BackgroundColor(Color::srgba(0., 0., 0., 0.72)),
+        Hoverable {
+            base: Color::srgba(0., 0., 0., 0.72),
+            hover: Color::srgba(0., 0., 0., 0.95),
+        },
+        UiAction::Inspect(owner.to_string()),
         children![(
             Text::new(s),
             TextFont::from_font_size(size).with_font(font.clone()),
@@ -74,6 +82,40 @@ pub(crate) fn map_label(
             Pickable::IGNORE
         )],
     ));
+}
+
+pub(crate) fn node_role(
+    state: &UiState,
+    node: &ht_core::data::MapNode,
+    exploration: &Exploration,
+    terrain: &TerrainCache,
+    reachable: bool,
+) -> MapRole {
+    let g = &state.game;
+    let visible = exploration.visible(map_point(node, terrain));
+    if node.id == g.position {
+        MapRole::Player
+    } else if state.inspected.as_deref() == Some(&node.id) {
+        MapRole::Selected
+    } else if visible && (g.node_enemies.contains_key(&node.id) || g.police == node.id) {
+        MapRole::Threat
+    } else if node.id == g.map().exit {
+        MapRole::Goal
+    } else if g.student.home.as_deref() == Some(&node.id) {
+        MapRole::Home
+    } else if visible && g.politician == node.id {
+        MapRole::Official
+    } else if reachable && !exploration.known(map_point(node, terrain)) {
+        MapRole::Reachable
+    } else if matches!(node.kind.as_str(), "hub" | "university") {
+        MapRole::Landmark
+    } else if reachable {
+        MapRole::Reachable
+    } else if node.kind == "street" {
+        MapRole::Street
+    } else {
+        MapRole::Place
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -127,25 +169,23 @@ pub(crate) fn rebuild_map(
                 let visible = exploration.visible(map_point(n, &terrain));
                 let selected = state.inspected.as_deref() == Some(&n.id);
                 let reachable_stop = reachable.contains(&n.id);
-                if !known && !reachable_stop && n.id != map.exit {
+                if !known
+                    && !reachable_stop
+                    && n.id != map.exit
+                    && g.student.home.as_deref() != Some(&n.id)
+                    && !selected
+                {
                     continue;
                 }
 
+                let role = node_role(state, n, &exploration, &terrain, reachable_stop);
                 let p = map_point(n, &terrain);
                 let street = n.kind == "street";
                 let hostile = visible && g.node_enemies.contains_key(&n.id);
                 let police = visible && g.police == n.id;
                 let here = g.position == n.id;
                 let can_go = moving && reachable.contains(&n.id);
-                let r = if here {
-                    15.
-                } else if hostile || police {
-                    14.
-                } else if street {
-                    5.
-                } else {
-                    10.
-                };
+                let r = role.radius();
                 let mut fill = if here {
                     PLAYER_COLOR
                 } else if hostile {
@@ -171,56 +211,60 @@ pub(crate) fn rebuild_map(
                 } else {
                     None
                 };
-                if let Some((c, w)) = ring {
-                    root.spawn((
-                        Mesh3d(assets.circle.clone()),
-                        MeshMaterial3d(materials.add(StandardMaterial {
-                            base_color: c,
-                            unlit: true,
-                            ..default()
-                        })),
-                        Transform::from_translation(p.extend(navigation_height))
-                            .with_scale(Vec3::splat(r + w)),
-                        Pickable::IGNORE,
-                    ));
-                }
                 root.spawn((
-                    Mesh3d(if here {
-                        assets.circle.clone()
-                    } else if hostile {
-                        assets.triangle.clone()
-                    } else if police {
-                        assets.diamond.clone()
-                    } else {
-                        assets.circle.clone()
-                    }),
-                    MeshMaterial3d(materials.add(StandardMaterial {
-                        base_color: fill,
-                        unlit: true,
-                        alpha_mode: AlphaMode::Blend,
-                        ..default()
-                    })),
-                    Transform::from_translation(p.extend(navigation_height + 0.1))
-                        .with_scale(Vec3::splat(r)),
+                    MapMarker { role },
+                    Transform::from_translation(p.extend(navigation_height)),
+                    Visibility::default(),
                     Pickable::IGNORE,
-                ));
-                if here {
-                    root.spawn((
-                        PlayerPulse,
-                        Mesh3d(assets.circle.clone()),
+                ))
+                .with_children(|marker| {
+                    if let Some((c, w)) = ring {
+                        marker.spawn((
+                            Mesh3d(assets.circle.clone()),
+                            MeshMaterial3d(materials.add(StandardMaterial {
+                                base_color: c,
+                                unlit: true,
+                                ..default()
+                            })),
+                            Transform::default().with_scale(Vec3::splat(r + w)),
+                            Pickable::IGNORE,
+                        ));
+                    }
+                    marker.spawn((
+                        Mesh3d(if here {
+                            assets.circle.clone()
+                        } else if hostile {
+                            assets.triangle.clone()
+                        } else if police {
+                            assets.diamond.clone()
+                        } else {
+                            assets.circle.clone()
+                        }),
                         MeshMaterial3d(materials.add(StandardMaterial {
-                            base_color: PLAYER_COLOR.with_alpha(0.4),
-                            alpha_mode: AlphaMode::Blend,
+                            base_color: fill,
                             unlit: true,
+                            alpha_mode: AlphaMode::Blend,
                             ..default()
                         })),
-                        Transform::from_translation(p.extend(navigation_height + 0.2))
-                            .with_scale(Vec3::splat(24.)),
+                        Transform::from_translation(Vec3::Z * 0.1).with_scale(Vec3::splat(r)),
                         Pickable::IGNORE,
                     ));
-                }
-
-                let mut y = r + 6.;
+                    if here {
+                        marker.spawn((
+                            PlayerPulse,
+                            Mesh3d(assets.circle.clone()),
+                            MeshMaterial3d(materials.add(StandardMaterial {
+                                base_color: PLAYER_COLOR.with_alpha(0.4),
+                                alpha_mode: AlphaMode::Blend,
+                                unlit: true,
+                                ..default()
+                            })),
+                            Transform::from_translation(Vec3::Z * 0.2).with_scale(Vec3::splat(24.)),
+                            Pickable::IGNORE,
+                        ));
+                    }
+                });
+                let mut y = role.radius() + 6.;
                 let stops = g
                     .destinations()
                     .iter()
@@ -228,6 +272,8 @@ pub(crate) fn rebuild_map(
                     .map(|(_, d)| *d);
                 let mut label = if here {
                     format!("● YOU · {}", n.name)
+                } else if !known && g.student.home.as_deref() == Some(&n.id) {
+                    "⌂ Home · unexplored".into()
                 } else if !known && n.id == map.exit {
                     "⚑ Goal · unexplored".into()
                 } else if !known {
@@ -244,6 +290,12 @@ pub(crate) fn rebuild_map(
                         stops.map(|d| format!(" · {d} stops")).unwrap_or_default()
                     )
                 };
+                if role == MapRole::Goal && known {
+                    label = format!("⚑ {label}");
+                }
+                if role == MapRole::Home && known {
+                    label = format!("⌂ {label}");
+                }
                 if selected && !here && !label.starts_with("SELECTED") {
                     label = format!("SELECTED · {label}");
                 }
@@ -262,13 +314,41 @@ pub(crate) fn rebuild_map(
                         },
                         p,
                         y,
-                        street && !here && !selected,
+                        if matches!(role, MapRole::Threat | MapRole::Official) {
+                            MapRole::Place
+                        } else {
+                            role
+                        },
                         navigation_height,
+                        &n.id,
+                        "name",
                     );
                     y += 22.;
                 }
                 if known {
-                    for (tag, color) in node_tags(state, &pal, &n.id) {
+                    for (index, (tag, color)) in
+                        node_tags(state, &pal, &n.id).into_iter().enumerate()
+                    {
+                        if tag.contains("exit") && role == MapRole::Goal
+                            || tag == "⌂ home" && role == MapRole::Home
+                        {
+                            continue;
+                        }
+                        let tag_role = if tag == "⌂ home" {
+                            MapRole::Home
+                        } else if tag.contains("exit") {
+                            MapRole::Goal
+                        } else if tag == "POLICE"
+                            || g.node_enemies
+                                .get(&n.id)
+                                .is_some_and(|id| state.data.enemies[id].name == tag)
+                        {
+                            MapRole::Threat
+                        } else if tag == "politician" {
+                            MapRole::Official
+                        } else {
+                            MapRole::Notice
+                        };
                         // Moving threats disappear outside current vision, even in explored areas.
                         if !visible && tag != "⌂ home" && !tag.contains("exit") {
                             continue;
@@ -294,8 +374,10 @@ pub(crate) fn rebuild_map(
                             color,
                             p,
                             y,
-                            false,
+                            tag_role,
                             navigation_height,
+                            &n.id,
+                            &format!("tag-{index}"),
                         );
                         y += 21.;
                     }
@@ -304,25 +386,127 @@ pub(crate) fn rebuild_map(
         });
 }
 
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn project_map_labels(
     cam: Res<CameraControl>,
+    window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    mut labels: Query<(&MapLabel, &mut Node, &mut Visibility)>,
+    mut labels: Query<
+        (
+            Entity,
+            &mut MapLabel,
+            &mut Node,
+            &mut Visibility,
+            &ComputedNode,
+        ),
+        Without<MapMarker>,
+    >,
+    mut markers: Query<(&MapMarker, &mut Transform, &mut Visibility), Without<MapLabel>>,
+    blockers: Query<
+        (
+            &ComputedNode,
+            &UiGlobalTransform,
+            &Node,
+            Has<PlayerIndicator>,
+            Has<Tooltip>,
+            Option<&Visibility>,
+        ),
+        (
+            Or<(
+                With<MapUiBlocker>,
+                With<PlacePanel>,
+                With<FanCard>,
+                With<Tooltip>,
+            )>,
+            Without<MapLabel>,
+            Without<MapMarker>,
+        ),
+    >,
+    mut gizmos: Gizmos,
 ) {
     let (camera, transform) = *camera;
-    for (label, mut node, mut visibility) in &mut labels {
-        let point = camera.world_to_viewport(transform, label.at);
-        if let Ok(point) = point
-            && (label.important
-                || if label.street {
-                    cam.zoom < STREET_LABEL_ZOOM
-                } else {
-                    cam.zoom < 1.7
-                })
+    let viewport = Rect::from_corners(
+        Vec2::new(12., TOP + 30.),
+        Vec2::new(
+            (window.width() - RIGHT - 12.).max(12.),
+            (window.height() - CARD_PEEK - 14.).max(TOP + 30.),
+        ),
+    );
+    let mut reserved = Vec::new();
+    for (node, global, style, player, tooltip, visibility) in &blockers {
+        if node.is_empty() || visibility == Some(&Visibility::Hidden) {
+            continue;
+        }
+        let rect = if (player || tooltip)
+            && let (Val::Px(x), Val::Px(y)) = (style.left, style.top)
         {
-            node.left = Val::Px(point.x + 12.0);
-            node.top = Val::Px(point.y + label.offset);
+            Rect::from_corners(
+                Vec2::new(x, y),
+                Vec2::new(x, y) + node.size() * node.inverse_scale_factor(),
+            )
+        } else {
+            ui_bounds(node, global)
+        };
+        reserved.push(rect);
+    }
+    for (marker, mut tf, mut visibility) in &mut markers {
+        let point = camera.world_to_viewport(transform, tf.translation);
+        let unit = camera.world_to_viewport(transform, tf.translation + Vec3::X);
+        if marker.role.marker_visible(cam.zoom)
+            && let (Ok(point), Ok(unit)) = (point, unit)
+        {
+            let pixels_per_unit = point.distance(unit).max(0.001);
+            tf.scale = Vec3::splat(1. / pixels_per_unit);
             *visibility = Visibility::Inherited;
+        } else {
+            *visibility = Visibility::Hidden;
+        }
+    }
+    let mut candidates = Vec::new();
+    for (_, label, _, _, measured) in &labels {
+        if !label.role.label_visible(cam.zoom) {
+            continue;
+        }
+        if let Ok(point) = camera.world_to_viewport(transform, label.at) {
+            let size = if measured.is_empty() {
+                label.fallback_size
+            } else {
+                measured.size() * measured.inverse_scale_factor()
+            };
+            candidates.push(LabelCandidate {
+                id: label.id.clone(),
+                anchor: point,
+                size,
+                preferred: Vec2::new(12., label.offset),
+                previous: label.previous,
+                role: label.role,
+            });
+        }
+    }
+    let placed: std::collections::BTreeMap<_, _> = place_labels(candidates, viewport, &reserved)
+        .into_iter()
+        .map(|label| (label.id, label.rect))
+        .collect();
+    for (_, mut label, mut node, mut visibility, _) in &mut labels {
+        if let Some(rect) = placed.get(&label.id) {
+            node.left = Val::Px(rect.min.x);
+            node.top = Val::Px(rect.min.y);
+            *visibility = Visibility::Inherited;
+            if let Ok(anchor) = camera.world_to_viewport(transform, label.at) {
+                label.previous = Some(rect.min - anchor);
+                let end = anchor.clamp(rect.min, rect.max);
+                if anchor.distance(end) > 12.
+                    && let Ok(ray) = camera.viewport_to_world(transform, end)
+                    && let Some(distance) =
+                        ray.intersect_plane(Vec3::Z * label.at.z, InfinitePlane3d::new(Vec3::Z))
+                {
+                    gizmos.line(
+                        label.at,
+                        ray.get_point(distance),
+                        Color::srgba(0.8, 0.86, 0.9, 0.4),
+                    );
+                }
+            }
         } else {
             *visibility = Visibility::Hidden;
         }
@@ -460,5 +644,149 @@ pub(crate) fn draw_map_edges(
                 color,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod layout_privacy_tests {
+    use super::*;
+    fn setup() -> (UiState, Exploration, TerrainCache) {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let game = Game::new(data.clone(), 1867);
+        let mut lo = Vec2::splat(f32::MAX);
+        let mut hi = Vec2::splat(f32::MIN);
+        for n in &game.map().nodes {
+            lo = lo.min(world(n.pos));
+            hi = hi.max(world(n.pos));
+        }
+        let mut exploration = Exploration::default();
+        exploration.reveal(
+            game.seed,
+            "city".into(),
+            MapBounds {
+                min: lo - Vec2::splat(450.),
+                max: hi + Vec2::splat(450.),
+            },
+            world(game.map().node(&game.position).unwrap().pos),
+        );
+        (
+            UiState {
+                game,
+                data,
+                inspected: None,
+                finder: PlaceFinder::default(),
+                show_graph: false,
+                dirty: true,
+                map_dirty: true,
+                log: VecDeque::new(),
+                selected: vec![],
+                picked: None,
+                last_size: Vec2::ZERO,
+                recenter: false,
+                turn_marker: (0, 0),
+            },
+            exploration,
+            TerrainCache::default(),
+        )
+    }
+    #[test]
+    fn hidden_actors_cannot_promote_remembered_places_into_overview_threat_markers() {
+        let (mut state, mut exploration, terrain) = setup();
+        let here = exploration.player.unwrap();
+        let far = state
+            .game
+            .map()
+            .nodes
+            .iter()
+            .find(|n| n.id != state.game.map().exit && world(n.pos).distance(here) > SIGHT * 3.)
+            .unwrap()
+            .clone();
+        let bounds = exploration.bounds().unwrap();
+        exploration.reveal(state.game.seed, "city".into(), bounds, world(far.pos));
+        exploration.reveal(state.game.seed, "city".into(), bounds, here);
+        state
+            .game
+            .node_enemies
+            .insert(far.id.clone(), "aggressive_drunk".into());
+        state.game.police = far.id.clone();
+        assert!(exploration.known(world(far.pos)) && !exploration.visible(world(far.pos)));
+        assert_ne!(
+            node_role(&state, &far, &exploration, &terrain, false),
+            MapRole::Threat
+        );
+        exploration.reveal(state.game.seed, "city".into(), bounds, world(far.pos));
+        assert_eq!(
+            node_role(&state, &far, &exploration, &terrain, false),
+            MapRole::Threat
+        );
+    }
+    #[test]
+    fn overview_picking_does_not_select_hidden_street_markers() {
+        let (mut state, mut exploration, terrain) = setup();
+        let node = state
+            .game
+            .map()
+            .nodes
+            .iter()
+            .find(|n| {
+                n.kind == "street" && n.id != state.game.position && n.id != state.game.map().exit
+            })
+            .unwrap()
+            .clone();
+        state.game.phase = Phase::Bus;
+        state.game.node_enemies.clear();
+        state.game.police.clear();
+        state.game.politician.clear();
+        exploration.reveal(
+            state.game.seed,
+            "city".into(),
+            exploration.bounds().unwrap(),
+            world(node.pos),
+        );
+        assert_eq!(
+            node_at(&state, &exploration, &terrain, world(node.pos), MIN_ZOOM),
+            Some(node.id.clone())
+        );
+        assert_ne!(
+            node_at(&state, &exploration, &terrain, world(node.pos), MAX_ZOOM),
+            Some(node.id)
+        );
+    }
+    #[test]
+    fn movement_keeps_known_landmarks_but_does_not_identify_unknown_ones() {
+        let (mut state, mut exploration, terrain) = setup();
+        state.game.node_enemies.clear();
+        state.game.police.clear();
+        state.game.politician.clear();
+        let here = exploration.player.unwrap();
+        let landmark = state
+            .game
+            .map()
+            .nodes
+            .iter()
+            .find(|n| {
+                n.kind == "hub"
+                    && n.id != state.game.map().exit
+                    && world(n.pos).distance(here) > SIGHT * 3.
+            })
+            .unwrap()
+            .clone();
+        assert!(!exploration.known(world(landmark.pos)));
+        assert_eq!(
+            node_role(&state, &landmark, &exploration, &terrain, true),
+            MapRole::Reachable
+        );
+        exploration.reveal(
+            state.game.seed,
+            "city".into(),
+            exploration.bounds().unwrap(),
+            world(landmark.pos),
+        );
+        assert_eq!(
+            node_role(&state, &landmark, &exploration, &terrain, true),
+            MapRole::Landmark
+        );
     }
 }

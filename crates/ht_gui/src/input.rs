@@ -131,6 +131,12 @@ pub(crate) fn node_at(
     zoom: f32,
 ) -> Option<String> {
     let reach = 22.0 * zoom.max(1.0);
+    let reachable: BTreeSet<_> = state
+        .game
+        .destinations()
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
     state
         .game
         .map()
@@ -139,7 +145,13 @@ pub(crate) fn node_at(
         .filter(|n| {
             exploration.known(map_point(n, &terrain))
                 || n.id == state.game.map().exit
-                || state.game.destinations().iter().any(|(id, _)| id == &n.id)
+                || state.game.student.home.as_deref() == Some(&n.id)
+                || state.inspected.as_deref() == Some(&n.id)
+                || reachable.contains(&n.id)
+        })
+        .filter(|n| {
+            node_role(state, n, exploration, terrain, reachable.contains(&n.id))
+                .marker_visible(zoom)
         })
         .map(|n| (map_point(n, &terrain).distance(p), n))
         .filter(|(d, _)| *d < reach)

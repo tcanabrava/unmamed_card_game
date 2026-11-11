@@ -580,6 +580,7 @@ pub(crate) fn update_navigation(
                     border_radius: BorderRadius::all(Val::Px(9.)),
                     ..default()
                 },
+                MapUiBlocker,
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
             .with_children(|mini| {
@@ -630,6 +631,7 @@ pub(crate) fn update_navigation(
                     top: Val::Px(TOP + 12.),
                     ..default()
                 },
+                MapUiBlocker,
                 BackgroundColor(PANEL),
             ))
             .with_children(|p| {
@@ -646,6 +648,7 @@ pub(crate) fn update_navigation(
             });
             root.spawn((
                 PlayerIndicator,
+                MapUiBlocker,
                 UiAction::FindPlayer,
                 Node {
                     position_type: PositionType::Absolute,

@@ -15,6 +15,7 @@ mod cards;
 mod dev;
 mod exploration;
 mod input;
+mod map_layout;
 mod map_view;
 mod navigation;
 mod overlay;
@@ -34,6 +35,7 @@ mod prelude {
     pub(crate) use crate::dev::*;
     pub(crate) use crate::exploration::*;
     pub(crate) use crate::input::*;
+    pub(crate) use crate::map_layout::*;
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
@@ -186,7 +188,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     );
     app.add_systems(
         PostUpdate,
-        (project_map_labels, position_player_indicator)
+        (position_player_indicator, project_map_labels)
+            .chain()
             .after(bevy::transform::TransformSystems::Propagate)
             .after(bevy::camera::CameraUpdateSystems)
             .before(bevy::ui::UiSystems::Layout),

@@ -14,6 +14,17 @@
 - **Places:** category badges identify playable stops: U study, H housing,
   € work, F food, B bars, T transport, A shelter and V viewpoints. Most geographic
   buildings are scenery, rather than gameplay destinations.
+- **Zoom-aware markers:** overview zoom keeps the player, selected destination,
+  visible threats, home, chapter goal, and explored transport/study landmarks.
+  Local places and street markers appear as you zoom in. Reachable stops remain
+  selectable at overview zoom, with unknown ones retaining anonymous markers.
+  Marker sizes stay readable in screen pixels rather than growing over buildings.
+- **Readable labels:** labels are placed by importance and avoid one another, the
+  HUD, minimap, place panel, player beacon, hover tooltips and cards. Valid placements stay stable
+  while panning. Crowded lower-priority labels yield; marker hover and the place
+  finder still provide details. Leader lines connect displaced labels to their
+  stops, and clicking a label opens that stop's inspection. Hidden local markers
+  cannot accidentally intercept clicks at overview zoom.
 - **Place finder:** browse explored housing, study, work, food/bar and transport
   stops by category. Results show gameplay stop distance, prioritize reachable
   destinations during movement, and have three results per page. Unknown
