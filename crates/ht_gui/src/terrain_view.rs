@@ -1,6 +1,7 @@
 //! Load city geometry baked by build.rs; runtime only uploads meshes and seasonal colors.
 use crate::prelude::*;
 use bevy::asset::RenderAssetUsages;
+use bevy::camera::visibility::NoFrustumCulling;
 use bevy::image::ImageSampler;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use ht_terrain::{
@@ -18,6 +19,11 @@ pub(crate) struct MappedLocation {
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
     key: Option<(String, Season)>,
+    streets: ht_terrain::street_routes::StreetRoutes,
+    pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
+    pub(crate) route_notice: String,
+    route_key: Option<(String, Option<String>, u64)>,
+    route_mesh: Option<Handle<Mesh>>,
     pub(crate) navigation_height: f32,
     pub(crate) bounds: Option<MapBounds>,
     pub(crate) map_units_per_metre: Option<f32>,
@@ -96,6 +102,8 @@ pub(crate) fn update_terrain(
         })
         .collect();
     cache.places = city.places;
+    cache.streets = city.streets;
+    cache.route_key = None;
     let mut image = Image::new(
         Extent3d {
             width: city.width,
@@ -134,33 +142,72 @@ pub(crate) fn update_terrain(
         perceptual_roughness: 0.9,
         ..default()
     });
-    let mut handles = vec![ground_mesh];
+    let faded_material = materials.add(StandardMaterial {
+        base_color: Color::srgba(1., 1., 1., 0.18),
+        alpha_mode: AlphaMode::Blend,
+        perceptual_roughness: 0.9,
+        ..default()
+    });
+    let route_material = materials.add(StandardMaterial {
+        base_color: GOLD,
+        unlit: true,
+        ..default()
+    });
+    let route_handle = meshes.add(empty_city_mesh());
+    commands.spawn((
+        CityTerrain,
+        NoFrustumCulling,
+        Mesh3d(route_handle.clone()),
+        MeshMaterial3d(route_material.clone()),
+        Transform::default(),
+        Pickable::IGNORE,
+    ));
+    cache.route_mesh = Some(route_handle.clone());
+    let mut handles = vec![ground_mesh, route_handle];
     let palette = building_palette(key.1);
     for baked in city.meshes {
-        let colors: Vec<_> = baked
-            .palette
-            .iter()
-            .map(|index| palette[*index as usize])
-            .collect();
-        let mut mesh = Mesh::new(
-            bevy::mesh::PrimitiveTopology::TriangleList,
-            RenderAssetUsages::RENDER_WORLD,
-        );
-        mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, baked.positions);
-        mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, baked.normals);
-        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
-        let handle = meshes.add(mesh);
-        commands.spawn((
-            CityTerrain,
-            Mesh3d(handle.clone()),
-            MeshMaterial3d(building_material.clone()),
-            Transform::default(),
-            Pickable::IGNORE,
-        ));
+        let colors: Vec<_> = baked.palette.iter().map(|i| palette[*i as usize]).collect();
+        let handle = meshes.add(city_mesh(&baked.positions, &baked.normals, &colors));
+        let entity = commands
+            .spawn((
+                CityTerrain,
+                Mesh3d(handle.clone()),
+                MeshMaterial3d(building_material.clone()),
+                Transform::default(),
+                Pickable::IGNORE,
+            ))
+            .id();
+        if !baked.buildings.is_empty() {
+            let faded = meshes.add(empty_city_mesh());
+            commands.spawn((
+                CityTerrain,
+                NoFrustumCulling,
+                Mesh3d(faded.clone()),
+                MeshMaterial3d(faded_material.clone()),
+                Transform::default(),
+                Pickable::IGNORE,
+                bevy::light::NotShadowCaster,
+            ));
+            commands.entity(entity).insert(NoFrustumCulling);
+            let mask = vec![false; baked.buildings.len()];
+            commands.entity(entity).insert(RouteBuildings {
+                baked,
+                colors,
+                opaque: handle.clone(),
+                faded: faded.clone(),
+                mask,
+            });
+            handles.push(faded);
+        }
         handles.push(handle);
     }
     cache.meshes = handles;
-    cache.materials = vec![ground_material, building_material];
+    cache.materials = vec![
+        ground_material,
+        building_material,
+        faded_material,
+        route_material,
+    ];
     cache.image = Some(image);
     cache.key = Some(key);
 }
@@ -259,6 +306,204 @@ mod location_tests {
         assert_eq!(
             location_description(&terrain, "fictional", true).0,
             "Approximate game location"
+        );
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct RouteBuildings {
+    baked: ht_terrain::baked::BakedMesh,
+    colors: Vec<[f32; 4]>,
+    opaque: Handle<Mesh>,
+    faded: Handle<Mesh>,
+    mask: Vec<bool>,
+}
+fn empty_city_mesh() -> Mesh {
+    city_mesh(&[], &[], &[])
+}
+fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4]]) -> Mesh {
+    // A zero-area triangle keeps persistent empty batches valid for the renderer.
+    if positions.is_empty() {
+        return city_mesh(&[[0.; 3]; 3], &[[0., 0., 1.]; 3], &[[0.; 4]; 3]);
+    }
+    let mut mesh = Mesh::new(
+        bevy::mesh::PrimitiveTopology::TriangleList,
+        RenderAssetUsages::RENDER_WORLD,
+    );
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions.to_vec());
+    mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals.to_vec());
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.to_vec());
+    mesh
+}
+fn segment_distance(p: Vec2, a: Vec2, b: Vec2) -> f32 {
+    let d = b - a;
+    let t = ((p - a).dot(d) / d.length_squared().max(0.0001)).clamp(0., 1.);
+    p.distance(a + d * t)
+}
+pub(crate) fn update_street_preview(
+    state: Res<UiState>,
+    exploration: Res<Exploration>,
+    mut terrain: ResMut<TerrainCache>,
+    mut buildings: Query<&mut RouteBuildings>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    let key = (
+        state.game.position.clone(),
+        state.inspected.clone(),
+        exploration.revision,
+    );
+    if terrain.route_key.as_ref() == Some(&key) {
+        return;
+    }
+    terrain.route_key = Some(key);
+    let stops = state
+        .inspected
+        .as_deref()
+        .map(|s| shortest_route(state.game.map(), &state.game.position, s))
+        .unwrap_or_default();
+    let mut triangles = Vec::new();
+    let mut segments = Vec::new();
+    let mut missing = 0;
+    for pair in stops.windows(2) {
+        if let Some(link) = terrain
+            .streets
+            .links
+            .iter()
+            .find(|l| (l.a == pair[0] && l.b == pair[1]) || (l.b == pair[0] && l.a == pair[1]))
+        {
+            triangles.extend_from_slice(&link.triangles);
+            segments.extend_from_slice(&link.segments);
+        } else {
+            missing += 1;
+        }
+    }
+    terrain.route_notice = if stops.len() < 2 {
+        "You are here.".into()
+    } else if segments.is_empty() {
+        "No connected street preview for these stops.".into()
+    } else {
+        format!(
+            "{}Street preview; approximate stop access. Walking/transit access is unverified. Fog covers unexplored sections.",
+            if missing > 0 { "Partial route. " } else { "" }
+        )
+    };
+    // Fog remains above the paint; neither selection nor fading reveals unknown streets.
+    let known_segments: Vec<_> = segments
+        .iter()
+        .filter(|s| {
+            exploration.known(Vec2::new(s[0][0], s[0][1]))
+                && exploration.known(Vec2::new(s[1][0], s[1][1]))
+        })
+        .copied()
+        .collect();
+    terrain.route_segments = segments;
+    if let Some(handle) = &terrain.route_mesh {
+        let positions: Vec<_> = triangles.into_iter().flatten().collect();
+        let normals = vec![[0., 0., 1.]; positions.len()];
+        let colors = vec![[1.; 4]; positions.len()];
+        if let Some(mut mesh) = meshes.get_mut(handle) {
+            *mesh = city_mesh(&positions, &normals, &colors);
+        }
+    }
+    for mut batch in &mut buildings {
+        let mask: Vec<_> = batch
+            .baked
+            .buildings
+            .iter()
+            .map(|&(start, end)| {
+                let vertices = &batch.baked.positions[start as usize..end as usize];
+                let mut min = Vec2::splat(f32::INFINITY);
+                let mut max = Vec2::splat(f32::NEG_INFINITY);
+                for p in vertices {
+                    let p = Vec2::new(p[0], p[1]);
+                    min = min.min(p);
+                    max = max.max(p);
+                }
+                let centre = (min + max) * 0.5;
+                building_near_route(centre, centre.distance(max), &known_segments, &exploration)
+            })
+            .collect();
+        if batch.mask == mask {
+            continue;
+        }
+        let mut positions = [Vec::new(), Vec::new()];
+        let mut normals = [Vec::new(), Vec::new()];
+        let mut colors = [Vec::new(), Vec::new()];
+        for (i, &(start, end)) in batch.baked.buildings.iter().enumerate() {
+            let group = usize::from(mask[i]);
+            let range = start as usize..end as usize;
+            positions[group].extend_from_slice(&batch.baked.positions[range.clone()]);
+            normals[group].extend_from_slice(&batch.baked.normals[range.clone()]);
+            colors[group].extend_from_slice(&batch.colors[range]);
+        }
+        for (i, handle) in [&batch.opaque, &batch.faded].into_iter().enumerate() {
+            if let Some(mut mesh) = meshes.get_mut(handle) {
+                *mesh = city_mesh(&positions[i], &normals[i], &colors[i]);
+            }
+        }
+        batch.mask = mask;
+    }
+}
+
+fn building_near_route(
+    centre: Vec2,
+    radius: f32,
+    segments: &[[[f32; 3]; 2]],
+    exploration: &Exploration,
+) -> bool {
+    exploration.known(centre)
+        && segments.iter().any(|s| {
+            segment_distance(
+                centre,
+                Vec2::new(s[0][0], s[0][1]),
+                Vec2::new(s[1][0], s[1][1]),
+            ) < radius + 12.
+        })
+}
+#[cfg(test)]
+mod route_tests {
+    use super::*;
+    #[test]
+    fn fading_tracks_the_corridor_and_restores_without_a_route() {
+        let mut exploration = Exploration::default();
+        exploration.reveal(
+            1,
+            "test".into(),
+            MapBounds {
+                min: Vec2::splat(-2000.),
+                max: Vec2::splat(2000.),
+            },
+            Vec2::ZERO,
+        );
+        let path = [[[0., 0., 1.], [100., 0., 1.]]];
+        assert!(building_near_route(
+            Vec2::new(40., 15.),
+            5.,
+            &path,
+            &exploration
+        ));
+        assert!(!building_near_route(
+            Vec2::new(40., 40.),
+            5.,
+            &path,
+            &exploration
+        ));
+        assert!(!building_near_route(
+            Vec2::new(40., 15.),
+            5.,
+            &[],
+            &exploration
+        ));
+        let hidden = [[[1000., 0., 1.], [1100., 0., 1.]]];
+        assert!(!building_near_route(
+            Vec2::new(1040., 10.),
+            5.,
+            &hidden,
+            &exploration
+        ));
+        assert_eq!(
+            segment_distance(Vec2::new(3., 4.), Vec2::ZERO, Vec2::ZERO),
+            5.
         );
     }
 }

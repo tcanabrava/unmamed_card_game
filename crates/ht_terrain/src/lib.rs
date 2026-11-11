@@ -24,9 +24,10 @@ mod geom;
 mod height;
 mod lots;
 mod noise;
+pub mod real;
 mod render;
 pub mod roads;
-pub mod real;
+pub mod street_routes;
 
 pub use cell::{Cell, Shade, Style};
 pub use footprint::{BuildingFootprint, roof_triangles};

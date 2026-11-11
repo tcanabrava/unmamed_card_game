@@ -1,0 +1,187 @@
+//! Build-time geometric street previews. These do not assert pedestrian access or transit service.
+use crate::{real::RealCity, roads::RoadSegment};
+use ht_core::data::Map;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BinaryHeap};
+
+#[derive(Default, Serialize, Deserialize)]
+pub struct StreetRoutes {
+    pub links: Vec<StreetLink>,
+}
+#[derive(Serialize, Deserialize)]
+pub struct StreetLink {
+    pub a: String,
+    pub b: String,
+    /// Each pair follows a source road segment, in world coordinates.
+    pub segments: Vec<[[f32; 3]; 2]>,
+    pub triangles: Vec<[[f32; 3]; 3]>,
+}
+fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+fn path(graph: &[Vec<(usize, usize, f32)>], start: usize, end: usize) -> Option<Vec<usize>> {
+    let mut costs = vec![u64::MAX; graph.len()];
+    let mut previous = vec![None; graph.len()];
+    let mut heap = BinaryHeap::new();
+    costs[start] = 0;
+    heap.push(std::cmp::Reverse((0u64, start)));
+    while let Some(std::cmp::Reverse((cost, node))) = heap.pop() {
+        if cost != costs[node] {
+            continue;
+        }
+        if node == end {
+            break;
+        }
+        for &(next, edge, length) in &graph[node] {
+            let candidate = cost + (length * 1000.).ceil().max(1.) as u64;
+            if candidate < costs[next] {
+                costs[next] = candidate;
+                previous[next] = Some((node, edge));
+                heap.push(std::cmp::Reverse((candidate, next)));
+            }
+        }
+    }
+    if costs[end] == u64::MAX {
+        return None;
+    }
+    let mut result = Vec::new();
+    let mut at = end;
+    while at != start {
+        let (node, edge) = previous[at]?;
+        result.push(edge);
+        at = node;
+    }
+    result.reverse();
+    Some(result)
+}
+pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> StreetRoutes {
+    let mut points = Vec::new();
+    let mut ids = BTreeMap::new();
+    let mut graph: Vec<Vec<(usize, usize, f32)>> = Vec::new();
+    for (edge, road) in roads.iter().enumerate() {
+        let mut ends = [0; 2];
+        for (i, p) in [road.a, road.b].into_iter().enumerate() {
+            let key = ((p[0] * 1000.).round() as i64, (p[1] * 1000.).round() as i64);
+            ends[i] = *ids.entry(key).or_insert_with(|| {
+                let id = points.len();
+                points.push(p);
+                graph.push(Vec::new());
+                id
+            });
+        }
+        let length = distance(road.a, road.b);
+        graph[ends[0]].push((ends[1], edge, length));
+        graph[ends[1]].push((ends[0], edge, length));
+    }
+    let anchors: BTreeMap<String, crate::anchors::AnchorDefinition> =
+        serde_json::from_str(include_str!("../../../real_maps/game_anchors.json"))
+            .expect("reviewed anchors");
+    let snap = |id: &str| -> Option<usize> {
+        let node = map.node(id)?;
+        let p = real
+            .and_then(|r| {
+                anchors
+                    .get(id)
+                    .and_then(|a| r.places.iter().find(|p| p.id == a.osm_id))
+            })
+            .map_or(node.pos, |p| p.position);
+        points
+            .iter()
+            .enumerate()
+            .map(|(i, q)| (i, distance(p, *q)))
+            .filter(|(_, d)| *d <= 60.)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    };
+    let mut result = StreetRoutes::default();
+    for edge in &map.edges {
+        let Some((a, b)) = snap(&edge.a).zip(snap(&edge.b)) else {
+            continue;
+        };
+        let Some(route) = path(&graph, a, b) else {
+            continue;
+        };
+        if route.is_empty() {
+            continue;
+        }
+        let mut link = StreetLink {
+            a: edge.a.clone(),
+            b: edge.b.clone(),
+            segments: Vec::new(),
+            triangles: Vec::new(),
+        };
+        let elevation = |p| real.map_or(0., |r| r.elevation(p));
+        for index in route {
+            let road = &roads[index];
+            link.segments.push([
+                [road.a[0], -road.a[1], elevation(road.a) + 0.8],
+                [road.b[0], -road.b[1], elevation(road.b) + 0.8],
+            ]);
+            let ribbon = RoadSegment {
+                a: road.a,
+                b: road.b,
+                width: road.width.min(7.).max(2.),
+            };
+            for mut triangle in crate::roads::road_triangles_with_caps(&ribbon, 4) {
+                for p in &mut triangle {
+                    p[2] = elevation([p[0], -p[1]]) + 0.8;
+                }
+                link.triangles.push(triangle);
+            }
+        }
+        result.links.push(link);
+    }
+    result
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn baked_preview_uses_source_bends_and_omits_unsnappable_stops() {
+        let data =
+            ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+                .unwrap();
+        let mut map = data.maps[0].clone();
+        map.edges.truncate(1);
+        let a = map.edges[0].a.clone();
+        let b = map.edges[0].b.clone();
+        map.nodes.iter_mut().find(|n| n.id == a).unwrap().pos = [0., 0.];
+        map.nodes.iter_mut().find(|n| n.id == b).unwrap().pos = [200., 200.];
+        let roads = [
+            RoadSegment {
+                a: [0., 0.],
+                b: [200., 0.],
+                width: 4.,
+            },
+            RoadSegment {
+                a: [200., 0.],
+                b: [200., 200.],
+                width: 4.,
+            },
+        ];
+        let preview = bake(&map, None, &roads);
+        assert_eq!(preview.links.len(), 1);
+        assert_eq!(
+            preview.links[0].segments,
+            vec![
+                [[0., 0., 0.8], [200., 0., 0.8]],
+                [[200., 0., 0.8], [200., -200., 0.8]]
+            ]
+        );
+        assert!(!preview.links[0].triangles.is_empty());
+        map.nodes.iter_mut().find(|n| n.id == b).unwrap().pos = [2000., 2000.];
+        assert!(bake(&map, None, &roads).links.is_empty());
+    }
+    #[test]
+    fn shortest_streets_follow_bends_and_reject_disconnected_components() {
+        let graph = vec![
+            vec![(1, 0, 2.), (2, 2, 20.)],
+            vec![(0, 0, 2.), (2, 1, 3.)],
+            vec![(1, 1, 3.), (0, 2, 20.)],
+            vec![],
+        ];
+        assert_eq!(path(&graph, 0, 2), Some(vec![0, 1]));
+        assert_eq!(path(&graph, 2, 0), Some(vec![1, 0]));
+        assert_eq!(path(&graph, 0, 3), None);
+    }
+}

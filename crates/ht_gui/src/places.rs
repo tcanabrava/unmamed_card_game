@@ -376,7 +376,6 @@ mod tests {
                 data,
                 inspected: None,
                 finder: PlaceFinder::default(),
-                show_graph: false,
                 dirty: true,
                 map_dirty: true,
                 log: VecDeque::new(),

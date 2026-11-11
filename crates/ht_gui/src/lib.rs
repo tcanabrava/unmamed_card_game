@@ -132,7 +132,6 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             focus: inspect_stop,
             ..default()
         },
-        show_graph: false,
     };
     state.pull_log();
 
@@ -179,7 +178,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             rebuild_map,
             rebuild_ui,
             update_tooltip,
-            draw_map_edges,
+            update_street_preview,
             draw_weather,
             update_navigation,
             animate_player,

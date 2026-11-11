@@ -593,60 +593,6 @@ pub(crate) fn update_tooltip(
     **vis = Visibility::Inherited;
 }
 
-pub(crate) fn draw_map_edges(
-    mut gizmos: Gizmos,
-    state: Res<UiState>,
-    cam: Res<CameraControl>,
-    terrain: Res<TerrainCache>,
-    exploration: Res<Exploration>,
-) {
-    let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
-    let g = &state.game;
-    let map = g.map();
-    let reachable: BTreeSet<String> = g.destinations().into_iter().map(|(n, _)| n).collect();
-    let selected = state.inspected.as_deref();
-    let route = selected
-        .map(|id| shortest_route(map, &g.position, id))
-        .unwrap_or_default();
-    for e in &map.edges {
-        let on_route = route
-            .windows(2)
-            .any(|pair| (pair[0] == e.a && pair[1] == e.b) || (pair[1] == e.a && pair[0] == e.b));
-        if !on_route && !state.show_graph {
-            continue;
-        }
-
-        let (Some(na), Some(nb)) = (map.node(&e.a), map.node(&e.b)) else {
-            continue;
-        };
-        let (pa, pb) = (map_point(na, &terrain), map_point(nb, &terrain));
-        if !on_route && !(exploration.known(pa) && exploration.known(pb)) {
-            continue;
-        }
-        let lit = on_route || reachable.contains(&e.a) && reachable.contains(&e.b);
-        let color = if lit { GOLD } else { edge_color(e.kind) };
-        gizmos.line(
-            pa.extend(navigation_height),
-            pb.extend(navigation_height),
-            color,
-        );
-        if matches!(e.kind, EdgeKind::Tram | EdgeKind::Train) {
-            // Draw express lines thicker: offset copies ~1 screen pixel apart.
-            let n = (pb - pa).perp().normalize_or_zero() * cam.zoom;
-            gizmos.line(
-                (pa + n).extend(navigation_height),
-                (pb + n).extend(navigation_height),
-                color,
-            );
-            gizmos.line(
-                (pa - n).extend(navigation_height),
-                (pb - n).extend(navigation_height),
-                color,
-            );
-        }
-    }
-}
-
 #[cfg(test)]
 mod layout_privacy_tests {
     use super::*;
@@ -677,7 +623,6 @@ mod layout_privacy_tests {
                 data,
                 inspected: None,
                 finder: PlaceFinder::default(),
-                show_graph: false,
                 dirty: true,
                 map_dirty: true,
                 log: VecDeque::new(),

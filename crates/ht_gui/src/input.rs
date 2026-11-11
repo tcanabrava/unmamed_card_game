@@ -62,10 +62,6 @@ pub(crate) fn handle_keys(
         KeyCode::Digit8,
         KeyCode::Digit9,
     ];
-    if keys.just_pressed(KeyCode::KeyG) {
-        state.show_graph = !state.show_graph;
-        state.touch();
-    }
     if keys.just_pressed(KeyCode::Escape) && state.inspected.is_some() {
         state.inspected = None;
         state.touch();

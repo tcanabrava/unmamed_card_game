@@ -40,10 +40,21 @@
 - **Threats:** red triangles indicate enemies; blue diamonds identify police.
   Their labels, inspection details, minimap markers and location reports disappear
   outside current sight, even when the underlying terrain has been explored.
-- **Travel links:** hidden by default. Selecting a destination previews its shortest
-  route in stops, using exactly the game's movement graph and allowance. **G**
-  toggles other explored travel links. These are stop connections, not
-  street-by-street walking directions. Gameplay costs and connectivity are unchanged.
+- **Street previews:** selecting a destination paints gold ribbons onto connected
+  source streets for each connection in the game's shortest stop route. The minimap
+  shows the same streets in explored areas. Floating graph lines and the G toggle
+  have been removed. Nearby explored buildings become translucent and recover when
+  selection closes or changes; roads remain opaque. Fog still covers unknown sections.
+  Disconnected or distant stops produce partial/unavailable previews, without invented
+  straight connectors. Stops snap within 60 map units; stop access remains approximate.
+  The cached roads lack access restrictions and service routes: previews illustrate
+  road geometry, rather than verified walking or transit directions. Game connectivity,
+  stop costs and movement allowance are unchanged.
+
+Street adjacency, shortest street paths, draped highlight geometry and individual
+building vertex ranges are baked offline with the city. Runtime selects cached paths
+and partitions existing building geometry into opaque/translucent batches; it does
+not fetch maps or regenerate building shapes.
 
 `real_maps/game_anchors.json` now binds twelve landmarks and access/area references
 through reviewed OSM identities. In addition to Gare, Hamilius, Philharmonie,

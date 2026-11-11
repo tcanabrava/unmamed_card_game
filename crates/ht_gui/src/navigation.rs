@@ -162,6 +162,8 @@ fn inspector(
                     ));
                 }
 
+                panel.spawn(text(fonts, terrain.route_notice.as_str(), 11., GOLD));
+
                 panel
                     .spawn(Node {
                         column_gap: Val::Px(6.),
@@ -276,12 +278,6 @@ fn inspector(
                     }
                     panel.spawn(text(fonts, modes.join(" → "), 12., TEXT));
                 }
-                panel.spawn(text(
-                    fonts,
-                    "Travel links show stops, not street directions.",
-                    11.,
-                    DIM,
-                ));
             });
     });
 }
@@ -378,19 +374,6 @@ fn minimap_pixels(
         }
     }
     let g = &state.game;
-    for edge in &g.map().edges {
-        let (Some(a), Some(b)) = (g.map().node(&edge.a), g.map().node(&edge.b)) else {
-            continue;
-        };
-        if exploration.known(map_point(a, &terrain)) && exploration.known(map_point(b, &terrain)) {
-            line(
-                &mut pixels,
-                projection.project(map_point(a, &terrain)),
-                projection.project(map_point(b, &terrain)),
-                [65, 82, 91, 255],
-            );
-        }
-    }
     // Explicit map boundary gives a size reference even before exploration.
     let corners = [
         bounds.min,
@@ -440,16 +423,16 @@ fn minimap_pixels(
             }
         }
     }
-    if let Some(selected) = &state.inspected {
-        for pair in shortest_route(g.map(), &g.position, selected).windows(2) {
-            if let (Some(a), Some(b)) = (g.map().node(&pair[0]), g.map().node(&pair[1])) {
-                line(
-                    &mut pixels,
-                    projection.project(map_point(a, &terrain)),
-                    projection.project(map_point(b, &terrain)),
-                    [255, 213, 65, 255],
-                );
-            }
+    for segment in &terrain.route_segments {
+        let a = Vec2::new(segment[0][0], segment[0][1]);
+        let b = Vec2::new(segment[1][0], segment[1][1]);
+        if exploration.known(a) && exploration.known(b) {
+            line(
+                &mut pixels,
+                projection.project(a),
+                projection.project(b),
+                [255, 213, 65, 255],
+            );
         }
     }
     let height = terrain.navigation_height.max(MAP_HEIGHT);
@@ -507,14 +490,13 @@ pub(crate) fn update_navigation(
     };
     view.timer += time.delta_secs();
     let stamp = format!(
-        "{}:{}:{}:{}:{:?}:{:?}:{}:{}:{:?}:{:?}:{}",
+        "{}:{}:{}:{}:{:?}:{:?}:{}:{:?}:{:?}:{}",
         state.game.seed,
         state.game.round,
         state.game.map_index,
         state.game.position,
         state.game.phase,
         state.inspected,
-        state.show_graph,
         exploration.revision,
         Vec2::new(window.width(), window.height()),
         state.finder.filter,
@@ -619,28 +601,6 @@ pub(crate) fn update_navigation(
                 &terrain,
                 window.height(),
             );
-            root.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    right: Val::Px(RIGHT + 16.),
-                    top: Val::Px(TOP + 12.),
-                    ..default()
-                },
-                MapUiBlocker,
-                BackgroundColor(PANEL),
-            ))
-            .with_children(|p| {
-                button(
-                    p,
-                    &fonts,
-                    if state.show_graph {
-                        "Hide travel links [G]"
-                    } else {
-                        "Show travel links [G]"
-                    },
-                    Some(UiAction::ToggleGraph),
-                )
-            });
             root.spawn((
                 PlayerIndicator,
                 MapUiBlocker,
@@ -827,7 +787,6 @@ mod tests {
             turn_marker: (0, 0),
             inspected: None,
             finder: PlaceFinder::default(),
-            show_graph: false,
         };
         let mut exploration = Exploration::default();
         exploration.reveal(1, "city".into(), bounds, world(far.pos));

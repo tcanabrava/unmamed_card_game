@@ -7,7 +7,6 @@ pub(crate) struct UiState {
     pub(crate) game: Game,
     pub(crate) inspected: Option<String>,
     pub(crate) finder: PlaceFinder,
-    pub(crate) show_graph: bool,
     pub(crate) data: Arc<GameData>,
     /// UI needs rebuilding.
     pub(crate) dirty: bool,
@@ -56,7 +55,6 @@ pub(crate) enum UiAction {
     PlacePage(usize),
     CloseInspection,
     FindPlayer,
-    ToggleGraph,
     Hand(usize),
     PlayPicked,
     NodeOption(usize),
@@ -139,10 +137,6 @@ impl UiState {
             }
             UiAction::FindPlayer => {
                 self.recenter = true;
-                Ok(())
-            }
-            UiAction::ToggleGraph => {
-                self.show_graph = !self.show_graph;
                 Ok(())
             }
             UiAction::RollBus => self.game.roll_bus(),
@@ -280,7 +274,6 @@ mod navigation_tests {
             turn_marker: (0, 0),
             inspected: None,
             finder: PlaceFinder::default(),
-            show_graph: false,
         };
         state.dispatch(UiAction::Inspect(destination.clone()));
         assert_eq!(state.game.position, start);

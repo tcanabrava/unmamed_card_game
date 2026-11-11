@@ -43,6 +43,7 @@ pub fn map_fingerprint(map: &Map) -> u64 {
 }
 
 pub struct BakedMesh {
+    pub buildings: Vec<(u32, u32)>,
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub palette: Vec<u8>,
@@ -59,6 +60,7 @@ pub struct BakedPlace {
     pub position: [f32; 3],
 }
 pub struct BakedCity {
+    pub streets: crate::street_routes::StreetRoutes,
     pub places: Vec<BakedPlace>,
     pub ground_mesh: GroundMesh,
     pub navigation_height: f32,
@@ -114,7 +116,7 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
             .fold(navigation_height, f32::max)
     });
     let ground_mesh = ground_mesh(&terrain, real);
-    let mut out = b"HTCITY04".to_vec();
+    let mut out = b"HTCITY05".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
@@ -188,7 +190,9 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
     );
     for batch in buildings.chunks(512) {
         let mut vertices = Vec::new();
+        let mut spans = Vec::new();
         for (building, palette) in batch {
+            let start = vertices.len() as u32;
             let palette = *palette;
             let base = foundation(building);
             for triangle in roof_triangles(&building.rings) {
@@ -218,6 +222,12 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
                     }
                 }
             }
+            spans.push((start, vertices.len() as u32));
+        }
+        write_u32(&mut out, spans.len() as u32);
+        for (a, b) in spans {
+            write_u32(&mut out, a);
+            write_u32(&mut out, b);
         }
         write_u32(&mut out, vertices.len() as u32);
         for (position, normal, palette) in vertices {
@@ -228,6 +238,7 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
         }
     }
     for batch in roads.chunks(512) {
+        write_u32(&mut out, 0);
         let vertices: Vec<_> = batch
             .iter()
             .flat_map(|road| {
@@ -260,6 +271,11 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
             }
         }
     }
+    let routes = crate::street_routes::bake(map, real, &roads);
+    let routes = serde_json::to_vec(&routes).expect("street routes serialize");
+    write_u32(&mut out, routes.len() as u32);
+    out.extend(routes);
+
     out
 }
 
@@ -311,7 +327,7 @@ fn ground_mesh(terrain: &crate::Terrain, real: Option<&crate::real::RealCity>) -
 /// Decode baked vertices and the selected pre-rendered seasonal ground.
 pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
     let mut reader = Reader(bytes);
-    if reader.take(8)? != b"HTCITY04" {
+    if reader.take(8)? != b"HTCITY05" {
         return Err("invalid baked city version".into());
     }
     let width = reader.u32()?;
@@ -374,11 +390,20 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
     let count = reader.u32()?;
     let mut meshes = Vec::new();
     for _ in 0..count {
+        let spans = reader.u32()?;
+        let mut buildings = Vec::new();
+        for _ in 0..spans {
+            buildings.push((reader.u32()?, reader.u32()?));
+        }
         let count = reader.u32()? as usize;
+        if buildings.iter().any(|&(a, b)| a >= b || b as usize > count) {
+            return Err("invalid building span".into());
+        }
         if count > reader.0.len() / 25 {
             return Err("truncated baked vertices".into());
         }
         let mut mesh = BakedMesh {
+            buildings,
             positions: Vec::with_capacity(count),
             normals: Vec::with_capacity(count),
             palette: Vec::with_capacity(count),
@@ -410,10 +435,14 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
             kind: string()?,
         });
     }
+    let route_length = reader.u32()? as usize;
+    let streets = serde_json::from_slice(reader.take(route_length)?)
+        .map_err(|e| format!("invalid street routes: {e}"))?;
     if !reader.0.is_empty() {
         return Err("trailing baked city bytes".into());
     }
     Ok(BakedCity {
+        streets,
         places,
         ground_mesh,
         navigation_height,
@@ -512,6 +541,18 @@ mod tests {
                 assert_eq!(mesh.positions.len(), mesh.normals.len());
                 assert_eq!(mesh.positions.len(), mesh.palette.len());
                 assert_eq!(mesh.positions.len() % 3, 0);
+                if mesh.palette.first().is_some_and(|p| *p < 56) {
+                    let mut end = 0;
+                    for &(a, b) in &mesh.buildings {
+                        assert_eq!(a, end, "building ranges must partition complete batches");
+                        assert_eq!(a % 3, 0);
+                        assert_eq!(b % 3, 0);
+                        end = b;
+                    }
+                    assert_eq!(end as usize, mesh.positions.len());
+                } else {
+                    assert!(mesh.buildings.is_empty(), "roads must never fade");
+                }
                 for (triangle, normals) in mesh
                     .positions
                     .chunks_exact(3)

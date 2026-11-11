@@ -34,15 +34,6 @@ pub(crate) fn node_color(kind: &str) -> Color {
     }
 }
 
-pub(crate) fn edge_color(kind: EdgeKind) -> Color {
-    match kind {
-        EdgeKind::Walk => Color::srgba(1.0, 1.0, 1.0, 0.22),
-        EdgeKind::Bus => Color::srgba(0.98, 0.80, 0.30, 0.55),
-        EdgeKind::Tram => Color::srgba(0.95, 0.30, 0.30, 0.85),
-        EdgeKind::Train => Color::srgba(0.50, 0.70, 1.00, 0.85),
-    }
-}
-
 pub(crate) const PANEL: Color = Color::srgb(0.06, 0.06, 0.08);
 
 pub(crate) const BUTTON: Color = Color::srgb(0.20, 0.22, 0.28);
