@@ -62,6 +62,14 @@ pub(crate) fn handle_keys(
         KeyCode::Digit8,
         KeyCode::Digit9,
     ];
+    if keys.just_pressed(KeyCode::KeyG) {
+        state.show_graph = !state.show_graph;
+        state.touch();
+    }
+    if keys.just_pressed(KeyCode::Escape) && state.inspected.is_some() {
+        state.inspected = None;
+        state.touch();
+    }
     if keys.just_pressed(KeyCode::KeyC) {
         state.recenter = true;
     }
@@ -105,22 +113,35 @@ pub(crate) fn cursor_world(
     window: &Window,
     camera: &Camera,
     cam_tf: &GlobalTransform,
+    navigation_height: f32,
 ) -> Option<Vec2> {
     let cursor = window.cursor_position()?;
     let ray = camera.viewport_to_world(cam_tf, cursor).ok()?;
-    let distance = ray.intersect_plane(Vec3::Z * MAP_HEIGHT, InfinitePlane3d::new(Vec3::Z))?;
+    let distance =
+        ray.intersect_plane(Vec3::Z * navigation_height, InfinitePlane3d::new(Vec3::Z))?;
     Some(ray.get_point(distance).truncate())
 }
 
 /// The map node closest to `p`, if it is close enough to count as "on" it.
-pub(crate) fn node_at(state: &UiState, p: Vec2, zoom: f32) -> Option<String> {
+pub(crate) fn node_at(
+    state: &UiState,
+    exploration: &Exploration,
+    terrain: &TerrainCache,
+    p: Vec2,
+    zoom: f32,
+) -> Option<String> {
     let reach = 22.0 * zoom.max(1.0);
     state
         .game
         .map()
         .nodes
         .iter()
-        .map(|n| (world(n.pos).distance(p), n))
+        .filter(|n| {
+            exploration.known(map_point(n, &terrain))
+                || n.id == state.game.map().exit
+                || state.game.destinations().iter().any(|(id, _)| id == &n.id)
+        })
+        .map(|n| (map_point(n, &terrain).distance(p), n))
         .filter(|(d, _)| *d < reach)
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, n)| n.id.clone())
@@ -130,6 +151,8 @@ pub(crate) fn node_at(state: &UiState, p: Vec2, zoom: f32) -> Option<String> {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_map_mouse(
     mut state: ResMut<UiState>,
+    terrain: Res<TerrainCache>,
+    exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
     buttons: Res<ButtonInput<MouseButton>>,
     mut wheel: MessageReader<MouseWheel>,
@@ -138,6 +161,7 @@ pub(crate) fn handle_map_mouse(
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform)>,
 ) {
+    let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
     let over_ui = pointer_over_ui(&hover, &ui_nodes);
     let cursor = window.cursor_position();
     for ev in wheel.read() {
@@ -165,8 +189,8 @@ pub(crate) fn handle_map_mouse(
             let (camera, tf) = *camera;
             let on_plane = |cursor| {
                 let ray = camera.viewport_to_world(tf, cursor).ok()?;
-                let distance =
-                    ray.intersect_plane(Vec3::Z * MAP_HEIGHT, InfinitePlane3d::new(Vec3::Z))?;
+                let distance = ray
+                    .intersect_plane(Vec3::Z * navigation_height, InfinitePlane3d::new(Vec3::Z))?;
                 Some(ray.get_point(distance).truncate())
             };
             cam.target = None;
@@ -176,21 +200,17 @@ pub(crate) fn handle_map_mouse(
             }
         }
     }
-    if buttons.just_released(MouseButton::Left)
+    if !over_ui
+        && buttons.just_released(MouseButton::Left)
         && let Some((_, false)) = cam.press
     {
         // A click (not a drag) on the bare map.
         let (camera, tf) = *camera;
-        if let Some(p) = cursor_world(&window, camera, tf) {
-            match node_at(&state, p, cam.zoom) {
-                Some(n) if state.game.destinations().iter().any(|(d, _)| *d == n) => {
-                    state.dispatch(UiAction::Travel(n));
-                }
-                _ if state.picked.is_some() => {
-                    state.picked = None;
-                    state.dirty = true;
-                }
-                _ => {}
+        if let Some(p) = cursor_world(&window, camera, tf, navigation_height) {
+            if let Some(node) = node_at(&state, &exploration, &terrain, p, cam.zoom) {
+                state.dispatch(UiAction::Inspect(node));
+            } else if state.inspected.take().is_some() {
+                state.touch();
             }
         }
     }

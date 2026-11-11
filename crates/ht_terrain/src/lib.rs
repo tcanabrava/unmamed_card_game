@@ -24,6 +24,8 @@ mod height;
 mod lots;
 mod noise;
 mod render;
+pub mod roads;
+pub mod real;
 
 pub use cell::{Cell, Shade, Style};
 pub use footprint::{BuildingFootprint, roof_triangles};

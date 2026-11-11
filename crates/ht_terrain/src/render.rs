@@ -137,12 +137,16 @@ pub fn cell_color(cell: Cell, season: Season) -> Rgb {
 }
 
 impl Terrain {
-    /// Ground beneath vector buildings. Roof pixels become neutral yards so
-    /// refining a footprint cannot leave a painted stair-step roof at its base.
+    /// Ground beneath vector buildings and roads. Raster roofs and streets
+    /// become neutral yards; bridge pixels retain water beneath the road mesh.
     pub fn render_ground(&self, season: Season) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cells.len() * 4);
         for cell in &self.cells {
-            let ground = if cell.is_roof() { Cell::Yard } else { *cell };
+            let ground = if matches!(cell, Cell::Bridge) {
+                Cell::Water(0)
+            } else if cell.is_roof() || cell.is_road() {
+                Cell::Yard
+            } else { *cell };
             out.extend_from_slice(&cell_color(ground, season));
             out.push(255);
         }

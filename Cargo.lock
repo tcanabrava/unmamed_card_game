@@ -3091,6 +3091,7 @@ dependencies = [
  "bevy",
  "ht_core",
  "ht_terrain",
+ "serde_json",
 ]
 
 [[package]]
@@ -3098,6 +3099,8 @@ name = "ht_terrain"
 version = "0.1.0"
 dependencies = [
  "ht_core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

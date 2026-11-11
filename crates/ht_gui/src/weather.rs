@@ -24,6 +24,8 @@ pub(crate) fn draw_weather(
     mut gizmos: Gizmos,
     mut weather: ResMut<Weather>,
     state: Res<UiState>,
+    terrain: Res<TerrainCache>,
+    exploration: Res<Exploration>,
     time: Res<Time>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform)>,
@@ -55,10 +57,15 @@ pub(crate) fn draw_weather(
         if p.x < size.x - RIGHT
             && p.y > TOP
             && let Ok(ray) = camera.viewport_to_world(tf, *p)
-            && let Some(distance) =
-                ray.intersect_plane(Vec3::Z * (MAP_HEIGHT + 10.0), InfinitePlane3d::new(Vec3::Z))
+            && let Some(distance) = ray.intersect_plane(
+                Vec3::Z * (terrain.navigation_height.max(MAP_HEIGHT) + 10.0),
+                InfinitePlane3d::new(Vec3::Z),
+            )
         {
             let at = ray.get_point(distance);
+            if !exploration.visible(at.truncate()) {
+                continue;
+            }
             let scale = distance * 2.0 * (std::f32::consts::PI / 6.0).tan() / size.y;
             gizmos.circle(Isometry3d::new(at, tf.rotation()), radius * scale, color);
         }

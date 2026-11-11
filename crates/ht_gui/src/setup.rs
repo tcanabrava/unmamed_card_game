@@ -24,6 +24,13 @@ pub(crate) fn setup(
         regular: assets.load("fonts/DejaVuSans.ttf"),
         bold: assets.load("fonts/DejaVuSans-Bold.ttf"),
     };
+    commands.spawn((
+        Text::new("© OpenStreetMap contributors · openstreetmap.org/copyright | Elevation: ACT Luxembourg (CC0)"),
+        TextFont::from_font_size(11.0).with_font(fonts.regular.clone()),
+        TextColor(Color::srgb(0.9,0.9,0.9)),
+        Node {position_type:PositionType::Absolute,left:Val::Px(12.0),top:Val::Px(TOP+8.0),..default()},
+        GlobalZIndex(5),Pickable::IGNORE,
+    ));
     // The hover tooltip lives outside the rebuilt UI so it can follow the mouse.
     commands.spawn((
         Tooltip,
@@ -47,5 +54,7 @@ pub(crate) fn setup(
     commands.insert_resource(fonts);
     commands.insert_resource(MapAssets {
         circle: meshes.add(Circle::new(1.0)),
+        triangle: meshes.add(RegularPolygon::new(1., 3)),
+        diamond: meshes.add(RegularPolygon::new(1., 4)),
     });
 }

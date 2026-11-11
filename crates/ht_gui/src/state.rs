@@ -5,6 +5,8 @@ use crate::prelude::*;
 #[derive(Resource)]
 pub(crate) struct UiState {
     pub(crate) game: Game,
+    pub(crate) inspected: Option<String>,
+    pub(crate) show_graph: bool,
     pub(crate) data: Arc<GameData>,
     /// UI needs rebuilding.
     pub(crate) dirty: bool,
@@ -31,6 +33,8 @@ pub(crate) struct Fonts {
 #[derive(Resource)]
 pub(crate) struct MapAssets {
     pub(crate) circle: Handle<Mesh>,
+    pub(crate) triangle: Handle<Mesh>,
+    pub(crate) diamond: Handle<Mesh>,
 }
 
 #[derive(Component)]
@@ -45,6 +49,10 @@ pub(crate) struct Tooltip;
 #[derive(Component, Clone, Debug)]
 pub(crate) enum UiAction {
     RollBus,
+    Inspect(String),
+    CloseInspection,
+    FindPlayer,
+    ToggleGraph,
     Hand(usize),
     PlayPicked,
     NodeOption(usize),
@@ -95,7 +103,24 @@ impl UiState {
 
     pub(crate) fn dispatch(&mut self, action: UiAction) {
         let hand_before = self.game.hand.clone();
+        let map_before = self.game.map_index;
         let result = match action {
+            UiAction::Inspect(node) => {
+                self.inspected = Some(node);
+                Ok(())
+            }
+            UiAction::CloseInspection => {
+                self.inspected = None;
+                Ok(())
+            }
+            UiAction::FindPlayer => {
+                self.recenter = true;
+                Ok(())
+            }
+            UiAction::ToggleGraph => {
+                self.show_graph = !self.show_graph;
+                Ok(())
+            }
             UiAction::RollBus => self.game.roll_bus(),
             UiAction::Hand(i) => self.hand_click(i),
             UiAction::PlayPicked => match self.picked {
@@ -103,7 +128,14 @@ impl UiState {
                 None => Err("Pick a card first.".into()),
             },
             UiAction::NodeOption(i) => self.game.choose_option(i),
-            UiAction::Travel(n) => self.game.travel(&n),
+            UiAction::Travel(n) => {
+                let result = self.game.travel(&n);
+                if result.is_ok() {
+                    self.inspected = None;
+                    self.recenter = true;
+                }
+                result
+            }
             UiAction::Pass => self.game.encounter_pass(),
             UiAction::Flee => self.game.encounter_flee(),
             UiAction::Draft(i) => self.game.choose_draft(i),
@@ -111,6 +143,7 @@ impl UiState {
             UiAction::NewGame => {
                 self.game = Game::new(self.data.clone(), ht_core::assets::time_seed());
                 self.log.clear();
+                self.inspected = None;
                 self.turn_marker = (0, 0);
                 Ok(())
             }
@@ -119,6 +152,9 @@ impl UiState {
             self.log.push_back(format!("✗ {e}"));
         }
         self.pull_log();
+        if self.game.map_index != map_before {
+            self.inspected = None;
+        }
         // Hand indices shift whenever cards are played or drawn.
         if self.game.hand != hand_before {
             self.picked = None;
@@ -178,5 +214,49 @@ impl UiState {
             }
             _ => Err(format!("“{}” can't be played right now.", card.name)),
         }
+    }
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+    #[test]
+    fn inspection_previews_without_spending_movement_then_confirmation_travels() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data.clone(), 1867);
+        game.phase = Phase::Move { steps: 3 };
+        let start = game.position.clone();
+        let destination = game
+            .destinations()
+            .into_iter()
+            .find(|(id, _)| id != &start)
+            .unwrap()
+            .0;
+        let mut state = UiState {
+            game,
+            data,
+            dirty: true,
+            map_dirty: true,
+            log: VecDeque::new(),
+            selected: vec![],
+            picked: None,
+            last_size: Vec2::ZERO,
+            recenter: false,
+            turn_marker: (0, 0),
+            inspected: None,
+            show_graph: false,
+        };
+        state.dispatch(UiAction::Inspect(destination.clone()));
+        assert_eq!(state.game.position, start);
+        assert_eq!(state.inspected.as_ref(), Some(&destination));
+        assert!(matches!(state.game.phase, Phase::Move { steps: 3 }));
+        state.dispatch(UiAction::FindPlayer);
+        assert_eq!(state.game.position, start);
+        assert!(state.recenter);
+        state.dispatch(UiAction::Travel(destination.clone()));
+        assert_eq!(state.game.position, destination);
+        assert!(state.inspected.is_none());
     }
 }

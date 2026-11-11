@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "projection": {
+    "K": 30000.0,
+    "lat0": 49.652,
+    "lon0": 6.08,
+    "y_scale": 1.54,
+    "shift": [
+      284.99999999999477,
+      86.20000000018149
+    ]
+  },
+  "bbox_wgs84": [
+    6.077833333333333,
+    49.551995670995666,
+    6.196233333333333,
+    49.65770995670995
+  ],
+  "prepared_sha256": "481dace679b426516b7ad8bca50ba875a437f04487b3f50b5a0afeddd411e22c",
+  "elevation_source": "https://download.data.public.lu/resources/bd-l-lidar2024-releve-3d-du-territoire-luxembourgeois/20241223-093912/MNT_Lidar2024.tif",
+  "elevation_license": "cc-zero",
+  "osm_source": "https://download.geofabrik.de/europe/luxembourg-latest.osm.pbf",
+  "osm_license": "ODbL-1.0",
+  "osm_sha256": "851d5de0b20a0fe935ce0fde4fd98a37414a39a3f6f36691a404b6d2117385d4",
+  "counts": {
+    "roads": 103666,
+    "buildings": 28704,
+    "places": 4602,
+    "land": 1280
+  },
+  "elevation_range_m": [
+    228.58717346191406,
+    420.5254211425781
+  ],
+  "note": "Visual layers are georeferenced. Existing gameplay locations remain approximate; southern board locations were compressed by the original generator.",
+  "elevation_crop_sha256": "e048ff92f760dfc808cf43cddd6b68070aa19a1039ebf17f2bd34fa61545a2fc"
+}

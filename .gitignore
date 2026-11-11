@@ -1,1 +1,3 @@
 /target
+/real_maps/raw/*.osm.pbf
+/real_maps/raw/*.part

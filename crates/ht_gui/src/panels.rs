@@ -5,6 +5,8 @@ use crate::prelude::*;
 pub(crate) fn rebuild_ui(
     mut commands: Commands,
     mut state: ResMut<UiState>,
+    exploration:Res<Exploration>,
+    terrain:Res<TerrainCache>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -30,7 +32,7 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal);
-            side_panel(root, &fonts, state, size);
+            side_panel(root, &fonts, state, size, &exploration,&terrain);
             overlay(root, &fonts, state, size, &pal);
             hand_fan(root, &fonts, state, size);
         });
@@ -69,7 +71,7 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     });
 }
 
-pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2) {
+pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2, exploration:&Exploration,terrain:&TerrainCache) {
     let g = &state.game;
     root.spawn((
         Node {
@@ -99,7 +101,7 @@ pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: 
             }
             Phase::Move { steps } => {
                 p.spawn(bold(fonts, format!("Travel up to {steps} stop(s)"), 18.0, TEXT));
-                p.spawn(text(fonts, "Click a highlighted stop on the map.", 14.0, DIM));
+                p.spawn(text(fonts, "Select a highlighted stop to preview its route, then confirm Travel here.", 14.0, DIM));
                 button(p, fonts, "Stay here", Some(UiAction::Travel(g.position.clone())));
             }
             Phase::Node => {
@@ -139,7 +141,7 @@ pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: 
                     } else {
                         TEXT
                     };
-                    l.spawn(text(fonts, line.clone(), 12.0, color));
+                    l.spawn(text(fonts, fog_log_line(line,g.map(),|node|exploration.visible(map_point(node,terrain))), 12.0, color));
                 }
             });
     });

@@ -1,0 +1,39 @@
+# Exploration and navigation
+
+- **Fog of war:** moving the player reveals a radius around the current stop.
+  Panning, zooming and minimap clicks never reveal terrain. Bright areas are in
+  sight, dim areas retain explored terrain, and dark areas are unexplored.
+  Exploration persists across turns and chapters in the same city for the current
+  game. A new game resets it; other cities have separate memories. There is no
+  save-to-disk feature in the game yet.
+- **Minimap:** north-up overview of the entire map boundary, physical extent for
+  GIS-backed cities, explored percentage, camera footprint, selected travel route,
+  visible threats, chapter goal and a cyan player dot. Click or drag to pan.
+- **Find me:** click the minimap button or player beacon, or press **C**. An
+  off-screen beacon points toward the player. The player's cyan marker pulses.
+- **Places:** category badges identify playable stops: U study, H housing,
+  € work, F food, B bars, T transport, A shelter and V viewpoints. Most geographic
+  buildings are scenery, rather than gameplay destinations.
+- **Inspect before travelling:** click a badge to see its purpose, available
+  actions, costs, visible threats, stop count and route modes. Click **Travel here**
+  to confirm. Unknown reachable stops have question marks and reveal no names or
+  threats before exploration. **Escape** closes inspection.
+- **Threats:** red triangles indicate enemies; blue diamonds identify police.
+  Their labels, inspection details, minimap markers and location reports disappear
+  outside current sight, even when the underlying terrain has been explored.
+- **Travel links:** hidden by default. Selecting a destination previews its shortest
+  route in stops, using exactly the game's movement graph and allowance. **G**
+  toggles other explored travel links. These are stop connections, not
+  street-by-street walking directions. Gameplay costs and connectivity are unchanged.
+
+`real_maps/game_anchors.json` binds six identifiable landmarks to explicit OSM
+records: Gare, Hamilius, Philharmonie, Rotondes, Neumünster and Auchan. Their display
+positions, picking, player focus, exploration and minimap all use those coordinates.
+Other stops retain their curated schematic positions and are labelled approximate
+in the inspector. Fictional places and southern satellite towns have not been
+silently assigned to unrelated buildings. Refreshing source data fails the build
+if a bound OSM record disappears, so anchors can be reviewed explicitly.
+
+Verification: release workspace tests cover exploration persistence/reset, fog
+opacity, hidden actor privacy including event reports, minimap projection, verified
+anchors, graph costs, and selection followed by explicit travel confirmation.

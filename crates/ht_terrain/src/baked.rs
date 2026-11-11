@@ -47,7 +47,21 @@ pub struct BakedMesh {
     pub normals: Vec<[f32; 3]>,
     pub palette: Vec<u8>,
 }
+pub struct GroundMesh {
+    pub positions: Vec<[f32; 3]>,
+    pub normals: Vec<[f32; 3]>,
+    pub uvs: Vec<[f32; 2]>,
+    pub indices: Vec<u32>,
+}
+pub struct BakedPlace {
+    pub name: String,
+    pub kind: String,
+    pub position: [f32; 3],
+}
 pub struct BakedCity {
+    pub places: Vec<BakedPlace>,
+    pub ground_mesh: GroundMesh,
+    pub navigation_height: f32,
     pub width: u32,
     pub height: u32,
     pub centre: [f32; 2],
@@ -58,13 +72,68 @@ pub struct BakedCity {
 
 /// All expensive work is performed by the Cargo build script.
 pub fn bake_city(map: &Map) -> Vec<u8> {
-    let terrain = generate(map, CITY_SEED);
-    let buildings = terrain.building_footprints(CITY_SEED);
-    let mut out = b"HTCITY02".to_vec();
+    bake_city_with_sources(map, None)
+}
+
+pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -> Vec<u8> {
+    let terrain = match real {
+        Some(real) => real.terrain(),
+        None => generate(map, CITY_SEED),
+    };
+    let buildings: Vec<_> = match real {
+        Some(real) => real.footprints(),
+        None => terrain
+            .building_footprints(CITY_SEED)
+            .into_iter()
+            .map(|building| {
+                let Cell::Roof { style, tone, .. } = terrain.cells[building.sample] else {
+                    unreachable!()
+                };
+                let palette = (style as u8 * 4 + tone % 4) * 2;
+                (building, palette)
+            })
+            .collect(),
+    };
+    let elevation = |p| real.map_or(0., |real| real.elevation(p));
+    let foundation = |building: &crate::BuildingFootprint| {
+        building
+            .rings
+            .iter()
+            .flatten()
+            .map(|p| elevation(*p))
+            .fold(0., f32::max)
+    };
+    let navigation_height = buildings
+        .iter()
+        .map(|(building, _)| foundation(building) + building.height + 12.)
+        .fold(130., f32::max);
+    let navigation_height = real.map_or(navigation_height, |real| {
+        real.heights_m
+            .iter()
+            .map(|h| (h - real.datum_m) * real.vertical_scale + 12.)
+            .fold(navigation_height, f32::max)
+    });
+    let ground_mesh = ground_mesh(&terrain, real);
+    let mut out = b"HTCITY04".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
         write_f32(&mut out, value);
+    }
+    write_f32(&mut out, navigation_height);
+    write_u32(&mut out, ground_mesh.positions.len() as u32);
+    for i in 0..ground_mesh.positions.len() {
+        for value in ground_mesh.positions[i]
+            .into_iter()
+            .chain(ground_mesh.normals[i])
+            .chain(ground_mesh.uvs[i])
+        {
+            write_f32(&mut out, value);
+        }
+    }
+    write_u32(&mut out, ground_mesh.indices.len() as u32);
+    for index in ground_mesh.indices {
+        write_u32(&mut out, index);
     }
     // Pre-render each seasonal ground and compress flat colors losslessly.
     for season in SEASONS {
@@ -84,17 +153,47 @@ pub fn bake_city(map: &Map) -> Vec<u8> {
         write_u32(&mut out, runs.len() as u32);
         out.extend(runs);
     }
-    write_u32(&mut out, buildings.len().div_ceil(512) as u32);
+    let roads = match real {
+        Some(real) => real
+            .roads
+            .iter()
+            .flat_map(|road| {
+                let length = crate::geom::dist2(road.a, road.b).sqrt();
+                let count = if road.bridge {
+                    1
+                } else {
+                    (length / real.step).ceil().max(1.) as usize
+                };
+                let at = |i: usize| {
+                    let t = i as f32 / count as f32;
+                    [
+                        road.a[0] + (road.b[0] - road.a[0]) * t,
+                        road.a[1] + (road.b[1] - road.a[1]) * t,
+                    ]
+                };
+                (0..count)
+                    .map(move |i| crate::roads::RoadSegment {
+                        a: at(i),
+                        b: at(i + 1),
+                        width: road.width,
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect(),
+        None => crate::roads::road_segments(map, &terrain, CITY_SEED),
+    };
+    write_u32(
+        &mut out,
+        (buildings.len().div_ceil(512) + roads.len().div_ceil(512)) as u32,
+    );
     for batch in buildings.chunks(512) {
         let mut vertices = Vec::new();
-        for building in batch {
-            let Cell::Roof { style, tone, .. } = terrain.cells[building.sample] else {
-                unreachable!()
-            };
-            let palette = (style as u8 * 4 + tone % 4) * 2;
+        for (building, palette) in batch {
+            let palette = *palette;
+            let base = foundation(building);
             for triangle in roof_triangles(&building.rings) {
                 for p in triangle.into_iter().rev() {
-                    vertices.push(([p[0], -p[1], building.height], [0., 0., 1.], palette));
+                    vertices.push(([p[0], -p[1], base + building.height], [0., 0., 1.], palette));
                 }
             }
             for ring in &building.rings {
@@ -109,10 +208,10 @@ pub fn bake_city(map: &Map) -> Vec<u8> {
                     }
                     let normal = [-dy / length, dx / length, 0.];
                     let corners = [
-                        [a[0], -a[1], 0.],
-                        [a[0], -a[1], building.height],
-                        [b[0], -b[1], building.height],
-                        [b[0], -b[1], 0.],
+                        [a[0], -a[1], elevation(a) - 0.2],
+                        [a[0], -a[1], base + building.height],
+                        [b[0], -b[1], base + building.height],
+                        [b[0], -b[1], elevation(b) - 0.2],
                     ];
                     for index in [0, 1, 2, 0, 2, 3] {
                         vertices.push((corners[index], normal, palette + 1));
@@ -128,19 +227,128 @@ pub fn bake_city(map: &Map) -> Vec<u8> {
             out.push(palette);
         }
     }
+    for batch in roads.chunks(512) {
+        let vertices: Vec<_> = batch
+            .iter()
+            .flat_map(|road| {
+                crate::roads::road_triangles_with_caps(road, if real.is_some() { 4 } else { 8 })
+            })
+            .flatten()
+            .collect();
+        write_u32(&mut out, vertices.len() as u32);
+        for mut position in vertices {
+            position[2] += elevation([position[0], -position[1]]);
+            for value in position.into_iter().chain([0., 0., 1.]) {
+                write_f32(&mut out, value);
+            }
+            out.push(56); // Season-independent gray road material.
+        }
+    }
+    write_u32(&mut out, real.map_or(0, |real| real.places.len()) as u32);
+    if let Some(real) = real {
+        for place in &real.places {
+            for value in [
+                place.position[0],
+                -place.position[1],
+                elevation(place.position) + 2.,
+            ] {
+                write_f32(&mut out, value);
+            }
+            for value in [&place.name, &place.kind] {
+                write_u32(&mut out, value.len() as u32);
+                out.extend_from_slice(value.as_bytes());
+            }
+        }
+    }
     out
+}
+
+fn ground_mesh(terrain: &crate::Terrain, real: Option<&crate::real::RealCity>) -> GroundMesh {
+    let (width, height, step) = real.map_or((2, 2, terrain.size()), |real| {
+        (real.width, real.height, [real.step, real.step])
+    });
+    let mut mesh = GroundMesh {
+        positions: Vec::new(),
+        normals: Vec::new(),
+        uvs: Vec::new(),
+        indices: Vec::new(),
+    };
+    for y in 0..height {
+        for x in 0..width {
+            let p = [
+                terrain.origin[0] + x as f32 * step[0],
+                terrain.origin[1] + y as f32 * step[1],
+            ];
+            let z = real.map_or(0., |real| real.elevation(p));
+            mesh.positions.push([p[0], -p[1], z]);
+            let normal = real.map_or([0., 0., 1.], |real| {
+                let dx = (real.elevation([p[0] + step[0] * 0.5, p[1]])
+                    - real.elevation([p[0] - step[0] * 0.5, p[1]]))
+                    / step[0];
+                let dy = (real.elevation([p[0], p[1] + step[1] * 0.5])
+                    - real.elevation([p[0], p[1] - step[1] * 0.5]))
+                    / step[1];
+                let length = (dx * dx + dy * dy + 1.).sqrt();
+                [-dx / length, dy / length, 1. / length]
+            });
+            mesh.normals.push(normal);
+            mesh.uvs.push([
+                x as f32 / (width - 1) as f32,
+                y as f32 / (height - 1) as f32,
+            ]);
+            if x + 1 < width && y + 1 < height {
+                let a = (y * width + x) as u32;
+                let b = a + 1;
+                let c = a + width as u32;
+                let d = c + 1;
+                mesh.indices.extend([a, c, b, b, c, d]);
+            }
+        }
+    }
+    mesh
 }
 
 /// Decode baked vertices and the selected pre-rendered seasonal ground.
 pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
     let mut reader = Reader(bytes);
-    if reader.take(8)? != b"HTCITY02" {
+    if reader.take(8)? != b"HTCITY04" {
         return Err("invalid baked city version".into());
     }
     let width = reader.u32()?;
     let height = reader.u32()?;
     let centre = [reader.f32()?, reader.f32()?];
     let size = [reader.f32()?, reader.f32()?];
+    let navigation_height = reader.f32()?;
+    let count = reader.u32()? as usize;
+    if count > reader.0.len() / 32 {
+        return Err("truncated ground mesh".into());
+    }
+    let mut ground_mesh = GroundMesh {
+        positions: Vec::with_capacity(count),
+        normals: Vec::with_capacity(count),
+        uvs: Vec::with_capacity(count),
+        indices: Vec::new(),
+    };
+    for _ in 0..count {
+        ground_mesh
+            .positions
+            .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+        ground_mesh
+            .normals
+            .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+        ground_mesh.uvs.push([reader.f32()?, reader.f32()?]);
+    }
+    let indices = reader.u32()? as usize;
+    if indices > reader.0.len() / 4 {
+        return Err("truncated ground indices".into());
+    }
+    for _ in 0..indices {
+        let index = reader.u32()?;
+        if index as usize >= count {
+            return Err("invalid ground index".into());
+        }
+        ground_mesh.indices.push(index);
+    }
     let mut ground = Vec::new();
     for candidate in SEASONS {
         let length = reader.u32()? as usize;
@@ -181,17 +389,34 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
             mesh.normals
                 .push([reader.f32()?, reader.f32()?, reader.f32()?]);
             let index = reader.take(1)?[0];
-            if index >= 56 {
+            if index >= 57 {
                 return Err("invalid baked material".into());
             }
             mesh.palette.push(index);
         }
         meshes.push(mesh);
     }
+    let count = reader.u32()?;
+    let mut places = Vec::new();
+    for _ in 0..count {
+        let position = [reader.f32()?, reader.f32()?, reader.f32()?];
+        let mut string = || {
+            let length = reader.u32()? as usize;
+            String::from_utf8(reader.take(length)?.to_vec()).map_err(|e| e.to_string())
+        };
+        places.push(BakedPlace {
+            position,
+            name: string()?,
+            kind: string()?,
+        });
+    }
     if !reader.0.is_empty() {
         return Err("trailing baked city bytes".into());
     }
     Ok(BakedCity {
+        places,
+        ground_mesh,
+        navigation_height,
         width,
         height,
         centre,
@@ -227,6 +452,8 @@ pub fn building_palette(season: Season) -> Vec<[f32; 4]> {
             colors.push([rgb[0] * 0.8, rgb[1] * 0.8, rgb[2] * 0.8, 1.]);
         }
     }
+    let gray = linear(104);
+    colors.push([gray, gray, gray, 1.0]);
     colors
 }
 fn write_u32(out: &mut Vec<u8>, value: u32) {

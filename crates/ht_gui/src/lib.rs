@@ -13,8 +13,10 @@
 mod camera;
 mod cards;
 mod dev;
+mod exploration;
 mod input;
 mod map_view;
+mod navigation;
 mod overlay;
 mod palette;
 mod panels;
@@ -29,8 +31,10 @@ mod prelude {
     pub(crate) use crate::camera::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
+    pub(crate) use crate::exploration::*;
     pub(crate) use crate::input::*;
     pub(crate) use crate::map_view::*;
+    pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
@@ -114,6 +118,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         last_size: Vec2::ZERO,
         recenter: true,
         turn_marker: (0, 0),
+        inspected: None,
+        show_graph: false,
     };
     state.pull_log();
 
@@ -134,6 +140,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             }),
     )
     .insert_resource(state)
+    .init_resource::<Exploration>()
+    .init_resource::<FogView>()
+    .init_resource::<NavigationView>()
     .insert_resource(Weather::default())
     .insert_resource(TerrainCache::default())
     .insert_resource(CameraControl {
@@ -146,21 +155,26 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         (
             handle_clicks,
             handle_keys,
+            handle_minimap,
             handle_map_mouse,
             handle_hover,
-            camera_control,
             update_terrain,
+            update_exploration,
+            camera_control,
+            update_fog,
             rebuild_map,
             rebuild_ui,
             update_tooltip,
             draw_map_edges,
             draw_weather,
+            update_navigation,
+            animate_player,
         )
             .chain(),
     );
     app.add_systems(
         PostUpdate,
-        project_map_labels
+        (project_map_labels, position_player_indicator)
             .after(bevy::transform::TransformSystems::Propagate)
             .after(bevy::camera::CameraUpdateSystems)
             .before(bevy::ui::UiSystems::Layout),

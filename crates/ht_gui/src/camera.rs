@@ -34,6 +34,7 @@ pub(crate) fn camera_control(
     mut cam: ResMut<CameraControl>,
     keys: Res<ButtonInput<KeyCode>>,
     time: Res<Time>,
+    terrain: Res<TerrainCache>,
     window: Single<&Window>,
     mut camera: Single<&mut Transform, With<Camera3d>>,
 ) {
@@ -43,7 +44,7 @@ pub(crate) fn camera_control(
         if let Some(n) = state.game.map().node(&state.game.position) {
             // The visible map is left of the side panel and above the card
             // fan, so aim a bit right of and below the student.
-            cam.target = Some(world(n.pos) + Vec2::new(RIGHT / 2.0, -90.0) * cam.zoom);
+            cam.target = Some(map_point(n, &terrain) + Vec2::new(RIGHT / 2.0, -90.0) * cam.zoom);
         }
     }
     let mut dir = Vec2::ZERO;
@@ -78,15 +79,19 @@ pub(crate) fn camera_control(
     // Keep the camera over the map.
     let (mut lo, mut hi) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
     for n in &state.game.map().nodes {
-        lo = lo.min(world(n.pos));
-        hi = hi.max(world(n.pos));
+        lo = lo.min(map_point(n, &terrain));
+        hi = hi.max(map_point(n, &terrain));
+    }
+    if let Some(bounds) = terrain.bounds {
+        lo = bounds.min;
+        hi = bounds.max;
     }
     cam.focus = cam.focus.clamp(lo, hi);
     // A 60-degree vertical field of view gives zoom=1 one world unit per
     // screen pixel at the focus plane. Zooming in smoothly reveals facades.
     let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
     let tilt = ((1.5 - cam.zoom) / (1.5 - MIN_ZOOM)).clamp(0.0, 1.0) * 0.85;
-    let focus = cam.focus.extend(MAP_HEIGHT);
+    let focus = cam.focus.extend(terrain.navigation_height.max(MAP_HEIGHT));
     camera.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
     camera.look_at(focus, Vec3::Y);
 }

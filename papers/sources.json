@@ -1,0 +1,11 @@
+{
+  "papers": [
+    {
+      "title": "CityGen: Infinite and Controllable City Layout Generation",
+      "arxiv": "2312.01508v2",
+      "url": "https://arxiv.org/pdf/2312.01508v2",
+      "file": "CityGen-2312.01508v2.pdf",
+      "sha256": "9f6be37b8a5d35bd27b9d2b52131ef972ee247353bdf78ae0986267ad40fcb49"
+    }
+  ]
+}
