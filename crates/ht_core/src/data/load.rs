@@ -9,6 +9,7 @@ use std::path::Path;
 #[derive(Debug, Clone)]
 pub struct GameData {
     pub config: Config,
+    pub difficulty_presets: BTreeMap<String, DifficultyPreset>,
     pub cards: BTreeMap<String, Card>,
     pub enemy_cards: BTreeMap<String, EnemyCard>,
     pub enemies: BTreeMap<String, Enemy>,
@@ -121,7 +122,7 @@ impl GameData {
 
         // Any parse error makes cross-checking pointless.
         let (
-            Some(config),
+            Some(mut config),
             Some(cards),
             Some(enemy_cards),
             Some(enemies),
@@ -144,11 +145,20 @@ impl GameData {
         else {
             return Err(errs);
         };
+        let difficulty_presets = match super::difficulty::load_presets(dir, &config) {
+            Ok(presets) => presets,
+            Err(errors) => {
+                errs.extend(errors);
+                BTreeMap::new()
+            }
+        };
         if !errs.is_empty() {
             return Err(errs);
         }
+        difficulty_presets[difficulty].apply(&mut config);
 
         let data = GameData {
+            difficulty_presets,
             config,
             cards: index("cards.json", cards, &mut errs),
             enemy_cards: index("enemy_cards.json", enemy_cards, &mut errs),

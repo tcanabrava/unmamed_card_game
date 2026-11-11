@@ -200,6 +200,7 @@ fn run_button(
 pub(crate) fn render_run_chooser(
     mut commands: Commands,
     chooser: Res<RunChooser>,
+    state: Res<UiState>,
     fonts: Option<Res<Fonts>>,
     roots: Query<Entity, With<RunChooserRoot>>,
 ) {
@@ -224,10 +225,13 @@ pub(crate) fn render_run_chooser(
                 for difficulty in [RunDifficulty::Easy,RunDifficulty::Normal,RunDifficulty::Hard] {
                     let available=chooser.available(difficulty);
                     let selected=chooser.selected==difficulty;
-                    let label=format!("{}{}{}",if selected {"● "}else{""},difficulty.label(),if available {""}else{" · unavailable"});
+                    let mut label=format!("{}{}{}",if selected {"● "}else{""},difficulty.label(),if available {""}else{" · unavailable"});
+                    if let Some(preset)=state.data.difficulty_presets.get(difficulty.id()) {
+                        label+=&format!("\n{}\n{}",preset.starting_summary(),preset.support_summary(state.data.config.rent_interval));
+                    }
                     run_button(panel,&fonts,&label,available.then_some(RunAction::Select(difficulty)),selected);
                 }
-                panel.spawn(text(&fonts,"Difficulty changes the number of destinations. Resources, encounters and movement distance rules stay the same.",13.,DIM));
+                panel.spawn(text(&fonts,"Each option shows its starting resources and support payments. Movement distances, encounter targets and deadlines use the same rules.",13.,DIM));
             }else{panel.spawn(text(&fonts,"Restart the current custom map.",15.,TEXT));}
             if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
             run_button(panel,&fonts,"Start new run",Some(RunAction::Start),false);

@@ -66,7 +66,7 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     ))
     .with_children(|h| {
         h.spawn(bold(fonts, g.status(), 18.0, pal.accent));
-        if let Some(nav)=&g.map().navigation {h.spawn(text(fonts,format!("{} · {} buildings · 1 point / {} m",nav.difficulty,g.map().nodes.len(),nav.metres_per_point),12.,DIM));}
+        if let Some(nav)=&g.map().navigation {h.spawn(text(fonts,format!("{} · {} buildings · 1 point / {} m · €{} support / {} rounds",nav.difficulty,g.map().nodes.len(),nav.metres_per_point,state.data.config.allowance,state.data.config.rent_interval),12.,DIM));}
         h.spawn(text(
             fonts,
             format!(

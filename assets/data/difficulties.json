@@ -1,0 +1,15 @@
+{
+  "easy": {
+    "start_money": 1500,
+    "start_grades": 15,
+    "start_social": 7,
+    "allowance": 350
+  },
+  "normal": {},
+  "hard": {
+    "start_money": 600,
+    "start_grades": 11,
+    "start_social": 4,
+    "allowance": 100
+  }
+}

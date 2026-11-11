@@ -3,8 +3,10 @@
 The default city now has 100 playable building destinations. `--difficulty easy`
 selects 50; `--difficulty hard` selects 150. Each larger catalogue contains the
 smaller one. These are three offline maps, not a runtime sampling operation.
-Difficulty currently changes destination count; existing resources and encounter
-rules are preserved.
+Difficulty also selects resource presets from `assets/data/difficulties.json`.
+Normal inherits `config.json`; Easy starts with more resources and support, Hard
+with less. Movement distances, encounter rules and deadlines are shared. See
+[BALANCE.md](../BALANCE.md) for the values and bot comparisons.
 
 `playable_source.json` records the cached OSM snapshot SHA256, source node/way IDs,
 walking-road classes, building way/relation IDs, footprints and mapped entrances.

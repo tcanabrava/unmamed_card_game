@@ -14,6 +14,11 @@
   Custom `--data` paths are preserved; unavailable or unbaked replacements fail
   before discarding the current game. Custom maps without difficulty variants can
   restart using their loaded settings.
+- **Resource presets:** the chooser lists starting money, grades, social and support
+  payments for every option. Easy supplies larger buffers, Hard smaller ones; Normal
+  inherits `config.json`. The HUD shows the support amount and interval during play.
+  Movement costs, encounter targets, police rules and deadlines are unchanged.
+  See [preset values and balance checks](BALANCE.md).
 - **Movement:** one point covers 750 metres along the walking network, rounding
   the complete journey up once. The existing bus die and cards grant this movement
   budget; they do not imply an actual bus itinerary. Adding destinations does not
