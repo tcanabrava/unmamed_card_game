@@ -161,11 +161,7 @@ impl UiState {
             UiAction::Draft(i) => self.game.choose_draft(i),
             UiAction::Answer(i) => self.game.exam_answer(i),
             UiAction::NewGame => {
-                self.game = Game::new(self.data.clone(), ht_core::assets::time_seed());
-                self.log.clear();
-                self.inspected = None;
-                self.finder = PlaceFinder::default();
-                self.turn_marker = (0, 0);
+                self.restart(self.data.clone(), ht_core::assets::time_seed());
                 Ok(())
             }
         };
@@ -196,6 +192,20 @@ impl UiState {
             self.turn_marker = marker;
             self.recenter = true;
         }
+        self.touch();
+    }
+
+    pub(crate) fn restart(&mut self, data: Arc<GameData>, seed: u64) {
+        self.game = Game::new(data.clone(), seed);
+        self.data = data;
+        self.log.clear();
+        self.inspected = None;
+        self.finder = PlaceFinder::default();
+        self.selected.clear();
+        self.picked = None;
+        self.turn_marker = (0, 0);
+        self.recenter = true;
+        self.pull_log();
         self.touch();
     }
 

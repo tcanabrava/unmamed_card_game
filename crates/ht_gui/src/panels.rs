@@ -105,6 +105,12 @@ pub(crate) fn side_panel(
         BackgroundColor(PANEL),
     ))
     .with_children(|p| {
+        button(
+            p,
+            fonts,
+            "New game / difficulty [N]",
+            Some(UiAction::NewGame),
+        );
         match &g.phase {
             Phase::Bus => {
                 p.spawn(bold(fonts, "Your turn", 18.0, TEXT));

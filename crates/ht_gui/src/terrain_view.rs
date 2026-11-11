@@ -18,7 +18,7 @@ pub(crate) struct MappedLocation {
 
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
-    key: Option<(String, Season)>,
+    key: Option<(String, Season, usize)>,
     streets: ht_terrain::street_routes::StreetRoutes,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) route_notice: String,
@@ -49,7 +49,11 @@ pub(crate) fn update_terrain(
     roots: Query<Entity, With<CityTerrain>>,
 ) {
     let map = state.game.map();
-    let key = (map.id.clone(), Season::from_id(&state.game.season().id));
+    let key = (
+        map.id.clone(),
+        Season::from_id(&state.game.season().id),
+        Arc::as_ptr(&state.data) as usize,
+    );
     if cache.key.as_ref() == Some(&key) {
         return;
     }

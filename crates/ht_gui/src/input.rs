@@ -20,37 +20,85 @@ pub(crate) fn find_up<C: Component>(
 pub(crate) fn handle_clicks(
     mut presses: MessageReader<PointerPress>,
     actions: Query<&UiAction>,
+    run_actions: Query<&RunAction>,
     parents: Query<&ChildOf>,
     mut state: ResMut<UiState>,
+    mut chooser: ResMut<RunChooser>,
+    mut exploration: ResMut<Exploration>,
+    mut cam: ResMut<CameraControl>,
 ) {
     // One action per frame: the UI is rebuilt right after, so later presses
     // this frame would point at stale buttons.
     let mut action = None;
+    let mut run_action = None;
     let mut right_click = false;
     for press in presses.read() {
         if press.button == PointerButton::Secondary {
             right_click = true;
         }
-        if press.button != PointerButton::Primary || action.is_some() {
+        if press.button != PointerButton::Primary || action.is_some() || run_action.is_some() {
             continue;
         }
-        if let Some(e) = find_up(press.entity, &actions, &parents) {
+        if let Some(e) = find_up(press.entity, &run_actions, &parents) {
+            run_action = run_actions.get(e).ok().copied();
+        } else if let Some(e) = find_up(press.entity, &actions, &parents) {
             action = actions.get(e).ok().cloned();
         }
     }
-    if let Some(a) = action {
-        state.dispatch(a);
-    } else if right_click && state.picked.is_some() {
-        state.picked = None;
-        state.dirty = true;
+    if let Some(action) = run_action {
+        chooser.consume_keys = true;
+        if chooser.apply(
+            action,
+            &mut state,
+            &mut exploration,
+            ht_core::assets::time_seed(),
+        ) {
+            let zoom = cam.zoom;
+            *cam = CameraControl { zoom, ..default() };
+        }
+    } else if !chooser.open {
+        if let Some(action) = action {
+            if matches!(action, UiAction::NewGame) {
+                chooser.show(&state);
+                chooser.consume_keys = true;
+                cam.press = None;
+                cam.last_cursor = None;
+                cam.pan = Vec2::ZERO;
+                cam.target = None;
+            } else {
+                state.dispatch(action);
+            }
+        } else if right_click && state.picked.is_some() {
+            state.picked = None;
+            state.dirty = true;
+        }
     }
 }
 
 pub(crate) fn handle_keys(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<UiState>,
+    mut chooser: ResMut<RunChooser>,
     mut cam: ResMut<CameraControl>,
 ) {
+    if chooser.consume_keys {
+        chooser.consume_keys = false;
+        return;
+    }
+    if chooser.open {
+        if keys.just_pressed(KeyCode::Escape) {
+            chooser.open = false;
+        }
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyN) {
+        chooser.show(&state);
+        cam.press = None;
+        cam.last_cursor = None;
+        cam.pan = Vec2::ZERO;
+        cam.target = None;
+        return;
+    }
     let digits = [
         KeyCode::Digit1,
         KeyCode::Digit2,

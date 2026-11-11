@@ -5,6 +5,15 @@
   purpose: housing, study, work, food, bars, transport services and shelters.
   Other buildings are scenery. Explored markers sit above their actual roofs;
   selecting one outlines the footprint and marks its estimated street access.
+- **New run / difficulty:** click **New game / difficulty** in the right panel or
+  press **N** at any time. Choose 50, 100 or 150 buildings and click **Start new run**.
+  Opening the dialog and changing the selection keep the current run intact;
+  **Cancel** or **Escape** returns to it. Starting resets the run, fog, inspected
+  place, finder and card selection. Gameplay shortcuts and map controls are blocked
+  while the dialog is open. The current difficulty remains selected when reopening.
+  Custom `--data` paths are preserved; unavailable or unbaked replacements fail
+  before discarding the current game. Custom maps without difficulty variants can
+  restart using their loaded settings.
 - **Movement:** one point covers 750 metres along the walking network, rounding
   the complete journey up once. The existing bus die and cards grant this movement
   budget; they do not imply an actual bus itinerary. Adding destinations does not

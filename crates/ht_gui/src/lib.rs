@@ -23,6 +23,7 @@ mod overlay;
 mod palette;
 mod panels;
 mod places;
+mod run_chooser;
 mod setup;
 mod state;
 mod terrain_view;
@@ -44,6 +45,7 @@ mod prelude {
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
     pub(crate) use crate::places::*;
+    pub(crate) use crate::run_chooser::*;
     pub(crate) use crate::setup::*;
     pub(crate) use crate::state::*;
     pub(crate) use crate::terrain_view::*;
@@ -105,6 +107,10 @@ pub struct GuiOptions {
     pub zoom: Option<f32>,
     /// The `assets/` folder (fonts, data).
     pub assets: std::path::PathBuf,
+    /// Actual game-data folder, including a custom --data override.
+    pub data_dir: Option<std::path::PathBuf>,
+    /// Open the run chooser initially, for reproducible UI previews.
+    pub show_run_chooser: bool,
 }
 
 pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
@@ -137,6 +143,12 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     };
     state.pull_log();
 
+    let chooser = RunChooser::new(
+        &state,
+        options
+            .data_dir
+            .unwrap_or_else(|| options.assets.join("data")),
+    );
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -154,6 +166,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             }),
     )
     .insert_resource(state)
+    .insert_resource(chooser)
     .init_resource::<Exploration>()
     .init_resource::<FogView>()
     .init_resource::<NavigationView>()
@@ -169,16 +182,17 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         (
             handle_clicks,
             handle_keys,
-            scroll_places,
-            handle_minimap,
-            handle_map_mouse,
+            scroll_places.run_if(run_active),
+            handle_minimap.run_if(run_active),
+            handle_map_mouse.run_if(run_active),
             handle_hover,
             update_terrain,
             update_exploration,
-            camera_control,
+            camera_control.run_if(run_active),
             update_fog,
             rebuild_map,
             rebuild_ui,
+            render_run_chooser,
             update_tooltip,
             update_street_preview,
             draw_destination_building,
@@ -196,6 +210,14 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             .after(bevy::camera::CameraUpdateSystems)
             .before(bevy::ui::UiSystems::Layout),
     );
+    if options.show_run_chooser {
+        app.add_systems(
+            Update,
+            dev_show_run_chooser
+                .after(camera_control)
+                .before(render_run_chooser),
+        );
+    }
     if let Some(path) = options.screenshot {
         app.insert_resource(DevScreenshot { path, frame: 0 })
             .add_systems(Update, dev_screenshot);

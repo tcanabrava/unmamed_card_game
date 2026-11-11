@@ -23,6 +23,8 @@ fn main() {
             pick_card: args.pick_card,
             inspect_stop: args.inspect_stop,
             zoom: args.zoom,
+            data_dir: args.data,
+            show_run_chooser: args.show_run_chooser,
             assets,
         },
     );

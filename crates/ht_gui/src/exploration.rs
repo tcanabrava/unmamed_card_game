@@ -39,6 +39,12 @@ pub(crate) struct Exploration {
     pub revision: u64,
 }
 impl Exploration {
+    pub(crate) fn reset_run(&mut self) {
+        *self = Self {
+            revision: self.revision + 1,
+            ..default()
+        };
+    }
     pub fn bounds(&self) -> Option<MapBounds> {
         self.memories.get(&self.key).map(|m| m.bounds)
     }
