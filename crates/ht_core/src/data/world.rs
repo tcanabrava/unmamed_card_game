@@ -1,9 +1,8 @@
 //! The world: seasons, node types, maps and cities.
 
-use serde::Deserialize;
 use super::Effect;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
-
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -74,9 +73,50 @@ pub struct MapNode {
     /// Enemy placed on this node when the map loads.
     #[serde(default)]
     pub enemy: Option<String>,
+    #[serde(default)]
+    pub building: Option<BuildingSite>,
     /// Neighbourhood this node belongs to (for labels and grouping).
     #[serde(default)]
     pub district: Option<String>,
+}
+
+/// A selected real footprint with an estimated, street-connected access point.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildingSite {
+    pub osm_id: String,
+    pub rings: Vec<Vec<[f32; 2]>>,
+    pub access: [f32; 2],
+    pub access_distance_m: u32,
+    #[serde(default)]
+    pub roof_z: f32,
+    #[serde(default)]
+    pub access_z: f32,
+    pub fictional: bool,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VisitRoad {
+    pub a: [f32; 2],
+    pub b: [f32; 2],
+    pub width: f32,
+    pub bridge: bool,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VisitRoute {
+    pub a: String,
+    pub b: String,
+    pub roads: Vec<usize>,
+}
+/// Offline distances and shared geometry routes between building access points.
+#[derive(Debug, Clone, Deserialize)]
+pub struct CityNavigation {
+    pub seed: u64,
+    pub difficulty: String,
+    pub metres_per_point: u32,
+    pub map_units_per_metre: f32,
+    pub distances_m: BTreeMap<String, BTreeMap<String, u32>>,
+    pub roads: Vec<VisitRoad>,
+    pub routes: Vec<VisitRoute>,
 }
 
 /// A neighbourhood label drawn on the map.
@@ -137,10 +177,18 @@ impl TryFrom<Vec<String>> for Edge {
             Some("bus") => EdgeKind::Bus,
             Some("tram") => EdgeKind::Tram,
             Some("train") => EdgeKind::Train,
-            Some(other) => return Err(format!("unknown edge kind '{other}' (walk, bus, tram, train)")),
+            Some(other) => {
+                return Err(format!(
+                    "unknown edge kind '{other}' (walk, bus, tram, train)"
+                ));
+            }
         };
         match v.len() {
-            2 | 3 => Ok(Edge { a: v[0].clone(), b: v[1].clone(), kind }),
+            2 | 3 => Ok(Edge {
+                a: v[0].clone(),
+                b: v[1].clone(),
+                kind,
+            }),
             _ => Err(format!("an edge is [a, b] or [a, b, kind], got {v:?}")),
         }
     }
@@ -150,6 +198,8 @@ impl TryFrom<Vec<String>> for Edge {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct City {
+    #[serde(default)]
+    pub navigation: Option<CityNavigation>,
     pub id: String,
     pub name: String,
     #[serde(default)]
@@ -174,6 +224,8 @@ pub enum Objective {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Map {
+    #[serde(default)]
+    pub navigation: Option<CityNavigation>,
     pub id: String,
     pub name: String,
     pub intro: String,
@@ -217,6 +269,7 @@ impl Map {
     /// Merges the city (if any), places enemies and builds the lookup tables.
     pub(crate) fn build(&mut self, city: Option<City>) {
         if let Some(city) = city {
+            self.navigation = city.navigation;
             let mut nodes = city.nodes;
             nodes.append(&mut self.nodes);
             self.nodes = nodes;
@@ -233,7 +286,12 @@ impl Map {
             areas.append(&mut self.areas);
             self.areas = areas;
         }
-        self.index = self.nodes.iter().enumerate().map(|(i, n)| (n.id.clone(), i)).collect();
+        self.index = self
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.id.clone(), i))
+            .collect();
         for (node, enemy) in &self.enemies {
             if let Some(&i) = self.index.get(node) {
                 self.nodes[i].enemy = Some(enemy.clone());
@@ -241,8 +299,14 @@ impl Map {
         }
         self.adjacency.clear();
         for e in &self.edges {
-            self.adjacency.entry(e.a.clone()).or_default().push(e.b.clone());
-            self.adjacency.entry(e.b.clone()).or_default().push(e.a.clone());
+            self.adjacency
+                .entry(e.a.clone())
+                .or_default()
+                .push(e.b.clone());
+            self.adjacency
+                .entry(e.b.clone())
+                .or_default()
+                .push(e.a.clone());
         }
         for list in self.adjacency.values_mut() {
             list.sort();
@@ -251,7 +315,12 @@ impl Map {
         self.adj_index = self
             .nodes
             .iter()
-            .map(|n| self.neighbours(&n.id).iter().filter_map(|m| self.index.get(m).copied()).collect())
+            .map(|n| {
+                self.neighbours(&n.id)
+                    .iter()
+                    .filter_map(|m| self.index.get(m).copied())
+                    .collect()
+            })
             .collect();
     }
 
@@ -260,8 +329,35 @@ impl Map {
     }
 
     /// Shortest number of steps from `from` to every reachable node.
+    pub fn distance_metres(&self, from: &str, to: &str) -> Option<u32> {
+        self.navigation
+            .as_ref()?
+            .distances_m
+            .get(from)?
+            .get(to)
+            .copied()
+    }
+    pub fn movement_unit(&self, count: u32) -> &'static str {
+        match (self.navigation.is_some(), count == 1) {
+            (true, true) => "movement point",
+            (true, false) => "movement points",
+            (false, true) => "stop",
+            (false, false) => "stops",
+        }
+    }
     pub fn distances(&self, from: &str) -> BTreeMap<String, u32> {
-        let Some(&start) = self.index.get(from) else { return BTreeMap::new() };
+        if let Some(nav) = &self.navigation {
+            return nav
+                .distances_m
+                .get(from)
+                .into_iter()
+                .flat_map(|row| row.iter())
+                .map(|(id, metres)| (id.clone(), metres.div_ceil(nav.metres_per_point.max(1))))
+                .collect();
+        }
+        let Some(&start) = self.index.get(from) else {
+            return BTreeMap::new();
+        };
         let mut dist = vec![u32::MAX; self.nodes.len()];
         let mut queue = VecDeque::from([start]);
         dist[start] = 0;

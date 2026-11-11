@@ -1,7 +1,7 @@
 {
   "id": "spring",
   "name": "Chapter 4: The Thesis",
-  "intro": "The flowers bloom, the pollen attacks, and your supervisor is on a beach somewhere. Finish your credits and your thesis, then go to Campus Belval for the defence.",
+  "intro": "The flowers bloom, the pollen attacks, and your supervisor is on a beach somewhere. Finish your credits and your thesis, then go to the local thesis office for the defence.",
   "city": "luxembourg",
   "start": "belval",
   "exit": "belval",

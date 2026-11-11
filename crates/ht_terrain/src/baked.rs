@@ -1,6 +1,7 @@
 //! Build-time city assets. No generation or triangulation is needed to load them.
 use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
 use ht_core::data::Map;
+use std::io::{Read, Write};
 
 pub const CITY_SEED: u64 = 1867;
 const SEASONS: [Season; 4] = [
@@ -34,8 +35,8 @@ pub fn map_fingerprint(map: &Map) -> u64 {
         .collect();
     let rivers: Vec<_> = map.rivers.iter().map(|river| &river.points).collect();
     let input = format!(
-        "{:?}{:?}{:?}{:?}{:?}",
-        nodes, map.edges, districts, rivers, map.areas
+        "{:?}{:?}{:?}{:?}{:?}{:?}",
+        nodes, map.edges, districts, rivers, map.areas, map.navigation
     );
     input.bytes().fold(0xcbf29ce484222325, |hash, byte| {
         (hash ^ byte as u64).wrapping_mul(0x100000001b3)
@@ -276,7 +277,9 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
     write_u32(&mut out, routes.len() as u32);
     out.extend(routes);
 
-    out
+    let mut compressed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    compressed.write_all(&out).expect("compress city");
+    compressed.finish().expect("finish compressed city")
 }
 
 fn ground_mesh(terrain: &crate::Terrain, real: Option<&crate::real::RealCity>) -> GroundMesh {
@@ -326,6 +329,15 @@ fn ground_mesh(terrain: &crate::Terrain, real: Option<&crate::real::RealCity>) -
 
 /// Decode baked vertices and the selected pre-rendered seasonal ground.
 pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
+    let mut decoded = Vec::new();
+    let bytes = if bytes.starts_with(&[0x1f, 0x8b]) {
+        flate2::read::GzDecoder::new(bytes)
+            .read_to_end(&mut decoded)
+            .map_err(|e| format!("invalid compressed city: {e}"))?;
+        decoded.as_slice()
+    } else {
+        bytes
+    };
     let mut reader = Reader(bytes);
     if reader.take(8)? != b"HTCITY05" {
         return Err("invalid baked city version".into());

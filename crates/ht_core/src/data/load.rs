@@ -64,6 +64,13 @@ impl GameData {
     /// Loads and validates every file in `dir`. On failure returns *all*
     /// problems found, not just the first one.
     pub fn load(dir: impl AsRef<Path>) -> Result<Self, Vec<String>> {
+        Self::load_difficulty(dir, "normal")
+    }
+
+    pub fn load_difficulty(dir: impl AsRef<Path>, difficulty: &str) -> Result<Self, Vec<String>> {
+        if !["easy", "normal", "hard"].contains(&difficulty) {
+            return Err(vec![format!("unknown difficulty {difficulty}")]);
+        }
         let dir = dir.as_ref();
         let mut errs = Vec::new();
 
@@ -87,11 +94,20 @@ impl GameData {
                     }
                     let city = match &map.city {
                         Some(c) => {
-                            let city = read::<City>(dir, &format!("cities/{c}.json"), &mut errs);
+                            let variant = format!("cities/{c}-{difficulty}.json");
+                            let file = if difficulty != "normal" && dir.join(&variant).exists() {
+                                variant
+                            } else {
+                                format!("cities/{c}.json")
+                            };
+                            let city = read::<City>(dir, &file, &mut errs);
                             if let Some(city) = &city
                                 && &city.id != c
                             {
-                                errs.push(format!("cities/{c}.json: id is '{}', expected '{c}'", city.id));
+                                errs.push(format!(
+                                    "cities/{c}.json: id is '{}', expected '{c}'",
+                                    city.id
+                                ));
                             }
                             city
                         }
@@ -114,7 +130,17 @@ impl GameData {
             Some(node_types),
             Some(seasons),
             Some(endings),
-        ) = (config, cards, enemy_cards, enemies, system_cards, laws, node_types, seasons, endings)
+        ) = (
+            config,
+            cards,
+            enemy_cards,
+            enemies,
+            system_cards,
+            laws,
+            node_types,
+            seasons,
+            endings,
+        )
         else {
             return Err(errs);
         };

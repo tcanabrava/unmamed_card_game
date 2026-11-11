@@ -27,6 +27,15 @@ pub(crate) fn shortest_route(map: &ht_core::data::Map, from: &str, to: &str) -> 
     if map.node(from).is_none() || map.node(to).is_none() {
         return Vec::new();
     }
+    if map.navigation.is_some() {
+        return if from == to {
+            vec![from.to_string()]
+        } else if map.distance_metres(from, to).is_some() {
+            vec![from.to_string(), to.to_string()]
+        } else {
+            Vec::new()
+        };
+    }
     let mut previous = BTreeMap::from([(from.to_string(), None)]);
     let mut queue = VecDeque::from([from.to_string()]);
     while let Some(node) = queue.pop_front() {
@@ -135,6 +144,17 @@ fn inspector(
                         panel.spawn(bold(fonts, "◆ Police present", 13., BAD));
                     }
                 }
+                if node.id != g.position
+                    && let Some(metres) = g.map().distance_metres(&g.position, &node.id)
+                {
+                    let points = g.map().distances(&g.position)[&node.id];
+                    panel.spawn(bold(
+                        fonts,
+                        format!("{metres} m · {points} {}", g.map().movement_unit(points)),
+                        13.,
+                        PLAYER_COLOR,
+                    ));
+                }
                 if g.destinations().iter().any(|(id, _)| id == &node.id) {
                     button(
                         panel,
@@ -149,7 +169,7 @@ fn inspector(
                 } else if !matches!(g.phase, Phase::Move { .. }) {
                     panel.spawn(text(
                         fonts,
-                        "Roll the bus on your turn to travel.",
+                        "Roll movement on your turn to travel.",
                         12.,
                         DIM,
                     ));
@@ -249,13 +269,18 @@ fn inspector(
                     ));
                 }
                 let route = shortest_route(g.map(), &g.position, &node.id);
-                let stops = route.len().saturating_sub(1);
+                let stops = g
+                    .map()
+                    .distances(&g.position)
+                    .get(&node.id)
+                    .copied()
+                    .unwrap_or(0);
                 if node.id == g.position {
                     panel.spawn(bold(fonts, "YOU ARE HERE", 13., PLAYER_COLOR));
                 } else if !route.is_empty() {
                     panel.spawn(bold(
                         fonts,
-                        format!("{stops} stop{} away", if stops == 1 { "" } else { "s" }),
+                        format!("{stops} {} away", g.map().movement_unit(stops)),
                         14.,
                         PLAYER_COLOR,
                     ));
@@ -276,7 +301,19 @@ fn inspector(
                             }
                         }
                     }
-                    panel.spawn(text(fonts, modes.join(" → "), 12., TEXT));
+                    panel.spawn(text(
+                        fonts,
+                        if let Some(m) = g.map().distance_metres(&g.position, &node.id) {
+                            format!(
+                                "{m} m along streets · 1 point / {} m",
+                                g.map().navigation.as_ref().unwrap().metres_per_point
+                            )
+                        } else {
+                            modes.join(" → ")
+                        },
+                        12.,
+                        TEXT,
+                    ));
                 }
             });
     });
@@ -671,7 +708,13 @@ pub(crate) fn position_player_indicator(
     };
     let projected = camera.0.world_to_viewport(
         camera.1,
-        map_point(node, &terrain).extend(terrain.navigation_height.max(MAP_HEIGHT) + 1.),
+        map_point(node, &terrain).extend(
+            node.building
+                .as_ref()
+                .map_or(terrain.navigation_height.max(MAP_HEIGHT) + 1., |b| {
+                    b.roof_z + 7.
+                }),
+        ),
     );
     let lo = Vec2::new(238., TOP + 52.);
     let hi = Vec2::new(
@@ -738,9 +781,15 @@ mod tests {
         let distances = map.distances(&map.start);
         for node in map.nodes.iter().step_by(11) {
             let route = shortest_route(map, &map.start, &node.id);
-            assert_eq!(route.len() - 1, distances[&node.id] as usize);
-            for pair in route.windows(2) {
-                assert!(map.neighbours(&pair[0]).contains(&pair[1]));
+            if let Some(metres) = map.distance_metres(&map.start, &node.id) {
+                assert_eq!(
+                    distances[&node.id],
+                    metres.div_ceil(map.navigation.as_ref().unwrap().metres_per_point)
+                );
+                assert_eq!(route.first(), Some(&map.start));
+                assert_eq!(route.last(), Some(&node.id));
+            } else {
+                assert_eq!(route.len() - 1, distances[&node.id] as usize);
             }
         }
         assert!(shortest_route(map, &map.start, "missing").is_empty());
@@ -828,7 +877,7 @@ mod privacy_tests {
         );
     }
     #[test]
-    fn reviewed_landmark_anchors_override_schematic_positions() {
+    fn building_footprints_take_priority_over_area_anchors() {
         let data =
             ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
                 .unwrap();
@@ -839,7 +888,11 @@ mod privacy_tests {
         assert_eq!(anchors.len(), 12);
         for (id, p, _, _, _) in anchors {
             terrain.anchors.insert(id.to_string(), world(*p));
-            assert_eq!(map_point(map.node(id).unwrap(), &terrain), world(*p));
+            let node = map.node(id).unwrap();
+            assert_eq!(map_point(node, &terrain), world(node.pos));
+            let mut legacy = node.clone();
+            legacy.building = None;
+            assert_eq!(map_point(&legacy, &terrain), world(*p));
         }
     }
 }

@@ -40,7 +40,7 @@ def prepare(refresh=False):
     RAW.mkdir(parents=True, exist_ok=True)
     download(CATALOG, RAW / 'lidar-2024-catalog.json', refresh)
     download(OSM, RAW / 'luxembourg.osm.pbf', refresh)
-    city = json.loads((ROOT / 'assets/data/cities/luxembourg.json').read_text())
+    city = json.loads((ROOT / 'real_maps/legacy_game_city.json').read_text())
     centre = next(d['pos'] for d in city['districts'] if d['id'] == 'ville_haute')
     shift = [(6.1300-LON0)*K-centre[0], (LAT0-49.6110)*K*1.54-centre[1]]
     origin = [min(n['pos'][i] for n in city['nodes'])-450 for i in range(2)]

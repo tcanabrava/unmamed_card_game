@@ -22,6 +22,7 @@ pub(crate) struct TerrainCache {
     streets: ht_terrain::street_routes::StreetRoutes,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) route_notice: String,
+    pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32)>,
     route_key: Option<(String, Option<String>, u64)>,
     route_mesh: Option<Handle<Mesh>>,
     pub(crate) navigation_height: f32,
@@ -83,6 +84,18 @@ pub(crate) fn update_terrain(
                     placement: *placement,
                 },
             )
+        })
+        .collect();
+    cache.building_sites = map
+        .nodes
+        .iter()
+        .filter_map(|n| {
+            n.building.as_ref().map(|b| {
+                (
+                    n.id.clone(),
+                    (b.osm_id.clone(), b.fictional, b.access_distance_m),
+                )
+            })
         })
         .collect();
     cache.map_units_per_metre = city_scale(fingerprint);
@@ -215,6 +228,9 @@ pub(crate) fn update_terrain(
 /// Verified OSM anchors override only display coordinates; stop costs and game
 /// connectivity are unchanged. Unverified stops retain their schematic position.
 pub(crate) fn map_point(node: &ht_core::data::MapNode, terrain: &TerrainCache) -> Vec2 {
+    if node.building.is_some() {
+        return world(node.pos);
+    }
     terrain
         .anchors
         .get(&node.id)
@@ -231,6 +247,16 @@ pub(crate) fn location_description(
     use ht_terrain::anchors::AnchorPlacement;
     if !known {
         return ("Unexplored location".into(), None);
+    }
+    if let Some((_id, fictional, _gap)) = terrain.building_sites.get(node) {
+        return (
+            if *fictional {
+                "Real building · game venue".into()
+            } else {
+                "Mapped building".into()
+            },
+            Some("Street access is estimated from the footprint, not a surveyed entrance."),
+        );
     }
     let Some(place) = terrain.anchor_details.get(node) else {
         return (
@@ -373,6 +399,11 @@ pub(crate) fn update_street_preview(
         {
             triangles.extend_from_slice(&link.triangles);
             segments.extend_from_slice(&link.segments);
+            for &index in &link.indices {
+                let road = &terrain.streets.shared[index];
+                triangles.extend_from_slice(&road.triangles);
+                segments.extend_from_slice(&road.segments);
+            }
         } else {
             missing += 1;
         }
@@ -383,7 +414,7 @@ pub(crate) fn update_street_preview(
         "No connected street preview for these stops.".into()
     } else {
         format!(
-            "{}Street preview; approximate stop access. Walking/transit access is unverified. Fog covers unexplored sections.",
+            "{}Walking route · estimated building access. Fog covers unexplored sections.",
             if missing > 0 { "Partial route. " } else { "" }
         )
     };

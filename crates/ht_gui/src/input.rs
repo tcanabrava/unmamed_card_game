@@ -105,20 +105,8 @@ pub(crate) fn pointer_over_ui(hover: &HoverMap, ui_nodes: &Query<(), With<Node>>
         .is_some_and(|hits| hits.keys().any(|e| ui_nodes.get(*e).is_ok()))
 }
 
-pub(crate) fn cursor_world(
-    window: &Window,
-    camera: &Camera,
-    cam_tf: &GlobalTransform,
-    navigation_height: f32,
-) -> Option<Vec2> {
-    let cursor = window.cursor_position()?;
-    let ray = camera.viewport_to_world(cam_tf, cursor).ok()?;
-    let distance =
-        ray.intersect_plane(Vec3::Z * navigation_height, InfinitePlane3d::new(Vec3::Z))?;
-    Some(ray.get_point(distance).truncate())
-}
-
 /// The map node closest to `p`, if it is close enough to count as "on" it.
+#[cfg(test)]
 pub(crate) fn node_at(
     state: &UiState,
     exploration: &Exploration,
@@ -214,8 +202,10 @@ pub(crate) fn handle_map_mouse(
     {
         // A click (not a drag) on the bare map.
         let (camera, tf) = *camera;
-        if let Some(p) = cursor_world(&window, camera, tf, navigation_height) {
-            if let Some(node) = node_at(&state, &exploration, &terrain, p, cam.zoom) {
+        if let Some(p) = window.cursor_position() {
+            if let Some(node) =
+                node_at_screen(&state, &exploration, &terrain, p, cam.zoom, camera, tf)
+            {
                 state.dispatch(UiAction::Inspect(node));
             } else if state.inspected.take().is_some() {
                 state.touch();
@@ -256,4 +246,54 @@ pub(crate) fn handle_hover(
             z.0 = if on { 1000 } else { f.z };
         }
     }
+}
+
+/// Hit testing uses the same roof-level projection as the marker and its label.
+pub(crate) fn node_at_screen(
+    state: &UiState,
+    exploration: &Exploration,
+    terrain: &TerrainCache,
+    p: Vec2,
+    zoom: f32,
+    camera: &Camera,
+    tf: &GlobalTransform,
+) -> Option<String> {
+    let reachable: BTreeSet<_> = state
+        .game
+        .destinations()
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    state
+        .game
+        .map()
+        .nodes
+        .iter()
+        .filter(|n| {
+            exploration.known(map_point(n, terrain))
+                || n.id == state.game.map().exit
+                || state.game.student.home.as_deref() == Some(&n.id)
+                || state.inspected.as_deref() == Some(&n.id)
+                || reachable.contains(&n.id)
+        })
+        .filter(|n| {
+            node_role(state, n, exploration, terrain, reachable.contains(&n.id))
+                .marker_visible(zoom)
+        })
+        .filter_map(|n| {
+            let height = if exploration.known(map_point(n, terrain)) {
+                n.building
+                    .as_ref()
+                    .map_or(terrain.navigation_height.max(MAP_HEIGHT), |b| b.roof_z + 6.)
+            } else {
+                terrain.navigation_height.max(MAP_HEIGHT)
+            };
+            let projected = camera
+                .world_to_viewport(tf, map_point(n, terrain).extend(height))
+                .ok()?;
+            let distance = projected.distance(p);
+            (distance < 22.).then_some((distance, n.id.clone()))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id)| id)
 }

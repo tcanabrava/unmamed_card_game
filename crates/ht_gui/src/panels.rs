@@ -5,8 +5,8 @@ use crate::prelude::*;
 pub(crate) fn rebuild_ui(
     mut commands: Commands,
     mut state: ResMut<UiState>,
-    exploration:Res<Exploration>,
-    terrain:Res<TerrainCache>,
+    exploration: Res<Exploration>,
+    terrain: Res<TerrainCache>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -27,12 +27,16 @@ pub(crate) fn rebuild_ui(
     commands
         .spawn((
             UiRoot,
-            Node { width: Val::Percent(100.0), height: Val::Percent(100.0), ..default() },
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                ..default()
+            },
             Pickable::IGNORE,
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal);
-            side_panel(root, &fonts, state, size, &exploration,&terrain);
+            side_panel(root, &fonts, state, size, &exploration, &terrain);
             overlay(root, &fonts, state, size, &pal);
             hand_fan(root, &fonts, state, size);
         });
@@ -40,7 +44,11 @@ pub(crate) fn rebuild_ui(
 
 pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette) {
     let g = &state.game;
-    let met = if g.objective_met() { "  ✓ goal met" } else { "" };
+    let met = if g.objective_met() {
+        "  ✓ goal met"
+    } else {
+        ""
+    };
     root.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -58,6 +66,7 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     ))
     .with_children(|h| {
         h.spawn(bold(fonts, g.status(), 18.0, pal.accent));
+        if let Some(nav)=&g.map().navigation {h.spawn(text(fonts,format!("{} · {} buildings · 1 point / {} m",nav.difficulty,g.map().nodes.len(),nav.metres_per_point),12.,DIM));}
         h.spawn(text(
             fonts,
             format!(
@@ -71,7 +80,14 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     });
 }
 
-pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2, exploration:&Exploration,terrain:&TerrainCache) {
+pub(crate) fn side_panel(
+    root: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    state: &UiState,
+    size: Vec2,
+    exploration: &Exploration,
+    terrain: &TerrainCache,
+) {
     let g = &state.game;
     root.spawn((
         Node {
@@ -92,23 +108,58 @@ pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: 
         match &g.phase {
             Phase::Bus => {
                 p.spawn(bold(fonts, "Your turn", 18.0, TEXT));
-                p.spawn(text(fonts, format!("You are at {}.", g.node_name(&g.position)), 14.0, TEXT));
+                p.spawn(text(
+                    fonts,
+                    format!("You are at {}.", g.node_name(&g.position)),
+                    14.0,
+                    TEXT,
+                ));
                 if g.student.bus_bonus != 0 {
-                    p.spawn(text(fonts, format!("Next bus roll {:+}", g.student.bus_bonus), 14.0, DIM));
+                    p.spawn(text(
+                        fonts,
+                        format!("Next movement roll {:+}", g.student.bus_bonus),
+                        14.0,
+                        DIM,
+                    ));
                 }
-                button(p, fonts, "Roll the bus  [Space]", Some(UiAction::RollBus));
-                p.spawn(text(fonts, "Help (♥) and bus cards can be played before rolling.", 12.0, DIM));
+                button(p, fonts, "Roll movement  [Space]", Some(UiAction::RollBus));
+                p.spawn(text(
+                    fonts,
+                    "Help (♥) and bus cards can be played before rolling.",
+                    12.0,
+                    DIM,
+                ));
             }
             Phase::Move { steps } => {
-                p.spawn(bold(fonts, format!("Travel up to {steps} stop(s)"), 18.0, TEXT));
-                p.spawn(text(fonts, "Select a highlighted stop to preview its route, then confirm Travel here.", 14.0, DIM));
-                button(p, fonts, "Stay here", Some(UiAction::Travel(g.position.clone())));
+                p.spawn(bold(
+                    fonts,
+                    format!("Travel up to {steps} {}", g.map().movement_unit(*steps)),
+                    18.0,
+                    TEXT,
+                ));
+                p.spawn(text(
+                    fonts,
+                    "Select a highlighted stop to preview its route, then confirm Travel here.",
+                    14.0,
+                    DIM,
+                ));
+                button(
+                    p,
+                    fonts,
+                    "Stay here",
+                    Some(UiAction::Travel(g.position.clone())),
+                );
             }
             Phase::Node => {
                 p.spawn(bold(fonts, g.node_name(&g.position), 18.0, TEXT));
                 for (i, o) in g.node_options().iter().enumerate() {
                     let label = format!("{}. {}", i + 1, o.label);
-                    button(p, fonts, &label, o.available.then_some(UiAction::NodeOption(i)));
+                    button(
+                        p,
+                        fonts,
+                        &label,
+                        o.available.then_some(UiAction::NodeOption(i)),
+                    );
                 }
             }
             _ => {
@@ -131,18 +182,29 @@ pub(crate) fn side_panel(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: 
         p.spawn(bold(fonts, "What happened", 14.0, DIM));
         let lines = (((size.y - TOP) * 0.62) / 17.0).max(4.0) as usize;
         let start = state.log.len().saturating_sub(lines);
-        p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(1.0), ..default() })
-            .with_children(|l| {
-                for line in state.log.iter().skip(start) {
-                    let color = if line.starts_with('✗') {
-                        BAD
-                    } else if line.starts_with("──") || line.starts_with("══") {
-                        DIM
-                    } else {
-                        TEXT
-                    };
-                    l.spawn(text(fonts, fog_log_line(line,g.map(),|node|exploration.visible(map_point(node,terrain))), 12.0, color));
-                }
-            });
+        p.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(1.0),
+            ..default()
+        })
+        .with_children(|l| {
+            for line in state.log.iter().skip(start) {
+                let color = if line.starts_with('✗') {
+                    BAD
+                } else if line.starts_with("──") || line.starts_with("══") {
+                    DIM
+                } else {
+                    TEXT
+                };
+                l.spawn(text(
+                    fonts,
+                    fog_log_line(line, g.map(), |node| {
+                        exploration.visible(map_point(node, terrain))
+                    }),
+                    12.0,
+                    color,
+                ));
+            }
+        });
     });
 }

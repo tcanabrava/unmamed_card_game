@@ -13,10 +13,16 @@ impl GameData {
             err("config.json: 'housing' must have at least one tier".into());
         }
         if self.housing_index(&c.start_housing).is_none() {
-            err(format!("config.json: start_housing '{}' is not a housing tier", c.start_housing));
+            err(format!(
+                "config.json: start_housing '{}' is not a housing tier",
+                c.start_housing
+            ));
         }
         if !self.enemies.contains_key(&c.police_enemy) {
-            err(format!("config.json: police_enemy '{}' is not an enemy", c.police_enemy));
+            err(format!(
+                "config.json: police_enemy '{}' is not an enemy",
+                c.police_enemy
+            ));
         }
         if c.maps.is_empty() {
             err("config.json: 'maps' is empty".into());
@@ -29,16 +35,26 @@ impl GameData {
         }
         for id in &c.starting_deck {
             if !self.cards.contains_key(id) {
-                err(format!("config.json: starting_deck has unknown card '{id}'"));
+                err(format!(
+                    "config.json: starting_deck has unknown card '{id}'"
+                ));
             }
         }
         let node_types: BTreeSet<&str> = self.node_types.keys().map(String::as_str).collect();
         for h in &c.housing {
-            self.check_effects(&h.per_round, &format!("config.json: housing '{}'", h.id), &mut err);
+            self.check_effects(
+                &h.per_round,
+                &format!("config.json: housing '{}'", h.id),
+                &mut err,
+            );
             if let Some(t) = &h.home_node_type
-                && !node_types.contains(t.as_str()) {
-                    err(format!("config.json: housing '{}': unknown home_node_type '{t}'", h.id));
-                }
+                && !node_types.contains(t.as_str())
+            {
+                err(format!(
+                    "config.json: housing '{}': unknown home_node_type '{t}'",
+                    h.id
+                ));
+            }
         }
         if self.cards.len() < c.draft_choices {
             err("config.json: draft_choices is bigger than the number of cards".into());
@@ -79,7 +95,11 @@ impl GameData {
 
         // enemies
         for e in self.enemy_cards.values() {
-            self.check_effects(&e.effects, &format!("enemy_cards.json: '{}'", e.id), &mut err);
+            self.check_effects(
+                &e.effects,
+                &format!("enemy_cards.json: '{}'", e.id),
+                &mut err,
+            );
         }
         for e in self.enemies.values() {
             let ctx = format!("enemies.json: enemy '{}'", e.id);
@@ -104,8 +124,16 @@ impl GameData {
         }
 
         // system
-        let events = self.system_cards.values().filter(|s| s.kind == SystemKind::Event).count();
-        let mods = self.system_cards.values().filter(|s| s.kind == SystemKind::Modifier).count();
+        let events = self
+            .system_cards
+            .values()
+            .filter(|s| s.kind == SystemKind::Event)
+            .count();
+        let mods = self
+            .system_cards
+            .values()
+            .filter(|s| s.kind == SystemKind::Modifier)
+            .count();
         if events == 0 || mods == 0 {
             err("system_cards.json: needs at least one event and one modifier".into());
         }
@@ -113,7 +141,9 @@ impl GameData {
             let ctx = format!("system_cards.json: '{}'", s.id);
             self.check_effects(&s.effects, &ctx, &mut err);
             if s.kind == SystemKind::Modifier && s.amount >= 0 {
-                err(format!("{ctx}: System modifiers must have a negative amount"));
+                err(format!(
+                    "{ctx}: System modifiers must have a negative amount"
+                ));
             }
             for season in &s.seasons {
                 if !self.seasons.iter().any(|x| &x.id == season) {
@@ -145,9 +175,10 @@ impl GameData {
             for a in &t.actions {
                 let ctx = format!("node_types.json: '{}' action '{}'", t.id, a.label);
                 if let Some(e) = &a.encounter
-                    && !self.enemies.contains_key(e) {
-                        err(format!("{ctx}: unknown enemy '{e}'"));
-                    }
+                    && !self.enemies.contains_key(e)
+                {
+                    err(format!("{ctx}: unknown enemy '{e}'"));
+                }
                 self.check_effects(&a.effects, &ctx, &mut err);
                 self.check_effects(&a.on_win, &ctx, &mut err);
             }
@@ -161,18 +192,23 @@ impl GameData {
         // maps
         for m in &self.maps {
             let file = format!("maps/{}.json", m.id);
+            validate_navigation(m, &mut err);
             let ids: BTreeSet<&str> = m.nodes.iter().map(|n| n.id.as_str()).collect();
             if ids.len() != m.nodes.len() {
                 err(format!("{file}: duplicate node ids"));
             }
             for n in &m.nodes {
                 if !node_types.contains(n.kind.as_str()) {
-                    err(format!("{file}: node '{}' has unknown type '{}'", n.id, n.kind));
+                    err(format!(
+                        "{file}: node '{}' has unknown type '{}'",
+                        n.id, n.kind
+                    ));
                 }
                 if let Some(e) = &n.enemy
-                    && !self.enemies.contains_key(e) {
-                        err(format!("{file}: node '{}' has unknown enemy '{e}'", n.id));
-                    }
+                    && !self.enemies.contains_key(e)
+                {
+                    err(format!("{file}: node '{}' has unknown enemy '{e}'", n.id));
+                }
             }
             for (node, enemy) in &m.enemies {
                 if !ids.contains(node.as_str()) {
@@ -202,14 +238,20 @@ impl GameData {
             let reach = m.distances(&m.start);
             for n in &m.nodes {
                 if !reach.contains_key(&n.id) {
-                    err(format!("{file}: node '{}' can't be reached from the start", n.id));
+                    err(format!(
+                        "{file}: node '{}' can't be reached from the start",
+                        n.id
+                    ));
                 }
             }
             for o in &m.objective {
                 if let Objective::Housing { at_least } = o
-                    && self.housing_index(at_least).is_none() {
-                        err(format!("{file}: objective uses unknown housing tier '{at_least}'"));
-                    }
+                    && self.housing_index(at_least).is_none()
+                {
+                    err(format!(
+                        "{file}: objective uses unknown housing tier '{at_least}'"
+                    ));
+                }
             }
         }
     }
@@ -226,9 +268,10 @@ impl GameData {
                         err(format!("{ctx}: unknown enemy '{enemy}'"));
                     }
                     if let Some(n) = node
-                        && !node_exists(n) {
-                            err(format!("{ctx}: unknown node '{n}'"));
-                        }
+                        && !node_exists(n)
+                    {
+                        err(format!("{ctx}: unknown node '{n}'"));
+                    }
                 }
                 Effect::MoveTo { node } if !node_exists(node) => {
                     err(format!("{ctx}: unknown node '{node}'"))
@@ -236,5 +279,144 @@ impl GameData {
                 _ => {}
             }
         }
+    }
+}
+
+fn validate_navigation(map: &Map, err: &mut impl FnMut(String)) {
+    let Some(nav) = &map.navigation else { return };
+    let invalid = |detail: &str| format!("map {}: invalid building navigation: {detail}", map.id);
+    if nav.metres_per_point == 0
+        || !nav.map_units_per_metre.is_finite()
+        || nav.map_units_per_metre <= 0.
+    {
+        err(invalid("distance scale"));
+        return;
+    }
+    let mut buildings = BTreeSet::new();
+    for node in &map.nodes {
+        let Some(building) = &node.building else {
+            err(invalid("destination has no building"));
+            continue;
+        };
+        if !buildings.insert(&building.osm_id) {
+            err(invalid("duplicate building destination"));
+        }
+        if building.rings.is_empty()
+            || building
+                .rings
+                .iter()
+                .any(|r| r.len() < 3 || r.iter().flatten().any(|x| !x.is_finite()))
+            || node
+                .pos
+                .iter()
+                .chain(&building.access)
+                .any(|x| !x.is_finite())
+            || !building.roof_z.is_finite()
+            || !building.access_z.is_finite()
+        {
+            err(invalid("building geometry"));
+        }
+        let Some(row) = nav.distances_m.get(&node.id) else {
+            err(invalid("missing distance row"));
+            continue;
+        };
+        if row.len() != map.nodes.len() || row.get(&node.id) != Some(&0) {
+            err(invalid("distance row size or origin"));
+        }
+        for other in &map.nodes {
+            if row.get(&other.id).is_none()
+                || row.get(&other.id)
+                    != nav.distances_m.get(&other.id).and_then(|r| r.get(&node.id))
+            {
+                err(invalid("missing or asymmetric distance"));
+            }
+        }
+    }
+    if nav.distances_m.len() != map.nodes.len() {
+        err(invalid("distance table size"));
+    }
+    let lengths: Vec<f64> = nav
+        .roads
+        .iter()
+        .map(|road| {
+            if road.a.iter().chain(&road.b).any(|x| !x.is_finite())
+                || !road.width.is_finite()
+                || road.width <= 0.
+            {
+                err(invalid("road geometry"));
+            }
+            ((road.a[0] as f64 - road.b[0] as f64).hypot(road.a[1] as f64 - road.b[1] as f64))
+                / nav.map_units_per_metre as f64
+        })
+        .collect();
+    let mut pairs = BTreeSet::new();
+    for route in &nav.routes {
+        if route.a >= route.b
+            || !pairs.insert((&route.a, &route.b))
+            || map.node(&route.a).is_none()
+            || map.node(&route.b).is_none()
+        {
+            err(invalid("duplicate or unknown route"));
+            continue;
+        }
+        if route.roads.iter().any(|i| *i >= lengths.len()) {
+            err(invalid("route road index"));
+            continue;
+        }
+        if let Some(start) = map.node(&route.a).and_then(|n| n.building.as_ref()) {
+            let mut at = start.access;
+            let near = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 0.02;
+            for &index in &route.roads {
+                let road = &nav.roads[index];
+                if near(at, road.a) {
+                    at = road.b;
+                } else if near(at, road.b) {
+                    at = road.a;
+                } else {
+                    err(invalid("disconnected route segments"));
+                    break;
+                }
+            }
+            if !map
+                .node(&route.b)
+                .and_then(|n| n.building.as_ref())
+                .is_some_and(|b| near(at, b.access))
+            {
+                err(invalid("route does not reach building access"));
+            }
+        }
+        let length: f64 = route.roads.iter().map(|i| lengths[*i]).sum();
+        if let Some(metres) = map.distance_metres(&route.a, &route.b) {
+            // Source JSON is decoded to f32 coordinates; allow a small accumulation tolerance.
+            if (length - metres as f64).abs() > 2. {
+                err(invalid("route length disagrees with movement distance"));
+            }
+        }
+    }
+    if pairs.len() != map.nodes.len() * (map.nodes.len().saturating_sub(1)) / 2 {
+        err(invalid("missing direct building routes"));
+    }
+}
+
+#[cfg(test)]
+mod navigation_validation_tests {
+    use super::*;
+    #[test]
+    fn rejects_incomplete_or_inconsistent_offline_routes() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut map = data.maps[0].clone();
+        map.navigation.as_mut().unwrap().routes.pop();
+        let mut errors = Vec::new();
+        validate_navigation(&map, &mut |e| errors.push(e));
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.contains("missing direct building routes"))
+        );
+        map.navigation.as_mut().unwrap().roads[0].a[0] += 500.;
+        let mut errors = Vec::new();
+        validate_navigation(&map, &mut |e| errors.push(e));
+        assert!(errors.iter().any(|e| e.contains("route length disagrees")));
     }
 }

@@ -3097,6 +3097,7 @@ dependencies = [
 name = "ht_terrain"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "ht_core",
  "serde",
  "serde_json",

@@ -96,7 +96,17 @@ pub(crate) fn camera_control(
     // screen pixel at the focus plane. Zooming in smoothly reveals facades.
     let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
     let tilt = ((1.5 - cam.zoom) / (1.5 - MIN_ZOOM)).clamp(0.0, 1.0) * 0.85;
-    let focus = cam.focus.extend(terrain.navigation_height.max(MAP_HEIGHT));
+    let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
+    let roof_height = state
+        .inspected
+        .as_deref()
+        .and_then(|id| state.game.map().node(id))
+        .or_else(|| state.game.map().node(&state.game.position))
+        .and_then(|n| n.building.as_ref())
+        .map_or(navigation_height, |b| b.roof_z + 6.);
+    // Keep roof-attached destinations centred while the camera remains above the fog plane.
+    let focus = (cam.focus - Vec2::Y * (navigation_height - roof_height) * tilt.tan())
+        .extend(navigation_height);
     camera.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
     camera.look_at(focus, Vec3::Y);
 }

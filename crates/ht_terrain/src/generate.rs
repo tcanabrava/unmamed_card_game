@@ -301,7 +301,8 @@ mod tests {
         let roads = count(&|c| c.is_road()) as f32 / total;
         let green = count(&|c| matches!(c, Cell::Forest(_) | Cell::Field { .. } | Cell::Meadow(_))) as f32 / total;
         assert!(water > 0.001 && water < 0.05, "water {water}");
-        assert!(roofs > 0.08, "roofs {roofs}");
+        // Playable buildings are sparse destinations, rather than the former dense stop grid.
+        assert!(roofs > 0.04, "roofs {roofs}");
         assert!(roads > 0.03, "roads {roads}");
         assert!(green > 0.25, "countryside {green}");
     }

@@ -1,7 +1,7 @@
 {
   "id": "autumn",
   "name": "Chapter 2: The Semester",
-  "intro": "Classes have started in Limpertsberg, in Kirchberg, and mostly in Belval, which is mostly far. Earn your first credits, then hand in your term papers at Campus Kirchberg.",
+  "intro": "Classes have started. Earn your first credits, then hand in your term papers at the Kirchberg study office.",
   "city": "luxembourg",
   "start": "limpertsberg",
   "exit": "kirchberg_campus",

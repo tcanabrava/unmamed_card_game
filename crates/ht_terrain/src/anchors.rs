@@ -147,9 +147,11 @@ mod tests {
             assert_eq!(get("place_paris").placement, AnchorPlacement::AreaReference);
             assert_eq!(get("glacis").placement, AnchorPlacement::AreaReference);
             assert!(map.node("cloche_tram").unwrap().name.contains("Stadion"));
-            assert_eq!(
-                map.node("pfaffenthal_lift").unwrap().name,
-                "Pfaffenthal–Kirchberg interchange"
+            assert!(
+                map.node("pfaffenthal_lift")
+                    .unwrap()
+                    .name
+                    .contains("Pfaffenthal–Kirchberg interchange")
             );
             assert!(!resolved.iter().any(|anchor| matches!(
                 anchor.game_id,

@@ -8,6 +8,7 @@ pub const USAGE: &str = "\
 Usage: hostile_takeover [options]
   --seed N          replay a specific game
   --data DIR        load game data from DIR (default: assets/data)
+  --difficulty LEVEL easy (50), normal (100), hard (150) buildings
   --text            play in the terminal instead of the window
   --auto            watch a bot play (in the terminal)
 Developer options (window only):
@@ -20,13 +21,14 @@ Developer options (window only):
 #[derive(Debug, Default)]
 pub struct Args {
     pub seed: Option<u64>,
+    pub difficulty: Option<String>,
     pub data: Option<PathBuf>,
     pub text: bool,
     pub auto: bool,
     pub screenshot: Option<String>,
     pub bot_steps: usize,
     pub pick_card: Option<usize>,
-    pub inspect_stop:Option<String>,
+    pub inspect_stop: Option<String>,
     pub zoom: Option<f32>,
 }
 
@@ -47,18 +49,39 @@ impl Args {
                 std::process::exit(2)
             };
             match arg.as_str() {
-                "--seed" => a.seed = Some(value("--seed").parse().unwrap_or_else(|_| bad("--seed"))),
+                "--seed" => {
+                    a.seed = Some(value("--seed").parse().unwrap_or_else(|_| bad("--seed")))
+                }
+                "--difficulty" => {
+                    let v = value("--difficulty");
+                    if !["easy", "normal", "hard"].contains(&v.as_str()) {
+                        bad("--difficulty");
+                    }
+                    a.difficulty = Some(v);
+                }
                 "--data" => a.data = Some(PathBuf::from(value("--data"))),
                 "--text" => a.text = true,
                 "--auto" => {
                     a.auto = true;
                     a.text = true;
                 }
-                "--inspect-stop" => a.inspect_stop=Some(value("--inspect-stop")),
+                "--inspect-stop" => a.inspect_stop = Some(value("--inspect-stop")),
                 "--screenshot" => a.screenshot = Some(value("--screenshot")),
-                "--bot-steps" => a.bot_steps = value("--bot-steps").parse().unwrap_or_else(|_| bad("--bot-steps")),
-                "--pick-card" => a.pick_card = Some(value("--pick-card").parse().unwrap_or_else(|_| bad("--pick-card"))),
-                "--zoom" => a.zoom = Some(value("--zoom").parse().unwrap_or_else(|_| bad("--zoom"))),
+                "--bot-steps" => {
+                    a.bot_steps = value("--bot-steps")
+                        .parse()
+                        .unwrap_or_else(|_| bad("--bot-steps"))
+                }
+                "--pick-card" => {
+                    a.pick_card = Some(
+                        value("--pick-card")
+                            .parse()
+                            .unwrap_or_else(|_| bad("--pick-card")),
+                    )
+                }
+                "--zoom" => {
+                    a.zoom = Some(value("--zoom").parse().unwrap_or_else(|_| bad("--zoom")))
+                }
                 "-h" | "--help" => {
                     println!("{USAGE}");
                     std::process::exit(0)
@@ -75,7 +98,7 @@ impl Args {
     /// Loads the game data, printing every problem and exiting if it is broken.
     pub fn load_data(&self, assets: &std::path::Path) -> Arc<GameData> {
         let dir = self.data.clone().unwrap_or_else(|| assets.join("data"));
-        match GameData::load(&dir) {
+        match GameData::load_difficulty(&dir, self.difficulty.as_deref().unwrap_or("normal")) {
             Ok(d) => Arc::new(d),
             Err(errs) => {
                 eprintln!("Could not load game data from '{}':", dir.display());

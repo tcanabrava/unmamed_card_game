@@ -6,10 +6,19 @@ use std::collections::{BTreeMap, BinaryHeap};
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct StreetRoutes {
+    #[serde(default)]
+    pub shared: Vec<StreetGeometry>,
     pub links: Vec<StreetLink>,
 }
 #[derive(Serialize, Deserialize)]
+pub struct StreetGeometry {
+    pub segments: Vec<[[f32; 3]; 2]>,
+    pub triangles: Vec<[[f32; 3]; 3]>,
+}
+#[derive(Serialize, Deserialize)]
 pub struct StreetLink {
+    #[serde(default)]
+    pub indices: Vec<usize>,
     pub a: String,
     pub b: String,
     /// Each pair follows a source road segment, in world coordinates.
@@ -55,6 +64,64 @@ fn path(graph: &[Vec<(usize, usize, f32)>], start: usize, end: usize) -> Option<
     Some(result)
 }
 pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> StreetRoutes {
+    if let Some(nav) = &map.navigation {
+        let mut result = StreetRoutes::default();
+        let elevation = |p| real.map_or(0., |r| r.elevation(p));
+        for road in &nav.roads {
+            let count = if road.bridge {
+                1
+            } else {
+                (distance(road.a, road.b) / real.map_or(12., |r| r.step))
+                    .ceil()
+                    .max(1.) as usize
+            };
+            let at = |i: usize| {
+                let t = i as f32 / count as f32;
+                [
+                    road.a[0] + (road.b[0] - road.a[0]) * t,
+                    road.a[1] + (road.b[1] - road.a[1]) * t,
+                ]
+            };
+            let mut geometry = StreetGeometry {
+                segments: Vec::new(),
+                triangles: Vec::new(),
+            };
+            for i in 0..count {
+                let a = at(i);
+                let b = at(i + 1);
+                geometry.segments.push([
+                    [a[0], -a[1], elevation(a) + 0.8],
+                    [b[0], -b[1], elevation(b) + 0.8],
+                ]);
+                for mut triangle in crate::roads::road_triangles_with_caps(
+                    &RoadSegment {
+                        a,
+                        b,
+                        width: road.width,
+                    },
+                    4,
+                ) {
+                    for p in &mut triangle {
+                        p[2] = elevation([p[0], -p[1]]) + 0.8;
+                    }
+                    geometry.triangles.push(triangle);
+                }
+            }
+            result.shared.push(geometry);
+        }
+        result.links = nav
+            .routes
+            .iter()
+            .map(|r| StreetLink {
+                a: r.a.clone(),
+                b: r.b.clone(),
+                indices: r.roads.clone(),
+                segments: Vec::new(),
+                triangles: Vec::new(),
+            })
+            .collect();
+        return result;
+    }
     let mut points = Vec::new();
     let mut ids = BTreeMap::new();
     let mut graph: Vec<Vec<(usize, usize, f32)>> = Vec::new();
@@ -105,6 +172,7 @@ pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> Street
             continue;
         }
         let mut link = StreetLink {
+            indices: Vec::new(),
             a: edge.a.clone(),
             b: edge.b.clone(),
             segments: Vec::new(),
@@ -142,6 +210,7 @@ mod tests {
             ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
                 .unwrap();
         let mut map = data.maps[0].clone();
+        map.navigation = None;
         map.edges.truncate(1);
         let a = map.edges[0].a.clone();
         let b = map.edges[0].b.clone();

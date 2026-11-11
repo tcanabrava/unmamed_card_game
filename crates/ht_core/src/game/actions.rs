@@ -21,9 +21,17 @@ impl Game {
             CardKind::Modifier if card.bus_bonus != 0 => {
                 self.discard_from_hand(&[hand_index]);
                 self.student.bus_bonus += card.bus_bonus;
-                self.say(format!("You play “{}”: bus {:+}.", card.name, card.bus_bonus));
+                self.say(format!(
+                    "You play “{}”: bus {:+}.",
+                    card.name, card.bus_bonus
+                ));
             }
-            _ => return Err(format!("“{}” can only be played in an encounter.", card.name)),
+            _ => {
+                return Err(format!(
+                    "“{}” can only be played in an encounter.",
+                    card.name
+                ));
+            }
         }
         self.settle();
         Ok(())
@@ -36,7 +44,14 @@ impl Game {
         let roll = self.rng.die(6) as i32;
         let season_mod = self.season().bus_modifier;
         let mut steps = roll + season_mod + self.student.bus_bonus;
-        let mut msg = format!("Bus: rolled {roll}");
+        let mut msg = format!(
+            "{}: rolled {roll}",
+            if self.map().navigation.is_some() {
+                "Movement"
+            } else {
+                "Bus"
+            }
+        );
         if season_mod != 0 {
             msg += &format!(", season {season_mod:+}");
         }
@@ -49,7 +64,10 @@ impl Game {
         }
         let steps = steps.max(0) as u32;
         self.student.bus_bonus = 0;
-        self.say(format!("{msg} → you can travel {steps} stop(s)."));
+        self.say(format!(
+            "{msg} → you can travel {steps} {}.",
+            self.map().movement_unit(steps)
+        ));
         self.phase = Phase::Move { steps };
         Ok(())
     }
@@ -68,7 +86,11 @@ impl Game {
         if !matches!(self.phase, Phase::Node) {
             return Err("There is nothing to choose right now.".into());
         }
-        let opt = self.node_options().into_iter().nth(index).ok_or("No such option.")?;
+        let opt = self
+            .node_options()
+            .into_iter()
+            .nth(index)
+            .ok_or("No such option.")?;
         if !opt.available {
             return Err("You can't do that right now.".into());
         }
@@ -87,7 +109,11 @@ impl Game {
                 }
                 if let Some(enemy) = &action.encounter {
                     if self.pending_end.is_none() {
-                        self.start_encounter(enemy, Context::NodeAction, Source::Action(action.on_win.clone()));
+                        self.start_encounter(
+                            enemy,
+                            Context::NodeAction,
+                            Source::Action(action.on_win.clone()),
+                        );
                     }
                 } else {
                     self.apply_effects(&action.effects, None);
@@ -98,7 +124,13 @@ impl Game {
                 self.say("You rest.".to_string());
                 let cfg = &self.data.config;
                 let (draw, social) = (cfg.rest_draw, cfg.rest_social);
-                self.apply_effects(&[Effect::Draw { amount: draw }, Effect::Social { amount: social }], None);
+                self.apply_effects(
+                    &[
+                        Effect::Draw { amount: draw },
+                        Effect::Social { amount: social },
+                    ],
+                    None,
+                );
                 self.system_turn();
             }
             NodeOptionKind::Exit => {
@@ -115,7 +147,9 @@ impl Game {
     }
 
     pub fn choose_draft(&mut self, index: usize) -> ActionResult {
-        let Phase::Draft { choices } = &self.phase else { return Err("Nothing to choose.".into()) };
+        let Phase::Draft { choices } = &self.phase else {
+            return Err("Nothing to choose.".into());
+        };
         let id = choices.get(index).ok_or("No such card.")?.clone();
         self.add_card(&id);
         self.map_index += 1;
@@ -124,7 +158,12 @@ impl Game {
         } else {
             self.load_map(self.map_index);
             let map = self.map();
-            let msg = format!("══ {} ══\n{}\nGoal: {}", map.name, map.intro, self.objective_text());
+            let msg = format!(
+                "══ {} ══\n{}\nGoal: {}",
+                map.name,
+                map.intro,
+                self.objective_text()
+            );
             self.say(msg);
             self.system_turn();
         }

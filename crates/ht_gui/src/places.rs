@@ -204,9 +204,9 @@ pub(crate) fn place_finder(
     panel.spawn(text(
         fonts,
         if matches!(state.game.phase, Phase::Move { .. }) {
-            "Reachable first · distance in travel stops"
+            "Reachable first · distance in movement points"
         } else {
-            "Nearest by travel stops · roll the bus to travel"
+            "Nearest by movement points · roll to travel"
         },
         11.,
         DIM,
@@ -222,7 +222,7 @@ pub(crate) fn place_finder(
             "You are here".into()
         } else {
             format!(
-                "{} stop{}{}",
+                "{} point{}{}",
                 entry.stops,
                 if entry.stops == 1 { "" } else { "s" },
                 if entry.reachable { " · reachable" } else { "" }

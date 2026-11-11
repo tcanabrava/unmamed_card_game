@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates assets/data/cities/luxembourg.json — the big city graph.
+"""Generates real_maps/legacy_game_city.json — narrative references and GIS extent.
 
 Like the original board game map: many small street-level nodes, grouped in
 real neighbourhoods of Luxembourg City, linked by bus connections, with the
@@ -18,7 +18,7 @@ import math
 import random
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "assets/data/cities/luxembourg.json"
+OUT = Path(__file__).resolve().parent.parent / "real_maps/legacy_game_city.json"
 SEED = 1867  # Treaty of London: Luxembourg becomes neutral.
 
 # lat/lon → map pixels. One degree of latitude is ~1.54x one of longitude here.

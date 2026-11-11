@@ -29,27 +29,46 @@ pub(crate) fn play(game: &mut Game) {
         let input = match &game.phase {
             Phase::Bus => {
                 println!("{}", game.status());
-                println!("You are at {}. Goal: {}", game.node_name(&game.position), game.objective_text());
+                println!(
+                    "You are at {}. Goal: {}",
+                    game.node_name(&game.position),
+                    game.objective_text()
+                );
                 show_hand(game);
                 prompt("[r]oll the bus, or a card number to play a help/bus card")
             }
             Phase::Move { .. } => {
                 for (i, (n, d)) in game.destinations().iter().enumerate() {
-                    println!("  {:>2}. {} ({} stop{}){}", i + 1, game.node_name(n), d, if *d == 1 { "" } else { "s" }, markers(game, n));
+                    println!(
+                        "  {:>2}. {} ({} point{}){}",
+                        i + 1,
+                        game.node_name(n),
+                        d,
+                        if *d == 1 { "" } else { "s" },
+                        markers(game, n)
+                    );
                 }
                 prompt("Where to?")
             }
             Phase::Node => {
                 println!("At {}:", game.node_name(&game.position));
                 for (i, o) in game.node_options().iter().enumerate() {
-                    println!("  {:>2}. {}{}", i + 1, o.label, if o.available { "" } else { "  ✗" });
+                    println!(
+                        "  {:>2}. {}{}",
+                        i + 1,
+                        o.label,
+                        if o.available { "" } else { "  ✗" }
+                    );
                 }
                 prompt("Choose")
             }
             Phase::Encounter(enc) => {
                 let enemy = &game.data.enemies[&enc.enemy];
                 let intent = &game.data.enemy_cards[&enc.intent];
-                println!("{} — resolve {}, patience {}", enemy.name, enc.resolve, enc.patience);
+                println!(
+                    "{} — resolve {}, patience {}",
+                    enemy.name, enc.resolve, enc.patience
+                );
                 println!("Intent: “{}” — {}", intent.name, intent.text);
                 println!("{}", game.status());
                 show_hand(game);
@@ -57,12 +76,20 @@ pub(crate) fn play(game: &mut Game) {
             }
             Phase::Draft { choices } => {
                 for (i, c) in choices.iter().enumerate() {
-                    println!("  {}. {} — {}", i + 1, game.card_label(c), game.data.cards[c].text);
+                    println!(
+                        "  {}. {} — {}",
+                        i + 1,
+                        game.card_label(c),
+                        game.data.cards[c].text
+                    );
                 }
                 prompt("Pick a card")
             }
             Phase::FinalExam(exam) => {
-                println!("The Jury (resolve {}, patience {}) asks:", exam.resolve, exam.patience);
+                println!(
+                    "The Jury (resolve {}, patience {}) asks:",
+                    exam.resolve, exam.patience
+                );
                 println!("“{}”", exam.question);
                 for (i, o) in exam.options.iter().enumerate() {
                     println!("  {}. {}", i + 1, o);
@@ -94,7 +121,9 @@ pub(crate) fn play(game: &mut Game) {
         let result = match &game.phase {
             Phase::Bus => match input.as_str() {
                 "r" | "roll" => game.roll_bus(),
-                s => number(s).ok_or_else(|| "Type 'r' or a card number.".to_string()).and_then(|i| game.play_card(i)),
+                s => number(s)
+                    .ok_or_else(|| "Type 'r' or a card number.".to_string())
+                    .and_then(|i| game.play_card(i)),
             },
             Phase::Move { .. } => {
                 let dests = game.destinations();
@@ -106,7 +135,9 @@ pub(crate) fn play(game: &mut Game) {
                     None => Err("Pick a destination number.".into()),
                 }
             }
-            Phase::Node => number(&input).ok_or_else(|| "Pick an option number.".to_string()).and_then(|i| game.choose_option(i)),
+            Phase::Node => number(&input)
+                .ok_or_else(|| "Pick an option number.".to_string())
+                .and_then(|i| game.choose_option(i)),
             Phase::Encounter(_) => match input.as_str() {
                 "p" | "pass" => game.encounter_pass(),
                 "f" | "flee" => game.encounter_flee(),
@@ -118,8 +149,12 @@ pub(crate) fn play(game: &mut Game) {
                     }
                 }
             },
-            Phase::Draft { .. } => number(&input).ok_or_else(|| "Pick a number.".to_string()).and_then(|i| game.choose_draft(i)),
-            Phase::FinalExam(_) => number(&input).ok_or_else(|| "Pick a number.".to_string()).and_then(|i| game.exam_answer(i)),
+            Phase::Draft { .. } => number(&input)
+                .ok_or_else(|| "Pick a number.".to_string())
+                .and_then(|i| game.choose_draft(i)),
+            Phase::FinalExam(_) => number(&input)
+                .ok_or_else(|| "Pick a number.".to_string())
+                .and_then(|i| game.exam_answer(i)),
             Phase::GameOver { .. } => return,
         };
         if let Err(e) = result {

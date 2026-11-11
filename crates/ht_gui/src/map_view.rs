@@ -180,6 +180,13 @@ pub(crate) fn rebuild_map(
 
                 let role = node_role(state, n, &exploration, &terrain, reachable_stop);
                 let p = map_point(n, &terrain);
+                let navigation_height = if known {
+                    n.building
+                        .as_ref()
+                        .map_or(navigation_height, |b| b.roof_z + 6.)
+                } else {
+                    navigation_height
+                };
                 let street = n.kind == "street";
                 let hostile = visible && g.node_enemies.contains_key(&n.id);
                 let police = visible && g.police == n.id;
@@ -287,7 +294,9 @@ pub(crate) fn rebuild_map(
                         "{} {}{}",
                         place_badge(&n.kind),
                         n.name,
-                        stops.map(|d| format!(" · {d} stops")).unwrap_or_default()
+                        stops
+                            .map(|d| format!(" · {d} point{}", if d == 1 { "" } else { "s" }))
+                            .unwrap_or_default()
                     )
                 };
                 if role == MapRole::Goal && known {
@@ -530,13 +539,9 @@ pub(crate) fn update_tooltip(
     let found = if pointer_over_ui(&hover, &ui_nodes) {
         None
     } else {
-        cursor_world(
-            &window,
-            camera,
-            tf,
-            terrain.navigation_height.max(MAP_HEIGHT),
-        )
-        .and_then(|p| node_at(&state, &exploration, &terrain, p, cam.zoom))
+        window
+            .cursor_position()
+            .and_then(|p| node_at_screen(&state, &exploration, &terrain, p, cam.zoom, camera, tf))
     };
     let (node, vis, children) = &mut *tip;
     let game_line = found.and_then(|id| {
@@ -553,7 +558,7 @@ pub(crate) fn update_tooltip(
             .unwrap_or(&n.kind);
         let mut line = format!("{} — {}", n.name, kind);
         if let Some((_, d)) = g.destinations().into_iter().find(|(x, _)| *x == id) {
-            line += &format!(" · {d} stop{}", if d == 1 { "" } else { "s" });
+            line += &format!(" · {d} point{}", if d == 1 { "" } else { "s" });
         }
         Some(line)
     });
@@ -668,7 +673,7 @@ mod layout_privacy_tests {
         );
     }
     #[test]
-    fn overview_picking_does_not_select_hidden_street_markers() {
+    fn overview_picking_does_not_select_hidden_local_markers() {
         let (mut state, mut exploration, terrain) = setup();
         let node = state
             .game
@@ -676,7 +681,7 @@ mod layout_privacy_tests {
             .nodes
             .iter()
             .find(|n| {
-                n.kind == "street" && n.id != state.game.position && n.id != state.game.map().exit
+                n.kind == "bar" && n.id != state.game.position && n.id != state.game.map().exit
             })
             .unwrap()
             .clone();
@@ -734,4 +739,39 @@ mod layout_privacy_tests {
             MapRole::Landmark
         );
     }
+}
+
+/// The selected destination is a footprint, not just a pin above anonymous scenery.
+pub(crate) fn draw_destination_building(
+    mut gizmos: Gizmos,
+    state: Res<UiState>,
+    exploration: Res<Exploration>,
+) {
+    let Some(node) = state
+        .inspected
+        .as_deref()
+        .and_then(|id| state.game.map().node(id))
+    else {
+        return;
+    };
+    if !exploration.known(world(node.pos)) {
+        return;
+    }
+    let Some(building) = &node.building else {
+        return;
+    };
+    for ring in &building.rings {
+        for i in 0..ring.len() {
+            gizmos.line(
+                world(ring[i]).extend(building.roof_z + 0.6),
+                world(ring[(i + 1) % ring.len()]).extend(building.roof_z + 0.6),
+                GOLD,
+            );
+        }
+    }
+    gizmos.circle(
+        Isometry3d::from_translation(world(building.access).extend(building.access_z + 1.)),
+        4.,
+        GOLD,
+    );
 }

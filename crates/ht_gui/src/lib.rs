@@ -179,6 +179,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             rebuild_ui,
             update_tooltip,
             update_street_preview,
+            draw_destination_building,
             draw_weather,
             update_navigation,
             animate_player,

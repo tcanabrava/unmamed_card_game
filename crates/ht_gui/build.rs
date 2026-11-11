@@ -11,7 +11,13 @@ fn main() {
         "cargo:rerun-if-changed={}",
         root.join("crates/ht_terrain/src").display()
     );
-    let data = ht_core::GameData::load(&data_dir).expect("city build data must be valid");
+    let datasets: Vec<_> = ["easy", "normal", "hard"]
+        .into_iter()
+        .map(|difficulty| {
+            ht_core::GameData::load_difficulty(&data_dir, difficulty)
+                .expect("city build data must be valid")
+        })
+        .collect();
     let real_path = root.join("real_maps/luxembourg.json");
     println!("cargo:rerun-if-changed={}", real_path.display());
     let real = ht_terrain::real::RealCity::load(&real_path)
@@ -31,7 +37,7 @@ fn main() {
     let mut index = String::from(
         "pub(crate) fn city_bytes(fingerprint:u64)->Option<&'static [u8]> { match fingerprint {\n",
     );
-    for map in &data.maps {
+    for map in datasets.iter().flat_map(|data| &data.maps) {
         if map.city.as_deref() == Some("luxembourg") {
             let end = [
                 real.origin[0] + (real.width - 1) as f32 * real.step,

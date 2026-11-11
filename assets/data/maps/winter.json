@@ -1,7 +1,7 @@
 {
   "id": "winter",
   "name": "Chapter 3: Winter Exams",
-  "intro": "Dark at half past four, three centimetres of snow, and the exams are in Belval at 8:00. The Christmas market smells of Glühwein you can't afford. Pass enough exams, then sit the last one at Campus Belval.",
+  "intro": "Dark at half past four, snow on the pavement, and another early exam. Pass enough exams, then report to the local examination office.",
   "city": "luxembourg",
   "start": "kirchberg_campus",
   "exit": "belval",
