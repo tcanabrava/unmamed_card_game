@@ -14,6 +14,7 @@ mod camera;
 mod cards;
 mod dev;
 mod exploration;
+mod guidance;
 mod input;
 mod map_layout;
 mod map_view;
@@ -34,6 +35,7 @@ mod prelude {
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
     pub(crate) use crate::exploration::*;
+    pub(crate) use crate::guidance::*;
     pub(crate) use crate::input::*;
     pub(crate) use crate::map_layout::*;
     pub(crate) use crate::map_view::*;

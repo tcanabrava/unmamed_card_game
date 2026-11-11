@@ -143,6 +143,7 @@ pub(crate) fn side_panel(
                     14.0,
                     DIM,
                 ));
+                movement_guidance(p, fonts, state, exploration, terrain);
                 button(
                     p,
                     fonts,

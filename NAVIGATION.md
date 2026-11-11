@@ -9,6 +9,14 @@
   the complete journey up once. The existing bus die and cards grant this movement
   budget; they do not imply an actual bus itinerary. Adding destinations does not
   increase the price of passing them. The inspector shows both metres and points.
+- **What next?:** after rolling movement, up to two suggestions highlight known,
+  reachable opportunities for chapter goals or urgent money, grades and social needs.
+  They describe the action, entry/success costs and whether an encounter must be won.
+  Visible threats carry warnings; hidden actors do not change recommendations.
+  If no useful known action is reachable, an anonymous unexplored building may be
+  suggested. A completed chapter can point to its public goal without revealing an
+  unexplored building's identity. Preview opens inspection; movement still requires
+  **Travel here**. Suggestions do not roll dice, explore terrain or advance the turn.
 - **Street previews:** select a destination to paint its direct street route gold.
   No schematic intermediate stops are required. Nearby explored buildings become
   translucent and restore when the route changes or closes. The minimap shows the
