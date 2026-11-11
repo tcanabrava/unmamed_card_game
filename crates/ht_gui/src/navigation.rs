@@ -117,16 +117,11 @@ fn inspector(
                     18.,
                     TEXT,
                 ));
-                panel.spawn(text(
-                    fonts,
-                    if terrain.anchors.contains_key(&node.id) {
-                        "Travel stop · OSM location"
-                    } else {
-                        "Travel stop · location approximate"
-                    },
-                    11.,
-                    DIM,
-                ));
+                let (location, hint) = location_description(terrain, &node.id, known);
+                panel.spawn(text(fonts, location, 11., DIM));
+                if let Some(hint) = hint {
+                    panel.spawn(text(fonts, hint, 11., DIM));
+                }
                 if exploration.visible(map_point(node, terrain)) {
                     if let Some(enemy) = g.node_enemies.get(&node.id) {
                         panel.spawn(bold(
@@ -874,7 +869,7 @@ mod privacy_tests {
         );
     }
     #[test]
-    fn six_landmark_anchors_override_schematic_positions() {
+    fn reviewed_landmark_anchors_override_schematic_positions() {
         let data =
             ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
                 .unwrap();
@@ -882,8 +877,8 @@ mod privacy_tests {
         let mut terrain = TerrainCache::default();
         let fingerprint = ht_terrain::baked::map_fingerprint(map);
         let anchors = crate::terrain_view::city_anchors(fingerprint);
-        assert_eq!(anchors.len(), 6);
-        for (id, p, _) in anchors {
+        assert_eq!(anchors.len(), 12);
+        for (id, p, _, _, _) in anchors {
             terrain.anchors.insert(id.to_string(), world(*p));
             assert_eq!(map_point(map.node(id).unwrap(), &terrain), world(*p));
         }

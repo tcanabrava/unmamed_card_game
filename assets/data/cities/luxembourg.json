@@ -1108,7 +1108,7 @@
   },
   {
    "id": "cloche_tram",
-   "name": "Tram: Cloche d'Or",
+   "name": "Tram: Stadion (Cloche d’Or)",
    "type": "hub",
    "pos": [
     620,
@@ -2218,7 +2218,7 @@
   },
   {
    "id": "pfaffenthal_lift",
-   "name": "Pfaffenthal lift & funicular",
+   "name": "Pfaffenthal–Kirchberg interchange",
    "type": "hub",
    "pos": [
     1276,

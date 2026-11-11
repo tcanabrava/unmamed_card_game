@@ -59,9 +59,11 @@ features cut by the outer crop boundary are omitted.
 
 The existing gameplay nodes and travel graph are curated approximations. In
 particular, the original generator compressed remote southern locations onto the
-board. Six named landmarks now have explicit OSM display anchors in `game_anchors.json`
-(see [navigation controls](../NAVIGATION.md)); other locations have **not** been
-promoted to surveyed OSM coordinates.
+board. Twelve landmarks and access/area references now have reviewed bindings in
+`game_anchors.json` (see [anchor review notes](ANCHORS.md) and
+[navigation controls](../NAVIGATION.md)). A mapped campus bus stop is identified
+as campus access, not a university-building entrance. Other locations have **not**
+been promoted to surveyed OSM coordinates.
 The current geographic crop covers Luxembourg City and surroundings, not the
 entire country or the real locations of the southern satellite towns. A future
 geographic rewrite of the game graph must register those locations independently.

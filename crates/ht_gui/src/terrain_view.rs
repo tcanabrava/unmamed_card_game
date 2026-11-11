@@ -10,6 +10,11 @@ use ht_terrain::{
 
 include!(concat!(env!("OUT_DIR"), "/city_assets.rs"));
 
+pub(crate) struct MappedLocation {
+    pub name: String,
+    pub placement: ht_terrain::anchors::AnchorPlacement,
+}
+
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
     key: Option<(String, Season)>,
@@ -19,6 +24,7 @@ pub(crate) struct TerrainCache {
     pub(crate) minimap: Vec<[u8; 4]>,
     pub(crate) places: Vec<ht_terrain::baked::BakedPlace>,
     pub(crate) anchors: std::collections::BTreeMap<String, Vec2>,
+    pub(crate) anchor_details: std::collections::BTreeMap<String, MappedLocation>,
     meshes: Vec<Handle<Mesh>>,
     materials: Vec<Handle<StandardMaterial>>,
     image: Option<Handle<Image>>,
@@ -59,7 +65,19 @@ pub(crate) fn update_terrain(
     let city = load_city(bytes, key.1).expect("embedded city asset is valid");
     cache.anchors = city_anchors(fingerprint)
         .iter()
-        .map(|(id, p, _)| (id.to_string(), world(*p)))
+        .map(|(id, p, _, _, _)| (id.to_string(), world(*p)))
+        .collect();
+    cache.anchor_details = city_anchors(fingerprint)
+        .iter()
+        .map(|(id, _, name, _, placement)| {
+            (
+                id.to_string(),
+                MappedLocation {
+                    name: name.to_string(),
+                    placement: *placement,
+                },
+            )
+        })
         .collect();
     cache.map_units_per_metre = city_scale(fingerprint);
     cache.navigation_height = city.navigation_height;
@@ -155,4 +173,92 @@ pub(crate) fn map_point(node: &ht_core::data::MapNode, terrain: &TerrainCache) -
         .get(&node.id)
         .copied()
         .unwrap_or_else(|| world(node.pos))
+}
+
+/// Never expose the identity of an unexplored place through provenance text.
+pub(crate) fn location_description(
+    terrain: &TerrainCache,
+    node: &str,
+    known: bool,
+) -> (String, Option<&'static str>) {
+    use ht_terrain::anchors::AnchorPlacement;
+    if !known {
+        return ("Unexplored location".into(), None);
+    }
+    let Some(place) = terrain.anchor_details.get(node) else {
+        return (
+            "Approximate game location".into(),
+            Some("This stop has not been matched to a real map feature."),
+        );
+    };
+    let (label, hint) = match place.placement {
+        AnchorPlacement::Site => (
+            "Mapped site",
+            "The pin identifies the site, not its exact entrance.",
+        ),
+        AnchorPlacement::Access => (
+            "Mapped access point",
+            "The pin marks access to this stop, not an exact building entrance.",
+        ),
+        AnchorPlacement::AreaReference => (
+            "Mapped area reference",
+            "The pin represents the area, not individual premises.",
+        ),
+    };
+    (format!("{label} · {}", place.name), Some(hint))
+}
+
+#[cfg(test)]
+mod location_tests {
+    use super::*;
+    use ht_terrain::anchors::AnchorPlacement;
+    #[test]
+    fn unexplored_locations_never_disclose_the_anchor_source_or_precision() {
+        let mut terrain = TerrainCache::default();
+        for placement in [
+            AnchorPlacement::Site,
+            AnchorPlacement::Access,
+            AnchorPlacement::AreaReference,
+        ] {
+            terrain.anchor_details.insert(
+                "hidden".into(),
+                MappedLocation {
+                    name: "Secret source name".into(),
+                    placement,
+                },
+            );
+            assert_eq!(
+                location_description(&terrain, "hidden", false),
+                ("Unexplored location".into(), None)
+            );
+        }
+        assert_eq!(
+            location_description(&terrain, "fictional", false),
+            ("Unexplored location".into(), None)
+        );
+    }
+    #[test]
+    fn access_area_and_site_labels_do_not_claim_an_exact_entrance() {
+        let mut terrain = TerrainCache::default();
+        for (placement, label) in [
+            (AnchorPlacement::Site, "Mapped site"),
+            (AnchorPlacement::Access, "Mapped access point"),
+            (AnchorPlacement::AreaReference, "Mapped area reference"),
+        ] {
+            terrain.anchor_details.insert(
+                "known".into(),
+                MappedLocation {
+                    name: "Mapped name".into(),
+                    placement,
+                },
+            );
+            let (title, hint) = location_description(&terrain, "known", true);
+            assert_eq!(title, format!("{label} · Mapped name"));
+            assert!(hint.is_some());
+        }
+        assert_eq!(
+            location_description(&terrain, "fictional", true).0,
+            "Approximate game location"
+        );
+    }
 }

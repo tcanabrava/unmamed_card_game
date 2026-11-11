@@ -18,11 +18,10 @@ fn main() {
         .expect("prepare real_maps/luxembourg.json with tools/fetch_real_maps.py");
     let anchor_path = root.join("real_maps/game_anchors.json");
     println!("cargo:rerun-if-changed={}", anchor_path.display());
-    let anchors: std::collections::BTreeMap<String, String> =
-        serde_json::from_slice(&fs::read(&anchor_path).expect("read verified game anchors"))
-            .expect("valid game anchor map");
+    let anchors = ht_terrain::anchors::AnchorRegistry::load(&anchor_path)
+        .expect("valid reviewed game anchors");
     let mut anchor_index = String::from(
-        "pub(crate) fn city_anchors(fingerprint:u64)-> &'static [(&'static str,[f32;2],&'static str)] {match fingerprint {\n",
+        "pub(crate) fn city_anchors(fingerprint:u64)-> &'static [(&'static str,[f32;2],&'static str,&'static str,ht_terrain::anchors::AnchorPlacement)] {match fingerprint {\n",
     );
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let mut scale_index = String::from(
@@ -56,19 +55,12 @@ fn main() {
                 real.vertical_scale
             ));
             anchor_index.push_str(&format!("{fingerprint} => &[\n"));
-            for (node, osm_id) in &anchors {
-                if map.node(node).is_none() {
-                    continue;
-                }
-                let place = real
-                    .places
-                    .iter()
-                    .find(|place| &place.id == osm_id)
-                    .expect("verified OSM anchor missing; review refreshed source data");
-                anchor_index.push_str(&format!(
-                    "({node:?}, [{:?}f32,{:?}f32], {:?}),\n",
-                    place.position[0], place.position[1], place.name
-                ));
+            for anchor in anchors
+                .resolve(map, &real)
+                .expect("geographic anchors must match their reviewed sources")
+            {
+                anchor_index.push_str(&format!("({:?}, [{:?}f32,{:?}f32], {:?}, {:?}, ht_terrain::anchors::AnchorPlacement::{:?}),\n",
+                    anchor.game_id,anchor.place.position[0],anchor.place.position[1],anchor.place.name,anchor.place.id,anchor.placement));
             }
             anchor_index.push_str("],\n");
         }

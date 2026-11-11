@@ -1,8 +1,129 @@
 {
-  "gare": "node/31768297",
-  "hamilius": "node/7254966109",
-  "philharmonie": "node/4268848407",
-  "rotondes": "node/1820933434",
-  "neumunster": "area/3383510",
-  "auchan": "node/306182364"
+  "auchan": {
+    "osm_id": "node/306182364",
+    "expected_name": "Auchan",
+    "expected_kind": "supermarket",
+    "placement": "site",
+    "note": "Mapped Kirchberg supermarket; food-service actions are gameplay abstractions.",
+    "references": [
+      "https://www.openstreetmap.org/node/306182364"
+    ]
+  },
+  "cloche_mall": {
+    "osm_id": "area/645974313",
+    "expected_name": "Cloche d’Or Shopping Center",
+    "expected_kind": "mall",
+    "placement": "site",
+    "note": "Mapped Cloche d’Or shopping-centre footprint reference, not a specific shop entrance.",
+    "references": [
+      "real_maps/luxembourg.json#area/645974313"
+    ]
+  },
+  "cloche_tram": {
+    "osm_id": "node/11688067545",
+    "expected_name": "Stadion",
+    "expected_kind": "transport",
+    "placement": "access",
+    "note": "Mapped Stadion tram platform serving the Cloche d’Or/Stade de Luxembourg area; keeps the existing game node ID.",
+    "references": [
+      "https://www.openstreetmap.org/node/11688067545",
+      "https://www.luxtram.lu/fr/le-tram-arrive-au-stade-marche-a-blanc-a-partir-du-lundi-24-juin-2024/",
+      "https://www.stadedeluxembourg.lu/en/practical-information/getting-here"
+    ]
+  },
+  "gare": {
+    "osm_id": "node/31768297",
+    "expected_name": "Luxembourg",
+    "expected_kind": "transport",
+    "placement": "site",
+    "note": "Main Luxembourg railway station reference; not a specific platform or entrance.",
+    "references": [
+      "https://www.openstreetmap.org/node/31768297"
+    ]
+  },
+  "glacis": {
+    "osm_id": "node/8841437139",
+    "expected_name": "Glacismaart",
+    "expected_kind": "marketplace",
+    "placement": "area_reference",
+    "note": "The Glacismaart marketplace is on the Champ du Glacis; this represents the grounds, not an individual bar.",
+    "references": [
+      "https://www.openstreetmap.org/node/8841437139",
+      "https://www.vdl.lu/fr/visiter/loisirs-et-divertissement/marches-et-brocantes/glacismaart"
+    ]
+  },
+  "hamilius": {
+    "osm_id": "node/7254966109",
+    "expected_name": "Hamilius",
+    "expected_kind": "transport",
+    "placement": "access",
+    "note": "Mapped Hamilius tram platform; represents the transport interchange.",
+    "references": [
+      "https://www.openstreetmap.org/node/7254966109"
+    ]
+  },
+  "limpertsberg": {
+    "osm_id": "node/617142704",
+    "expected_name": "Uni Campus Limpertsberg",
+    "expected_kind": "transport",
+    "placement": "access",
+    "note": "The explicitly named Uni Campus Limpertsberg bus stop locates campus access; it does not identify a particular university-building entrance.",
+    "references": [
+      "https://www.openstreetmap.org/node/617142704",
+      "https://www.uni.lu/wp-content/uploads/sites/3/2023/12/Handbook_2023_UNI_LU_compressed-2.pdf"
+    ]
+  },
+  "neumunster": {
+    "osm_id": "area/3383510",
+    "expected_name": "Centre culturel de rencontre Abbaye de Neumünster",
+    "expected_kind": "arts_centre",
+    "placement": "area_reference",
+    "note": "Abbey cultural-centre footprint reference for the Neumünster terrace area; not a specific restaurant entrance.",
+    "references": [
+      "real_maps/luxembourg.json#area/3383510"
+    ]
+  },
+  "pfaffenthal_lift": {
+    "osm_id": "node/4268823777",
+    "expected_name": "Gare Pfaffenthal-Kirchberg",
+    "expected_kind": "transport",
+    "placement": "access",
+    "note": "Railway-station access reference for the Pfaffenthal–Kirchberg rail/funicular interchange. This is not the separate panoramic lift to Ville Haute.",
+    "references": [
+      "https://www.openstreetmap.org/node/4268823777",
+      "https://www.cfl.lu/fr-fr/network/station/gare-de-pfaffenthal-kirchberg",
+      "https://transports.public.lu/fr/se-deplacer/transports-publics/funiculaire.html",
+      "https://www.vdl.lu/en/getting-around/bike-or-foot/elevators"
+    ]
+  },
+  "philharmonie": {
+    "osm_id": "node/4268848407",
+    "expected_name": "Philharmonie - MUDAM",
+    "expected_kind": "transport",
+    "placement": "access",
+    "note": "Philharmonie–MUDAM transport stop; the game node is a tram stop, not the concert-hall entrance.",
+    "references": [
+      "https://www.openstreetmap.org/node/4268848407"
+    ]
+  },
+  "place_paris": {
+    "osm_id": "node/7254966113",
+    "expected_name": "Paräisser Plaz / Place de Paris",
+    "expected_kind": "transport",
+    "placement": "area_reference",
+    "note": "The named Place de Paris tram stop locates the square; restaurant actions do not identify a particular business.",
+    "references": [
+      "https://www.openstreetmap.org/node/7254966113"
+    ]
+  },
+  "rotondes": {
+    "osm_id": "node/1820933434",
+    "expected_name": "Rotondes",
+    "expected_kind": "arts_centre",
+    "placement": "site",
+    "note": "Mapped Rotondes cultural venue. Bar actions are gameplay abstractions, not a claim about the venue service.",
+    "references": [
+      "https://www.openstreetmap.org/node/1820933434"
+    ]
+  }
 }

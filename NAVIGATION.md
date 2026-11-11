@@ -45,13 +45,23 @@
   toggles other explored travel links. These are stop connections, not
   street-by-street walking directions. Gameplay costs and connectivity are unchanged.
 
-`real_maps/game_anchors.json` binds six identifiable landmarks to explicit OSM
-records: Gare, Hamilius, Philharmonie, Rotondes, Neumünster and Auchan. Their display
-positions, picking, player focus, exploration and minimap all use those coordinates.
-Other stops retain their curated schematic positions and are labelled approximate
-in the inspector. Fictional places and southern satellite towns have not been
-silently assigned to unrelated buildings. Refreshing source data fails the build
-if a bound OSM record disappears, so anchors can be reviewed explicitly.
+`real_maps/game_anchors.json` now binds twelve landmarks and access/area references
+through reviewed OSM identities. In addition to Gare, Hamilius, Philharmonie,
+Rotondes, Neumünster and Auchan, it covers Cloche d’Or shopping centre, Stadion,
+Glacis, Place de Paris, Pfaffenthal–Kirchberg interchange and Limpertsberg campus
+access. The inspector distinguishes mapped sites, access points and area references
+and names the source feature only after exploration. None is presented as a
+surveyed building entrance. Other stops remain explicitly approximate.
+
+The old `cloche_tram` and `pfaffenthal_lift` IDs are retained for graph compatibility,
+with corrected display names: Stadion and Pfaffenthal–Kirchberg interchange. The
+latter does not represent the separate panoramic lift to Ville Haute. Game
+connectivity and movement costs are unchanged. See [review notes](real_maps/ANCHORS.md).
+
+Refreshing data fails the build if a binding loses its source, becomes ambiguous,
+changes source name/type, lies outside the crop, or names a missing gameplay stop.
+Fictional homes and out-of-crop southern towns remain schematic; they are never
+assigned to an unrelated nearby business.
 
 Verification: release workspace tests cover exploration persistence/reset, fog
 opacity, hidden actor privacy including event reports, minimap projection, verified

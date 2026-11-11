@@ -15,6 +15,7 @@
 //!
 //! No Bevy here: geometry and semantic tests run headless.
 
+pub mod anchors;
 pub mod baked;
 mod cell;
 mod footprint;
