@@ -101,3 +101,9 @@ and encounter controls while preserving HUD/history entities and scroll position
 Resuming a run marks its stored dice result as already presented. The result stays
 in history/encounter details; its animation does not replay over story or action
 panels. A subsequent rules roll still starts the normal dice presentation.
+
+Encounter controls show current/maximum Resolve and Patience alongside their pips,
+and explain the win condition. Pass and Flee explicitly say that the intent hits;
+the panel names the place Flee returns to. Selected modifiers are labelled Remove,
+Help cards say no roll, and Action cards say Answer. The control row wraps rather
+than pushing the retreat buttons outside the panel when a card has a long name.

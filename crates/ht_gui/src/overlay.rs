@@ -36,11 +36,14 @@ pub(crate) fn overlay(
             root.spawn(bundle).with_children(|p| {
                 p.spawn(bold(fonts, format!("⚔ {}", enemy.name), 24.0, BAD));
                 p.spawn(text(fonts, enemy.text.clone(), 13.0, DIM));
+                p.spawn(text(fonts, "Bring their resolve to zero before their patience runs out.", 13.0, TEXT));
                 p.spawn(bold(
                     fonts,
                     format!(
-                        "Resolve {}    Patience {}",
+                        "Resolve {}/{} {}    Patience {}/{} {}",
+                        enc.resolve.max(0), enemy.resolve,
                         pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
+                        enc.patience.max(0), enemy.patience,
                         pips(enc.patience.max(0), enemy.patience, '●', '○')
                     ),
                     16.0,
@@ -78,24 +81,31 @@ pub(crate) fn overlay(
                 if !state.selected.is_empty() {
                     let names: Vec<String> =
                         state.selected.iter().map(|i| state.data.cards[&g.hand[*i]].name.clone()).collect();
-                    p.spawn(text(fonts, format!("Modifiers selected: {}", names.join(", ")), 13.0, GOLD));
+                    p.spawn(text(fonts, format!("Roll modifiers ({}/{}): {}", names.len(), state.data.config.max_modifiers, names.join(", ")), 13.0, GOLD));
                 }
                 p.spawn(text(
                     fonts,
-                    "Click ♦ modifiers to add them to the roll. Click an action (♠) or help (♥) card to lift it, click again to play. Green border = counters the intent.",
+                    "Read a card, then click it again to answer. Gold ♦ cards are selected roll modifiers; click again to remove. A green border marks a counter.",
                     12.0,
                     DIM,
                 ));
-                p.spawn(Node { column_gap: Val::Px(10.0), ..default() }).with_children(|b| {
+                p.spawn(Node { column_gap: Val::Px(10.0), row_gap: Val::Px(8.0), flex_wrap: FlexWrap::Wrap, ..default() }).with_children(|b| {
                     if let Some(i) = state.picked
                         && let Some(id) = g.hand.get(i)
                     {
-                        let label = format!("Play “{}”  [Enter]", state.data.cards[id].name);
+                        let card = &state.data.cards[id];
+                        let label = match card.kind {
+                            CardKind::Modifier => format!("Remove “{}”  [Enter]", card.name),
+                            CardKind::Help => format!("Use “{}” · no roll  [Enter]", card.name),
+                            CardKind::Action => format!("Answer with “{}”  [Enter]", card.name),
+                        };
                         button(b, fonts, &label, Some(UiAction::PlayPicked));
                     }
-                    button(b, fonts, "Say nothing  [P]", Some(UiAction::Pass));
-                    button(b, fonts, "Run away  [F]", Some(UiAction::Flee));
+                    button(b, fonts, "Pass · take the hit  [P]", Some(UiAction::Pass));
+                    button(b, fonts, "Flee · take the hit and leave  [F]", Some(UiAction::Flee));
                 });
+                let destination = g.node_name(&g.previous);
+                p.spawn(text(fonts, format!("Pass spends an exchange. Flee returns you to {destination}."), 12.0, DIM));
             });
         }
         Phase::Draft { choices } => {
