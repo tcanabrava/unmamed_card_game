@@ -67,7 +67,7 @@ pub(crate) fn find_places(
     terrain: &TerrainCache,
 ) -> Vec<PlaceEntry> {
     let game = &state.game;
-    let distances = game.map().distances(&game.position);
+    let distances = game.travel_distances();
     let allowance = if let Phase::Move { steps } = game.phase {
         Some(steps)
     } else {

@@ -25,6 +25,7 @@ use std::sync::Arc;
 pub struct Game {
     pub data: Arc<GameData>,
     pub seed: u64,
+    pub travel_mode: TravelMode,
     pub(crate) rng: Rng,
     pub round: u32,
     pub map_index: usize,
@@ -54,9 +55,15 @@ impl Game {
     pub fn new(data: Arc<GameData>, seed: u64) -> Self {
         let mut rng = Rng::new(seed);
         let cfg = &data.config;
-        let housing = data.housing_index(&cfg.start_housing).expect("validated on load");
+        let housing = data
+            .housing_index(&cfg.start_housing)
+            .expect("validated on load");
         let ids_of = |kind: SystemKind| -> Vec<String> {
-            data.system_cards.values().filter(|c| c.kind == kind).map(|c| c.id.clone()).collect()
+            data.system_cards
+                .values()
+                .filter(|c| c.kind == kind)
+                .map(|c| c.id.clone())
+                .collect()
         };
         let deck = Pile::new(cfg.starting_deck.clone(), &mut rng);
         let system_events = Pile::new(ids_of(SystemKind::Event), &mut rng);
@@ -64,6 +71,7 @@ impl Game {
 
         let mut game = Game {
             seed,
+            travel_mode: TravelMode::Walk,
             rng,
             round: 0,
             map_index: 0,
@@ -121,12 +129,23 @@ impl Game {
     /// Turns a pending game-over into the `GameOver` phase. Every public
     /// action ends with this, so effects can end the game from anywhere.
     pub(crate) fn settle(&mut self) {
-        let Some(cause) = self.pending_end else { return };
+        let Some(cause) = self.pending_end else {
+            return;
+        };
         if self.is_over() {
             return;
         }
-        let pool: Vec<&Ending> = self.data.endings.iter().filter(|e| e.cause == cause).collect();
-        let text = self.rng.pick(&pool).map(|e| e.text.clone()).unwrap_or_default();
+        let pool: Vec<&Ending> = self
+            .data
+            .endings
+            .iter()
+            .filter(|e| e.cause == cause)
+            .collect();
+        let text = self
+            .rng
+            .pick(&pool)
+            .map(|e| e.text.clone())
+            .unwrap_or_default();
         self.phase = Phase::GameOver { cause, text };
     }
 
@@ -156,7 +175,9 @@ impl Game {
             self.say(format!("New card: “{name}” (in your hand)."));
         } else {
             self.deck.discard.push(id.to_string());
-            self.say(format!("New card: “{name}” (hand full, shuffled into your deck)."));
+            self.say(format!(
+                "New card: “{name}” (hand full, shuffled into your deck)."
+            ));
         }
     }
 
@@ -184,6 +205,9 @@ impl Game {
     pub(crate) fn load_map(&mut self, index: usize) {
         self.map_index = index;
         let map = &self.data.maps[index];
+        if !map.has_transit() {
+            self.travel_mode = TravelMode::Walk;
+        }
         self.position = map.start.clone();
         self.previous = map.start.clone();
         self.police = map.police_start.clone();
@@ -194,7 +218,11 @@ impl Game {
             .filter_map(|n| n.enemy.clone().map(|e| (n.id.clone(), e)))
             .collect();
         self.laws.clear();
-        let home_ok = self.student.home.as_ref().is_some_and(|h| map.node(h).is_some());
+        let home_ok = self
+            .student
+            .home
+            .as_ref()
+            .is_some_and(|h| map.node(h).is_some());
         if !home_ok {
             let start = map.start.clone();
             self.student.home = self.find_home(self.student.housing, &start);

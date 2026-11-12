@@ -48,7 +48,7 @@ pub(crate) fn play(game: &mut Game) {
                         markers(game, n)
                     );
                 }
-                prompt("Where to?")
+                prompt("Where to? [t] toggles walking/transit")
             }
             Phase::Node => {
                 println!("At {}:", game.node_name(&game.position));
@@ -110,6 +110,19 @@ pub(crate) fn play(game: &mut Game) {
             }
             "m" | "map" => {
                 show_map(game);
+                continue;
+            }
+            "t" | "transit" => {
+                let mode = if game.travel_mode == ht_core::data::TravelMode::Walk {
+                    ht_core::data::TravelMode::Transit
+                } else {
+                    ht_core::data::TravelMode::Walk
+                };
+                if let Err(e) = game.set_travel_mode(mode) {
+                    println!("✗ {e}");
+                } else {
+                    println!("Travel mode: {:?}", mode);
+                }
                 continue;
             }
             "h" | "hand" => {

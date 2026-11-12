@@ -12,7 +12,10 @@ impl Game {
     }
 
     pub fn node_name(&self, id: &str) -> String {
-        self.map().node(id).map(|n| n.name.clone()).unwrap_or_else(|| id.to_string())
+        self.map()
+            .node(id)
+            .map(|n| n.name.clone())
+            .unwrap_or_else(|| id.to_string())
     }
 
     pub fn season(&self) -> &Season {
@@ -35,9 +38,10 @@ impl Game {
             Objective::Ects { at_least } => s.ects >= *at_least,
             Objective::Grades { at_least } => s.grades >= *at_least,
             Objective::Money { at_least } => s.money >= *at_least,
-            Objective::Housing { at_least } => {
-                self.data.housing_index(at_least).is_some_and(|i| s.housing >= i)
-            }
+            Objective::Housing { at_least } => self
+                .data
+                .housing_index(at_least)
+                .is_some_and(|i| s.housing >= i),
         })
     }
 
@@ -60,20 +64,65 @@ impl Game {
                 }
             })
             .collect();
-        format!("{}, then go to {}", parts.join(" + "), self.node_name(&self.map().exit))
+        format!(
+            "{}, then go to {}",
+            parts.join(" + "),
+            self.node_name(&self.map().exit)
+        )
     }
 
     /// Nodes the student can travel to in the current `Move` phase.
     pub fn destinations(&self) -> Vec<(String, u32)> {
-        let Phase::Move { steps } = self.phase else { return Vec::new() };
+        let Phase::Move { steps } = self.phase else {
+            return Vec::new();
+        };
         let mut v: Vec<(String, u32)> = self
-            .map()
-            .distances(&self.position)
+            .travel_distances()
             .into_iter()
             .filter(|(_, d)| *d <= steps)
             .collect();
         v.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
         v
+    }
+
+    pub fn set_travel_mode(&mut self, mode: TravelMode) -> ActionResult {
+        if !matches!(self.phase, Phase::Bus | Phase::Move { .. }) {
+            return Err("Choose travel mode before travelling.".into());
+        }
+        if mode == TravelMode::Transit && !self.map().has_transit() {
+            return Err("No cached transit connections for this map.".into());
+        }
+        self.travel_mode = mode;
+        Ok(())
+    }
+    pub fn travel_distances(&self) -> BTreeMap<String, u32> {
+        let mut distances = self.map().distances(&self.position);
+        if self.travel_mode == TravelMode::Transit
+            && let Some(nav) = &self.map().navigation
+            && let Some(transit) = &nav.transit
+        {
+            for j in &transit.journeys {
+                if j.a == self.position {
+                    distances.insert(j.b.clone(), j.effort_m.div_ceil(nav.metres_per_point));
+                }
+            }
+        }
+        distances
+    }
+    pub fn journey_description(&self, to: &str) -> String {
+        if self.travel_mode == TravelMode::Transit
+            && let Some(j) = self.map().transit_journey(&self.position, to)
+        {
+            return format!(
+                "Walk {} m + ride {} m · {} boarding(s)",
+                j.walk_m, j.ride_m, j.boardings
+            );
+        }
+        self.map()
+            .distance_metres(&self.position, to)
+            .map_or("Walking route".into(), |m| {
+                format!("{m} m walking along streets")
+            })
     }
 
     pub fn scaled_cost(&self, cost: i32) -> i32 {
@@ -82,7 +131,9 @@ impl Game {
 
     pub fn node_options(&self) -> Vec<NodeOption> {
         let mut v = Vec::new();
-        let Some(node) = self.map().node(&self.position) else { return v };
+        let Some(node) = self.map().node(&self.position) else {
+            return v;
+        };
         let blocked = self
             .laws
             .get(&self.position)
@@ -90,7 +141,11 @@ impl Game {
         if !blocked {
             for (i, a) in self.data.node_types[&node.kind].actions.iter().enumerate() {
                 let cost = self.scaled_cost(a.cost);
-                let label = if cost > 0 { format!("{} (€{cost})", a.label) } else { a.label.clone() };
+                let label = if cost > 0 {
+                    format!("{} (€{cost})", a.label)
+                } else {
+                    a.label.clone()
+                };
                 v.push(NodeOption {
                     label,
                     kind: NodeOptionKind::Action(i),
@@ -99,24 +154,41 @@ impl Game {
             }
         }
         if self.student.home.as_deref() == Some(self.position.as_str()) {
-            v.push(NodeOption { label: "Rest at home".into(), kind: NodeOptionKind::Rest, available: true });
+            v.push(NodeOption {
+                label: "Rest at home".into(),
+                kind: NodeOptionKind::Rest,
+                available: true,
+            });
         }
         if self.position == self.map().exit {
             let met = self.objective_met();
             let label = if met {
                 "Leave for the next chapter".to_string()
             } else {
-                format!("Leave for the next chapter (needs {})", self.objective_text())
+                format!(
+                    "Leave for the next chapter (needs {})",
+                    self.objective_text()
+                )
             };
-            v.push(NodeOption { label, kind: NodeOptionKind::Exit, available: met });
+            v.push(NodeOption {
+                label,
+                kind: NodeOptionKind::Exit,
+                available: met,
+            });
         }
-        v.push(NodeOption { label: "Do nothing".into(), kind: NodeOptionKind::Leave, available: true });
+        v.push(NodeOption {
+            label: "Do nothing".into(),
+            kind: NodeOptionKind::Leave,
+            available: true,
+        });
         v
     }
 
     /// Short one-line description of a card for UIs.
     pub fn card_label(&self, id: &str) -> String {
-        let Some(c) = self.data.cards.get(id) else { return id.to_string() };
+        let Some(c) = self.data.cards.get(id) else {
+            return id.to_string();
+        };
         match c.kind {
             CardKind::Action => format!("{} [d20 ≥ {}]", c.name, c.difficulty),
             CardKind::Help => format!("{} [help]", c.name),
@@ -135,7 +207,11 @@ impl Game {
 
     pub fn status(&self) -> String {
         let s = &self.student;
-        let home = s.home.as_deref().map(|h| format!(" @ {}", self.node_name(h))).unwrap_or_default();
+        let home = s
+            .home
+            .as_deref()
+            .map(|h| format!(" @ {}", self.node_name(h)))
+            .unwrap_or_default();
         format!(
             "Round {}/{} · {} · €{} · Grades {}/20 · Social {}/10 · ECTS {} · {}{}{}",
             self.round,

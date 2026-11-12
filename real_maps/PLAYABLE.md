@@ -57,6 +57,7 @@ After an explicit GIS refresh (or with the cached raw OSM file already present):
 ```sh
 # Requires osmium from tools/gis-requirements.txt; neither command downloads maps.
 python tools/prepare_playable_source.py
+python tools/prepare_transit.py
 python tools/generate_playable_city.py --seed 1867
 RUSTC_WRAPPER= cargo build --release --offline
 ```

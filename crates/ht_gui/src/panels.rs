@@ -111,6 +111,30 @@ pub(crate) fn side_panel(
             "New game / difficulty [N]",
             Some(UiAction::NewGame),
         );
+        if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
+            p.spawn(Node {
+                column_gap: Val::Px(6.),
+                ..default()
+            })
+            .with_children(|row| {
+                chip(
+                    row,
+                    fonts,
+                    "Walk",
+                    Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Walk)),
+                    g.travel_mode == ht_core::data::TravelMode::Walk,
+                );
+                if g.map().has_transit() {
+                    chip(
+                        row,
+                        fonts,
+                        "Walk + transit",
+                        Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Transit)),
+                        g.travel_mode == ht_core::data::TravelMode::Transit,
+                    );
+                }
+            });
+        }
         match &g.phase {
             Phase::Bus => {
                 p.spawn(bold(fonts, "Your turn", 18.0, TEXT));

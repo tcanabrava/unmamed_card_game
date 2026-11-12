@@ -21,8 +21,14 @@
   See [preset values and balance checks](BALANCE.md).
 - **Movement:** one point covers 750 metres along the walking network, rounding
   the complete journey up once. The existing bus die and cards grant this movement
-  budget; they do not imply an actual bus itinerary. Adding destinations does not
+  budget. Walk + transit uses cached service connections and boarding costs, with
+  no live timetable simulation. Adding destinations does not
   increase the price of passing them. The inspector shows both metres and points.
+- **Transit:** choose Walk or Walk + transit before travelling. The latter combines
+  streets, platforms and directional cached bus/tram services, falling back to walking
+  when that costs less. Ride legs are cyan; walking legs are gold. The inspector shows
+  boardings and service legs without naming unexplored stops. Changing mode does not
+  advance the turn. See [source and game-cost rules](real_maps/TRANSIT.md).
 - **What next?:** after rolling movement, up to two suggestions highlight known,
   reachable opportunities for chapter goals or urgent money, grades and social needs.
   They describe the action, entry/success costs and whether an encounter must be won.
@@ -56,7 +62,7 @@
 - **Location precision:** each destination has a real OSM footprint. Game uses of
   buildings are identified as fictional where appropriate; access may be estimated
   rather than a mapped entrance. Walking routes exclude railways and restricted
-  source roads. Actual transit routing is not implemented.
+  source roads. Transit uses static OSM route relations, not live departures.
 
 See [playable-map data and rebuild instructions](real_maps/PLAYABLE.md).
 Reviewed landmark identities remain in [ANCHORS.md](real_maps/ANCHORS.md), but building

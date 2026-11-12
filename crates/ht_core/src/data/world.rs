@@ -113,9 +113,58 @@ pub struct VisitRoute {
     pub b: String,
     pub roads: Vec<usize>,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TravelMode {
+    #[default]
+    Walk,
+    Transit,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TransitRide {
+    pub line: String,
+    pub mode: String,
+    pub osm_relation: u64,
+    pub points: Vec<[f32; 2]>,
+    pub metres: u32,
+    #[serde(default)]
+    pub from_stop: String,
+    #[serde(default)]
+    pub to_stop: String,
+    #[serde(default)]
+    pub from_access: [f32; 2],
+    #[serde(default)]
+    pub to_access: [f32; 2],
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum TransitLeg {
+    Walk { roads: Vec<usize> },
+    Ride { rides: Vec<usize> },
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TransitJourney {
+    pub a: String,
+    pub b: String,
+    pub effort_m: u32,
+    pub walk_m: u32,
+    pub ride_m: u32,
+    pub boardings: u32,
+    pub legs: Vec<TransitLeg>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TransitNetwork {
+    pub boarding_effort_m: u32,
+    pub ride_distance_divisor: u32,
+    pub rides: Vec<TransitRide>,
+    pub journeys: Vec<TransitJourney>,
+}
+
 /// Offline distances and shared geometry routes between building access points.
 #[derive(Debug, Clone, Deserialize)]
 pub struct CityNavigation {
+    #[serde(default)]
+    pub transit: Option<TransitNetwork>,
     pub seed: u64,
     pub difficulty: String,
     pub metres_per_point: u32,
@@ -335,6 +384,21 @@ impl Map {
     }
 
     /// Shortest number of steps from `from` to every reachable node.
+    pub fn transit_journey(&self, from: &str, to: &str) -> Option<&TransitJourney> {
+        self.navigation
+            .as_ref()?
+            .transit
+            .as_ref()?
+            .journeys
+            .iter()
+            .find(|j| j.a == from && j.b == to)
+    }
+    pub fn has_transit(&self) -> bool {
+        self.navigation
+            .as_ref()
+            .and_then(|n| n.transit.as_ref())
+            .is_some_and(|t| !t.journeys.is_empty())
+    }
     pub fn distance_metres(&self, from: &str, to: &str) -> Option<u32> {
         self.navigation
             .as_ref()?

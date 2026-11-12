@@ -9,9 +9,15 @@ pub struct StreetRoutes {
     #[serde(default)]
     pub shared: Vec<StreetGeometry>,
     pub links: Vec<StreetLink>,
+    #[serde(default)]
+    pub transit_rides: Vec<StreetGeometry>,
+    #[serde(default)]
+    pub transit_journeys: Vec<ht_core::data::TransitJourney>,
 }
 #[derive(Serialize, Deserialize)]
 pub struct StreetGeometry {
+    #[serde(default)]
+    pub stops: Vec<[f32; 3]>,
     pub segments: Vec<[[f32; 3]; 2]>,
     pub triangles: Vec<[[f32; 3]; 3]>,
 }
@@ -83,6 +89,7 @@ pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> Street
                 ]
             };
             let mut geometry = StreetGeometry {
+                stops: Vec::new(),
                 segments: Vec::new(),
                 triangles: Vec::new(),
             };
@@ -120,6 +127,47 @@ pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> Street
                 triangles: Vec::new(),
             })
             .collect();
+        if let Some(transit) = &nav.transit {
+            result.transit_journeys = transit.journeys.clone();
+            for ride in &transit.rides {
+                let mut geometry = StreetGeometry {
+                    segments: Vec::new(),
+                    triangles: Vec::new(),
+                    stops: [ride.from_access, ride.to_access]
+                        .into_iter()
+                        .map(|p| [p[0], -p[1], elevation(p) + 1.])
+                        .collect(),
+                };
+                for pair in ride.points.windows(2) {
+                    let count = (distance(pair[0], pair[1]) / 12.).ceil().max(1.) as usize;
+                    let at = |i: usize| {
+                        let t = i as f32 / count as f32;
+                        [
+                            pair[0][0] + (pair[1][0] - pair[0][0]) * t,
+                            pair[0][1] + (pair[1][1] - pair[0][1]) * t,
+                        ]
+                    };
+                    for i in 0..count {
+                        let a = at(i);
+                        let b = at(i + 1);
+                        geometry.segments.push([
+                            [a[0], -a[1], elevation(a) + 1.],
+                            [b[0], -b[1], elevation(b) + 1.],
+                        ]);
+                        for mut triangle in crate::roads::road_triangles_with_caps(
+                            &RoadSegment { a, b, width: 3. },
+                            4,
+                        ) {
+                            for p in &mut triangle {
+                                p[2] = elevation([p[0], -p[1]]) + 1.;
+                            }
+                            geometry.triangles.push(triangle);
+                        }
+                    }
+                }
+                result.transit_rides.push(geometry);
+            }
+        }
         return result;
     }
     let mut points = Vec::new();

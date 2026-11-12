@@ -78,7 +78,7 @@ pub(crate) fn next_choices(
     let Phase::Move { steps } = game.phase else {
         return Vec::new();
     };
-    let costs = game.map().distances(&game.position);
+    let costs = game.travel_distances();
     let mut choices = Vec::new();
     for node in &game.map().nodes {
         let Some(&cost) = costs.get(&node.id).filter(|cost| **cost <= steps) else {

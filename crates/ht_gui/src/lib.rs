@@ -111,10 +111,17 @@ pub struct GuiOptions {
     pub data_dir: Option<std::path::PathBuf>,
     /// Open the run chooser initially, for reproducible UI previews.
     pub show_run_chooser: bool,
+    pub allow_transit: bool,
 }
 
 pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     let mut game = Game::new(data.clone(), seed);
+    let transit_error = if options.allow_transit {
+        game.set_travel_mode(ht_core::data::TravelMode::Transit)
+            .err()
+    } else {
+        None
+    };
     let mut bot_rng = ht_core::rng::Rng::new(seed ^ 0xB07);
     for _ in 0..options.bot_steps {
         if !ht_core::bot::smart_step(&mut game, &mut bot_rng) {
@@ -142,6 +149,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         },
     };
     state.pull_log();
+    if let Some(error) = transit_error {
+        state.log.push_back(error);
+    }
 
     let chooser = RunChooser::new(
         &state,
@@ -196,6 +206,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             update_tooltip,
             update_street_preview,
             draw_destination_building,
+            draw_boarding_stops,
             draw_weather,
             update_navigation,
             animate_player,

@@ -25,6 +25,7 @@ fn main() {
             zoom: args.zoom,
             data_dir: args.data,
             show_run_chooser: args.show_run_chooser,
+            allow_transit: args.transit,
             assets,
         },
     );

@@ -34,3 +34,23 @@ class WalkingTopologyTests(unittest.TestCase):
         self.assertFalse(clear_connector([0.,1.],[5.,1.],own,[],[]))
         self.assertTrue(clear_connector([2.,1.],[5.,1.],own,[],[]))
         self.assertTrue(clear_connector([2.,1.],[2.,1.],own,[],[]))
+
+class TransitRoutingTests(unittest.TestCase):
+    def fixture(self,board=True):
+        from transit_routes import multimodal
+        roads=[{'a':[0.,0.],'b':[100.,0.]},{'a':[100.,0.],'b':[5100.,0.]},{'a':[5100.,0.],'b':[5200.,0.]}]
+        graph={0:[(1,100.,0)],1:[(0,100.,0),(2,5000.,1)],2:[(1,5000.,1),(3,100.,2)],3:[(2,100.,2)]}
+        service={'osm_relation':123,'mode':'bus','ref':'X','stops':[{'name':'A','access':[100.,0.],'board':board,'alight':True},{'name':'B','access':[5100.,0.],'board':True,'alight':True}],'rides':[{'a':0,'b':1,'points':[[100.,0.],[5100.,0.]]}]}
+        source={'boarding_effort_m':750,'ride_distance_divisor':5,'services':[service]}
+        return multimodal(graph,roads,{'a':0,'b':3},[{'id':'a'},{'id':'b'}],source,{(0,0):'@a',(0,1):'@b'},{'@a':1,'@b':2},1.,{'a':{'a':0,'b':5200},'b':{'a':5200,'b':0}})
+    def test_transit_is_directional_and_charges_boarding_and_walking(self):
+        network,retained=self.fixture()
+        self.assertEqual(len(network['journeys']),1)
+        journey=network['journeys'][0]
+        self.assertEqual((journey['a'],journey['b']),('a','b'))
+        self.assertEqual(journey['effort_m'],1950)
+        self.assertEqual(journey['walk_m'],200)
+        self.assertEqual(journey['boardings'],1)
+        self.assertEqual(retained,{0,2})
+    def test_exit_only_stop_cannot_be_used_for_boarding(self):
+        self.assertEqual(self.fixture(False)[0]['journeys'],[])

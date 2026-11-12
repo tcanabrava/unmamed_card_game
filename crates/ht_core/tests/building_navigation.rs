@@ -70,3 +70,32 @@ fn adding_destinations_does_not_change_the_cost_of_existing_journeys() {
         }
     }
 }
+
+#[test]
+fn transit_changes_reachability_without_spending_a_turn_and_nearby_trips_stay_walkable() {
+    use ht_core::data::TravelMode;
+    let data = Arc::new(GameData::load(DATA).unwrap());
+    let mut game = Game::new(data, 1867);
+    let nav = game.map().navigation.as_ref().unwrap();
+    let transit = nav.transit.as_ref().unwrap();
+    assert!(transit.rides.iter().any(|r| r.mode == "tram"));
+    let journey = transit
+        .journeys
+        .iter()
+        .find(|j| {
+            j.a == "gare" && j.effort_m.div_ceil(750) < nav.distances_m["gare"][&j.b].div_ceil(750)
+        })
+        .unwrap()
+        .clone();
+    let budget = journey.effort_m.div_ceil(750);
+    game.phase = Phase::Move { steps: budget };
+    assert!(!game.destinations().iter().any(|(id, _)| id == &journey.b));
+    let round = game.round;
+    game.set_travel_mode(TravelMode::Transit).unwrap();
+    assert_eq!(game.round, round);
+    assert_eq!(game.position, "gare");
+    assert!(game.destinations().iter().any(|(id, _)| id == &journey.b));
+    assert_eq!(game.travel_distances()["place_paris"], 1);
+    game.travel(&journey.b).unwrap();
+    assert_eq!(game.position, journey.b);
+}

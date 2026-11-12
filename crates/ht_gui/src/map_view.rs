@@ -775,3 +775,19 @@ pub(crate) fn draw_destination_building(
         GOLD,
     );
 }
+
+pub(crate) fn draw_boarding_stops(
+    mut gizmos: Gizmos,
+    terrain: Res<TerrainCache>,
+    exploration: Res<Exploration>,
+) {
+    for point in &terrain.boarding_markers {
+        if exploration.known(Vec2::new(point[0], point[1])) {
+            gizmos.circle(
+                Isometry3d::from_translation(Vec3::from(*point)),
+                4.,
+                PLAYER_COLOR,
+            );
+        }
+    }
+}

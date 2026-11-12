@@ -160,9 +160,15 @@ def generate(seed=1867,check=False):
         c=max(options[:160],key=lambda c:min(dist(c['centre'],x['centre']) for x in chosen)).copy()
         c['id']='building_'+c['source']['id'].replace('/','_');chosen.append(c)
         pool=[x for x in pool if x['source']['id']!=c['source']['id']]
+    from transit_routes import boarding_targets,multimodal
+    transit_path=ROOT/'real_maps/transit_source.json'
+    transit=json.loads(transit_path.read_text()) if transit_path.exists() else None
+    if transit and any(transit.get(k)!=source[k] for k in ['osm_sha256','prepared_sha256']):raise ValueError('transit source registration is stale')
+    boards,aliases=boarding_targets(transit,roads,grid,obstacles) if transit else ([],{})
     for label,count in [('easy',50),('normal',100),('hard',150)]:
         selected=chosen[:count];splits=collections.defaultdict(list)
-        for n,c in enumerate(selected):splits[c['best'][1]].append((c['best'][3],-(n+1),c['best'][2]))
+        targets=selected+[dict(c) for c in boards]
+        for n,c in enumerate(targets):splits[c['best'][1]].append((c['best'][3],-(n+1) if n<count else -(1000000+n),c['best'][2]))
         network=[];g=collections.defaultdict(list);coords=dict(positions)
         def add(a,b,pa,pb,width=3.,bridge=False):
             if a==b or dist(pa,pb)<1e-6:return
@@ -176,15 +182,16 @@ def generate(seed=1867,check=False):
                 elif t>=1.-1e-9: original=r['b']
                 elif dist(compact[-1][2],p)<1e-6: original=compact[-1][1]
                 else: compact.append((t,n,p));original=n
-                for c in selected:
+                for c in targets:
                     if c['best'][1]==i and abs(c['best'][3]-t)<1e-9:c['_snap']=original
             compact.append((1.,r['b'],r['pb']))
             for (_,a,pa),(_,b,pb) in zip(compact,compact[1:]):add(a,b,pa,pb,3.,r.get('bridge',False))
-        nodes=[];endpoints={}
-        for n,c in enumerate(selected):
-            access=c['best'][4];snapped=c.get('_snap',-(n+1));endpoint=-(count+n+1)
+        nodes=[];endpoints={};board_endpoints={}
+        for n,c in enumerate(targets):
+            access=c['best'][4];snapped=c.get('_snap',-(n+1) if n<count else -(1000000+n));endpoint=-(count+n+1) if n<count else -(2000000+n)
             if dist(access,c['best'][2])<1e-6:endpoint=snapped
             else:add(endpoint,snapped,access,c['best'][2],1.5)
+            if n>=count:board_endpoints[c['id']]=endpoint;continue
             endpoints[c['id']]=endpoint
             district=min(legacy['districts'],key=lambda d:dist(d['pos'],c['centre']))
             name=c['name']
@@ -204,6 +211,8 @@ def generate(seed=1867,check=False):
                 path=[]
                 while at!=endpoints[a['id']]:at,edge=previous[at];path.append(edge)
                 path.reverse();retained.update(path);routes.append({'a':a['id'],'b':b['id'],'roads':path})
+        transit_network,extra=multimodal(g,network,endpoints,nodes,transit,aliases,board_endpoints,scale,distances) if transit else (None,set())
+        retained.update(extra)
         # A local destination graph for actors: nearby neighbours plus a spanning tree.
         edges=set()
         for a in nodes:
@@ -214,8 +223,12 @@ def generate(seed=1867,check=False):
             edges.add(tuple(sorted([a,b])));connected.add(b)
         indices={old:new for new,old in enumerate(sorted(retained))}
         for route in routes:route['roads']=[indices[i] for i in route['roads']]
+        if transit_network:
+            for journey in transit_network['journeys']:
+                for leg in journey['legs']:
+                    if leg['type']=='walk':leg['roads']=[indices[i] for i in leg['roads']]
         city={k:v for k,v in legacy.items() if k not in {'nodes','edges'}}
-        city.update(nodes=nodes,edges=[[*edge,'walk'] for edge in sorted(edges)],navigation={'seed':seed,'difficulty':label,'metres_per_point':750,'map_units_per_metre':scale,'distances_m':distances,'roads':[network[i] for i in sorted(retained)],'routes':routes})
+        city.update(nodes=nodes,edges=[[*edge,'walk'] for edge in sorted(edges)],navigation={'seed':seed,'difficulty':label,'metres_per_point':750,'map_units_per_metre':scale,'distances_m':distances,'roads':[network[i] for i in sorted(retained)],'routes':routes,'transit':transit_network})
         dest=ROOT/('assets/data/cities/luxembourg.json' if label=='normal' else f'assets/data/cities/luxembourg-{label}.json')
         encoded=json.dumps(city,separators=(',',':'),ensure_ascii=False,sort_keys=True)+'\n'
         if check:
@@ -227,7 +240,7 @@ def generate(seed=1867,check=False):
         if check:
             if audit_path.read_text()!=audit_json:raise ValueError(f'{audit_path}: access audit differs')
         elif not audit_path.exists() or audit_path.read_text()!=audit_json:audit_path.write_text(audit_json)
-        print(f'{label}: {count} buildings, {len(retained)} street/access segments, {len(routes)} direct routes')
+        print(f'{label}: {count} buildings, {len(retained)} street/access segments, {len(routes)} walking routes, {len(transit_network["journeys"]) if transit_network else 0} faster transit journeys')
         for c in selected:c.pop('_snap',None)
     return chosen
 if __name__=='__main__':

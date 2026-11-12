@@ -21,9 +21,11 @@ pub(crate) struct TerrainCache {
     key: Option<(String, Season, usize)>,
     streets: ht_terrain::street_routes::StreetRoutes,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
+    pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
+    pub(crate) boarding_markers: Vec<[f32; 3]>,
     pub(crate) route_notice: String,
     pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32, String)>,
-    route_key: Option<(String, Option<String>, u64)>,
+    route_key: Option<(String, Option<String>, u64, ht_core::data::TravelMode)>,
     route_mesh: Option<Handle<Mesh>>,
     pub(crate) navigation_height: f32,
     pub(crate) bounds: Option<MapBounds>,
@@ -171,7 +173,7 @@ pub(crate) fn update_terrain(
         ..default()
     });
     let route_material = materials.add(StandardMaterial {
-        base_color: GOLD,
+        base_color: Color::WHITE,
         unlit: true,
         ..default()
     });
@@ -425,6 +427,7 @@ pub(crate) fn update_street_preview(
         state.game.position.clone(),
         state.inspected.clone(),
         exploration.revision,
+        state.game.travel_mode,
     );
     if terrain.route_key.as_ref() == Some(&key) {
         return;
@@ -438,7 +441,46 @@ pub(crate) fn update_street_preview(
     let mut triangles = Vec::new();
     let mut segments = Vec::new();
     let mut missing = 0;
-    for pair in stops.windows(2) {
+    let journey = if state.game.travel_mode == ht_core::data::TravelMode::Transit {
+        state
+            .inspected
+            .as_ref()
+            .and_then(|to| {
+                terrain
+                    .streets
+                    .transit_journeys
+                    .iter()
+                    .find(|j| j.a == state.game.position && j.b == *to)
+            })
+            .cloned()
+    } else {
+        None
+    };
+    let mut ride_triangles = Vec::new();
+    let mut ride_segments = Vec::new();
+    let mut boarding_markers = Vec::new();
+    if let Some(journey) = &journey {
+        for leg in &journey.legs {
+            match leg {
+                ht_core::data::TransitLeg::Walk { roads } => {
+                    for &i in roads {
+                        let g = &terrain.streets.shared[i];
+                        triangles.extend_from_slice(&g.triangles);
+                        segments.extend_from_slice(&g.segments);
+                    }
+                }
+                ht_core::data::TransitLeg::Ride { rides } => {
+                    for &i in rides {
+                        let g = &terrain.streets.transit_rides[i];
+                        ride_triangles.extend_from_slice(&g.triangles);
+                        ride_segments.extend_from_slice(&g.segments);
+                        boarding_markers.extend_from_slice(&g.stops);
+                    }
+                }
+            }
+        }
+    }
+    for pair in stops.windows(2).filter(|_| journey.is_none()) {
         if let Some(link) = terrain
             .streets
             .links
@@ -458,6 +500,8 @@ pub(crate) fn update_street_preview(
     }
     terrain.route_notice = if stops.len() < 2 {
         "You are here.".into()
+    } else if journey.is_some() {
+        "Gold: walk · cyan: ride. Static OSM services; timetables and waiting are not simulated. Unknown sections stay fogged.".into()
     } else if segments.is_empty() {
         "No connected street preview for these stops.".into()
     } else {
@@ -469,6 +513,7 @@ pub(crate) fn update_street_preview(
     // Fog remains above the paint; neither selection nor fading reveals unknown streets.
     let known_segments: Vec<_> = segments
         .iter()
+        .chain(ride_segments.iter())
         .filter(|s| {
             exploration.known(Vec2::new(s[0][0], s[0][1]))
                 && exploration.known(Vec2::new(s[1][0], s[1][1]))
@@ -476,10 +521,25 @@ pub(crate) fn update_street_preview(
         .copied()
         .collect();
     terrain.route_segments = segments;
+    terrain.ride_segments = ride_segments;
+    terrain.boarding_markers = boarding_markers;
     if let Some(handle) = &terrain.route_mesh {
-        let positions: Vec<_> = triangles.into_iter().flatten().collect();
+        let walk_count = triangles.len() * 3;
+        let positions: Vec<_> = triangles
+            .into_iter()
+            .chain(ride_triangles)
+            .flatten()
+            .collect();
         let normals = vec![[0., 0., 1.]; positions.len()];
-        let colors = vec![[1.; 4]; positions.len()];
+        let colors: Vec<_> = (0..positions.len())
+            .map(|i| {
+                if i < walk_count {
+                    GOLD.to_linear().to_f32_array()
+                } else {
+                    PLAYER_COLOR.to_linear().to_f32_array()
+                }
+            })
+            .collect();
         if let Some(mut mesh) = meshes.get_mut(handle) {
             *mesh = city_mesh(&positions, &normals, &colors);
         }

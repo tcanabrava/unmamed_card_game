@@ -399,6 +399,78 @@ fn validate_navigation(map: &Map, err: &mut impl FnMut(String)) {
             }
         }
     }
+    if let Some(transit) = &nav.transit {
+        if transit.boarding_effort_m == 0 || transit.ride_distance_divisor == 0 {
+            err(invalid("transit cost scale"));
+            return;
+        }
+        let ride_lengths: Vec<f64> = transit
+            .rides
+            .iter()
+            .map(|r| {
+                if !["bus", "tram"].contains(&r.mode.as_str())
+                    || r.points.len() < 2
+                    || r.points.iter().flatten().any(|v| !v.is_finite())
+                {
+                    err(invalid("transit ride geometry"));
+                }
+                r.points
+                    .windows(2)
+                    .map(|p| {
+                        (p[0][0] as f64 - p[1][0] as f64).hypot(p[0][1] as f64 - p[1][1] as f64)
+                            / nav.map_units_per_metre as f64
+                    })
+                    .sum()
+            })
+            .collect();
+        let mut journeys = BTreeSet::new();
+        for j in &transit.journeys {
+            if j.a == j.b
+                || !journeys.insert((&j.a, &j.b))
+                || map.node(&j.a).is_none()
+                || map.node(&j.b).is_none()
+                || j.boardings == 0
+            {
+                err(invalid("transit journey endpoints"));
+                continue;
+            }
+            let mut walk = 0.;
+            let mut riding = 0.;
+            let mut bad = false;
+            for leg in &j.legs {
+                match leg {
+                    TransitLeg::Walk { roads } => {
+                        for &i in roads {
+                            if let Some(length) = lengths.get(i) {
+                                walk += length;
+                            } else {
+                                bad = true;
+                            }
+                        }
+                    }
+                    TransitLeg::Ride { rides } => {
+                        for &i in rides {
+                            if let Some(length) = ride_lengths.get(i) {
+                                riding += length;
+                            } else {
+                                bad = true;
+                            }
+                        }
+                    }
+                }
+            }
+            let cost = walk
+                + riding / transit.ride_distance_divisor as f64
+                + j.boardings as f64 * transit.boarding_effort_m as f64;
+            if bad
+                || (cost - j.effort_m as f64).abs() > 3.
+                || (walk - j.walk_m as f64).abs() > 2.
+                || j.effort_m >= map.distance_metres(&j.a, &j.b).unwrap_or(0)
+            {
+                err(invalid("transit cost or geometry indices"));
+            }
+        }
+    }
     if pairs.len() != map.nodes.len() * (map.nodes.len().saturating_sub(1)) / 2 {
         err(invalid("missing direct building routes"));
     }

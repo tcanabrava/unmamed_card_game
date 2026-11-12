@@ -12,6 +12,7 @@ Usage: hostile_takeover [options]
   --text            play in the terminal instead of the window
   --auto            watch a bot play (in the terminal)
 Developer options (window only):
+  --transit         start with walking + transit routing
   --show-run-chooser open the new-run dialog (UI previews)
   --screenshot FILE save a screenshot after start-up, then quit
   --bot-steps N     let the bot make N moves first
@@ -24,6 +25,7 @@ pub struct Args {
     pub seed: Option<u64>,
     pub difficulty: Option<String>,
     pub show_run_chooser: bool,
+    pub transit: bool,
     pub data: Option<PathBuf>,
     pub text: bool,
     pub auto: bool,
@@ -62,6 +64,7 @@ impl Args {
                     a.difficulty = Some(v);
                 }
                 "--data" => a.data = Some(PathBuf::from(value("--data"))),
+                "--transit" => a.transit = true,
                 "--show-run-chooser" => a.show_run_chooser = true,
                 "--text" => a.text = true,
                 "--auto" => {

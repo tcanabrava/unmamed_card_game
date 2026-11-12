@@ -144,13 +144,16 @@ fn inspector(
                         panel.spawn(bold(fonts, "◆ Police present", 13., BAD));
                     }
                 }
-                if node.id != g.position
-                    && let Some(metres) = g.map().distance_metres(&g.position, &node.id)
+                if node.id != g.position && g.map().distance_metres(&g.position, &node.id).is_some()
                 {
-                    let points = g.map().distances(&g.position)[&node.id];
+                    let points = g.travel_distances()[&node.id];
                     panel.spawn(bold(
                         fonts,
-                        format!("{metres} m · {points} {}", g.map().movement_unit(points)),
+                        format!(
+                            "{} · {points} {}",
+                            g.journey_description(&node.id),
+                            g.map().movement_unit(points)
+                        ),
                         13.,
                         PLAYER_COLOR,
                     ));
@@ -268,13 +271,37 @@ fn inspector(
                         DIM,
                     ));
                 }
+                if g.travel_mode == ht_core::data::TravelMode::Transit
+                    && let Some(j) = g.map().transit_journey(&g.position, &node.id)
+                    && let Some(t) = g.map().navigation.as_ref().and_then(|n| n.transit.as_ref())
+                {
+                    for leg in &j.legs {
+                        if let ht_core::data::TransitLeg::Ride { rides } = leg
+                            && let Some((&first, &last)) = rides.first().zip(rides.last())
+                        {
+                            let a = &t.rides[first];
+                            let b = &t.rides[last];
+                            let from = if exploration.known(world(a.from_access)) {
+                                a.from_stop.as_str()
+                            } else {
+                                "Unexplored stop"
+                            };
+                            let to = if exploration.known(world(b.to_access)) {
+                                b.to_stop.as_str()
+                            } else {
+                                "Unexplored stop"
+                            };
+                            panel.spawn(text(
+                                fonts,
+                                format!("{} {} · {from} → {to}", a.mode, a.line),
+                                12.,
+                                PLAYER_COLOR,
+                            ));
+                        }
+                    }
+                }
                 let route = shortest_route(g.map(), &g.position, &node.id);
-                let stops = g
-                    .map()
-                    .distances(&g.position)
-                    .get(&node.id)
-                    .copied()
-                    .unwrap_or(0);
+                let stops = g.travel_distances().get(&node.id).copied().unwrap_or(0);
                 if node.id == g.position {
                     panel.spawn(bold(fonts, "YOU ARE HERE", 13., PLAYER_COLOR));
                 } else if !route.is_empty() {
@@ -303,7 +330,9 @@ fn inspector(
                     }
                     panel.spawn(text(
                         fonts,
-                        if let Some(m) = g.map().distance_metres(&g.position, &node.id) {
+                        if g.travel_mode == ht_core::data::TravelMode::Transit {
+                            g.journey_description(&node.id)
+                        } else if let Some(m) = g.map().distance_metres(&g.position, &node.id) {
                             format!(
                                 "{m} m along streets · 1 point / {} m",
                                 g.map().navigation.as_ref().unwrap().metres_per_point
@@ -472,6 +501,18 @@ fn minimap_pixels(
             );
         }
     }
+    for segment in &terrain.ride_segments {
+        let a = Vec2::new(segment[0][0], segment[0][1]);
+        let b = Vec2::new(segment[1][0], segment[1][1]);
+        if exploration.known(a) && exploration.known(b) {
+            line(
+                &mut pixels,
+                projection.project(a),
+                projection.project(b),
+                [0, 235, 235, 255],
+            );
+        }
+    }
     let height = terrain.navigation_height.max(MAP_HEIGHT);
     let screen = [
         Vec2::new(0., TOP),
@@ -539,6 +580,7 @@ pub(crate) fn update_navigation(
         state.finder.filter,
         state.finder.page
     );
+    let stamp = format!("{stamp}:{:?}", state.game.travel_mode);
     let rebuild = view.stamp != stamp;
     if view.timer >= 0.1 || rebuild {
         let pixels = minimap_pixels(&state, &exploration, &terrain, camera.0, camera.1, &window);
