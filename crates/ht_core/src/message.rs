@@ -218,3 +218,63 @@ mod tests {
         assert_eq!(Message::from("@location-unexplored"), "@location-unexplored");
     }
 }
+
+#[cfg(test)]
+mod narration_tests {
+    use super::*;
+    use std::sync::Arc;
+    fn assert_formats(message: &Message) {
+        let Message::Message { id, args, fallback } = message else {
+            return;
+        };
+        let mut values = FluentArgs::new();
+        for (key, value) in args {
+            values.set(
+                key.clone(),
+                match value {
+                    Argument::Number(n) => FluentValue::from(*n),
+                    Argument::Text(text) => {
+                        assert_formats(text);
+                        FluentValue::from(text.english())
+                    }
+                },
+            );
+        }
+        let bundle = english_bundle();
+        if let Some(pattern) = bundle.get_message(id).and_then(|m| m.value()) {
+            let mut errors = vec![];
+            let _ = bundle.format_pattern(pattern, Some(&values), &mut errors);
+            assert!(errors.is_empty(), "{id}: {errors:?}; args: {args:?}");
+        } else {
+            let fallback = fallback
+                .as_ref()
+                .unwrap_or_else(|| panic!("Missing Fluent id: {id}"));
+            assert_formats(fallback);
+        }
+    }
+    #[test]
+    fn campaign_narration_and_dice_supply_every_required_fluent_argument() {
+        let data = Arc::new(
+            crate::data::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+                .unwrap(),
+        );
+        for nationality in crate::game::Nationality::ALL {
+            for seed in 0..8 {
+                let mut game =
+                    crate::game::Game::new_campaign(data.clone(), seed, nationality).unwrap();
+                let mut bot = crate::rng::Rng::new(seed + 1234);
+                for _ in 0..400 {
+                    for message in game.drain_messages() {
+                        assert_formats(&message);
+                    }
+                    if let Some(roll) = &game.dice_roll {
+                        assert_formats(&roll.explanation);
+                    }
+                    if !crate::bot::smart_step(&mut game, &mut bot) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}

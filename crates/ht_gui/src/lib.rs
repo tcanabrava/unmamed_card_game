@@ -45,6 +45,8 @@ mod story;
 mod turn_flow;
 pub use playtest::prepare_playtests;
 mod localization;
+#[cfg(test)]
+mod localization_tests;
 mod menu_screen;
 mod places;
 mod run_chooser;

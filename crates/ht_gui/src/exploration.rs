@@ -309,7 +309,7 @@ mod tests {
 pub(crate) fn fog_message(message:&UiText,map:&ht_core::data::Map,visible:impl Fn(&ht_core::data::MapNode)->bool)->UiText {
     let UiText::Message{id,args,..}=message else {
         let UiText::Raw(raw)=message else {unreachable!()};
-        return fog_log_line(raw,map,visible).into();
+        return fog_log_line(raw,map,visible);
     };
     let hidden=match id.as_str() {
         "core-turn-the-police-are-at"=>"fog-police-hidden",
@@ -325,24 +325,24 @@ pub(crate) fn fog_log_line(
     line: &str,
     map: &ht_core::data::Map,
     visible: impl Fn(&ht_core::data::MapNode) -> bool,
-) -> String {
+) -> UiText {
     let (prefix, separator, hidden) = if line.starts_with("The Police are at ") {
         (
             "The Police are at ",
             ".",
-            "The Police are outside your sight.",
+            "fog-police-hidden",
         )
     } else if line.starts_with("The Politician passes a law at ") {
         (
             "The Politician passes a law at ",
             ":",
-            "The Politician passes a law outside your sight.",
+            "fog-law-hidden",
         )
     } else if line.contains(" appears at ") {
         let prefix = line.split_once(" appears at ").unwrap().0.len() + " appears at ".len();
-        (&line[..prefix], ".", "A threat appears outside your sight.")
+        (&line[..prefix], ".", "fog-threat-hidden")
     } else {
-        return line.to_string();
+        return line.into();
     };
     let nodes: Vec<_> = map
         .nodes
@@ -350,7 +350,7 @@ pub(crate) fn fog_log_line(
         .filter(|n| line.starts_with(&format!("{prefix}{}{separator}", n.name)))
         .collect();
     if nodes.is_empty() || nodes.iter().any(|node| !visible(node)) {
-        hidden.into()
+        msg(hidden)
     } else {
         line.into()
     }

@@ -147,6 +147,8 @@ The rules never build English sentences: they log and return `Message`s
 bevy_fluent each time the catalog or the text changes; `ht_text` and the
 bots call `.english()`.
 
+See [LOCALIZATION.md](LOCALIZATION.md) for adding a language, fallback behaviour and validation.
+
 | File | What |
 |---|---|
 | `assets/locales/en-US/main.ftl.ron` | The bundle: locale + list of `.ftl` resources. A new language is a sibling folder with the same files. |
