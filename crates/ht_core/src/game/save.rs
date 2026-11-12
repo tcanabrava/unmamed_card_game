@@ -20,6 +20,8 @@ struct GameSnapshot {
     nationality: Option<Nationality>,
     #[serde(default = "completed_story")]
     story_page: u8,
+    #[serde(default)]
+    story_seen: u32,
     rng: Rng,
     round: u32,
     map_index: usize,
@@ -69,6 +71,7 @@ impl Game {
                 dice_roll: game.dice_roll,
                 nationality: game.nationality,
                 story_page: game.story_page,
+                story_seen: game.story_seen,
                 rng: game.rng,
                 round: game.round,
                 map_index: game.map_index,
@@ -120,6 +123,7 @@ impl GameSave {
             dice_roll: state.dice_roll,
             nationality: state.nationality,
             story_page: state.story_page,
+            story_seen: state.story_seen,
             rng: state.rng,
             round: state.round,
             map_index: state.map_index,
@@ -152,7 +156,7 @@ impl GameSnapshot {
         }) {
             return Err(bad());
         }
-        if self.story_page > 3 {
+        if self.story_page > 3 || self.story_seen & !31 != 0 {
             return Err(bad());
         }
         let final_phase = matches!(self.phase, Phase::FinalExam(_) | Phase::GameOver { .. });

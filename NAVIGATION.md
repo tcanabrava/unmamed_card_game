@@ -107,3 +107,9 @@ Map redraws now retain unchanged destination groups, with marker scale applied
 before the first rendered frame. Wheel zoom and camera transitions ease smoothly.
 Map, dice and card features live in separate Bevy plugins; selected cards and pile
 controls have their own render root. See [UI.md](UI.md) for ownership and pile rules.
+
+The right panel now shows your current place and the active Roll / Travel / Act
+stage. Latest events are scrollable with the newest result first. Reading a hand
+card preserves this panel and its scroll position. Campaigns introduce later
+chapters, the first encounter and the defence with short saved story moments;
+acknowledged moments do not repeat after loading. Intro replays the arrival only.

@@ -34,6 +34,8 @@ pub struct Game {
     pub nationality: Option<Nationality>,
     /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
     pub story_page: u8,
+    /// Seen chapter and first-encounter story beats (front-end flags).
+    pub story_seen: u32,
     pub(crate) rng: Rng,
     pub round: u32,
     pub map_index: usize,
@@ -110,6 +112,7 @@ impl Game {
             dice_roll: None,
             nationality,
             story_page: if nationality.is_some() { 0 } else { 3 },
+            story_seen: 0,
             rng,
             round: 0,
             map_index: 0,

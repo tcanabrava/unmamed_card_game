@@ -41,6 +41,7 @@ mod panels;
 mod persistence;
 mod playtest;
 mod story;
+mod turn_flow;
 pub use playtest::prepare_playtests;
 mod places;
 mod run_chooser;
@@ -78,6 +79,7 @@ mod prelude {
     pub(crate) use crate::state::*;
     pub(crate) use crate::story::*;
     pub(crate) use crate::terrain_view::*;
+    pub(crate) use crate::turn_flow::*;
     pub(crate) use crate::weather::*;
     pub(crate) use crate::widgets::*;
     pub(crate) use crate::*;
@@ -237,6 +239,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     if let Some(error) = resume_error {
         chooser.show_error(error);
     }
+    let presentation = Presentation::for_game(&state.game);
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -254,6 +257,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             }),
     )
     .insert_resource(state)
+    .insert_resource(presentation)
     .insert_resource(chooser)
     .insert_resource(initial_exploration)
     .insert_resource(session)
@@ -279,7 +283,12 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             .chain()
             .in_set(UiStage::Input),
     )
-    .add_systems(Update, rebuild_ui.in_set(UiStage::Panels))
+    .add_systems(
+        Update,
+        (rebuild_ui, rebuild_encounter_overlay)
+            .chain()
+            .in_set(UiStage::Panels),
+    )
     .add_systems(
         Update,
         (update_campaign_progress, render_story, render_run_chooser)

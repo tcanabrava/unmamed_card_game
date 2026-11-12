@@ -78,3 +78,26 @@ RUSTC_WRAPPER= cargo build --release --offline
 
 `--show-pile draw|discard` is a developer preview. It opens the normal browser and
 never grants permission to inspect the draw pile.
+
+## Turn guidance and story moments
+
+The right panel keeps your current location in view and highlights the current
+part of the turn: Roll, Travel or Act. Encounters, reward choices and the defence
+have their own instructions instead of a generic pointer to another panel.
+The Intro chip replays the arrival without restarting the run.
+
+`assets/dialogue/moments.json` contains the three later chapter introductions,
+the first-encounter explanation and the defence introduction. These appear only
+for nationality campaigns. A chapter introduction waits until its reward-card
+choice has finished. Acknowledged moments are stored in the core save; loading
+does not replay them. Saves made before this field existed load with no moments
+acknowledged. Replaying the arrival leaves these acknowledgements intact.
+
+Latest events are scrollable, newest first, so a long history cannot push the
+most recent result below the window. The HUD/sidebar and encounter overlay now
+have separate render roots and view signatures. Reading a card updates the hand
+and encounter controls while preserving HUD/history entities and scroll position.
+
+Resuming a run marks its stored dice result as already presented. The result stays
+in history/encounter details; its animation does not replay over story or action
+panels. A subsequent rules roll still starts the normal dice presentation.

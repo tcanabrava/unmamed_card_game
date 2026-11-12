@@ -19,8 +19,56 @@ fn lines() -> &'static [Line] {
             .expect("validated arrival dialogue")
     })
 }
+fn moments() -> &'static [Line] {
+    static MOMENTS: OnceLock<Vec<Line>> = OnceLock::new();
+    MOMENTS.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../assets/dialogue/moments.json"))
+            .expect("validated story moments")
+    })
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StoryScene {
+    Arrival(u8),
+    Moment(usize),
+}
+impl StoryScene {
+    fn flag(self) -> u32 {
+        match self {
+            Self::Arrival(_) => 0,
+            Self::Moment(i) => 1 << i,
+        }
+    }
+}
+pub(crate) fn story_scene(game: &Game) -> Option<StoryScene> {
+    game.nationality?;
+    if game.story_page < 3 {
+        return Some(StoryScene::Arrival(game.story_page));
+    }
+    if matches!(game.phase, Phase::GameOver { .. } | Phase::Draft { .. }) {
+        return None;
+    }
+    if game.map_index < game.data.maps.len()
+        && (1..=3).contains(&game.map_index)
+        && game.story_seen & (1 << (game.map_index - 1)) == 0
+    {
+        return Some(StoryScene::Moment(game.map_index - 1));
+    }
+    let scene = match game.phase {
+        Phase::Encounter(_) => StoryScene::Moment(3),
+        Phase::FinalExam(_) => StoryScene::Moment(4),
+        _ => return None,
+    };
+    (game.story_seen & scene.flag() == 0).then_some(scene)
+}
 pub(crate) fn story_active(game: &Game) -> bool {
-    game.nationality.is_some() && game.story_page < 3
+    story_scene(game).is_some()
+}
+pub(crate) fn advance_story(game: &mut Game) {
+    match story_scene(game) {
+        Some(StoryScene::Arrival(_)) => game.story_page = (game.story_page + 1).min(3),
+        Some(scene) => game.story_seen |= scene.flag(),
+        None => {}
+    }
 }
 #[derive(Component)]
 pub(crate) struct StoryRoot;
@@ -28,34 +76,49 @@ pub(crate) fn render_story(
     mut commands: Commands,
     state: Res<UiState>,
     fonts: Option<Res<Fonts>>,
-    mut previous: Local<Option<(u64, Option<ht_core::game::Nationality>, u8, u32, i32)>>,
+    mut previous: Local<String>,
     roots: Query<Entity, With<StoryRoot>>,
 ) {
     let Some(fonts) = fonts else { return };
-    let key = (
-        state.game.seed,
-        state.game.nationality,
-        state.game.story_page,
-        state.game.round,
-        state.game.student.money,
+    let scene = story_scene(&state.game);
+    let key = format!(
+        "{:?}",
+        (
+            state.game.seed,
+            Arc::as_ptr(&state.data) as usize,
+            scene,
+            state.game.round,
+            state.game.student.money
+        )
     );
-    if *previous == Some(key) {
+    if *previous == key {
         return;
     }
-    *previous = Some(key);
+    *previous = key;
     for e in &roots {
         commands.entity(e).despawn();
     }
-    if !story_active(&state.game) {
+    let Some(scene) = scene else {
         return;
-    }
+    };
     let profile = state.game.nationality.unwrap().profile();
-    let line = &lines()[state.game.story_page as usize];
+    let line = match scene {
+        StoryScene::Arrival(page) => &lines()[page as usize],
+        StoryScene::Moment(i) => &moments()[i],
+    };
     let body = line
         .body
         .replace("{country}", &profile.country)
         .replace("{barriers}", &profile.description)
-        .replace("{money}", &state.game.student.money.to_string());
+        .replace("{money}", &state.game.student.money.to_string())
+        .replace("{modifiers}", &state.data.config.max_modifiers.to_string())
+        .replace(
+            "{enemy}",
+            &match &state.game.phase {
+                Phase::Encounter(enc) => state.data.enemies[&enc.enemy].name.clone(),
+                _ => String::new(),
+            },
+        );
     commands
         .spawn((
             StoryRoot,
@@ -98,7 +161,12 @@ pub(crate) fn render_story(
                     .with_children(|panel| {
                         panel.spawn(bold(
                             &fonts,
-                            format!("{} · {} / 3", line.speaker, state.game.story_page + 1),
+                            match scene {
+                                StoryScene::Arrival(page) => {
+                                    format!("{} · {} / 3", line.speaker, page + 1)
+                                }
+                                StoryScene::Moment(_) => line.speaker.clone(),
+                            },
                             14.,
                             Color::srgb(0.1, 0.9, 0.92),
                         ));
@@ -113,7 +181,17 @@ pub(crate) fn render_story(
                             &format!("{} [Enter]", line.action),
                             Some(UiAction::StoryNext),
                         );
-                        if state.game.story_page > 0 {
+                        if let StoryScene::Moment(i) = scene
+                            && i < 3
+                        {
+                            panel.spawn(bold(
+                                &fonts,
+                                format!("This chapter: {}", state.game.objective_text()),
+                                14.,
+                                GOLD,
+                            ));
+                        }
+                        if matches!(scene,StoryScene::Arrival(page) if page>0) {
                             button(panel, &fonts, "Back", Some(UiAction::StoryBack));
                         }
                         panel.spawn(text(&fonts, "No hurry. The clock waits here.", 12., DIM));
@@ -160,6 +238,55 @@ mod tests {
         state.dispatch(UiAction::RollBus);
         assert!(matches!(state.game.phase, Phase::Move { .. }));
         assert_eq!(state.game.dice_roll.as_ref().unwrap().sides, 6);
+    }
+    #[test]
+    fn first_encounter_is_acknowledged_once_and_stays_acknowledged_after_resume() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game =
+            Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune).unwrap();
+        game.story_page = 3;
+        game.roll_bus().unwrap();
+        game.travel("rue_strasbourg").unwrap();
+        assert!(matches!(game.phase, Phase::Encounter(_)));
+        assert_eq!(story_scene(&game), Some(StoryScene::Moment(3)));
+        let snapshot = game.snapshot().unwrap();
+        let mut old = serde_json::to_value(snapshot.clone()).unwrap();
+        old["state"].as_object_mut().unwrap().remove("story_seen");
+        let legacy = serde_json::from_value::<ht_core::game::GameSave>(old)
+            .unwrap()
+            .restore(data.clone())
+            .unwrap();
+        assert_eq!(story_scene(&legacy), Some(StoryScene::Moment(3)));
+        let round = game.round;
+        let hand = game.hand.clone();
+        advance_story(&mut game);
+        assert!(!story_active(&game));
+        assert_eq!(game.round, round);
+        assert_eq!(game.hand, hand);
+        let restored = game.snapshot().unwrap().restore(data).unwrap();
+        assert!(!story_active(&restored));
+        assert_eq!(restored.story_seen, 8);
+    }
+    #[test]
+    fn chapter_beats_are_once_per_chapter_and_never_appear_during_the_reward_choice() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new_campaign(data, 1867, ht_core::game::Nationality::Avelune).unwrap();
+        game.story_page = 3;
+        for chapter in 1..=3 {
+            game.map_index = chapter;
+            game.phase = Phase::Draft { choices: vec![] };
+            assert!(!story_active(&game));
+            game.phase = Phase::Bus;
+            assert_eq!(story_scene(&game), Some(StoryScene::Moment(chapter - 1)));
+            advance_story(&mut game);
+            assert!(!story_active(&game));
+        }
+        assert_eq!(game.story_seen, 7);
+        assert_eq!(moments().len(), 5);
     }
     #[test]
     fn opening_has_three_authored_pages_with_a_concrete_first_action() {

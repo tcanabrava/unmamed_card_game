@@ -25,7 +25,7 @@ pub(crate) fn handle_clicks(
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
     mut exploration: ResMut<Exploration>,
-    presentation: Option<Res<Presentation>>,
+    mut presentation: Option<ResMut<Presentation>>,
     session: Res<SaveSession>,
     browser: Option<Res<PileBrowser>>,
     mut cam: ResMut<CameraControl>,
@@ -71,6 +71,9 @@ pub(crate) fn handle_clicks(
                 match session.resume(&mut state, &mut exploration, &mut cam) {
                     Ok(()) => {
                         chooser.open = false;
+                        if let Some(p) = presentation.as_mut() {
+                            **p = Presentation::for_game(&state.game);
+                        }
                         state.notice("Saved run resumed.".into());
                     }
                     Err(e) => chooser.show_error(e),

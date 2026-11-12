@@ -158,11 +158,13 @@ impl UiState {
                     Ok(())
                 }
                 UiAction::StoryNext => {
-                    self.game.story_page = (self.game.story_page + 1).min(3);
+                    advance_story(&mut self.game);
                     Ok(())
                 }
                 UiAction::StoryBack => {
-                    self.game.story_page = self.game.story_page.saturating_sub(1);
+                    if matches!(story_scene(&self.game), Some(StoryScene::Arrival(_))) {
+                        self.game.story_page = self.game.story_page.saturating_sub(1);
+                    }
                     Ok(())
                 }
                 UiAction::ReplayStory => {

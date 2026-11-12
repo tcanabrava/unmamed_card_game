@@ -11,6 +11,7 @@ pub(crate) fn rebuild_ui(
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
+    mut previous: Local<String>,
 ) {
     let Some(fonts) = fonts else { return };
     let size = Vec2::new(window.width(), window.height());
@@ -19,6 +20,38 @@ pub(crate) fn rebuild_ui(
     }
     state.dirty = false;
     state.last_size = size;
+    let g = &state.game;
+    let key = format!(
+        "{:?}",
+        (
+            (
+                Arc::as_ptr(&state.data) as usize,
+                g.seed,
+                g.map_index,
+                g.round,
+                g.nationality
+            ),
+            (&g.position, &g.student, &g.phase, g.travel_mode),
+            (
+                &g.police,
+                g.police_cooldown,
+                &g.node_enemies,
+                &g.laws,
+                g.system_hand.len()
+            ),
+            (
+                &state.log,
+                &state.inspected,
+                state.finder.filter,
+                state.finder.page
+            ),
+            (exploration.revision, size)
+        )
+    );
+    if *previous == key {
+        return;
+    }
+    *previous = key;
     for r in &roots {
         commands.entity(r).despawn();
     }
@@ -37,8 +70,7 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal);
-            side_panel(root, &fonts, state, size, &exploration, &terrain, &session);
-            overlay(root, &fonts, state, size, &pal);
+            side_panel(root, &fonts, state, &exploration, &terrain, &session);
         });
 }
 
@@ -84,7 +116,6 @@ pub(crate) fn side_panel(
     root: &mut ChildSpawnerCommands,
     fonts: &Fonts,
     state: &UiState,
-    size: Vec2,
     exploration: &Exploration,
     terrain: &TerrainCache,
     session: &SaveSession,
@@ -127,19 +158,22 @@ pub(crate) fn side_panel(
             );
         });
         if let Some(n) = g.nationality {
-            p.spawn(text(
-                fonts,
-                format!("{} · fictional nationality", n.profile().nationality),
-                12.,
-                Color::srgb(0.1, 0.9, 0.92),
-            ));
-            button(
-                p,
-                fonts,
-                "Read the introduction",
-                Some(UiAction::ReplayStory),
-            );
+            p.spawn(Node {
+                column_gap: Val::Px(8.),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|row| {
+                row.spawn(text(
+                    fonts,
+                    n.profile().nationality.clone(),
+                    12.,
+                    Color::srgb(0.1, 0.9, 0.92),
+                ));
+                chip(row, fonts, "Intro", Some(UiAction::ReplayStory), false);
+            });
         }
+        turn_compass(p, fonts, g);
         if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
             p.spawn(Node {
                 column_gap: Val::Px(6.),
@@ -166,13 +200,6 @@ pub(crate) fn side_panel(
         }
         match &g.phase {
             Phase::Bus => {
-                p.spawn(bold(fonts, "Your turn", 18.0, TEXT));
-                p.spawn(text(
-                    fonts,
-                    format!("You are at {}.", g.node_name(&g.position)),
-                    14.0,
-                    TEXT,
-                ));
                 if g.student.bus_bonus != 0 {
                     p.spawn(text(
                         fonts,
@@ -182,12 +209,7 @@ pub(crate) fn side_panel(
                     ));
                 }
                 button(p, fonts, "Roll movement  [Space]", Some(UiAction::RollBus));
-                p.spawn(text(
-                    fonts,
-                    "Help (♥) and bus cards can be played before rolling.",
-                    12.0,
-                    DIM,
-                ));
+                p.spawn(text(fonts, turn_cue(&g.phase).instruction, 12.0, DIM));
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
@@ -196,12 +218,7 @@ pub(crate) fn side_panel(
                     18.0,
                     TEXT,
                 ));
-                p.spawn(text(
-                    fonts,
-                    "Select a highlighted stop to preview its route, then confirm Travel here.",
-                    14.0,
-                    DIM,
-                ));
+                p.spawn(text(fonts, turn_cue(&g.phase).instruction, 14.0, DIM));
                 movement_guidance(p, fonts, state, exploration, terrain);
                 button(
                     p,
@@ -211,7 +228,7 @@ pub(crate) fn side_panel(
                 );
             }
             Phase::Node => {
-                p.spawn(bold(fonts, g.node_name(&g.position), 18.0, TEXT));
+                p.spawn(bold(fonts, "What will you do?", 18.0, TEXT));
                 for (i, o) in g.node_options().iter().enumerate() {
                     let label = format!("{}. {}", i + 1, o.label);
                     button(
@@ -223,7 +240,11 @@ pub(crate) fn side_panel(
                 }
             }
             _ => {
-                p.spawn(text(fonts, "See the panel on the map.", 14.0, DIM));
+                let cue = turn_cue(&g.phase);
+                if cue.stage.is_some() {
+                    p.spawn(bold(fonts, cue.title, 18., TEXT));
+                }
+                p.spawn(text(fonts, cue.instruction, 14., TEXT));
             }
         }
         p.spawn(text(
@@ -233,33 +254,107 @@ pub(crate) fn side_panel(
             DIM,
         ));
 
-        // Log: newest at the bottom, as many lines as roughly fit.
-        p.spawn(bold(fonts, "What happened", 14.0, DIM));
-        let lines = (((size.y - TOP) * 0.62) / 17.0).max(4.0) as usize;
-        let start = state.log.len().saturating_sub(lines);
-        p.spawn(Node {
-            flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(1.0),
-            ..default()
-        })
-        .with_children(|l| {
-            for line in state.log.iter().skip(start) {
-                let color = if line.starts_with('✗') {
-                    BAD
-                } else if line.starts_with("──") || line.starts_with("══") {
-                    DIM
-                } else {
-                    TEXT
-                };
-                l.spawn(text(
-                    fonts,
-                    fog_log_line(line, g.map(), |node| {
-                        exploration.visible(map_point(node, terrain))
-                    }),
-                    12.0,
-                    color,
-                ));
-            }
+        p.spawn(bold(fonts, "Latest events · newest first", 14.0, DIM));
+        p.spawn((
+            ScrollablePanel,
+            ScrollPosition::default(),
+            Node {
+                flex_grow: 1.,
+                flex_basis: Val::Px(0.),
+                min_height: Val::Px(48.),
+                overflow: Overflow::scroll_y(),
+                ..default()
+            },
+        ))
+        .with_children(|scroll| {
+            scroll
+                .spawn(Node {
+                    width: Val::Percent(100.),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(3.),
+                    flex_shrink: 0.,
+                    ..default()
+                })
+                .with_children(|l| {
+                    for line in state.log.iter().rev() {
+                        let color = if line.starts_with('✗') {
+                            BAD
+                        } else if line.starts_with("──") || line.starts_with("══") {
+                            DIM
+                        } else {
+                            TEXT
+                        };
+                        l.spawn(text(
+                            fonts,
+                            fog_log_line(line, g.map(), |node| {
+                                exploration.visible(map_point(node, terrain))
+                            }),
+                            12.0,
+                            color,
+                        ));
+                    }
+                });
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reading_a_hand_card_keeps_the_hud_and_scrollable_history_entities() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let game = Game::new(data.clone(), 1867);
+        let mut state = UiState {
+            game,
+            data,
+            inspected: None,
+            finder: default(),
+            dirty: true,
+            map_dirty: true,
+            log: default(),
+            selected: vec![],
+            picked: None,
+            last_size: Vec2::ZERO,
+            recenter: false,
+            turn_marker: (0, 0),
+        };
+        state.pull_log();
+        let mut app = App::new();
+        app.insert_resource(state)
+            .insert_resource(Fonts {
+                regular: default(),
+                bold: default(),
+            })
+            .init_resource::<Exploration>()
+            .init_resource::<TerrainCache>()
+            .init_resource::<SaveSession>()
+            .add_systems(Update, rebuild_ui);
+        app.world_mut().spawn(Window::default());
+        app.update();
+        let root = app
+            .world_mut()
+            .query_filtered::<Entity, With<UiRoot>>()
+            .iter(app.world())
+            .next()
+            .unwrap();
+        app.world_mut()
+            .resource_mut::<UiState>()
+            .dispatch(UiAction::Hand(0));
+        app.update();
+        assert!(
+            app.world().get_entity(root).is_ok(),
+            "Reading a hand card recreated the HUD/history"
+        );
+        app.world_mut()
+            .resource_mut::<UiState>()
+            .dispatch(UiAction::RollBus);
+        app.update();
+        assert!(
+            app.world().get_entity(root).is_err(),
+            "A new turn phase did not refresh the HUD"
+        );
+    }
 }

@@ -7,6 +7,17 @@ pub(crate) struct Presentation {
     active: bool,
 }
 impl Presentation {
+    /// A loaded snapshot contains a completed rules result, not a pending animation.
+    pub fn for_game(game: &Game) -> Self {
+        Self {
+            observed: game
+                .dice_roll
+                .as_ref()
+                .map(|roll| (game.seed, roll.sequence)),
+            ..default()
+        }
+    }
+
     pub fn busy(&self) -> bool {
         self.active
     }
@@ -57,14 +68,9 @@ pub(crate) fn animate_dice(
     };
     let key = (state.game.seed, roll.sequence);
     if presentation.observed != Some(key) {
-        // Resuming shows the saved result without rolling it a second time.
-        let first = presentation.observed.is_none();
+        // Loaded results are already observed; only a new rules event rolls here.
         presentation.observed = Some(key);
-        presentation.elapsed = if first && state.game.round > 1 {
-            1.
-        } else {
-            0.
-        };
+        presentation.elapsed = 0.;
         presentation.active = true;
         for e in &roots {
             commands.entity(e).despawn();
@@ -166,5 +172,71 @@ pub(crate) fn animate_dice(
         for e in &roots {
             commands.entity(e).despawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn loading_a_completed_roll_does_not_replay_it_but_the_next_roll_is_presented() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data.clone(), 1867);
+        game.roll_bus().unwrap();
+        let presentation = Presentation::for_game(&game);
+        let state = UiState {
+            game,
+            data,
+            inspected: None,
+            finder: default(),
+            dirty: true,
+            map_dirty: true,
+            log: default(),
+            selected: vec![],
+            picked: None,
+            last_size: Vec2::ZERO,
+            recenter: false,
+            turn_marker: (0, 0),
+        };
+        let mut app = App::new();
+        app.insert_resource(state)
+            .insert_resource(presentation)
+            .insert_resource(Fonts {
+                regular: default(),
+                bold: default(),
+            })
+            .insert_resource(Time::<()>::default())
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .add_message::<PointerPress>()
+            .add_systems(Startup, setup_dice_scene)
+            .add_systems(Update, animate_dice);
+        app.update();
+        assert!(!app.world().resource::<Presentation>().busy());
+        assert_eq!(
+            app.world_mut()
+                .query_filtered::<Entity, With<DiceRoot>>()
+                .iter(app.world())
+                .count(),
+            0
+        );
+        {
+            let mut state = app.world_mut().resource_mut::<UiState>();
+            state.game.phase = Phase::Bus;
+            state.game.roll_bus().unwrap();
+        }
+        app.update();
+        assert!(app.world().resource::<Presentation>().busy());
+        assert_eq!(
+            app.world_mut()
+                .query_filtered::<Entity, With<DiceRoot>>()
+                .iter(app.world())
+                .count(),
+            1
+        );
     }
 }

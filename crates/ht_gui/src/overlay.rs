@@ -2,7 +2,13 @@
 
 use crate::prelude::*;
 
-pub(crate) fn overlay(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2, pal: &Palette) {
+pub(crate) fn overlay(
+    root: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    state: &UiState,
+    size: Vec2,
+    pal: &Palette,
+) {
     let g = &state.game;
     let width = 640.0_f32.min(size.x - RIGHT - 40.0);
     let panel = Node {
@@ -17,7 +23,11 @@ pub(crate) fn overlay(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &Ui
         border_radius: BorderRadius::all(Val::Px(12.0)),
         ..default()
     };
-    let bundle = (panel, BackgroundColor(Color::srgb(0.05, 0.05, 0.07)), BorderColor::all(pal.accent));
+    let bundle = (
+        panel,
+        BackgroundColor(Color::srgb(0.05, 0.05, 0.07)),
+        BorderColor::all(pal.accent),
+    );
 
     match &g.phase {
         Phase::Encounter(enc) => {
@@ -96,7 +106,11 @@ pub(crate) fn overlay(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &Ui
             root.spawn(b).with_children(|p| {
                 p.spawn(bold(fonts, "Chapter cleared!", 24.0, pal.accent));
                 p.spawn(text(fonts, "Choose one card to take with you.", 14.0, TEXT));
-                p.spawn(Node { column_gap: Val::Px(12.0), ..default() }).with_children(|r| {
+                p.spawn(Node {
+                    column_gap: Val::Px(12.0),
+                    ..default()
+                })
+                .with_children(|r| {
                     for (i, c) in choices.iter().enumerate() {
                         card_widget(r, fonts, state, c, UiAction::Draft(i));
                     }
@@ -119,15 +133,33 @@ pub(crate) fn overlay(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &Ui
                 ));
                 p.spawn(bold(fonts, format!("“{}”", exam.question), 18.0, TEXT));
                 for (i, o) in exam.options.iter().enumerate() {
-                    button(p, fonts, &format!("{}. {}", i + 1, o), Some(UiAction::Answer(i)));
+                    button(
+                        p,
+                        fonts,
+                        &format!("{}. {}", i + 1, o),
+                        Some(UiAction::Answer(i)),
+                    );
                 }
-                p.spawn(text(fonts, "Only one of these really happened. Do you remember?", 12.0, DIM));
+                p.spawn(text(
+                    fonts,
+                    "Only one of these really happened. Do you remember?",
+                    12.0,
+                    DIM,
+                ));
             });
         }
-        Phase::GameOver { cause, text: ending } => {
+        Phase::GameOver {
+            cause,
+            text: ending,
+        } => {
             let won = *cause == ht_core::data::EndingCause::Graduated;
             root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(fonts, cause.title().to_uppercase(), 30.0, if won { GOOD } else { BAD }));
+                p.spawn(bold(
+                    fonts,
+                    cause.title().to_uppercase(),
+                    30.0,
+                    if won { GOOD } else { BAD },
+                ));
                 let line = if won {
                     format!("After {} rounds, our student made it.", g.round)
                 } else {
@@ -141,4 +173,53 @@ pub(crate) fn overlay(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &Ui
         }
         _ => {}
     }
+}
+
+#[derive(Component)]
+pub(crate) struct EncounterOverlayRoot;
+/// Card selection updates the encounter controls without recreating the HUD/history.
+pub(crate) fn rebuild_encounter_overlay(
+    mut commands: Commands,
+    state: Res<UiState>,
+    fonts: Option<Res<Fonts>>,
+    window: Single<&Window>,
+    roots: Query<Entity, With<EncounterOverlayRoot>>,
+    mut previous: Local<String>,
+) {
+    let Some(fonts) = fonts else {
+        return;
+    };
+    let size = Vec2::new(window.width(), window.height());
+    let key = format!(
+        "{:?}",
+        (
+            Arc::as_ptr(&state.data) as usize,
+            state.game.seed,
+            state.game.round,
+            &state.game.phase,
+            &state.game.hand,
+            state.picked,
+            &state.selected,
+            size
+        )
+    );
+    if *previous == key {
+        return;
+    }
+    *previous = key;
+    for entity in &roots {
+        commands.entity(entity).despawn();
+    }
+    let pal = palette(&state.game.season().id);
+    commands
+        .spawn((
+            EncounterOverlayRoot,
+            Node {
+                width: Val::Percent(100.),
+                height: Val::Percent(100.),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ))
+        .with_children(|root| overlay(root, &fonts, &state, size, &pal));
 }

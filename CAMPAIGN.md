@@ -35,7 +35,7 @@ The opening introduces arrival at Gare Centrale, the temporary couch, the housin
 goal and a concrete first sequence: roll, inspect, travel. Enter/Space or the named
 button advances the dialogue; Back revisits a page. The dialogue blocks gameplay
 and map controls without advancing the clock. Save/resume keeps the current page.
-Read the introduction in the right panel reopens it without restarting the run.
+The Intro chip in the right panel reopens it without restarting the run.
 
 Dice tumble through faces, then show the actual result and calculation. Movement
 uses a d6; encounter actions and correct exam answers use a d20. Help cards do not
@@ -80,3 +80,7 @@ the actual result uppermost, outlined in gold. This is a deterministic presentat
 result, not a second physics-based random roll. Geometry/materials/number atlases
 are cached at startup; the dice camera is inactive between rolls. The city has its
 own camera marker so map picking, labels, minimap and weather ignore this view.
+
+Later chapter beats and the first encounter/defence are authored in
+`assets/dialogue/moments.json`. They are acknowledged once per campaign and saved
+with the run. Arrival replay leaves those acknowledgements intact.

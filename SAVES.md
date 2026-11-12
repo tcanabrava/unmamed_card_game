@@ -53,3 +53,8 @@ Peek-card grants are included in the core snapshot. They reveal only the saved
 prefix of the draw pile and expire on the next draw; merely browsing a pile does
 not consume them. The new card/deck data requires a fresh run or regenerated
 fixtures after this build. Campaign unlocks remain intact in their separate file.
+
+Chapter and first-encounter story acknowledgements are also saved. This field is
+additive: existing saves from the current card-data version remain compatible and
+default to no story moments acknowledged. Acknowledging dialogue changes neither
+the round nor the player's hand.
