@@ -86,6 +86,24 @@ impl Game {
                     self.say(format!("  Drew {n} card(s)."));
                 }
             }
+            Effect::Peek { amount } => {
+                self.deck_peek = self
+                    .deck
+                    .draw
+                    .iter()
+                    .rev()
+                    .take(*amount as usize)
+                    .cloned()
+                    .collect();
+                self.say(if self.deck_peek.is_empty() {
+                    "Nothing left to peek at. The discard will be shuffled when you draw.".into()
+                } else {
+                    format!(
+                        "You can look at the next {} cards until your next draw.",
+                        self.deck_peek.len()
+                    )
+                });
+            }
             Effect::Bus { amount } => {
                 s.bus_bonus += amount;
                 self.say(format!("  Next bus roll {amount:+}"));
@@ -124,13 +142,19 @@ impl Game {
                             .nodes
                             .iter()
                             .map(|n| n.id.clone())
-                            .filter(|id| *id != self.position && !self.node_enemies.contains_key(id))
+                            .filter(|id| {
+                                *id != self.position && !self.node_enemies.contains_key(id)
+                            })
                             .collect();
                         self.rng.pick(&free).cloned()
                     }
                 };
                 if let Some(n) = target {
-                    let msg = format!("  {} appears at {}.", self.data.enemies[enemy].name, self.node_name(&n));
+                    let msg = format!(
+                        "  {} appears at {}.",
+                        self.data.enemies[enemy].name,
+                        self.node_name(&n)
+                    );
                     self.node_enemies.insert(n, enemy.clone());
                     self.say(msg);
                 }

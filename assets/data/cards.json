@@ -272,5 +272,20 @@
     "counters": ["silence_please", "im_on_sabbatical"],
     "good": { "text": "Four hours of real work. You don't recognise yourself.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "grades", "amount": 1 }] },
     "bad": { "text": "Someone eats crisps for four hours.", "effects": [{ "type": "social", "amount": -1 }] }
+  },
+{
+  "id": "been_there_before",
+  "kind": "help",
+  "name": "Been There Before",
+  "text": "A friend has done this bit before. Listen carefully.",
+  "good": {
+    "text": "You know what is coming. Look at the next three cards.",
+    "effects": [
+      {
+        "type": "peek",
+        "amount": 3
+      }
+    ]
   }
+}
 ]

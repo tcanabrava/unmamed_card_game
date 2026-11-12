@@ -42,6 +42,7 @@ pub struct Game {
     pub student: Student,
     pub hand: Vec<String>,
     pub deck: Pile,
+    pub(crate) deck_peek: Vec<String>,
     /// node id -> enemy id
     pub node_enemies: BTreeMap<String, String>,
     pub police: String,
@@ -128,6 +129,7 @@ impl Game {
             },
             hand: Vec::new(),
             deck,
+            deck_peek: Vec::new(),
             node_enemies: BTreeMap::new(),
             police: String::new(),
             police_cooldown: 0,
@@ -205,10 +207,14 @@ impl Game {
         }
     }
 
+    pub fn revealed_draw_cards(&self) -> &[String] {
+        &self.deck_peek
+    }
     pub(crate) fn draw_card(&mut self) -> bool {
         if self.hand.len() >= self.data.config.hand_max {
             return false;
         }
+        self.deck_peek.clear();
         match self.deck.draw(&mut self.rng) {
             Some(c) => {
                 self.hand.push(c);
@@ -277,5 +283,44 @@ impl Game {
             let start = map.start.clone();
             self.student.home = self.find_home(self.student.housing, &start);
         }
+    }
+}
+
+#[cfg(test)]
+mod peek_tests {
+    use super::*;
+    #[test]
+    fn peek_card_reveals_only_the_next_three_without_shuffling_and_survives_save() {
+        let data = Arc::new(
+            GameData::load(std::path::Path::new(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../assets/data"
+            )))
+            .unwrap(),
+        );
+        let mut game = Game::new(data.clone(), 1867);
+        assert!(game.revealed_draw_cards().is_empty());
+        let original = game.deck.draw.clone();
+        let random = serde_json::to_value(&game.rng).unwrap();
+        let i = game.hand.len();
+        game.add_card("been_there_before");
+        game.play_card(i).unwrap();
+        let expected: Vec<_> = original.iter().rev().take(3).cloned().collect();
+        assert_eq!(game.revealed_draw_cards(), expected);
+        assert_eq!(game.deck.draw, original);
+        assert_eq!(serde_json::to_value(&game.rng).unwrap(), random);
+        let mut saved = serde_json::to_value(game.snapshot().unwrap()).unwrap();
+        let mut restored = game.snapshot().unwrap().restore(data.clone()).unwrap();
+        assert_eq!(restored.revealed_draw_cards(), expected);
+        assert!(restored.draw_card());
+        assert!(restored.revealed_draw_cards().is_empty());
+        assert_eq!(restored.hand.last(), expected.first());
+        saved["state"]["deck_peek"] = serde_json::json!(["not_a_card"]);
+        assert!(
+            serde_json::from_value::<GameSave>(saved)
+                .unwrap()
+                .restore(data)
+                .is_err()
+        );
     }
 }

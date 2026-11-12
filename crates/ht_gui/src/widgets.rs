@@ -45,6 +45,7 @@ pub(crate) fn effects_text(effects: &[Effect]) -> String {
             Effect::Social { amount } => format!("{amount:+} social"),
             Effect::Ects { amount } => format!("{amount:+} ECTS"),
             Effect::Resolve { amount } => format!("{amount:+} resolve"),
+            Effect::Peek { amount } => format!("peek at the next {amount} cards"),
             Effect::Draw { amount } => format!("draw {amount}"),
             Effect::Bus { amount } => format!("{amount:+} bus"),
             Effect::Rent { amount } => format!("rent {amount:+}"),

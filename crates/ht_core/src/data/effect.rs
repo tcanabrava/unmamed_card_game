@@ -26,6 +26,10 @@ pub enum Effect {
     Draw {
         amount: u32,
     },
+    /// Reveal the next cards without drawing or reordering; expires on the next draw.
+    Peek {
+        amount: u32,
+    },
     /// Bonus (or penalty) to the next bus roll.
     Bus {
         amount: i32,

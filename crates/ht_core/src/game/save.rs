@@ -28,6 +28,8 @@ struct GameSnapshot {
     student: Student,
     hand: Vec<String>,
     deck: Pile,
+    #[serde(default)]
+    deck_peek: Vec<String>,
     node_enemies: BTreeMap<String, String>,
     police: String,
     police_cooldown: u32,
@@ -75,6 +77,7 @@ impl Game {
                 student: game.student,
                 hand: game.hand,
                 deck: game.deck,
+                deck_peek: game.deck_peek,
                 node_enemies: game.node_enemies,
                 police: game.police,
                 police_cooldown: game.police_cooldown,
@@ -125,6 +128,7 @@ impl GameSave {
             student: state.student,
             hand: state.hand,
             deck: state.deck,
+            deck_peek: state.deck_peek,
             node_enemies: state.node_enemies,
             police: state.police,
             police_cooldown: state.police_cooldown,
@@ -175,6 +179,15 @@ impl GameSnapshot {
             || self.student.ects < 0
             || self.student.rent < 0
             || self.memories.is_empty()
+        {
+            return Err(bad());
+        }
+        if self.deck_peek.len() > self.deck.draw.len()
+            || !self
+                .deck_peek
+                .iter()
+                .zip(self.deck.draw.iter().rev())
+                .all(|(a, b)| a == b)
         {
             return Err(bad());
         }
