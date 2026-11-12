@@ -172,6 +172,8 @@ register none. Round numbers in code instead. A test in `message.rs` checks this
 
 ## Data files (`assets/data/`)
 
+See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expansion notes.
+
 | File | What |
 |---|---|
 | `config.json` | Balance numbers (`[tune]` in the plan), housing tiers, starting deck, map order, Final Exam. |

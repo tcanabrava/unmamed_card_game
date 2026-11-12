@@ -287,5 +287,1059 @@
       }
     ]
   }
-}
+},
+  {
+    "id": "paper_trail",
+    "kind": "action",
+    "name": "The Entire Email Chain",
+    "text": "You scroll back to September. There it is: their own attachment.",
+    "difficulty": 10,
+    "counters": ["missing_document", "wrong_form", "waiting_list"],
+    "good": {
+      "text": "They read the date twice. You keep the email open.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The attachment is there. The signature is on the other copy.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ask_in_writing",
+    "kind": "action",
+    "name": "Put That in Writing",
+    "text": "You take out a pen. Suddenly everyone is very careful.",
+    "difficulty": 9,
+    "counters": [
+      "renewal_pending",
+      "three_months_deposit"
+    ],
+    "good": {
+      "text": "You leave with a name, a date, and something you can point to.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "They send you to an office across town.",
+      "effects": [
+        {
+          "type": "bus",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "renters_meeting",
+    "kind": "action",
+    "name": "Bring the Other Tenants",
+    "text": "Three students turn up with the same complaint and different photographs.",
+    "difficulty": 11,
+    "counters": [
+      "bank_guarantor",
+      "three_months_deposit"
+    ],
+    "good": {
+      "text": "The conversation gets much more polite when there are witnesses.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    },
+    "bad": {
+      "text": "Nobody else could get the afternoon off.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "dated_photos",
+    "kind": "action",
+    "name": "Photos from Moving Day",
+    "text": "The stain is visible behind your suitcase. So is the date.",
+    "difficulty": 8,
+    "counters": [
+      "damp_is_normal",
+      "three_months_deposit"
+    ],
+    "good": {
+      "text": "That particular deduction quietly disappears.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "money",
+          "amount": 20
+        }
+      ]
+    },
+    "bad": {
+      "text": "Your phone offers you seventeen pictures of the tram instead.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "shared_flat_viewing",
+    "kind": "action",
+    "name": "Apply Together",
+    "text": "Your friend handles the questions. You check whether the window opens.",
+    "difficulty": 10,
+    "counters": [
+      "forty_in_the_queue",
+      "bank_guarantor"
+    ],
+    "good": {
+      "text": "Two signatures seem less alarming than one unfamiliar name.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "Two applicants. Two administration fees.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -20
+        }
+      ]
+    }
+  },
+  {
+    "id": "compare_receipts",
+    "kind": "action",
+    "name": "Keep the Receipt",
+    "text": "The receipt has a price. The card machine has a different opinion.",
+    "difficulty": 8,
+    "counters": [
+      "menu_mismatch",
+      "mandatory_tip"
+    ],
+    "good": {
+      "text": "They correct the total without meeting your eyes.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "money",
+          "amount": 10
+        }
+      ]
+    },
+    "bad": {
+      "text": "Wrong receipt. This one is for laundry.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "ask_for_tap_water",
+    "kind": "action",
+    "name": "Just Tap Water",
+    "text": "You say it before anyone opens the bottle.",
+    "difficulty": 7,
+    "counters": [
+      "bread_is_extra",
+      "mandatory_tip"
+    ],
+    "good": {
+      "text": "A jug arrives. No ceremony, no charge.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        }
+      ]
+    },
+    "bad": {
+      "text": "They bring the smallest glass you have ever seen.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "separate_the_bill",
+    "kind": "action",
+    "name": "Separate Bills, Please",
+    "text": "You did not order the second bottle. Or the first.",
+    "difficulty": 11,
+    "counters": [
+      "menu_mismatch",
+      "call_the_manager"
+    ],
+    "good": {
+      "text": "Someone finds a calculator. Your share becomes considerably smaller.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "money",
+          "amount": 15
+        }
+      ]
+    },
+    "bad": {
+      "text": "The payment goes through before anyone understands your question.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -20
+        }
+      ]
+    }
+  },
+  {
+    "id": "bring_a_witness",
+    "kind": "action",
+    "name": "Stay on the Line",
+    "text": "Your friend stops talking and starts listening very carefully.",
+    "difficulty": 10,
+    "counters": [
+      "you_match_a_description",
+      "fine_for_loitering"
+    ],
+    "good": {
+      "text": "The questions become shorter. So does the stop.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        }
+      ]
+    },
+    "bad": {
+      "text": "The call drops halfway through your explanation.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -2
+        }
+      ]
+    }
+  },
+  {
+    "id": "appointment_receipt",
+    "kind": "action",
+    "name": "Appointment Confirmation",
+    "text": "Tuesday, 10:15. Your name. Their logo. Printed and saved offline.",
+    "difficulty": 8,
+    "counters": ["papers_please", "renewal_pending", "expired_student_card"],
+    "good": {
+      "text": "You are finally directed to the right desk.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "Correct office. Next Tuesday.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "version_history",
+    "kind": "action",
+    "name": "Open Version History",
+    "text": "The little coloured squares remember who did the work.",
+    "difficulty": 9,
+    "counters": [
+      "steal_credit",
+      "deadline_changed"
+    ],
+    "good": {
+      "text": "Your name goes back on the slide where it belongs.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "grades",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "Everyone suddenly agrees that discussing credit is unhelpful.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "meeting_minutes",
+    "kind": "action",
+    "name": "Send the Minutes",
+    "text": "You sent them to everyone. Including the person who changed the meeting.",
+    "difficulty": 10,
+    "counters": [
+      "skip_meeting",
+      "deadline_changed"
+    ],
+    "good": {
+      "text": "The old agreement is still in the thread. You read it aloud.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "You attached your shopping list. It mostly says pasta.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "test_run",
+    "kind": "action",
+    "name": "Rehearse in the Empty Room",
+    "text": "You check the cable, the slides, and where to put your hands.",
+    "difficulty": 12,
+    "counters": [
+      "broken_projector",
+      "phones_in_the_box"
+    ],
+    "good": {
+      "text": "When the screen goes black, you carry on without it.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "grades",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "You rehearsed the wrong presentation.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "worked_example",
+    "kind": "action",
+    "name": "Show Your Working",
+    "text": "Three pages of crossed-out sums. The last line is right.",
+    "difficulty": 11,
+    "counters": [
+      "unannounced_quiz",
+      "cite_my_paper"
+    ],
+    "good": {
+      "text": "They follow the argument instead of the citation count.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "ects",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The missing minus sign has been missing since page one.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "print_it_twice",
+    "kind": "action",
+    "name": "A Second Printed Copy",
+    "text": "The extra copy has lived in your bag long enough to learn the route.",
+    "difficulty": 8,
+    "counters": ["printer_jam", "phones_in_the_box"],
+    "good": {
+      "text": "You hand it over before they finish asking.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        }
+      ]
+    },
+    "bad": {
+      "text": "You printed both sides upside down.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -5
+        }
+      ]
+    }
+  },
+  {
+    "id": "revision_plan",
+    "kind": "action",
+    "name": "Agree on the Next Revision",
+    "text": "Three changes. Written down. You ask which one matters most.",
+    "difficulty": 10,
+    "counters": [
+      "rewrite_chapter",
+      "attachment_missing"
+    ],
+    "good": {
+      "text": "For once, you know what a finished chapter would look like.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The reply adds a fourth change and no deadline.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "scope_agreement",
+    "kind": "action",
+    "name": "The Signed Proposal",
+    "text": "You bring the original research question back into the room.",
+    "difficulty": 12,
+    "counters": [
+      "scope_creep",
+      "cite_my_paper"
+    ],
+    "good": {
+      "text": "The extra experiment becomes a suggestion rather than a requirement.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -3
+        }
+      ]
+    },
+    "bad": {
+      "text": "They circle the word provisional.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": -1
+        },
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ask_for_feedback",
+    "kind": "action",
+    "name": "One Specific Question",
+    "text": "Not whether it is good. Whether this paragraph answers the question.",
+    "difficulty": 9,
+    "counters": [
+      "rewrite_chapter",
+      "im_on_sabbatical"
+    ],
+    "good": {
+      "text": "A useful answer. You save it in three places.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The reply is just a question mark.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "change_the_subject",
+    "kind": "action",
+    "name": "Ask About the Dog",
+    "text": "There is a dog on their lock screen. You take your chance.",
+    "difficulty": 8,
+    "counters": [
+      "wants_to_fight",
+      "unsolicited_debate"
+    ],
+    "good": {
+      "text": "You learn its name, age, and complete medical history. The argument is forgotten.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "It is not their dog. You have opened another argument.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "return_the_glass",
+    "kind": "action",
+    "name": "Remember the Cup Deposit",
+    "text": "You kept the little token. This time you are returning the cup.",
+    "difficulty": 7,
+    "counters": [
+      "gluhwein_price",
+      "spilled_cremant"
+    ],
+    "good": {
+      "text": "The coins land in your hand. Enough for the next small thing.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "money",
+          "amount": 9
+        }
+      ]
+    },
+    "bad": {
+      "text": "The token belongs to the stall on the other square.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "queue_together",
+    "kind": "action",
+    "name": "Save a Place in the Queue",
+    "text": "Your friend keeps your place while you find the right entrance.",
+    "difficulty": 10,
+    "counters": [
+      "tourist_crowd",
+      "forty_in_the_queue"
+    ],
+    "good": {
+      "text": "You get back before the line moves. They brought you a coffee.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "There were two queues. You both chose the decorative one.",
+      "effects": [
+        {
+          "type": "bus",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "ask_for_a_translation",
+    "kind": "action",
+    "name": "Could You Translate That?",
+    "text": "You ask the student beside you, not the person holding up the queue.",
+    "difficulty": 9,
+    "counters": [
+      "only_luxembourgish",
+      "wrong_form"
+    ],
+    "good": {
+      "text": "One sentence clears up twenty minutes of nodding.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "They are learning too. You make the same mistake together.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "show_the_budget",
+    "kind": "action",
+    "name": "Here Is What I Can Pay",
+    "text": "Rent, food, transport, and a very optimistic column called everything else.",
+    "difficulty": 10,
+    "counters": [
+      "bank_guarantor",
+      "three_months_deposit"
+    ],
+    "good": {
+      "text": "You agree on a smaller immediate payment. It still hurts.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "money",
+          "amount": -15
+        }
+      ]
+    },
+    "bad": {
+      "text": "They suggest asking your parents again.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "offer_a_swap",
+    "kind": "action",
+    "name": "Trade, Do Not Buy",
+    "text": "A used textbook for your old calculator. You both check the edition.",
+    "difficulty": 9,
+    "counters": [
+      "read_my_book",
+      "menu_mismatch"
+    ],
+    "good": {
+      "text": "You leave with what you needed and money still in your pocket.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The batteries were not included in the agreement.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "hold_the_boundary",
+    "kind": "action",
+    "name": "That Was Not the Agreement",
+    "text": "Your voice shakes. You finish the sentence anyway.",
+    "difficulty": 13,
+    "counters": [
+      "scope_creep",
+      "wants_to_fight"
+    ],
+    "good": {
+      "text": "They look away first. You keep both feet on the floor.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -3
+        }
+      ]
+    },
+    "bad": {
+      "text": "The room goes quiet in the wrong way.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -2
+        }
+      ]
+    }
+  },
+  {
+    "id": "check_the_office_door",
+    "kind": "action",
+    "name": "Read the Notice on the Door",
+    "text": "Under the opening hours is another sheet of paper. Naturally.",
+    "difficulty": 8,
+    "counters": [
+      "come_back_monday",
+      "renewal_pending"
+    ],
+    "good": {
+      "text": "There is a temporary desk around the corner. It is actually open.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "bus",
+          "amount": 1
+        }
+      ]
+    },
+    "bad": {
+      "text": "The notice is from last term.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": -1
+        }
+      ]
+    }
+  },
+  {
+    "id": "shared_soup",
+    "kind": "help",
+    "name": "There Is Enough Soup",
+    "text": "Your flatmate gets another bowl out before you can say you have eaten.",
+    "good": {
+      "text": "You help with the groceries and stay at the table.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 2
+        },
+        {
+          "type": "money",
+          "amount": -5
+        }
+      ]
+    }
+  },
+  {
+    "id": "emergency_microgrant",
+    "kind": "help",
+    "name": "The Small Emergency Grant",
+    "text": "Someone at the student desk kept your application on top of the pile.",
+    "good": {
+      "text": "Sixty euros arrive without another appointment.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 60
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "book_exchange",
+    "kind": "help",
+    "name": "The Book Exchange Shelf",
+    "text": "Your course book has three names crossed out inside the cover.",
+    "good": {
+      "text": "You sell the old edition and borrow the right one.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": 1
+        },
+        {
+          "type": "money",
+          "amount": 15
+        }
+      ]
+    }
+  },
+  {
+    "id": "peer_mentor",
+    "kind": "help",
+    "name": "A Student One Year Ahead",
+    "text": "They know the office, the form, and which question to ask first.",
+    "good": {
+      "text": "You go over the next step together.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -1
+        },
+        {
+          "type": "peek",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "student_union_appointment",
+    "kind": "help",
+    "name": "Someone Comes With You",
+    "text": "The student representative brings a notebook and lets you speak first.",
+    "good": {
+      "text": "Having another person in the room changes the conversation.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "money",
+          "amount": -15
+        }
+      ]
+    }
+  },
+  {
+    "id": "quiet_corner",
+    "kind": "help",
+    "name": "A Table by the Window",
+    "text": "One tea. A socket. Nobody needs the table back for a while.",
+    "good": {
+      "text": "You read the message again. It seems smaller now.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 2
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        },
+        {
+          "type": "money",
+          "amount": -5
+        }
+      ]
+    }
+  },
+  {
+    "id": "spare_charger",
+    "kind": "help",
+    "name": "The Spare Charger",
+    "text": "Someone reaches across the library desk without you having to ask.",
+    "good": {
+      "text": "Your phone comes back. So do your options.",
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "couch_and_breakfast",
+    "kind": "help",
+    "name": "Stay for Breakfast",
+    "text": "Your friend has already put another plate on the table.",
+    "good": {
+      "text": "You leave with a packed sandwich and the money you would have spent.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 1
+        },
+        {
+          "type": "money",
+          "amount": 20
+        }
+      ]
+    }
+  },
+  {
+    "id": "secondhand_bike",
+    "kind": "help",
+    "name": "A Bike from the Noticeboard",
+    "text": "The brakes squeak. The seller helps you tighten them.",
+    "good": {
+      "text": "Twenty euros, then you ride past the queue at the stop.",
+      "effects": [
+        {
+          "type": "bus",
+          "amount": 3
+        },
+        {
+          "type": "money",
+          "amount": -20
+        }
+      ]
+    }
+  },
+  {
+    "id": "open_study_room",
+    "kind": "help",
+    "name": "They Left the Study Room Open",
+    "text": "The lights are on. A classmate waves you in.",
+    "good": {
+      "text": "You split the cost of dinner and finally understand the exercise.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": 1
+        },
+        {
+          "type": "social",
+          "amount": 1
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        },
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "walked_route",
+    "kind": "modifier",
+    "name": "You Know the Way on Foot",
+    "text": "Past the bakery, through the passage, left at the stairs.",
+    "bus_bonus": 4
+  },
+  {
+    "id": "rehearsed_commute",
+    "kind": "modifier",
+    "name": "A Practised Commute",
+    "text": "You know which entrance is open and what you will say when you arrive.",
+    "roll_bonus": 2,
+    "bus_bonus": 2
+  },
+  {
+    "id": "annotated_folder",
+    "kind": "modifier",
+    "name": "The Folder with the Coloured Tabs",
+    "text": "Your papers are in order. Your life is making no promises.",
+    "roll_bonus": 3,
+    "bus_bonus": 1
+  }
 ]

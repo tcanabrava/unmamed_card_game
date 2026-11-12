@@ -116,14 +116,9 @@ impl Game {
                 }
             }
             Effect::Peek { amount } => {
-                self.deck_peek = self
-                    .deck
-                    .draw
-                    .iter()
-                    .rev()
-                    .take(*amount as usize)
-                    .cloned()
-                    .collect();
+                // A smaller peek cannot make the student forget cards already seen before a draw.
+                let count = (*amount as usize).max(self.deck_peek.len());
+                self.deck_peek = self.deck.draw.iter().rev().take(count).cloned().collect();
                 self.say(if self.deck_peek.is_empty() {
                     message("core-peek-empty")
                 } else {

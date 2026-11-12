@@ -34,5 +34,141 @@
 
   { "id": "rewrite_chapter", "name": "Rewrite Chapter Two", "text": "\"It's good, but it should be a different chapter.\"", "effects": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }] },
   { "id": "im_on_sabbatical", "name": "I'm on Sabbatical", "text": "Automatic reply from a beach. Back in October. Your defence is in June.", "effects": [{ "type": "grades", "amount": -2 }] },
-  { "id": "cite_my_paper", "name": "Cite My Paper", "text": "Seven times. In the introduction.", "effects": [{ "type": "social", "amount": -1 }] }
+  { "id": "cite_my_paper", "name": "Cite My Paper", "text": "Seven times. In the introduction.", "effects": [{ "type": "social", "amount": -1 }] },
+  {
+    "id": "bank_guarantor",
+    "name": "A Guarantor with a Local Salary",
+    "text": "Your scholarship is real. They would prefer somebody else's payslip.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "damp_is_normal",
+    "name": "It Is Just the Weather",
+    "text": "The wall is wet. The window is open. Somehow this is your responsibility.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "renewal_pending",
+    "name": "Still Waiting for the Renewal",
+    "text": "The permit needs the address. The address needs the permit.",
+    "effects": [
+      {
+        "type": "bus",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "wrong_form",
+    "name": "The Other Version of the Form",
+    "text": "Same title. A slightly different box in the bottom corner.",
+    "effects": [
+      {
+        "type": "money",
+        "amount": -5
+      }
+    ]
+  },
+  {
+    "id": "deadline_changed",
+    "name": "The Deadline Was Yesterday",
+    "text": "It moved forward in a message sent to everyone except you.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      },
+      {
+        "type": "bus",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "attachment_missing",
+    "name": "I Cannot See the Attachment",
+    "text": "It is attached to the email they have just replied to.",
+    "effects": [
+      {
+        "type": "grades",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "scope_creep",
+    "name": "Just One More Experiment",
+    "text": "It would make a lovely second thesis. You are still writing the first.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "unannounced_quiz",
+    "name": "A Short Unannounced Quiz",
+    "text": "Only ten minutes. It is worth rather more than ten minutes.",
+    "effects": [
+      {
+        "type": "grades",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "broken_projector",
+    "name": "The Projector Is Not Working",
+    "text": "Your slides are ready. The blue screen is having its own presentation.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ]
+  },
+  {
+    "id": "printer_jam",
+    "name": "The Printer Ate the Last Page",
+    "text": "You can see one corner. Pulling makes the noise worse.",
+    "effects": [
+      {
+        "type": "money",
+        "amount": -5
+      }
+    ]
+  },
+  {
+    "id": "menu_mismatch",
+    "name": "That Price Was for Lunch",
+    "text": "The menu outside did not mention that lunch ended seven minutes ago.",
+    "effects": [
+      {
+        "type": "money",
+        "amount": -8
+      }
+    ]
+  },
+  {
+    "id": "unsolicited_debate",
+    "name": "Let Me Tell You About Your Country",
+    "text": "They have never been. This has not slowed them down.",
+    "effects": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ]
+  }
 ]

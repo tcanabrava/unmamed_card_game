@@ -306,6 +306,33 @@ impl Game {
 mod peek_tests {
     use super::*;
     #[test]
+    fn smaller_peeks_keep_existing_knowledge_without_adding_their_counts() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data.clone(), 1867);
+        let original = game.deck.draw.clone();
+        let rng = serde_json::to_value(&game.rng).unwrap();
+        for (card, count) in [
+            ("peer_mentor", 2),
+            ("been_there_before", 3),
+            ("peer_mentor", 3),
+        ] {
+            let index = game.hand.len();
+            game.add_card(card);
+            game.play_card(index).unwrap();
+            let expected: Vec<_> = original.iter().rev().take(count).cloned().collect();
+            assert_eq!(game.revealed_draw_cards(), expected);
+        }
+        assert_eq!(game.deck.draw, original);
+        assert_eq!(serde_json::to_value(&game.rng).unwrap(), rng);
+        let mut restored = game.snapshot().unwrap().restore(data).unwrap();
+        assert_eq!(restored.revealed_draw_cards(), game.revealed_draw_cards());
+        assert!(restored.draw_card());
+        assert!(restored.revealed_draw_cards().is_empty());
+    }
+
+    #[test]
     fn peek_card_reveals_only_the_next_three_without_shuffling_and_survives_save() {
         let data = Arc::new(
             GameData::load(std::path::Path::new(concat!(

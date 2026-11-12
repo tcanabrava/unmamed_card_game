@@ -1,7 +1,7 @@
 # Save and resume
 
 The GUI has one explicit save slot. **Save [F5]** records the run; **Resume [F9]**
-opens the run dialog and **Resume saved run** confirms loading it. Cancel retains
+opens the Resume screen and **Resume** confirms loading it. Back retains
 the active run. There is no autosave: starting a new game leaves the previous slot
 available until you explicitly save the new run.
 
@@ -58,3 +58,8 @@ Chapter and first-encounter story acknowledgements are also saved. This field is
 additive: existing saves from the current card-data version remain compatible and
 default to no story moments acknowledged. Acknowledging dialogue changes neither
 the round nor the player's hand.
+
+The 72-card expansion changes card and enemy data, so saves from the preceding
+catalog fail the data-signature check. Begin a new run to use the expanded pool.
+The separate campaign-unlock file remains compatible. Regenerate developer
+fixtures rather than editing old save signatures.

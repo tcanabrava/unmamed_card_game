@@ -118,3 +118,7 @@ Selected card hints show play timing, modifier/counter bonuses or a short
 read-only reason. Help previews say no roll and that modifiers are kept. Hints
 grow upward from the selected card. Availability guidance is checked against
 core acceptance for every card before rolling and during encounters.
+
+Card titles and kinds remain visible while the body scrolls inside the playing-card
+frame. Long outcomes and counter lists can be read in the hand, reward choice and
+pile browser without covering adjacent cards.
