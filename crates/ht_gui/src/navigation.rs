@@ -554,7 +554,7 @@ pub(crate) fn update_navigation(
     terrain: Res<TerrainCache>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     time: Res<Time>,
     mut view: ResMut<NavigationView>,
     mut images: ResMut<Assets<Image>>,
@@ -741,7 +741,7 @@ pub(crate) fn position_player_indicator(
     state: Res<UiState>,
     terrain: Res<TerrainCache>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut indicator: Query<(&mut Node, &Children), With<PlayerIndicator>>,
     mut texts: Query<&mut Text>,
 ) {

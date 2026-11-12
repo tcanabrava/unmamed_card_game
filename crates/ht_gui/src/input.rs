@@ -254,7 +254,7 @@ pub(crate) fn handle_map_mouse(
     hover: Res<HoverMap>,
     ui_nodes: Query<(), With<Node>>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
 ) {
     let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
     let over_ui = pointer_over_ui(&hover, &ui_nodes);

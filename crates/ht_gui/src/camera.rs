@@ -38,7 +38,7 @@ pub(crate) fn camera_control(
     time: Res<Time>,
     terrain: Res<TerrainCache>,
     window: Single<&Window>,
-    mut camera: Single<&mut Transform, With<Camera3d>>,
+    mut camera: Single<&mut Transform, With<CityCamera>>,
 ) {
     let dt = time.delta_secs();
     if state.recenter {

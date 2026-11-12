@@ -28,7 +28,7 @@ pub(crate) fn draw_weather(
     exploration: Res<Exploration>,
     time: Res<Time>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
 ) {
     let size = Vec2::new(window.width(), window.height());
     let (camera, tf) = *camera;

@@ -67,3 +67,16 @@ runs without a nationality do not unlock the campaign.
 Prepared player scenarios include `09-arrival-avelune`; other existing fixtures
 remain baseline navigation/regression scenarios. None are claimed as completed
 human sessions. Resource forecasting remains out of scope.
+
+Dice now use bevelled **3D meshes**: a cube for movement (d6), and an icosahedron
+for encounter/exam rolls (d20). The generator also supports octahedra (d8) and
+dodecahedra (d12) for future rules. Face numbers are antialiased textures made from
+the bundled font, attached to the actual mesh faces; opposite faces sum to the
+number of sides plus one. Six and nine are underlined.
+
+A dedicated perspective camera renders the die with lighting and a shadowed floor
+into the dialog's live viewport. The die tumbles on three axes and settles with
+the actual result uppermost, outlined in gold. This is a deterministic presentation of the rules
+result, not a second physics-based random roll. Geometry/materials/number atlases
+are cached at startup; the dice camera is inactive between rolls. The city has its
+own camera marker so map picking, labels, minimap and weather ignore this view.

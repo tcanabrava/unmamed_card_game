@@ -77,17 +77,8 @@ impl Presentation {
 #[derive(Component)]
 pub(crate) struct DiceRoot;
 #[derive(Component)]
-pub(crate) struct DiceFace;
-#[derive(Component)]
 pub(crate) struct DiceExplanation;
 
-fn die_face(sides: u32, value: u32) -> String {
-    if sides == 6 {
-        ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][(value - 1).min(5) as usize].into()
-    } else {
-        value.to_string()
-    }
-}
 pub(crate) fn animate_dice(
     mut commands: Commands,
     time: Res<Time>,
@@ -97,8 +88,21 @@ pub(crate) fn animate_dice(
     fonts: Option<Res<Fonts>>,
     mut presentation: ResMut<Presentation>,
     roots: Query<Entity, With<DiceRoot>>,
-    mut faces: Query<(&mut Text, &mut UiTransform), With<DiceFace>>,
-    mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
+    mut scene: ResMut<DiceScene>,
+    mut body: Single<
+        (
+            &mut Mesh3d,
+            &mut MeshMaterial3d<StandardMaterial>,
+            &mut Transform,
+        ),
+        With<DiceBody>,
+    >,
+    mut camera: Single<&mut Camera, With<DiceCamera>>,
+    mut result: Single<
+        (&mut Mesh3d, &mut Visibility),
+        (With<DieResult>, Without<DiceBody>, Without<DiceExplanation>),
+    >,
+    mut explanations: Query<&mut Visibility, (With<DiceExplanation>, Without<DieResult>)>,
 ) {
     let advance = keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space);
     let clicked = presses.read().any(|p| p.button == PointerButton::Primary);
@@ -110,6 +114,7 @@ pub(crate) fn animate_dice(
             commands.entity(e).despawn();
         }
         presentation.active = false;
+        camera.is_active = false;
         presentation.observed = None;
         return;
     };
@@ -168,20 +173,16 @@ pub(crate) fn animate_dice(
                         GOLD,
                     ));
                     panel.spawn((
-                        DiceFace,
-                        Text::new(die_face(roll.sides, roll.value)),
-                        TextFont::from_font_size(82.).with_font(fonts.bold.clone()),
-                        TextColor(INK),
+                        ImageNode::new(scene.image.clone()),
                         Node {
-                            width: Val::Px(144.),
-                            height: Val::Px(144.),
-                            padding: UiRect::all(Val::Px(12.)),
-                            border_radius: BorderRadius::all(Val::Px(18.)),
+                            width: Val::VMin(36.),
+                            max_width: Val::Px(320.),
+                            height: Val::VMin(36.),
+                            max_height: Val::Px(320.),
+                            border_radius: BorderRadius::all(Val::Px(12.)),
                             ..default()
                         },
-                        TextLayout::justify(Justify::Center),
-                        BackgroundColor(CARD_FACE),
-                        UiTransform::IDENTITY,
+                        Pickable::IGNORE,
                     ));
                     panel.spawn(text(
                         &fonts,
@@ -205,27 +206,16 @@ pub(crate) fn animate_dice(
     }
     presentation.elapsed += time.delta_secs();
     let t = presentation.elapsed;
-    for (mut face, mut transform) in &mut faces {
-        let spinning = t < 0.9;
-        face.0 = die_face(
-            roll.sides,
-            if spinning {
-                1 + ((t * 37.) as u32 % roll.sides)
-            } else {
-                roll.value
-            },
-        );
-        transform.rotation = Rot2::radians(if spinning {
-            (t * 28.).sin() * (1. - t / 0.9) * 0.22
-        } else {
-            0.
-        });
-        transform.scale = Vec2::splat(if spinning {
-            1. + (t * 32.).sin().abs() * 0.12
-        } else {
-            1.
-        });
-    }
+    camera.is_active = true;
+    let (mesh, material, transform) = &mut *body;
+    let (rim, visibility) = &mut *result;
+    scene.pose(
+        roll.sides,
+        roll.value,
+        t,
+        (rim, visibility),
+        (mesh, material, transform),
+    );
     for mut visible in &mut explanations {
         *visible = if t < 0.9 {
             Visibility::Hidden
@@ -235,6 +225,7 @@ pub(crate) fn animate_dice(
     }
     if t >= 2.2 {
         presentation.active = false;
+        camera.is_active = false;
         for e in &roots {
             commands.entity(e).despawn();
         }

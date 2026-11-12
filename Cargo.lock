@@ -3089,6 +3089,7 @@ dependencies = [
 name = "ht_gui"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
  "bevy",
  "ht_core",
  "ht_terrain",

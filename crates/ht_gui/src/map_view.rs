@@ -399,7 +399,7 @@ pub(crate) fn rebuild_map(
 pub(crate) fn project_map_labels(
     cam: Res<CameraControl>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut labels: Query<
         (
             Entity,
@@ -531,7 +531,7 @@ pub(crate) fn update_tooltip(
     hover: Res<HoverMap>,
     ui_nodes: Query<(), With<Node>>,
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut tip: Single<(&mut Node, &mut Visibility, &Children), With<Tooltip>>,
     mut texts: Query<&mut Text>,
 ) {

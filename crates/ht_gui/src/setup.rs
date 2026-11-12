@@ -8,6 +8,8 @@ pub(crate) fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     commands.spawn((
+        CityCamera,
+        IsDefaultUiCamera,
         Camera3d::default(),
         Msaa::Sample4,
         bevy::anti_alias::fxaa::Fxaa::default(),
