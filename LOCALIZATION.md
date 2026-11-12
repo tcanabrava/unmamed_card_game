@@ -56,7 +56,20 @@ literal. Concealing a threat outside sight produces a localized notice for both
 legacy and structured history. The English prefixes in the legacy parser identify
 old saved lines; they are not new display text.
 
-Validate with:
+Check locale files without launching Bevy or loading the city:
+
+```sh
+RUSTC_WRAPPER= cargo run --release -p ht_core --example check_locales --offline -- assets/locales
+```
+
+The checker exits with a failure status for invalid Fluent/RON, duplicate definitions
+or locale tags, missing resources, unlisted top-level FTL files, unknown interface
+IDs, broken references, unsupported functions, or argument names the game does not
+supply. It inspects every plural branch. Partial translations may omit messages or
+arguments; missing messages use the English fallback. Data content IDs may include
+custom map or card IDs. Use Fluent terms (`-term-name`) for translation helpers.
+
+Run the complete test suite with:
 
 ```sh
 RUSTC_WRAPPER= cargo test --release --workspace --offline -j 1

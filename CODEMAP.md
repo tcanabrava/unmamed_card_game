@@ -148,6 +148,8 @@ bevy_fluent each time the catalog or the text changes; `ht_text` and the
 bots call `.english()`.
 
 See [LOCALIZATION.md](LOCALIZATION.md) for adding a language, fallback behaviour and validation.
+`ht_core/examples/check_locales.rs` validates locale bundles without Bevy; run it
+with `cargo run --release -p ht_core --example check_locales --offline -- assets/locales`.
 
 | File | What |
 |---|---|

@@ -9,3 +9,11 @@ blake3 = "1"
 fluent = "0.16"
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+fluent-syntax = "0.11.1"
+ron = "0.12"
+
+[[example]]
+name = "check_locales"
+test = true
