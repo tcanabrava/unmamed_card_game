@@ -12,7 +12,7 @@ pub(crate) struct UiState {
     pub(crate) dirty: bool,
     /// Map entities need rebuilding.
     pub(crate) map_dirty: bool,
-    pub(crate) log: VecDeque<String>,
+    pub(crate) log: VecDeque<UiText>,
     /// Hand indices of modifiers selected for the next encounter roll.
     pub(crate) selected: Vec<usize>,
     /// Hand index of the card lifted out of the fan (to read / play).
@@ -86,9 +86,10 @@ pub(crate) fn world(pos: [f32; 2]) -> Vec2 {
 
 impl UiState {
     pub(crate) fn pull_log(&mut self) {
-        for line in self.game.drain_log() {
-            for l in line.lines() {
-                self.log.push_back(l.to_string());
+        for line in self.game.drain_messages() {
+            match line {
+                UiText::Raw(raw)=>for l in raw.lines(){self.log.push_back(l.into());},
+                other=>self.log.push_back(other),
             }
         }
         while self.log.len() > LOG_KEEP {
@@ -96,8 +97,8 @@ impl UiState {
         }
     }
 
-    pub(crate) fn notice(&mut self, message: String) {
-        self.log.push_back(message);
+    pub(crate) fn notice(&mut self, message: impl Into<UiText>) {
+        self.log.push_back(message.into());
         while self.log.len() > LOG_KEEP {
             self.log.pop_front();
         }
@@ -186,7 +187,7 @@ impl UiState {
                         self.hand_click(i)
                     }
                     Some(i) => self.play(i),
-                    None => Err("Pick a card first.".into()),
+                    None => Err("@ui-pick-a-card-first".into()),
                 },
                 UiAction::NodeOption(i) => self.game.choose_option(i),
                 UiAction::Travel(n) => {
@@ -209,7 +210,7 @@ impl UiState {
                 }
             };
         if let Err(e) = result {
-            self.log.push_back(format!("✗ {e}"));
+            self.log.push_back(msg("error-message").arg("error", e));
         }
         if filter_only {
             self.dirty = true;
@@ -263,11 +264,11 @@ impl UiState {
 
     /// First click lifts a card out of the fan; clicking it again plays it.
     /// Modifiers in an encounter are toggled instead.
-    pub(crate) fn hand_click(&mut self, i: usize) -> Result<(), String> {
-        let card = &self.data.cards[self.game.hand.get(i).ok_or("No such card.")?];
+    pub(crate) fn hand_click(&mut self, i: usize) -> Result<(), UiText> {
+        let card = &self.data.cards[self.game.hand.get(i).ok_or("@ui-no-such-card")?];
         if matches!(self.game.phase, Phase::Encounter(_)) && card.kind == CardKind::Modifier {
             if card.roll_bonus == 0 {
-                return Err("That card only helps the bus.".into());
+                return Err("@ui-that-card-only-helps-the-bus".into());
             }
             if let Some(pos) = self.selected.iter().position(|s| *s == i) {
                 self.selected.remove(pos);
@@ -275,10 +276,7 @@ impl UiState {
                     self.picked = None;
                 }
             } else if self.selected.len() >= self.data.config.max_modifiers {
-                return Err(format!(
-                    "At most {} modifiers per roll.",
-                    self.data.config.max_modifiers
-                ));
+                return Err(msg("card-modifier-limit").arg("count",self.data.config.max_modifiers));
             } else {
                 self.selected.push(i);
                 self.picked = Some(i);
@@ -293,8 +291,8 @@ impl UiState {
         }
     }
 
-    pub(crate) fn play(&mut self, i: usize) -> Result<(), String> {
-        let card = &self.data.cards[self.game.hand.get(i).ok_or("No such card.")?];
+    pub(crate) fn play(&mut self, i: usize) -> Result<(), UiText> {
+        let card = &self.data.cards[self.game.hand.get(i).ok_or("@ui-no-such-card")?];
         match &self.game.phase {
             Phase::Bus => self.game.play_card(i),
             Phase::Encounter(_) => {
@@ -305,7 +303,7 @@ impl UiState {
                 };
                 self.game.encounter_play(i, &mods)
             }
-            _ => Err(format!("“{}” can't be played right now.", card.name)),
+            _ => Err(msg("card-not-now").arg("card",content("card",&card.id,"name",&card.name))),
         }
     }
 }

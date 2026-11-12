@@ -69,8 +69,8 @@ pub(crate) fn handle_clicks(
             if !chooser.open {
                 let result = session.save(&state, &exploration, &cam);
                 state.notice(match result {
-                    Ok(()) => "Run saved.".into(),
-                    Err(e) => format!("✗ Could not save: {e}"),
+                    Ok(()) => msg("ui-run-saved"),
+                    Err(e) => msg("save-failed").arg("error", e),
                 });
                 state.dirty = true;
             }
@@ -83,7 +83,7 @@ pub(crate) fn handle_clicks(
                         if let Some(p) = presentation.as_mut() {
                             **p = Presentation::for_game(&state.game);
                         }
-                        state.notice("Saved run resumed.".into());
+                        state.notice(msg("ui-saved-run-resumed"));
                     }
                     Err(e) => chooser.show_error(e),
                 }
@@ -161,8 +161,8 @@ pub(crate) fn handle_keys(
     if keys.just_pressed(KeyCode::F5) {
         let result = session.save(&state, &exploration, &cam);
         state.notice(match result {
-            Ok(()) => "Run saved.".into(),
-            Err(e) => format!("✗ Could not save: {e}"),
+            Ok(()) => msg("ui-run-saved"),
+            Err(e) => msg("save-failed").arg("error", e),
         });
         state.dirty = true;
         return;

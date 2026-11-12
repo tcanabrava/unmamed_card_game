@@ -25,7 +25,7 @@ struct SavedView {
     page: usize,
     focus: [f32; 2],
     zoom: f32,
-    log: VecDeque<String>,
+    log: VecDeque<UiText>,
 }
 #[derive(Resource, Default)]
 pub(crate) struct SaveSession {
@@ -47,46 +47,42 @@ impl SaveSession {
     pub fn has_save(&self) -> bool {
         self.path.is_file()
     }
-    fn read(&self) -> Result<SavedRun, String> {
+    fn read(&self) -> Result<SavedRun, UiText> {
         let file =
-            std::fs::File::open(&self.path).map_err(|e| format!("Cannot open saved run: {e}"))?;
+            std::fs::File::open(&self.path).map_err(|e| msg("core-ui-persistence-cannot-open-saved-run").arg("e", e.to_string()))?;
         let mut bytes = Vec::new();
         file.take(LIMIT + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
         if bytes.len() as u64 > LIMIT {
-            return Err("Saved run is too large.".into());
+            return Err("@ui-persistence-saved-run-is-too-large".into());
         }
         let save: SavedRun = serde_json::from_slice(&bytes)
-            .map_err(|_| "Saved run is corrupt or uses an unsupported format.".to_string())?;
+            .map_err(|_| "@ui-persistence-saved-run-is-corrupt-or-uses-an-unsupported-format".to_string())?;
         if save.version != 1 {
-            return Err("Unsupported saved-run version.".into());
+            return Err("@ui-persistence-unsupported-saved-run-version".into());
         }
         Ok(save)
     }
-    pub fn resume_label(&self) -> String {
+    pub fn resume_label(&self) -> UiText {
         self.read()
             .map(|s| {
-                format!(
-                    "Resume round {} · {}",
-                    s.game.round(),
-                    if ["easy", "normal", "hard"].contains(&s.game.difficulty()) {
+                msg("core-ui-persistence-resume-round").arg("v0", s.game.round()).arg("v1", if ["easy", "normal", "hard"].contains(&s.game.difficulty()) {
                         s.game.difficulty()
                     } else {
                         "custom"
-                    }
-                )
+                    })
             })
-            .unwrap_or("Resume saved run".into())
+            .unwrap_or("@ui-persistence-resume-saved-run".into())
     }
     pub fn save(
         &self,
         state: &UiState,
         exploration: &Exploration,
         camera: &CameraControl,
-    ) -> Result<(), String> {
+    ) -> Result<(), UiText> {
         if exploration.player.is_none() || exploration.bounds().is_none() {
-            return Err("The map is still loading; try saving again shortly.".into());
+            return Err("@ui-persistence-the-map-is-still-loading-try-saving-again-shortly".into());
         }
         let save = SavedRun {
             version: 1,
@@ -109,7 +105,7 @@ impl SaveSession {
         let filename = self
             .path
             .file_name()
-            .ok_or("Invalid save filename.")?
+            .ok_or("@ui-persistence-invalid-save-filename")?
             .to_string_lossy();
         let temporary = self
             .path
@@ -124,27 +120,24 @@ impl SaveSession {
         if result.is_err() {
             let _ = std::fs::remove_file(temporary);
         }
-        result
+        result.map_err(UiText::from)
     }
     pub fn resume(
         &self,
         state: &mut UiState,
         exploration: &mut Exploration,
         camera: &mut CameraControl,
-    ) -> Result<(), String> {
+    ) -> Result<(), UiText> {
         let save = self.read()?;
         let data = Arc::new(
             GameData::load_difficulty(&self.data_dir, save.game.difficulty()).map_err(|e| {
-                format!(
-                    "Cannot load saved run's data: {}",
-                    e.first().map(String::as_str).unwrap_or("invalid data")
-                )
+                msg("core-ui-persistence-cannot-load-saved-run-s-data").arg("v0", e.first().map(String::as_str).unwrap_or("invalid data"))
             })?,
         );
         for map in &data.maps {
             if city_bytes(ht_terrain::baked::map_fingerprint(map)).is_none() {
                 return Err(
-                    "Saved map is not included in this build. Rebuild with the same data set."
+                    "@ui-persistence-saved-map-is-not-included-in-this-build-rebuild-with-the-same-data-set"
                         .into(),
                 );
             }
@@ -164,7 +157,7 @@ impl SaveSession {
             || view.focus.iter().any(|v| !v.is_finite() || v.abs() > 1e7)
             || view.log.len() > LOG_KEEP
         {
-            return Err("Invalid saved view state.".into());
+            return Err("@ui-persistence-invalid-saved-view-state".into());
         }
         state.data = data;
         state.game = game;

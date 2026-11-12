@@ -5,10 +5,10 @@ use super::*;
 impl Game {
     pub fn exam_answer(&mut self, index: usize) -> ActionResult {
         let Phase::FinalExam(exam) = &self.phase else {
-            return Err("There is no exam right now.".into());
+            return Err(message("core-exam-error-there-is-no-exam-right-now"));
         };
         if index >= exam.options.len() {
-            return Err("No such answer.".into());
+            return Err(message("core-exam-error-no-such-answer"));
         }
         let Phase::FinalExam(mut exam) = std::mem::replace(&mut self.phase, Phase::Node) else {
             unreachable!()
@@ -22,29 +22,43 @@ impl Game {
             self.present_roll(
                 20,
                 roll as u32,
-                format!(
-                    "d20: {roll} {bonus:+} grades = {total} vs {} · {}",
-                    cfg.target,
-                    if ok {
-                        "the Jury nods"
-                    } else {
-                        "the Jury frowns"
-                    }
-                ),
+                message("core-exam-roll")
+                    .arg("roll", roll)
+                    .arg("bonus", signed(bonus))
+                    .arg("total", total)
+                    .arg("target", cfg.target)
+                    .arg(
+                        "reaction",
+                        message(if ok {
+                            "core-jury-nods"
+                        } else {
+                            "core-jury-frowns"
+                        }),
+                    ),
             );
-            self.say(format!(
-                "Correct. Now say it convincingly — d20: {roll} {bonus:+} grades = {total} vs {} → {}",
-                cfg.target,
-                if ok { "the Jury nods" } else { "the Jury frowns" }
-            ));
+            self.say(
+                message("core-exam-correct-now-say-it-convincingly-d20-grades-vs")
+                    .arg("roll", roll)
+                    .arg("bonus", signed(bonus))
+                    .arg("total", total)
+                    .arg("v0", cfg.target)
+                    .arg(
+                        "v1",
+                        message(if ok {
+                            "core-jury-nods"
+                        } else {
+                            "core-jury-frowns"
+                        }),
+                    ),
+            );
             if ok {
                 exam.resolve -= 1;
             }
         } else {
-            self.say(format!(
-                "That never happened. The Jury looks at each other. (It was: “{}”)",
-                exam.options[exam.correct]
-            ));
+            self.say(
+                message("core-exam-that-never-happened-the-jury-looks-at-each-other-it-was")
+                    .arg("v0", &(exam.options[exam.correct])),
+            );
         }
         exam.patience -= 1;
         if exam.resolve <= 0 {
@@ -62,7 +76,11 @@ impl Game {
     pub(crate) fn start_exam(&mut self) {
         let data = Arc::clone(&self.data);
         let cfg = &data.config.final_exam;
-        self.say(format!("════ {} ════\n{}", cfg.name, cfg.text));
+        self.say(
+            message("core-exam-")
+                .arg("v0", &(cfg.name))
+                .arg("v1", &(cfg.text)),
+        );
         let mut exam = Exam {
             resolve: cfg.resolve,
             patience: cfg.patience,
@@ -91,7 +109,17 @@ impl Game {
 
         let cfg = &self.data.config.final_exam;
         let mut pool: Vec<String> = cfg.decoys.clone();
-        pool.push(cfg.arrival.answer.replace("{starting_money}",&self.nationality.map_or(self.data.config.start_money,|n|n.profile().starting_money(self.data.config.start_money)).to_string()));
+        pool.push(
+            cfg.arrival.answer.replace(
+                "{starting_money}",
+                &self
+                    .nationality
+                    .map_or(self.data.config.start_money, |n| {
+                        n.profile().starting_money(self.data.config.start_money)
+                    })
+                    .to_string(),
+            ),
+        );
         pool.push(cfg.eviction.answer.clone());
         pool.extend(
             self.data

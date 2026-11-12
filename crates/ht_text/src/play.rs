@@ -133,41 +133,41 @@ pub(crate) fn play(game: &mut Game) {
         }
         let result = match &game.phase {
             Phase::Bus => match input.as_str() {
-                "r" | "roll" => game.roll_bus(),
+                "r" | "roll" => game.roll_bus().map_err(String::from),
                 s => number(s)
                     .ok_or_else(|| "Type 'r' or a card number.".to_string())
-                    .and_then(|i| game.play_card(i)),
+                    .and_then(|i| game.play_card(i).map_err(String::from)),
             },
             Phase::Move { .. } => {
                 let dests = game.destinations();
                 match number(&input).and_then(|i| dests.get(i)) {
                     Some((n, _)) => {
                         let n = n.clone();
-                        game.travel(&n)
+                        game.travel(&n).map_err(String::from)
                     }
                     None => Err("Pick a destination number.".into()),
                 }
             }
             Phase::Node => number(&input)
                 .ok_or_else(|| "Pick an option number.".to_string())
-                .and_then(|i| game.choose_option(i)),
+                .and_then(|i| game.choose_option(i).map_err(String::from)),
             Phase::Encounter(_) => match input.as_str() {
-                "p" | "pass" => game.encounter_pass(),
-                "f" | "flee" => game.encounter_flee(),
+                "p" | "pass" => game.encounter_pass().map_err(String::from),
+                "f" | "flee" => game.encounter_flee().map_err(String::from),
                 s => {
                     let nums: Option<Vec<usize>> = s.split_whitespace().map(number).collect();
                     match nums.as_deref() {
-                        Some([card, mods @ ..]) => game.encounter_play(*card, mods),
+                        Some([card, mods @ ..]) => game.encounter_play(*card, mods).map_err(String::from),
                         _ => Err("Type a card number (and modifiers), 'p' or 'f'.".into()),
                     }
                 }
             },
             Phase::Draft { .. } => number(&input)
                 .ok_or_else(|| "Pick a number.".to_string())
-                .and_then(|i| game.choose_draft(i)),
+                .and_then(|i| game.choose_draft(i).map_err(String::from)),
             Phase::FinalExam(_) => number(&input)
                 .ok_or_else(|| "Pick a number.".to_string())
-                .and_then(|i| game.exam_answer(i)),
+                .and_then(|i| game.exam_answer(i).map_err(String::from)),
             Phase::GameOver { .. } => return,
         };
         if let Err(e) = result {

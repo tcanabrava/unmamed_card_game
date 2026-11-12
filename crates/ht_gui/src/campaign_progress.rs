@@ -17,7 +17,7 @@ struct Record {
 pub(crate) struct CampaignProgress {
     path: Option<PathBuf>,
     pub completed: u8,
-    pub error: Option<String>,
+    pub error: Option<UiText>,
     attempted: Option<(u64, Nationality)>,
 }
 impl CampaignProgress {
@@ -29,10 +29,10 @@ impl CampaignProgress {
         match std::fs::read(path) {
             Ok(bytes) => match serde_json::from_slice::<Record>(&bytes) {
                 Ok(r) if r.version==1 && r.completed<=4 => progress.completed=r.completed,
-                _ => progress.error=Some("Campaign progress could not be read. The file has been kept; the first nationality remains available.".into()),
+                _ => progress.error=Some("@ui-campaign_progress-campaign-progress-could-not-be-read-the-file-has-been-kept-the-first-nationality-rema".into()),
             },
             Err(e) if e.kind()==std::io::ErrorKind::NotFound => {},
-            Err(e) => progress.error=Some(format!("Cannot read campaign progress: {e}")),
+            Err(e) => progress.error=Some(msg("core-ui-campaign_progress-cannot-read-campaign-progress").arg("e", e.to_string())),
         }
         progress
     }
@@ -42,7 +42,7 @@ impl CampaignProgress {
     pub fn available(&self, n: Nationality) -> bool {
         n.index() <= self.completed as usize
     }
-    fn write(path: &Path, completed: u8) -> Result<(), String> {
+    fn write(path: &Path, completed: u8) -> Result<(), UiText> {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
@@ -64,7 +64,7 @@ impl CampaignProgress {
         if result.is_err() {
             let _ = std::fs::remove_file(temporary);
         }
-        result
+        result.map_err(UiText::from)
     }
     pub fn needs_record(&self, game: &Game) -> bool {
         matches!(
@@ -77,7 +77,7 @@ impl CampaignProgress {
             .nationality
             .is_some_and(|n| self.attempted != Some((game.seed, n)))
     }
-    pub fn record(&mut self, game: &Game) -> Result<Option<String>, String> {
+    pub fn record(&mut self, game: &Game) -> Result<Option<UiText>, UiText> {
         if !matches!(
             game.phase,
             Phase::GameOver {
@@ -95,7 +95,7 @@ impl CampaignProgress {
         }
         self.attempted = Some((game.seed, nationality));
         if self.error.is_some() {
-            return Err("Campaign progress is unreadable; it has not been overwritten.".into());
+            return Err("@ui-campaign_progress-campaign-progress-is-unreadable-it-has-not-been-overwritten".into());
         }
         // Finishing a locked imported run cannot skip an earlier nationality.
         if nationality.index() != self.completed as usize {
@@ -105,16 +105,13 @@ impl CampaignProgress {
         if let Some(path) = &self.path {
             Self::write(path, completed)?;
         } else {
-            return Err("No campaign progress file is configured.".into());
+            return Err("@ui-campaign_progress-no-campaign-progress-file-is-configured".into());
         }
         self.completed = completed;
         Ok(Some(if completed == 4 {
-            "All four fictional nationalities completed. Thank you for seeing the same city from four starting lines.".into()
+            "@ui-campaign_progress-all-four-fictional-nationalities-completed-thank-you-for-seeing-the-same-city-from-fo".into()
         } else {
-            format!(
-                "{} is now unlocked. Your campaign progress has been saved.",
-                Nationality::ALL[completed as usize].profile().country
-            )
+            msg("core-ui-campaign_progress-is-now-unlocked-your-campaign-progress-has-been-saved").arg("v0", &(Nationality::ALL[completed as usize].profile().country))
         }))
     }
 }
@@ -136,9 +133,7 @@ pub(crate) fn update_campaign_progress(
     }
     if let Some(message) = match chooser.progress.record(&state.game) {
         Ok(m) => m,
-        Err(e) => Some(format!(
-            "✗ Could not save campaign unlock: {e}. Open New game to retry."
-        )),
+        Err(e) => Some(msg("core-ui-campaign_progress-could-not-save-campaign-unlock-open-new-game-to-retry").arg("e", e.to_string())),
     } {
         state.notice(message);
     }

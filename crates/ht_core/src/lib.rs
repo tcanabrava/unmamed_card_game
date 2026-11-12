@@ -19,3 +19,5 @@ pub mod rng;
 
 pub use data::GameData;
 pub use game::{Game, Phase};
+
+pub mod message;

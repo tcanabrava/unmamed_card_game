@@ -5,6 +5,13 @@ use super::*;
 impl Game {
     pub fn drain_log(&mut self) -> Vec<String> {
         std::mem::take(&mut self.log)
+            .into_iter()
+            .map(|m| m.english())
+            .collect()
+    }
+
+    pub fn drain_messages(&mut self) -> Vec<crate::message::Message> {
+        std::mem::take(&mut self.log)
     }
 
     pub fn map(&self) -> &Map {
@@ -45,30 +52,30 @@ impl Game {
         })
     }
 
-    pub fn objective_text(&self) -> String {
-        let parts: Vec<String> = self
-            .map()
-            .objective
-            .iter()
-            .map(|o| match o {
-                Objective::Ects { at_least } => format!("{at_least} ECTS"),
-                Objective::Grades { at_least } => format!("grades {at_least}+"),
-                Objective::Money { at_least } => format!("€{at_least}"),
-                Objective::Housing { at_least } => {
-                    let name = self
-                        .data
-                        .housing_index(at_least)
-                        .map(|i| self.data.config.housing[i].name.clone())
-                        .unwrap_or_default();
-                    format!("housing: {name} or better")
+    pub fn objective_message(&self) -> Message {
+        let parts = crate::message::text_list(self.map().objective.iter().map(|o| {
+            match o {
+                Objective::Ects { at_least } => message("objective-ects").arg("count", *at_least),
+                Objective::Grades { at_least } => {
+                    message("objective-grades").arg("count", *at_least)
                 }
-            })
-            .collect();
-        format!(
-            "{}, then go to {}",
-            parts.join(" + "),
-            self.node_name(&self.map().exit)
+                Objective::Money { at_least } => message("objective-money").arg("count", *at_least),
+                Objective::Housing { at_least } => message("objective-housing")
+                    .arg("housing", content("housing", at_least, "name", at_least)),
+            }
+        }));
+        message("objective-go").arg("requirements", parts).arg(
+            "place",
+            content(
+                "place",
+                &self.map().exit,
+                "name",
+                self.node_name(&self.map().exit),
+            ),
         )
+    }
+    pub fn objective_text(&self) -> String {
+        self.objective_message().english()
     }
 
     /// Nodes the student can travel to in the current `Move` phase.
@@ -109,20 +116,22 @@ impl Game {
         }
         distances
     }
-    pub fn journey_description(&self, to: &str) -> String {
+    pub fn journey_message(&self, to: &str) -> Message {
         if self.travel_mode == TravelMode::Transit
             && let Some(j) = self.map().transit_journey(&self.position, to)
         {
-            return format!(
-                "Walk {} m + ride {} m · {} boarding(s)",
-                j.walk_m, j.ride_m, j.boardings
-            );
+            return message("journey-transit")
+                .arg("walk", j.walk_m)
+                .arg("ride", j.ride_m)
+                .arg("boardings", j.boardings);
         }
-        self.map()
-            .distance_metres(&self.position, to)
-            .map_or("Walking route".into(), |m| {
-                format!("{m} m walking along streets")
-            })
+        self.map().distance_metres(&self.position, to).map_or_else(
+            || message("journey-walk"),
+            |m| message("journey-walk-metres").arg("metres", m),
+        )
+    }
+    pub fn journey_description(&self, to: &str) -> String {
+        self.journey_message(to).english()
     }
 
     pub fn scaled_cost(&self, cost: i32) -> i32 {
@@ -142,7 +151,13 @@ impl Game {
             for (i, a) in self.data.node_types[&node.kind].actions.iter().enumerate() {
                 let cost = self.scaled_cost(a.cost);
                 let label = if cost > 0 {
-                    format!("{} (€{cost})", a.label)
+                    message("action-cost")
+                        .arg(
+                            "action",
+                            content("action", &format!("{}-{i}", node.kind), "label", &a.label),
+                        )
+                        .arg("cost", cost)
+                        .english()
                 } else {
                     a.label.clone()
                 };
@@ -155,7 +170,7 @@ impl Game {
         }
         if self.student.home.as_deref() == Some(self.position.as_str()) {
             v.push(NodeOption {
-                label: "Rest at home".into(),
+                label: message("action-rest").english(),
                 kind: NodeOptionKind::Rest,
                 available: true,
             });
@@ -163,12 +178,11 @@ impl Game {
         if self.position == self.map().exit {
             let met = self.objective_met();
             let label = if met {
-                "Leave for the next chapter".to_string()
+                message("action-next-chapter").english()
             } else {
-                format!(
-                    "Leave for the next chapter (needs {})",
-                    self.objective_text()
-                )
+                message("action-exit-locked")
+                    .arg("objective", self.objective_message())
+                    .english()
             };
             v.push(NodeOption {
                 label,
@@ -177,7 +191,7 @@ impl Game {
             });
         }
         v.push(NodeOption {
-            label: "Do nothing".into(),
+            label: message("core-do-nothing").english(),
             kind: NodeOptionKind::Leave,
             available: true,
         });
@@ -189,41 +203,50 @@ impl Game {
         let Some(c) = self.data.cards.get(id) else {
             return id.to_string();
         };
-        match c.kind {
-            CardKind::Action => format!("{} [d20 ≥ {}]", c.name, c.difficulty),
-            CardKind::Help => format!("{} [help]", c.name),
-            CardKind::Modifier => {
-                let mut parts = Vec::new();
-                if c.roll_bonus != 0 {
-                    parts.push(format!("roll {:+}", c.roll_bonus));
-                }
-                if c.bus_bonus != 0 {
-                    parts.push(format!("bus {:+}", c.bus_bonus));
-                }
-                format!("{} [{}]", c.name, parts.join(", "))
-            }
-        }
+        message(match c.kind {
+            CardKind::Action => "core-card-action",
+            CardKind::Help => "core-card-help",
+            CardKind::Modifier => "core-card-modifier",
+        })
+        .arg("name", content("card", id, "name", &c.name))
+        .arg("difficulty", c.difficulty)
+        .arg("roll", signed(c.roll_bonus))
+        .arg("bus", signed(c.bus_bonus))
+        .english()
     }
 
     pub fn status(&self) -> String {
         let s = &self.student;
-        let home = s
-            .home
-            .as_deref()
-            .map(|h| format!(" @ {}", self.node_name(h)))
-            .unwrap_or_default();
-        format!(
-            "Round {}/{} · {} · €{} · Grades {}/20 · Social {}/10 · ECTS {} · {}{}{}",
-            self.round,
-            self.data.config.deadline_rounds,
-            self.season().name,
-            s.money,
-            s.grades,
-            s.social,
-            s.ects,
-            self.housing().name,
-            home,
-            if s.depressed { " · DEPRESSED" } else { "" },
-        )
+        message("core-status")
+            .arg("round", self.round)
+            .arg("deadline", self.data.config.deadline_rounds)
+            .arg(
+                "season",
+                content("season", &self.season().id, "name", &self.season().name),
+            )
+            .arg("money", s.money)
+            .arg("grades", s.grades)
+            .arg("social", s.social)
+            .arg("ects", s.ects)
+            .arg(
+                "housing",
+                content("housing", &self.housing().id, "name", &self.housing().name),
+            )
+            .arg(
+                "home",
+                s.home.as_ref().map_or_else(Message::default, |id| {
+                    message("core-status-home")
+                        .arg("place", content("place", id, "name", self.node_name(id)))
+                }),
+            )
+            .arg(
+                "condition",
+                if s.depressed {
+                    message("hud-depressed")
+                } else {
+                    Message::default()
+                },
+            )
+            .english()
     }
 }

@@ -4,8 +4,8 @@ use ht_core::data::{Effect, Objective};
 
 pub(crate) struct NextChoice {
     pub id: String,
-    pub name: String,
-    pub reason: String,
+    pub name: UiText,
+    pub reason: UiText,
     pub cost: u32,
     pub threat: bool,
     score: i32,
@@ -96,11 +96,11 @@ pub(crate) fn next_choices(
             choices.push(NextChoice {
                 id: node.id.clone(),
                 name: if known {
-                    node.name.clone()
+                    place_name(game, &node.id)
                 } else {
-                    "Chapter goal · unexplored".into()
+                    "@ui-chapter-goal-unexplored".into()
                 },
-                reason: "Chapter requirements met · reach this destination to leave".into(),
+                reason: "@ui-chapter-requirements-met-reach-this-destination-to-leave".into(),
                 cost,
                 threat,
                 score: 200,
@@ -120,7 +120,7 @@ pub(crate) fn next_choices(
             continue;
         }
         let mut best = None;
-        for action in &game.data.node_types[&node.kind].actions {
+        for (action_index, action) in game.data.node_types[&node.kind].actions.iter().enumerate() {
             let success = action.encounter.is_some();
             let effects = if success {
                 &action.on_win
@@ -143,30 +143,49 @@ pub(crate) fn next_choices(
             if score == 0 || price + outcome_cost > game.student.money {
                 continue;
             }
-            let reason = format!(
-                "{}{}{}{}{}",
-                if score == 100 || score == 90 {
-                    "Chapter goal · "
-                } else {
-                    ""
-                },
-                action.label,
-                if success {
-                    " · requires winning an encounter"
-                } else {
-                    ""
-                },
-                if price > 0 {
-                    format!(" · €{price}")
-                } else {
-                    String::new()
-                },
-                if outcome_cost > 0 {
-                    format!(" · €{outcome_cost} on success")
-                } else {
-                    String::new()
-                }
-            );
+            let empty = || UiText::Raw(String::new());
+            let reason = msg("suggestion-reason")
+                .arg(
+                    "goal",
+                    if score == 100 || score == 90 {
+                        msg("suggestion-goal")
+                    } else {
+                        empty()
+                    },
+                )
+                .arg(
+                    "action",
+                    content(
+                        "action",
+                        &format!("{}-{action_index}", node.kind),
+                        "label",
+                        &action.label,
+                    ),
+                )
+                .arg(
+                    "encounter",
+                    if success {
+                        msg("suggestion-encounter")
+                    } else {
+                        empty()
+                    },
+                )
+                .arg(
+                    "cost",
+                    if price > 0 {
+                        msg("suggestion-cost").arg("cost", price)
+                    } else {
+                        empty()
+                    },
+                )
+                .arg(
+                    "success-cost",
+                    if outcome_cost > 0 {
+                        msg("suggestion-success-cost").arg("cost", outcome_cost)
+                    } else {
+                        empty()
+                    },
+                );
             if best.as_ref().is_none_or(|(old, _)| score > *old) {
                 best = Some((score, reason));
             }
@@ -174,7 +193,7 @@ pub(crate) fn next_choices(
         if let Some((score, reason)) = best {
             choices.push(NextChoice {
                 id: node.id.clone(),
-                name: node.name.clone(),
+                name: place_name(game, &node.id),
                 reason,
                 cost,
                 threat,
@@ -201,8 +220,8 @@ pub(crate) fn next_choices(
             2
         },
     );
-    if choices.is_empty() {
-        if let Some(node) = game
+    if choices.is_empty()
+        && let Some(node) = game
             .map()
             .nodes
             .iter()
@@ -223,15 +242,14 @@ pub(crate) fn next_choices(
         {
             choices.push(NextChoice {
                 id: node.id.clone(),
-                name: "[?] Unexplored building".into(),
-                reason: "Explore to discover its purpose".into(),
+                name: "@ui-unexplored-building".into(),
+                reason: "@ui-explore-to-discover-its-purpose".into(),
                 cost: costs[&node.id],
                 threat: false,
                 score: 0,
                 metres: 0,
             });
         }
-    }
     choices
 }
 
@@ -243,32 +261,35 @@ pub(crate) fn movement_guidance(
     terrain: &TerrainCache,
 ) {
     let choices = next_choices(&state.game, exploration, terrain);
-    panel.spawn(bold(fonts, "What next?", 14., TEXT));
+    panel.spawn(bold(fonts, "@ui-what-next", 14., TEXT));
     if choices.is_empty() {
-        panel.spawn(text(fonts,"No useful destination within this roll. You can stay here and use this building's actions.",12.,DIM));
+        panel.spawn(text(fonts,"@ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions",12.,DIM));
     }
     for choice in choices {
         let distance = if choice.cost == 0 {
-            "Here".into()
+            msg("ui-here")
         } else {
-            format!(
-                "{} {}",
-                choice.cost,
-                state.game.map().movement_unit(choice.cost)
-            )
+            msg("distance-points").arg("count", choice.cost)
         };
         button(
             panel,
             fonts,
-            &format!("Preview · {} · {distance}", choice.name),
+            msg("suggestion-preview")
+                .arg("place", choice.name)
+                .arg("distance", distance),
             Some(UiAction::Locate(choice.id)),
         );
         panel.spawn(text(fonts, choice.reason, 12., DIM));
         if choice.threat {
-            panel.spawn(text(fonts, "Visible threat at this destination", 12., BAD));
+            panel.spawn(text(
+                fonts,
+                "@ui-visible-threat-at-this-destination",
+                12.,
+                BAD,
+            ));
         }
     }
-    panel.spawn(text(fonts,"Suggestions preview a place; Travel here confirms movement. Threats outside sight remain unknown.",11.,DIM));
+    panel.spawn(text(fonts,"@ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk",11.,DIM));
 }
 
 #[cfg(test)]

@@ -1,0 +1,213 @@
+# Code map
+
+Where everything lives in Hostile Takeover. Design is in `PLAN.md`; this file
+is about the code. Keep it up to date when you add or move modules.
+
+**Build, run and test with `--release` only** (debug Bevy builds are not
+supported):
+
+```
+cargo run --release                      # the game window
+cargo run --release -- --text            # in the terminal (same binary)
+cargo run --release --bin hostile_takeover_text -- --auto --seed 5   # bot, no Bevy
+cargo test --release --workspace         # data checks, 600 bot games, terrain
+cargo clippy --release --workspace --all-targets
+cargo run --release -p ht_terrain --example preview -- /tmp   # terrain as images
+cargo run --release -p ht_core --example sim -- 1000 smart     # balance statistics
+cargo run --release -p ht_core --example sim -- 1 smart trace  # one game's full log
+python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
+```
+
+## Crates
+
+```
+hostile_takeover (root: two thin binaries)
+├── ht_gui      Bevy front-end ───────┐
+│   └── ht_terrain  terrain generator │ (no Bevy)
+├── ht_text     terminal front-end    │ (no Bevy)
+└── ht_core     rules ◄───────────────┘ (no Bevy; everything depends on it)
+```
+
+Only `ht_gui` depends on Bevy, so the rules, the terrain and their tests
+build quickly and in parallel. Workspace dependencies are declared once in
+the root `Cargo.toml` (`[workspace.dependencies]`).
+
+| Path | What |
+|---|---|
+| `src/main.rs` | `hostile_takeover`: parse args → load data → `ht_gui::run` (or `ht_text::run` with `--text`). Needs the `gui` feature (default). |
+| `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
+| `crates/ht_core` | The rules. Plain Rust + serde. |
+| `crates/ht_terrain` | Procedural SimCity-style terrain under the graph. Depends on `ht_core` for `Map`. |
+| `crates/ht_text` | Terminal UI over `ht_core::Game`. |
+| `crates/ht_gui` | Bevy UI over `ht_core::Game`, draws `ht_terrain` output. |
+| `assets/data/` | All game content (JSON). See "Data files". |
+| `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
+| `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
+| `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
+
+## `ht_core` — the rules
+
+`lib.rs` re-exports `Game`, `Phase`, `GameData`.
+
+### `data/` — JSON content and validation
+
+| File | Contents |
+|---|---|
+| `mod.rs` | Module list + re-exports. |
+| `effect.rs` | `Effect` (the one change-the-world format: `{"type": "money", "amount": -50}`), `Outcome`, `Memory`. |
+| `cards.rs` | `Card`/`CardKind` (student), `EnemyCard` (intents), `Enemy`, `SystemCard`/`SystemKind`, `Law`. |
+| `world.rs` | `Season`, `NodeType`/`NodeAction`, `MapNode`, `District`, `River`, `Area`, `Edge`/`EdgeKind`, `City`, `Objective`, `Map` (+ `node`, `neighbours`, `distances` BFS, `build` merges a city into a map). |
+| `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
+| `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
+| `validate.rs` | Cross-file checks: every id points at something real, ranges, reachability. |
+
+### `game/` — the state machine
+
+Front-ends look at `game.phase`, call one action, then `drain_log()`.
+Every action returns `Err(reason)` if not allowed and ends with `settle()`
+(turns a pending game-over into `Phase::GameOver`).
+
+| File | Contents |
+|---|---|
+| `mod.rs` | `struct Game` (all state), `Game::new`, small helpers: `say` (log), `set_end`, `settle`, `remember` (memories for the exam), `draw_card`, `add_card`, `discard_from_hand`, `find_home`, `load_map`. |
+| `types.rs` | `Phase` (Bus → Move → Node / Encounter / Draft / FinalExam / GameOver), `Student`, `Pile` (draw + discard), `Encounter`, `Context`, `Source`, `RollInfo`, `Exam`, `NodeOption`, `ActiveLaw`, `ActionResult`. |
+| `query.rs` | Read-only: `map`, `season`, `destinations`, `node_options`, `objective_met/text`, `status`, `card_label`... |
+| `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
+| `encounter.rs` | `encounter_play` (d20 + modifiers + counters, System spoiler AI), `encounter_pass`, `encounter_flee`, `start_encounter`, `after_exchange`, `end_encounter`. |
+| `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
+| `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
+| `turn.rs` | Round flow: `start_round` (upkeep: draw, rent, season, depression, deadline), `arrive` (laws, police, node enemies), `system_turn` (event card, politician + law, police chase). |
+
+### Others
+
+| File | Contents |
+|---|---|
+| `bot/mod.rs` | `Bot`, `play_out` (whole game with a bot). |
+| `bot/random.rs` | `bot::step`: random legal moves (smoke tests, `--auto`). |
+| `bot/smart.rs` | `bot::smart_step`: goal-directed play: walks to what it needs, scores node options, remembers 75% of exam answers. Used by balance tests, the `sim` example, `--bot-steps`. |
+| `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
+| `bot/fight.rs` | Encounter card choice: success odds, counters, when to spend modifiers. |
+| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. |
+| `rng.rs` | `Rng` (SplitMix64): `die`, `below`, `chance`, `shuffle`, `pick`. Own RNG so seeds never change. |
+| `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. A `"@some-id"` string converts into `msg("some-id")`. |
+| `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
+| `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
+| `tests/smoke.rs` | Data is valid; same seed = same game; 500 random games finish; broken data is reported; "rich" smart bots reach the exam; **balance guard**: the smart bot graduates between 1% and 50% and finds a room > 80%. |
+
+## `ht_terrain` — the city around the graph
+
+| File | Contents |
+|---|---|
+| `lib.rs` | Re-exports `generate`, `Terrain`, `Cell`, `Style`, `Shade`, `Season`. |
+| `cell.rs` | `Cell` (one texel: water, road, roof, field...), `Style` (old town, urban, towers, suburb, village, campus, ruin), `Shade`. |
+| `generate.rs` | `generate(map, seed) -> Terrain`. Layers: rivers → roads (graph edges rasterised) → parks → city blocks (density from nearby nodes, style from district, grid rotated per district) → wooded valleys → suburbs → fields/forests. `TEXEL` = map units per texel. |
+| `lots.rs` | How a city block is filled per style: perimeter blocks with courtyards, old-town rows, towers on plazas, houses with gardens. |
+| `render.rs` | `Terrain::render(season) -> RGBA`: palettes per season (snow, autumn leaves, blossom), roof shading. |
+| `noise.rs`, `geom.rs` | Hashing, value noise / fbm; segment distance, point grid. |
+| `examples/preview.rs` | Writes the terrain as PPM images per season. |
+
+## `ht_gui` — Bevy front-end
+
+`lib.rs` has layout constants (`TOP`, `RIGHT`, `CARD_W/H`, zoom limits),
+`GuiOptions`, `run` (plugins + system order) and `mod prelude` (Bevy +
+`ht_core` + every module's items; each module starts with
+`use crate::prelude::*;`). Items are `pub(crate)`.
+
+Systems run chained each frame, in this order:
+`handle_clicks → handle_keys → handle_map_mouse → handle_hover →
+camera_control → update_terrain → rebuild_map → rebuild_ui →
+street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
+
+| File | Contents |
+|---|---|
+| `state.rs` | `UiState` (resource: the `Game`, log, picked card, selected modifiers, dirty flags), `UiAction` (every clickable thing), `dispatch` (action → `Game` call → mark dirty), card pick/play logic; components `UiRoot`, `MapRoot`, `StreetLabel`, `Tooltip`, `Hoverable`, `FanCard`; `world()` map→world coords. |
+| `setup.rs` | Camera, fonts (`Fonts`), circle mesh (`MapAssets`), the hover tooltip entity. |
+| `input.rs` | UI presses (`PointerPress` messages → `UiAction`), keyboard shortcuts, map mouse (wheel zoom, drag pan, click to travel), hover effects (button colour, card lift). |
+| `camera.rs` | `CameraControl` (zoom, glide target, drag state, pan), `camera_control` (keys, glide to student, clamp to map). |
+| `terrain_view.rs` | `TerrainCache`: generate terrain per city, one texture per season, the background sprite. |
+| `map_view.rs` | `rebuild_map` (nodes, labels, tags as world entities), `draw_map_edges` (gizmos), tooltip, street-label zoom LOD. |
+| `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
+| `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top), `side_panel` (turn actions + log). |
+| `overlay.rs` | Panel over the map: encounter, draft, Final Exam, game over. |
+| `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
+| `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
+| `palette.rs` | Season palettes, node/edge colours, UI colour constants. |
+| `weather.rs` | Falling snow / leaves / petals (gizmos, screen space → world). |
+| `dev.rs` | `--screenshot`: save one frame and quit. |
+
+## `ht_text` — terminal front-end
+
+`lib.rs` (`run`: play or `--auto`, print the ending), `play.rs` (input loop
+per phase), `view.rs` (hand, map, help printing).
+
+## Text and translations
+
+The rules never build English sentences: they log and return `Message`s
+(`msg("core-...").arg("amount", 3)`). The GUI resolves them through
+bevy_fluent each time the catalog or the text changes; `ht_text` and the
+bots call `.english()`.
+
+| File | What |
+|---|---|
+| `assets/locales/en-US/main.ftl.ron` | The bundle: locale + list of `.ftl` resources. A new language is a sibling folder with the same files. |
+| `ui.ftl` | GUI labels, hints, map and minimap text (`ui-*`, `map-*`, `effect-*`...). |
+| `core.ftl` | Messages produced by `ht_core` (log lines, action errors: `core-*`). |
+| `content.ftl` | Names and texts of data content, keyed `<kind>-<id>-<field>` (see `message::content`); the JSON text is the fallback. |
+| `dialogue.ftl` | Story beats (arrival, chapter and encounter moments). |
+
+Do not use Fluent functions (`NUMBER()`, `DATETIME()`): bevy_fluent's bundles
+register none. Round numbers in code instead. A test in `message.rs` checks this.
+
+## Data files (`assets/data/`)
+
+| File | What |
+|---|---|
+| `config.json` | Balance numbers (`[tune]` in the plan), housing tiers, starting deck, map order, Final Exam. |
+| `cards.json` | Student cards. |
+| `enemy_cards.json` / `enemies.json` | Enemy intents / enemies (resolve, patience, deck, rewards, memory). |
+| `system_cards.json` | The System's events and roll spoilers. |
+| `laws.json` | What the Politician can pass. |
+| `node_types.json` | Actions available at each kind of node. |
+| `seasons.json` | Season rules and texts. |
+| `endings.json` | Ending jokes per cause. |
+| `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |
+| `cities/luxembourg.json` | **Generated** by `tools/gen_luxembourg.py`: 282 nodes, edges, districts (+ style), rivers, forests/parks. |
+| `maps/*.json` | One per chapter: which city, goal, start/exit, starting enemies. |
+
+## How one round flows
+
+```
+Phase::Bus        play_card / roll_bus            (actions.rs)
+Phase::Move       travel → arrive                 (actions.rs → turn.rs)
+                  law on_enter; police / enemy?   → start_encounter (encounter.rs)
+Phase::Node       choose_option                   (actions.rs)
+                  effects / encounter / rest / exit (→ Draft → next map or exam)
+                  → system_turn                   (turn.rs: event, politician, police)
+                  → start_round                   (turn.rs: upkeep) → Phase::Bus
+Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the flow above
+```
+
+## Where do I change...?
+
+| I want to... | Go to |
+|---|---|
+| Add a card, enemy, event, law, ending | The JSON in `assets/data/` (validated on load). |
+| Change a number (rent, hand size, police speed...) | `assets/data/config.json`. |
+| Add a new kind of effect | `data/effect.rs` (variant) → `game/effects.rs` (apply) → `data/validate.rs` (check ids) → `ht_gui/widgets.rs::effects_text`. |
+| Change how fights work | `ht_core/src/game/encounter.rs`. |
+| Check the balance after changing data | `cargo run --release -p ht_core --example sim -- 2000`, then `cargo test --release --workspace` (balance guard). |
+| Change the city layout | `tools/gen_luxembourg.py` (districts, links, rivers, forests), then run it. |
+| Change how the city *looks* | `ht_terrain/src/lots.rs` (buildings), `generate.rs` (layers), `render.rs` (colours). |
+| Change the card look or fan | `ht_gui/src/cards.rs` (+ sizes in `lib.rs`). |
+| Add a button / panel | `UiAction` in `state.rs` (+ `dispatch`), draw it in `panels.rs` or `overlay.rs`. |
+| Add a GUI system | Write it in the right module, add it to the chain in `ht_gui/src/lib.rs::run`. |
+
+## Conventions
+
+- `--release` for everything.
+- Determinism: `BTreeMap`/`BTreeSet` (never `HashMap` in rules), own `Rng`,
+  terrain seeded by a constant: same seed, same game, same city.
+- `ht_core` and `ht_terrain` never depend on Bevy.
+- JSON uses stable `snake_case` ids; `deny_unknown_fields` catches typos.
+- Internal methods split across `game/*.rs` are `pub(crate)`.
+- Files stay small and focused: split a module when it passes ~300 lines.

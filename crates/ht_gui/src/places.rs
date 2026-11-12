@@ -22,12 +22,12 @@ impl PlaceFilter {
     ];
     fn label(self) -> &'static str {
         match self {
-            Self::All => "All",
-            Self::Housing => "Housing",
-            Self::Study => "Study",
-            Self::Work => "Work",
-            Self::Food => "Food & bars",
-            Self::Transport => "Transport",
+            Self::All => "@ui-all",
+            Self::Housing => "@ui-housing",
+            Self::Study => "@ui-study",
+            Self::Work => "@ui-work",
+            Self::Food => "@ui-food-bars",
+            Self::Transport => "@ui-transport",
         }
     }
     fn matches(self, kind: &str) -> bool {
@@ -91,7 +91,7 @@ pub(crate) fn find_places(
         let label = if known {
             format!("{} {}", place_badge(&node.kind), node.name)
         } else {
-            "[?] Unexplored stop".into()
+            "@ui-unexplored-stop".into()
         };
         let threat = exploration.visible(p)
             && (game.node_enemies.contains_key(&node.id) || game.police == node.id);
@@ -113,7 +113,7 @@ pub(crate) fn find_places(
 pub(crate) fn chip(
     parent: &mut ChildSpawnerCommands,
     fonts: &Fonts,
-    label: &str,
+    label: impl Into<UiText>,
     action: Option<UiAction>,
     active: bool,
 ) {
@@ -160,7 +160,7 @@ pub(crate) fn place_finder(
     exploration: &Exploration,
     terrain: &TerrainCache,
 ) {
-    panel.spawn(bold(fonts, "Find a place", 18., PLAYER_COLOR));
+    panel.spawn(bold(fonts, "@ui-find-a-place", 18., PLAYER_COLOR));
     panel
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -183,10 +183,7 @@ pub(crate) fn place_finder(
     if entries.is_empty() {
         panel.spawn(text(
             fonts,
-            format!(
-                "No known {} places.",
-                state.finder.filter.label().to_lowercase()
-            ),
+            msg("places-empty").arg("purpose", state.finder.filter.label()),
             13.,
             TEXT,
         ));
@@ -196,20 +193,24 @@ pub(crate) fn place_finder(
     let pages = entries.len().div_ceil(page_size);
     let page = state.finder.page.min(pages - 1);
     for entry in entries.iter().skip(page * page_size).take(page_size) {
-        let name: String = entry.label.chars().take(33).collect();
-        let name = if entry.label.chars().count() > 33 {
-            format!("{name}…")
+        let name = if entry.known {
+            let kind = &state.game.map().node(&entry.id).unwrap().kind;
+            msg("place-badge")
+                .arg("badge", place_badge(kind))
+                .arg("place", place_name(&state.game, &entry.id))
         } else {
-            name
+            msg("ui-unexplored-stop")
         };
         let distance = if entry.stops == 0 {
-            "You are here".into()
+            msg("ui-you-are-here-alternate")
         } else {
-            format!(
-                "{} point{}{}",
-                entry.stops,
-                if entry.stops == 1 { "" } else { "s" },
-                if entry.reachable { " · reachable" } else { "" }
+            msg("place-distance").arg("count", entry.stops).arg(
+                "reachable",
+                if entry.reachable {
+                    msg("ui-reachable")
+                } else {
+                    UiText::Raw(String::new())
+                },
             )
         };
         let base = if entry.reachable {
@@ -236,7 +237,9 @@ pub(crate) fn place_finder(
             .with_children(|row| {
                 row.spawn(text(
                     fonts,
-                    format!("{}{}", if entry.threat { "▲ " } else { "" }, name),
+                    msg("place-threat-label")
+                        .arg("threat", if entry.threat { "▲ " } else { "" })
+                        .arg("place", name),
                     12.,
                     if entry.threat {
                         BAD
@@ -270,7 +273,10 @@ pub(crate) fn place_finder(
             );
             footer.spawn(text(
                 fonts,
-                format!("{} / {} · {} stops", page + 1, pages, entries.len()),
+                msg("places-page")
+                    .arg("page", page + 1)
+                    .arg("pages", pages)
+                    .arg("count", entries.len()),
                 11.,
                 DIM,
             ));
@@ -408,7 +414,7 @@ mod tests {
         assert!(
             hidden
                 .iter()
-                .all(|e| e.label == "[?] Unexplored stop" && !e.threat)
+                .all(|e| UiText::from(e.label.as_str()) == "[?] Unexplored stop" && !e.threat)
         );
         state.finder.filter = PlaceFilter::Study;
         assert!(

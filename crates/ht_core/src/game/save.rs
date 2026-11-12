@@ -42,7 +42,7 @@ struct GameSnapshot {
     system_hand: Vec<String>,
     memories: Vec<Memory>,
     phase: Phase,
-    log: Vec<String>,
+    log: Vec<Message>,
     pending_end: Option<EndingCause>,
 }
 fn completed_story() -> u8 {

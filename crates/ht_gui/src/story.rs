@@ -1,31 +1,5 @@
 //! Small data-authored arrival dialogue, persisted with the campaign run.
 use crate::prelude::*;
-use serde::Deserialize;
-use std::sync::OnceLock;
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Line {
-    speaker: String,
-    title: String,
-    body: String,
-    action: String,
-    #[serde(default)]
-    note: Option<String>,
-}
-fn lines() -> &'static [Line] {
-    static LINES: OnceLock<Vec<Line>> = OnceLock::new();
-    LINES.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../assets/dialogue/arrival.json"))
-            .expect("validated arrival dialogue")
-    })
-}
-fn moments() -> &'static [Line] {
-    static MOMENTS: OnceLock<Vec<Line>> = OnceLock::new();
-    MOMENTS.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../assets/dialogue/moments.json"))
-            .expect("validated story moments")
-    })
-}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StoryScene {
     Arrival(u8),
@@ -101,22 +75,31 @@ pub(crate) fn render_story(
     let Some(scene) = scene else {
         return;
     };
-    let profile = state.game.nationality.unwrap().profile();
-    let line = match scene {
-        StoryScene::Arrival(page) => &lines()[page as usize],
-        StoryScene::Moment(i) => &moments()[i],
+    let prefix = match scene {
+        StoryScene::Arrival(page) => format!("arrival-{page}"),
+        StoryScene::Moment(i) => format!("moment-{i}"),
     };
-    let body = line
-        .body
-        .replace("{country}", &profile.country)
-        .replace("{barriers}", &profile.description)
-        .replace("{money}", &state.game.student.money.to_string())
-        .replace("{modifiers}", &state.data.config.max_modifiers.to_string())
-        .replace(
-            "{enemy}",
-            &match &state.game.phase {
-                Phase::Encounter(enc) => state.data.enemies[&enc.enemy].name.clone(),
-                _ => String::new(),
+    let body = msg(format!("{prefix}-body"))
+        .arg(
+            "country",
+            country_text(state.game.nationality.unwrap(), "country"),
+        )
+        .arg(
+            "barriers",
+            country_text(state.game.nationality.unwrap(), "description"),
+        )
+        .arg("money", state.game.student.money)
+        .arg("modifiers", state.data.config.max_modifiers)
+        .arg(
+            "enemy",
+            match &state.game.phase {
+                Phase::Encounter(enc) => content(
+                    "enemy",
+                    &enc.enemy,
+                    "name",
+                    &state.data.enemies[&enc.enemy].name,
+                ),
+                _ => UiText::Raw(String::new()),
             },
         );
     commands
@@ -162,32 +145,39 @@ pub(crate) fn render_story(
                         panel.spawn(bold(
                             &fonts,
                             match scene {
-                                StoryScene::Arrival(page) => {
-                                    format!("{} · {} / 3", line.speaker, page + 1)
-                                }
-                                StoryScene::Moment(_) => line.speaker.clone(),
+                                StoryScene::Arrival(page) => msg("story-page")
+                                    .arg("speaker", msg(format!("{prefix}-speaker")))
+                                    .arg("page", page as usize + 1)
+                                    .arg("total", 3usize),
+                                StoryScene::Moment(_) => msg(format!("{prefix}-speaker")),
                             },
                             14.,
                             Color::srgb(0.1, 0.9, 0.92),
                         ));
-                        panel.spawn(bold(&fonts, line.title.clone(), 28., TEXT));
+                        panel.spawn(bold(&fonts, msg(format!("{prefix}-title")), 28., TEXT));
                         panel.spawn(text(&fonts, body, 18., TEXT));
-                        if let Some(note) = &line.note {
-                            panel.spawn(text(&fonts, note, 12., DIM));
+                        if scene == StoryScene::Arrival(1) {
+                            panel.spawn(text(&fonts, msg(format!("{prefix}-note")), 12., DIM));
                         }
-                        button(panel, &fonts, &line.action, Some(UiAction::StoryNext));
+                        button(
+                            panel,
+                            &fonts,
+                            msg(format!("{prefix}-action")),
+                            Some(UiAction::StoryNext),
+                        );
                         if let StoryScene::Moment(i) = scene
                             && i < 3
                         {
                             panel.spawn(bold(
                                 &fonts,
-                                format!("This chapter: {}", state.game.objective_text()),
+                                msg("story-objective")
+                                    .arg("objective", objective_text(&state.game)),
                                 14.,
                                 GOLD,
                             ));
                         }
                         if matches!(scene,StoryScene::Arrival(page) if page>0) {
-                            button(panel, &fonts, "Back", Some(UiAction::StoryBack));
+                            button(panel, &fonts, "@ui-back", Some(UiAction::StoryBack));
                         }
                     });
             });
@@ -280,17 +270,28 @@ mod tests {
             assert!(!story_active(&game));
         }
         assert_eq!(game.story_seen, 7);
-        assert_eq!(moments().len(), 5);
+        for i in 0..5 {
+            assert!(!msg(format!("moment-{i}-title")).english().starts_with("⟦"));
+        }
     }
     #[test]
     fn opening_has_three_authored_pages_with_a_concrete_first_action() {
-        assert_eq!(lines().len(), 3);
-        assert!(lines()[1].note.as_ref().unwrap().contains("fictional"));
-        assert!(lines()[2].body.contains("Travel here"));
+        assert!(msg("arrival-1-note").english().contains("fictional"));
+        for page in 0..3 {
+            for field in ["title", "speaker", "body", "action"] {
+                let text = msg(format!("arrival-{page}-{field}"))
+                    .arg("country", "Avelune")
+                    .arg("barriers", "Documents accepted")
+                    .arg("money", 800)
+                    .english();
+                assert!(!text.is_empty() && !text.starts_with("⟦"));
+            }
+        }
         assert!(
-            lines()
-                .iter()
-                .all(|l| !l.action.is_empty() && !l.body.is_empty())
+            msg("arrival-2-body")
+                .arg("money", 800)
+                .english()
+                .contains("Travel here")
         );
     }
 }

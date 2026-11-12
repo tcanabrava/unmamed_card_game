@@ -23,7 +23,7 @@ pub(crate) struct TerrainCache {
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) boarding_markers: Vec<[f32; 3]>,
-    pub(crate) route_notice: String,
+    pub(crate) route_notice: UiText,
     pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32, String)>,
     route_key: Option<(String, Option<String>, u64, ht_core::data::TravelMode)>,
     route_mesh: Option<Handle<Mesh>>,
@@ -254,59 +254,46 @@ pub(crate) fn location_description(
     terrain: &TerrainCache,
     node: &str,
     known: bool,
-) -> (String, Option<&'static str>) {
+) -> (UiText, Option<UiText>) {
     use ht_terrain::anchors::AnchorPlacement;
     if !known {
-        return ("Unexplored location".into(), None);
+        return (msg("location-unexplored"), None);
     }
     if let Some((_id, fictional, gap, kind)) = terrain.building_sites.get(node) {
-        let venue = if *fictional {
-            "Real building · game venue"
+        let venue = msg(if *fictional {
+            "location-game-venue"
         } else {
-            "Mapped building"
-        };
-        return match kind.as_str() {
-            "mapped_main" => (
-                format!("{venue} · mapped main entrance"),
-                Some(
-                    "OSM entrance; its street connector avoids mapped buildings, water and railway crossings.",
-                ),
-            ),
-            "mapped" => (
-                format!("{venue} · mapped entrance"),
-                Some(
-                    "OSM entrance; its street connector avoids mapped buildings, water and railway crossings.",
-                ),
-            ),
+            "location-building"
+        });
+        let (entrance, hint) = match kind.as_str() {
+            "mapped_main" => (msg("location-main-entrance"), msg("location-mapped-hint")),
+            "mapped" => (msg("location-entrance"), msg("location-mapped-hint")),
             _ => (
-                format!("{venue} · estimated access ({gap} m)"),
-                Some(
-                    "Doorway position is estimated. The connector avoids mapped buildings, water and railway crossings.",
-                ),
+                msg("location-estimated").arg("metres", *gap),
+                msg("location-estimated-hint"),
             ),
         };
+        return (
+            msg("location-building-access")
+                .arg("venue", venue)
+                .arg("access", entrance),
+            Some(hint),
+        );
     }
     let Some(place) = terrain.anchor_details.get(node) else {
-        return (
-            "Approximate game location".into(),
-            Some("This stop has not been matched to a real map feature."),
-        );
+        return (msg("location-approximate"), Some(msg("location-unmatched")));
     };
     let (label, hint) = match place.placement {
-        AnchorPlacement::Site => (
-            "Mapped site",
-            "The pin identifies the site, not its exact entrance.",
-        ),
-        AnchorPlacement::Access => (
-            "Mapped access point",
-            "The pin marks access to this stop, not an exact building entrance.",
-        ),
-        AnchorPlacement::AreaReference => (
-            "Mapped area reference",
-            "The pin represents the area, not individual premises.",
-        ),
+        AnchorPlacement::Site => ("location-site", "location-site-hint"),
+        AnchorPlacement::Access => ("location-access", "location-access-hint"),
+        AnchorPlacement::AreaReference => ("location-area", "location-area-hint"),
     };
-    (format!("{label} · {}", place.name), Some(hint))
+    (
+        msg("location-anchor")
+            .arg("label", msg(label))
+            .arg("name", place.name.as_str()),
+        Some(msg(hint)),
+    )
 }
 
 #[cfg(test)]
@@ -331,7 +318,7 @@ mod location_tests {
             );
             assert_eq!(
                 location_description(&cache, "place", false),
-                ("Unexplored location".into(), None)
+                (msg("location-unexplored"), None)
             );
         }
     }
@@ -352,12 +339,12 @@ mod location_tests {
             );
             assert_eq!(
                 location_description(&terrain, "hidden", false),
-                ("Unexplored location".into(), None)
+                (msg("location-unexplored"), None)
             );
         }
         assert_eq!(
             location_description(&terrain, "fictional", false),
-            ("Unexplored location".into(), None)
+            (msg("location-unexplored"), None)
         );
     }
     #[test]
@@ -499,15 +486,19 @@ pub(crate) fn update_street_preview(
         }
     }
     terrain.route_notice = if stops.len() < 2 {
-        "You are here.".into()
+        msg("ui-you-are-here-alternate")
     } else if journey.is_some() {
-        "Gold: walk · cyan: ride. Static OSM services; timetables and waiting are not simulated. Unknown sections stay fogged.".into()
+        msg("route-transit-notice")
     } else if segments.is_empty() {
-        "No connected street preview for these stops.".into()
+        msg("route-disconnected")
     } else {
-        format!(
-            "{}Walking route · estimated building access. Fog covers unexplored sections.",
-            if missing > 0 { "Partial route. " } else { "" }
+        msg("route-walk-notice").arg(
+            "partial",
+            if missing > 0 {
+                msg("route-partial")
+            } else {
+                UiText::default()
+            },
         )
     };
     // Fog remains above the paint; neither selection nor fading reveals unknown streets.

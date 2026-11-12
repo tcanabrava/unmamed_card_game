@@ -11,6 +11,9 @@ serde_json.workspace = true
 bevy.workspace = true
 ht_core.workspace = true
 ht_terrain.workspace = true
+bevy_fluent = "0.16.0"
+fluent = "0.16"
+fluent_content = "0.0.5"
 
 [build-dependencies]
 ht_core.workspace = true

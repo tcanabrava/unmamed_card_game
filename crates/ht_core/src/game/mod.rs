@@ -21,6 +21,7 @@ mod types;
 pub use types::*;
 
 use crate::data::*;
+use crate::message::{Message, content, msg as message, signed};
 use crate::rng::Rng;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -58,7 +59,7 @@ pub struct Game {
     pub system_hand: Vec<String>,
     pub memories: Vec<Memory>,
     pub phase: Phase,
-    log: Vec<String>,
+    log: Vec<Message>,
     pending_end: Option<EndingCause>,
 }
 
@@ -161,18 +162,18 @@ impl Game {
         game
     }
 
-    pub(crate) fn present_roll(&mut self, sides: u32, value: u32, explanation: String) {
+    pub(crate) fn present_roll(&mut self, sides: u32, value: u32, explanation: impl Into<Message>) {
         let sequence = self.dice_roll.as_ref().map_or(1, |r| r.sequence + 1);
         self.dice_roll = Some(DiceRoll {
             sequence,
             sides,
             value,
-            explanation,
+            explanation: explanation.into(),
         });
     }
 
-    pub(crate) fn say(&mut self, s: String) {
-        self.log.push(s);
+    pub(crate) fn say(&mut self, s: impl Into<Message>) {
+        self.log.push(s.into());
     }
 
     pub(crate) fn set_end(&mut self, cause: EndingCause) {
@@ -231,12 +232,16 @@ impl Game {
         let name = self.data.cards[id].name.clone();
         if self.hand.len() < self.data.config.hand_max {
             self.hand.push(id.to_string());
-            self.say(format!("New card: “{name}” (in your hand)."));
+            self.say(
+                message("core-mod-new-card-in-your-hand")
+                    .arg("name", content("card", id, "name", &name)),
+            );
         } else {
             self.deck.discard.push(id.to_string());
-            self.say(format!(
-                "New card: “{name}” (hand full, shuffled into your deck)."
-            ));
+            self.say(
+                message("core-mod-new-card-hand-full-shuffled-into-your-deck")
+                    .arg("name", content("card", id, "name", &name)),
+            );
         }
     }
 

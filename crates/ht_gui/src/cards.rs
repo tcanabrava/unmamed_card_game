@@ -23,18 +23,11 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
     let card = &state.data.cards[id];
     let (suit, index, suit_color) = card_index(card);
     let kind_line = match card.kind {
-        CardKind::Action => format!("ACTION · roll d20 ≥ {}", card.difficulty),
-        CardKind::Help => "HELP · no roll, no bad outcome".into(),
-        CardKind::Modifier => {
-            let mut v = Vec::new();
-            if card.roll_bonus != 0 {
-                v.push(format!("roll {:+}", card.roll_bonus));
-            }
-            if card.bus_bonus != 0 {
-                v.push(format!("bus {:+}", card.bus_bonus));
-            }
-            format!("MODIFIER · {}", v.join(" · "))
-        }
+        CardKind::Action => msg("card-kind-action").arg("difficulty", card.difficulty),
+        CardKind::Help => msg("card-kind-help"),
+        CardKind::Modifier => msg("card-kind-modifier")
+            .arg("roll", signed(card.roll_bonus))
+            .arg("movement", signed(card.bus_bonus)),
     };
     // Corner indices, like a real playing card: top-left, and bottom-right
     // upside down.
@@ -72,60 +65,60 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
         Pickable::IGNORE,
     ))
     .with_children(|b| {
-        b.spawn(bold(fonts, card.name.clone(), 18.0, INK));
+        b.spawn(bold(
+            fonts,
+            content("card", id, "name", card.name.clone()),
+            18.0,
+            INK,
+        ));
         b.spawn(bold(fonts, kind_line, 11.0, Color::srgb(0.45, 0.40, 0.30)));
         b.spawn(text(
             fonts,
-            card.text.clone(),
+            content("card", id, "text", card.text.clone()),
             13.0,
             Color::srgb(0.25, 0.25, 0.28),
         ));
         let green = Color::srgb(0.10, 0.45, 0.15);
         let red = Color::srgb(0.65, 0.12, 0.10);
         if let Some(g) = &card.good {
-            let label = if card.kind == CardKind::Help {
-                ""
-            } else {
-                "Success: "
-            };
-            b.spawn(text(fonts, format!("✓ {label}{}", g.text), 12.0, green));
-            b.spawn(bold(
+            b.spawn(text(
                 fonts,
-                format!("   {}", effects_text(&g.effects)),
-                12.0,
+                msg(if card.kind == CardKind::Help {
+                    "card-help-outcome"
+                } else {
+                    "card-success-outcome"
+                })
+                .arg("text", content("card", id, "good", g.text.clone())),
+                12.,
                 green,
             ));
+            b.spawn(bold(fonts, effects_text(&g.effects), 12., green));
         }
-        if let Some(bd) = &card.bad {
-            b.spawn(text(fonts, format!("✗ Failure: {}", bd.text), 12.0, red));
-            b.spawn(bold(
+        if let Some(bad) = &card.bad {
+            b.spawn(text(
                 fonts,
-                format!("   {}", effects_text(&bd.effects)),
-                12.0,
+                msg("card-failure-outcome")
+                    .arg("text", content("card", id, "bad", bad.text.clone())),
+                12.,
                 red,
             ));
+            b.spawn(bold(fonts, effects_text(&bad.effects), 12., red));
         }
         if !card.counters.is_empty() {
-            let names: Vec<String> = card
-                .counters
-                .iter()
-                .filter_map(|i| {
-                    state
-                        .data
-                        .enemy_cards
-                        .get(i)
-                        .map(|e| format!("“{}”", e.name))
-                })
-                .collect();
+            let names = text_list(card.counters.iter().filter_map(|key| {
+                state
+                    .data
+                    .enemy_cards
+                    .get(key)
+                    .map(|c| content("intent", key, "name", c.name.clone()))
+            }));
             b.spawn(bold(
                 fonts,
-                format!(
-                    "★ Counters {} (+{})",
-                    names.join(", "),
-                    state.data.config.counter_bonus
-                ),
-                12.0,
-                Color::srgb(0.65, 0.45, 0.0),
+                msg("card-counters")
+                    .arg("intents", names)
+                    .arg("bonus", signed(state.data.config.counter_bonus)),
+                12.,
+                Color::srgb(0.65, 0.45, 0.),
             ));
         }
     });

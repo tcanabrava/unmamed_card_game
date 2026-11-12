@@ -41,10 +41,10 @@ pub(crate) fn readable_cards(game: &Game, pile: PileView) -> Vec<String> {
 }
 pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState) {
     for (pile, label, count, left) in [
-        (PileView::Draw, "DRAW", state.game.deck.draw.len(), true),
+        (PileView::Draw, "@ui-draw", state.game.deck.draw.len(), true),
         (
             PileView::Discard,
-            "DISCARD",
+            "@ui-discard",
             state.game.deck.discard.len(),
             false,
         ),
@@ -118,22 +118,16 @@ pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state:
                 fonts,
                 match pile {
                     PileView::Draw if !state.game.revealed_draw_cards().is_empty() => {
-                        "Peek available".to_string()
+                        msg("ui-peek-available")
                     }
-                    PileView::Draw => "Face down".to_string(),
+                    PileView::Draw => msg("ui-face-down"),
                     PileView::Discard => state
                         .game
                         .deck
                         .discard
                         .last()
-                        .map(|id| {
-                            state.data.cards[id]
-                                .name
-                                .chars()
-                                .take(22)
-                                .collect::<String>()
-                        })
-                        .unwrap_or("Empty".into()),
+                        .map(|id| content("card", id, "name", &state.data.cards[id].name))
+                        .unwrap_or_else(|| msg("ui-empty")),
                 },
                 11.,
                 DIM,
@@ -174,7 +168,12 @@ pub(crate) fn handle_pile_clicks(
         }
     }
 }
-fn pile_button(parent: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, action: PileAction) {
+fn pile_button(
+    parent: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    label: impl Into<UiText>,
+    action: PileAction,
+) {
     parent
         .spawn((
             action,
@@ -226,22 +225,19 @@ pub(crate) fn render_pile_browser(
     }
     let Some(pile) = browser.open else { return };
     let cards = readable_cards(&state.game, pile);
-    let title = match pile {
-        PileView::Draw => format!(
-            "Draw pile · {} card{}",
-            state.game.deck.draw.len(),
-            if state.game.deck.draw.len() == 1 {
-                ""
-            } else {
-                "s"
-            }
-        ),
-        PileView::Discard => format!(
-            "Discard pile · {} card{}",
-            cards.len(),
-            if cards.len() == 1 { "" } else { "s" }
-        ),
-    };
+    let title = msg(if pile == PileView::Draw {
+        "pile-draw-title"
+    } else {
+        "pile-discard-title"
+    })
+    .arg(
+        "count",
+        if pile == PileView::Draw {
+            state.game.deck.draw.len()
+        } else {
+            cards.len()
+        },
+    );
     commands
         .spawn((
             PileRoot,
@@ -279,9 +275,9 @@ pub(crate) fn render_pile_browser(
                     panel.spawn(text(
                         &fonts,
                         if pile == PileView::Draw {
-                            "Face down. Play a peek card to see what's coming."
+                            "@ui-face-down-play-a-peek-card-to-see-what-s-coming"
                         } else {
-                            "Nothing discarded yet."
+                            "@ui-nothing-discarded-yet"
                         },
                         18.,
                         TEXT,
@@ -290,10 +286,7 @@ pub(crate) fn render_pile_browser(
                     if pile == PileView::Draw {
                         panel.spawn(text(
                             &fonts,
-                            format!(
-                                "Next {} cards, in draw order. The peek ends when you draw.",
-                                cards.len()
-                            ),
+                            msg("pile-revealed").arg("count", cards.len()),
                             14.,
                             DIM,
                         ));
@@ -325,7 +318,10 @@ pub(crate) fn render_pile_browser(
                                     pile_button(
                                         list,
                                         &fonts,
-                                        &format!("{}. {}", i + 1, state.data.cards[id].name),
+                                        msg("numbered-choice").arg("number", i + 1).arg(
+                                            "choice",
+                                            content("card", id, "name", &state.data.cards[id].name),
+                                        ),
                                         PileAction::Select(i),
                                     );
                                 }
@@ -347,7 +343,12 @@ pub(crate) fn render_pile_browser(
                             .with_children(|face| card_face(face, &fonts, &state, &cards[index]));
                         });
                 }
-                pile_button(panel, &fonts, "Back to the table [Esc]", PileAction::Close);
+                pile_button(
+                    panel,
+                    &fonts,
+                    "@ui-back-to-the-table-esc",
+                    PileAction::Close,
+                );
             });
         });
 }

@@ -5,7 +5,9 @@ use super::*;
 impl Game {
     /// Encounter: play an action or help card, plus roll modifiers.
     pub fn encounter_play(&mut self, card_index: usize, modifiers: &[usize]) -> ActionResult {
-        let Phase::Encounter(enc) = &self.phase else { return Err("You are not in an encounter.".into()) };
+        let Phase::Encounter(enc) = &self.phase else {
+            return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
+        };
         let data = Arc::clone(&self.data);
         let cfg = &data.config;
 
@@ -14,31 +16,45 @@ impl Game {
         used.sort_unstable();
         used.dedup();
         if used.len() != modifiers.len() + 1 || used.iter().any(|i| *i >= self.hand.len()) {
-            return Err("Invalid card choice.".into());
+            return Err(message("core-encounter-error-invalid-card-choice"));
         }
         if modifiers.len() > cfg.max_modifiers {
-            return Err(format!("You can use at most {} modifiers.", cfg.max_modifiers));
+            return Err(
+                message("core-encounter-error-you-can-use-at-most-modifiers")
+                    .arg("v0", cfg.max_modifiers),
+            );
         }
         let card = &data.cards[&self.hand[card_index]];
         if card.kind == CardKind::Modifier {
-            return Err("Pick an action or help card first; modifiers go with it.".into());
+            return Err(message(
+                "core-encounter-error-pick-an-action-or-help-card-first-modifiers-go-with-it",
+            ));
         }
         let mut bonus = 0;
         for &m in modifiers {
             let c = &data.cards[&self.hand[m]];
             if c.kind != CardKind::Modifier || c.roll_bonus == 0 {
-                return Err(format!("“{}” isn't a roll modifier.", c.name));
+                return Err(
+                    message("core-encounter-error-isn-t-a-roll-modifier").arg("v0", &(c.name))
+                );
             }
             bonus += c.roll_bonus;
         }
         if card.kind == CardKind::Help && !modifiers.is_empty() {
-            return Err("Help cards don't roll, so modifiers would be wasted.".into());
+            return Err(message(
+                "core-encounter-error-help-cards-don-t-roll-so-modifiers-would-be-wasted",
+            ));
         }
         let counter = card.counters.contains(&enc.intent);
 
-        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else { unreachable!() };
+        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
+            unreachable!()
+        };
         self.discard_from_hand(&used);
-        self.say(format!("You play “{}”.", card.name));
+        self.say(
+            message("core-encounter-you-play")
+                .arg("v0", content("card", &card.id, "name", &card.name)),
+        );
 
         let success = match card.kind {
             CardKind::Help => true,
@@ -61,27 +77,57 @@ impl Game {
                         let sc = &data.system_cards[&id];
                         total += sc.amount;
                         success = false;
-                        self.say(format!("The System plays “{}” ({:+}): {}", sc.name, sc.amount, sc.text));
+                        self.say(
+                            message("core-encounter-the-system-plays")
+                                .arg("v0", content("system", &sc.id, "name", &sc.name))
+                                .arg("v1", signed(sc.amount))
+                                .arg("v2", content("system", &sc.id, "text", &sc.text)),
+                        );
                         self.system_modifiers.discard.push(id.clone());
                         system_modifier = Some(id);
                     }
                 }
-                let mut msg = format!("d20: {roll}");
-                if bonus != 0 {
-                    msg += &format!(" {bonus:+} modifiers");
-                }
-                if counter {
-                    msg += &format!(" {:+} counter", cfg.counter_bonus);
-                }
-                if let Some(id) = &system_modifier {
-                    msg += &format!(" {:+} System", data.system_cards[id].amount);
-                }
-                msg += &format!(" = {total} vs {} → {}", card.difficulty, if success { "SUCCESS" } else { "FAIL" });
-                if roll == 20 {
-                    msg += " (natural 20!)";
-                } else if roll == 1 {
-                    msg += " (natural 1)";
-                }
+                let optional = |id: &str, value: i32| {
+                    if value == 0 {
+                        Message::default()
+                    } else {
+                        message(id).arg("bonus", signed(value))
+                    }
+                };
+                let msg = message("core-action-roll")
+                    .arg("roll", roll)
+                    .arg("modifiers", optional("roll-modifiers", bonus))
+                    .arg(
+                        "counter",
+                        optional("roll-counter", if counter { cfg.counter_bonus } else { 0 }),
+                    )
+                    .arg(
+                        "system",
+                        optional(
+                            "roll-system",
+                            system_modifier
+                                .as_ref()
+                                .map_or(0, |id| data.system_cards[id].amount),
+                        ),
+                    )
+                    .arg("total", total)
+                    .arg("difficulty", card.difficulty)
+                    .arg(
+                        "result",
+                        message(if success {
+                            "core-roll-success"
+                        } else {
+                            "core-roll-fail"
+                        }),
+                    )
+                    .arg(
+                        "natural",
+                        match roll {
+                            20 => message("core-natural-twenty"),
+                            1 => message("core-natural-one"),
+                            _ => Message::default(),
+                        },
+                    );
                 self.present_roll(20, roll, msg.clone());
                 self.say(msg);
                 enc.last_roll = Some(RollInfo {
@@ -98,11 +144,29 @@ impl Game {
             }
         };
 
-        let outcome = if success { card.good.as_ref() } else { card.bad.as_ref() }.expect("validated");
-        self.say(outcome.text.clone());
+        let outcome = if success {
+            card.good.as_ref()
+        } else {
+            card.bad.as_ref()
+        }
+        .expect("validated");
+        self.say(content(
+            "card",
+            &card.id,
+            if success { "good" } else { "bad" },
+            &outcome.text,
+        ));
         self.apply_effects(&outcome.effects, Some(&mut enc));
         if success {
-            self.say(format!("You block “{}”.", data.enemy_cards[&enc.intent].name));
+            self.say(message("core-encounter-you-block").arg(
+                "v0",
+                content(
+                    "intent",
+                    &enc.intent,
+                    "name",
+                    &data.enemy_cards[&enc.intent].name,
+                ),
+            ));
         } else {
             self.intent_hits(&mut enc);
         }
@@ -113,9 +177,13 @@ impl Game {
 
     /// Encounter: take the hit without playing anything.
     pub fn encounter_pass(&mut self) -> ActionResult {
-        let Phase::Encounter(_) = &self.phase else { return Err("You are not in an encounter.".into()) };
-        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else { unreachable!() };
-        self.say("You say nothing.".to_string());
+        let Phase::Encounter(_) = &self.phase else {
+            return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
+        };
+        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
+            unreachable!()
+        };
+        self.say(message("core-encounter-you-say-nothing"));
         enc.last_roll = None;
         self.intent_hits(&mut enc);
         self.after_exchange(enc);
@@ -125,8 +193,12 @@ impl Game {
 
     /// Encounter: take the hit and run back to the previous node.
     pub fn encounter_flee(&mut self) -> ActionResult {
-        let Phase::Encounter(_) = &self.phase else { return Err("You are not in an encounter.".into()) };
-        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else { unreachable!() };
+        let Phase::Encounter(_) = &self.phase else {
+            return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
+        };
+        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
+            unreachable!()
+        };
         self.intent_hits(&mut enc);
         self.end_encounter(enc, EncounterResult::Fled);
         self.settle();
@@ -139,13 +211,21 @@ impl Game {
         let mut deck = enemy.deck.clone();
         self.rng.shuffle(&mut deck);
         let intent = deck[0].clone();
-        self.say(format!("⚔ {} — {}", enemy.name, enemy.text));
+        self.say(
+            message("core-encounter-")
+                .arg("v0", content("enemy", &enemy.id, "name", &enemy.name))
+                .arg("v1", content("enemy", &enemy.id, "text", &enemy.text)),
+        );
         let mut drawn = 0;
         while self.hand.len() < data.config.encounter_refill && self.draw_card() {
             drawn += 1;
         }
         if drawn > 0 {
-            self.say(format!("You gather your thoughts (+{drawn} card{}).", if drawn == 1 { "" } else { "s" }));
+            self.say(
+                message("core-encounter-you-gather-your-thoughts-card")
+                    .arg("drawn", drawn)
+                    .arg("v0", if drawn == 1 { "" } else { "s" }),
+            );
         }
         let enc = Encounter {
             enemy: enemy_id.to_string(),
@@ -165,14 +245,20 @@ impl Game {
     pub(crate) fn announce_intent(&mut self, enc: &Encounter) {
         let e = &self.data.enemies[&enc.enemy];
         let i = &self.data.enemy_cards[&enc.intent];
-        let msg = format!("{} prepares “{}”: {}", e.name, i.name, i.text);
+        let msg = message("core-encounter-prepares")
+            .arg("v0", content("enemy", &e.id, "name", &e.name))
+            .arg("v1", content("intent", &i.id, "name", &i.name))
+            .arg("v2", content("intent", &i.id, "text", &i.text));
         self.say(msg);
     }
 
     pub(crate) fn intent_hits(&mut self, enc: &mut Encounter) {
         let data = Arc::clone(&self.data);
         let intent = &data.enemy_cards[&enc.intent];
-        self.say(format!("“{}” hits you.", intent.name));
+        self.say(
+            message("core-encounter-hits-you")
+                .arg("v0", content("intent", &intent.id, "name", &intent.name)),
+        );
         self.apply_effects(&intent.effects, Some(enc));
     }
 
@@ -197,7 +283,10 @@ impl Game {
         let enemy = &data.enemies[&enc.enemy];
         match result {
             EncounterResult::Won => {
-                self.say(format!("You beat {}!", enemy.name));
+                self.say(
+                    message("core-encounter-you-beat")
+                        .arg("v0", content("enemy", &enemy.id, "name", &enemy.name)),
+                );
                 self.apply_effects(&enemy.win, None);
                 if let Source::Action(on_win) = &enc.source {
                     self.apply_effects(on_win, None);
@@ -207,20 +296,32 @@ impl Game {
                 }
             }
             EncounterResult::Lost => {
-                self.say(format!("{} wins. They always do.", enemy.name));
+                self.say(
+                    message("core-encounter-wins-they-always-do")
+                        .arg("v0", content("enemy", &enemy.id, "name", &enemy.name)),
+                );
                 self.apply_effects(&enemy.lose, None);
             }
             EncounterResult::Fled => {
-                self.say("You run.".to_string());
+                self.say(message("core-encounter-you-run"));
                 self.position = self.previous.clone();
-                let msg = format!("You are back at {}.", self.node_name(&self.position));
+                let msg = message("core-encounter-you-are-back-at").arg(
+                    "v0",
+                    content(
+                        "place",
+                        &self.position,
+                        "name",
+                        self.node_name(&self.position),
+                    ),
+                );
                 self.say(msg);
             }
         }
         if result != EncounterResult::Fled
-            && let Some(m) = &enemy.memory {
-                self.remember(m.clone());
-            }
+            && let Some(m) = &enemy.memory
+        {
+            self.remember(m.clone());
+        }
         match &enc.source {
             Source::NodeEnemy(n) if result == EncounterResult::Won => {
                 self.node_enemies.remove(n);

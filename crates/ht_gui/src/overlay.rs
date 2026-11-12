@@ -34,20 +34,35 @@ pub(crate) fn overlay(
             let enemy = &state.data.enemies[&enc.enemy];
             let intent = &state.data.enemy_cards[&enc.intent];
             root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(fonts, format!("⚔ {}", enemy.name), 24.0, BAD));
-                p.spawn(text(fonts, enemy.text.clone(), 13.0, DIM));
+                p.spawn(bold(
+                    fonts,
+                    msg("encounter-enemy")
+                        .arg("name", content("enemy", &enc.enemy, "name", &enemy.name)),
+                    24.0,
+                    BAD,
+                ));
+                p.spawn(text(
+                    fonts,
+                    content("enemy", &enc.enemy, "text", &enemy.text),
+                    13.0,
+                    DIM,
+                ));
 
                 p.spawn(bold(
                     fonts,
-                    format!(
-                        "Resolve {}/{} {}    Patience {}/{} {}",
-                        enc.resolve.max(0),
-                        enemy.resolve,
-                        pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
-                        enc.patience.max(0),
-                        enemy.patience,
-                        pips(enc.patience.max(0), enemy.patience, '●', '○')
-                    ),
+                    msg("encounter-stats")
+                        .arg("resolve", enc.resolve.max(0))
+                        .arg("max-resolve", enemy.resolve)
+                        .arg(
+                            "resolve-pips",
+                            pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
+                        )
+                        .arg("patience", enc.patience.max(0))
+                        .arg("max-patience", enemy.patience)
+                        .arg(
+                            "patience-pips",
+                            pips(enc.patience.max(0), enemy.patience, '●', '○'),
+                        ),
                     16.0,
                     TEXT,
                 ));
@@ -64,46 +79,76 @@ pub(crate) fn overlay(
                 .with_children(|i| {
                     i.spawn(bold(
                         fonts,
-                        format!("Intent: “{}”", intent.name),
+                        msg("encounter-intent").arg(
+                            "intent",
+                            content("intent", &enc.intent, "name", &intent.name),
+                        ),
                         16.0,
                         TEXT,
                     ));
-                    i.spawn(text(fonts, intent.text.clone(), 13.0, TEXT));
+                    i.spawn(text(
+                        fonts,
+                        content("intent", &enc.intent, "text", &intent.text),
+                        13.0,
+                        TEXT,
+                    ));
                     i.spawn(bold(
                         fonts,
-                        format!("If not blocked: {}", effects_text(&intent.effects)),
+                        msg("encounter-hit").arg("effects", effects_text(&intent.effects)),
                         13.0,
                         BAD,
                     ));
                 });
                 if let Some(r) = &enc.last_roll {
-                    let mut s = format!("Last roll: d20 {}", r.roll);
-                    if r.modifiers != 0 {
-                        s += &format!(" {:+} mods", r.modifiers);
-                    }
-                    if r.counter {
-                        s += &format!(" {:+} counter", state.data.config.counter_bonus);
-                    }
-                    if let Some(m) = &r.system_modifier {
-                        s += &format!(" {:+} System", state.data.system_cards[m].amount);
-                    }
-                    s += &format!(" = {} vs {}", r.total, r.difficulty);
+                    let optional = |id: &str, amount: i32| {
+                        if amount == 0 {
+                            UiText::Raw(String::new())
+                        } else {
+                            msg(id).arg("bonus", signed(amount))
+                        }
+                    };
+                    let s = msg("encounter-last-roll")
+                        .arg("roll", r.roll)
+                        .arg("modifiers", optional("roll-modifiers", r.modifiers))
+                        .arg(
+                            "counter",
+                            optional(
+                                "roll-counter",
+                                if r.counter {
+                                    state.data.config.counter_bonus
+                                } else {
+                                    0
+                                },
+                            ),
+                        )
+                        .arg(
+                            "system",
+                            optional(
+                                "roll-system",
+                                r.system_modifier
+                                    .as_ref()
+                                    .map_or(0, |m| state.data.system_cards[m].amount),
+                            ),
+                        )
+                        .arg("total", r.total)
+                        .arg("difficulty", r.difficulty);
                     p.spawn(bold(fonts, s, 18.0, if r.success { GOOD } else { BAD }));
                 }
                 if !state.selected.is_empty() {
-                    let names: Vec<String> = state
-                        .selected
-                        .iter()
-                        .map(|i| state.data.cards[&g.hand[*i]].name.clone())
-                        .collect();
+                    let names = text_list(state.selected.iter().map(|i| {
+                        content(
+                            "card",
+                            &g.hand[*i],
+                            "name",
+                            &state.data.cards[&g.hand[*i]].name,
+                        )
+                    }));
                     p.spawn(text(
                         fonts,
-                        format!(
-                            "Roll modifiers ({}/{}): {}",
-                            names.len(),
-                            state.data.config.max_modifiers,
-                            names.join(", ")
-                        ),
+                        msg("encounter-selected-modifiers")
+                            .arg("count", state.selected.len())
+                            .arg("limit", state.data.config.max_modifiers)
+                            .arg("names", names),
                         13.0,
                         GOLD,
                     ));
@@ -120,19 +165,22 @@ pub(crate) fn overlay(
                     {
                         let card = &state.data.cards[id];
                         let label = match card.kind {
-                            CardKind::Modifier => format!("Remove “{}”  [Enter]", card.name),
-                            CardKind::Help => format!("Use “{}” · no roll  [Enter]", card.name),
-                            CardKind::Action => format!("Answer with “{}”  [Enter]", card.name),
+                            CardKind::Modifier => msg("card-remove")
+                                .arg("card", content("card", id, "name", &card.name)),
+                            CardKind::Help => msg("card-use-help")
+                                .arg("card", content("card", id, "name", &card.name)),
+                            CardKind::Action => msg("card-use-action")
+                                .arg("card", content("card", id, "name", &card.name)),
                         };
                         button(b, fonts, &label, Some(UiAction::PlayPicked));
                     }
-                    button(b, fonts, "Pass", Some(UiAction::Pass));
-                    button(b, fonts, "Flee", Some(UiAction::Flee));
+                    button(b, fonts, "@ui-pass", Some(UiAction::Pass));
+                    button(b, fonts, "@ui-flee", Some(UiAction::Flee));
                 });
-                let destination = g.node_name(&g.previous);
+                let destination = place_name(g, &g.previous);
                 p.spawn(text(
                     fonts,
-                    format!("Pass: take the hit. Flee: take the hit, return to {destination}."),
+                    msg("encounter-retreat").arg("place", destination),
                     12.0,
                     DIM,
                 ));
@@ -144,8 +192,13 @@ pub(crate) fn overlay(
             b.0.width = Val::Px(width);
             b.0.left = Val::Px((((size.x - RIGHT) - width) / 2.0).max(10.0));
             root.spawn(b).with_children(|p| {
-                p.spawn(bold(fonts, "Chapter cleared!", 24.0, pal.accent));
-                p.spawn(text(fonts, "Choose one card to take with you.", 14.0, TEXT));
+                p.spawn(bold(fonts, "@ui-chapter-cleared", 24.0, pal.accent));
+                p.spawn(text(
+                    fonts,
+                    "@ui-choose-one-card-to-take-with-you",
+                    14.0,
+                    TEXT,
+                ));
                 p.spawn(Node {
                     column_gap: Val::Px(12.0),
                     ..default()
@@ -160,29 +213,40 @@ pub(crate) fn overlay(
         Phase::FinalExam(exam) => {
             let cfg = &state.data.config.final_exam;
             root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(fonts, cfg.name.clone(), 22.0, pal.accent));
+                p.spawn(bold(
+                    fonts,
+                    msg("exam-name").fallback(&cfg.name),
+                    22.0,
+                    pal.accent,
+                ));
                 p.spawn(text(
                     fonts,
-                    format!(
-                        "The Jury — resolve {}  patience {}",
-                        pips(exam.resolve.max(0), cfg.resolve, '■', '□'),
-                        pips(exam.patience.max(0), cfg.patience, '●', '○')
-                    ),
+                    msg("exam-stats")
+                        .arg("resolve", pips(exam.resolve.max(0), cfg.resolve, '■', '□'))
+                        .arg(
+                            "patience",
+                            pips(exam.patience.max(0), cfg.patience, '●', '○'),
+                        ),
                     15.0,
                     TEXT,
                 ));
-                p.spawn(bold(fonts, format!("“{}”", exam.question), 18.0, TEXT));
+                p.spawn(bold(
+                    fonts,
+                    msg("quoted-text").arg("text", memory_text(g,&exam.question)),
+                    18.0,
+                    TEXT,
+                ));
                 for (i, o) in exam.options.iter().enumerate() {
                     button(
                         p,
                         fonts,
-                        &format!("{}. {}", i + 1, o),
+                        msg("numbered-choice").arg("number", i + 1).arg("choice",memory_text(g,o)),
                         Some(UiAction::Answer(i)),
                     );
                 }
                 p.spawn(text(
                     fonts,
-                    "Only one of these really happened. Do you remember?",
+                    "@ui-only-one-of-these-really-happened-do-you-remember",
                     12.0,
                     DIM,
                 ));
@@ -196,19 +260,22 @@ pub(crate) fn overlay(
             root.spawn(bundle).with_children(|p| {
                 p.spawn(bold(
                     fonts,
-                    cause.title().to_uppercase(),
+                    msg(format!("ending-{}", format!("{cause:?}").to_lowercase())),
                     30.0,
                     if won { GOOD } else { BAD },
                 ));
-                let line = if won {
-                    format!("After {} rounds, our student made it.", g.round)
-                } else {
-                    format!("After {} rounds, our student gave it all up.", g.round)
-                };
+                let line =
+                    msg(if won { "ending-won" } else { "ending-lost" }).arg("rounds", g.round);
                 p.spawn(text(fonts, line, 16.0, TEXT));
-                p.spawn(bold(fonts, ending.clone(), 18.0, TEXT));
-                p.spawn(text(fonts, format!("Seed {}", g.seed), 12.0, DIM));
-                button(p, fonts, "New game  [N]", Some(UiAction::NewGame));
+                let ending_text=state.data.endings.iter().find(|e|e.text==*ending).map_or_else(||UiText::from(ending.clone()),|e|content("ending",&e.id,"text",ending));
+                p.spawn(bold(fonts,ending_text,18.,TEXT));
+                p.spawn(text(
+                    fonts,
+                    msg("ending-seed").arg("seed", g.seed.to_string()),
+                    12.0,
+                    DIM,
+                ));
+                button(p, fonts, "@ui-new-game-n", Some(UiAction::NewGame));
             });
         }
         _ => {}

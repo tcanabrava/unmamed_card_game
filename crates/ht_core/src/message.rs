@@ -1,0 +1,228 @@
+//! Serializable localization messages shared by rules, saves and front ends. No Bevy types.
+use fluent::{FluentArgs, FluentResource, FluentValue, concurrent::FluentBundle};
+use std::sync::OnceLock;
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub enum Message {
+    Raw(String),
+    Message {
+        id: String,
+        args: Vec<(String, Argument)>,
+        fallback: Option<Box<Message>>,
+    },
+}
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub enum Argument {
+    Text(Message),
+    Number(f64),
+}
+impl From<Message> for Argument {
+    fn from(value: Message) -> Self {
+        Self::Text(value)
+    }
+}
+impl From<String> for Argument {
+    fn from(value: String) -> Self {
+        Self::Text(value.into())
+    }
+}
+impl From<&str> for Argument {
+    fn from(value: &str) -> Self {
+        Self::Text(value.into())
+    }
+}
+impl From<&String> for Argument {
+    fn from(value: &String) -> Self {
+        Self::Text(value.as_str().into())
+    }
+}
+macro_rules! numbers {($($ty:ty),*)=>{$(impl From<$ty> for Argument {fn from(v:$ty)->Self {Self::Number(v as f64)}})*};}
+numbers!(i32, u32, usize, u64, f32, f64);
+impl From<String> for Message {
+    fn from(value: String) -> Self {
+        if let Some(id) = value.strip_prefix('@') {
+            msg(id)
+        } else {
+            Self::Raw(value)
+        }
+    }
+}
+impl From<&str> for Message {
+    fn from(value: &str) -> Self {
+        value.to_owned().into()
+    }
+}
+impl From<&String> for Message {
+    fn from(value: &String) -> Self {
+        value.as_str().into()
+    }
+}
+impl From<&Message> for Message {
+    fn from(value: &Message) -> Self {
+        value.clone()
+    }
+}
+pub fn msg(id: impl Into<String>) -> Message {
+    Message::Message {
+        id: id.into(),
+        args: vec![],
+        fallback: None,
+    }
+}
+impl Message {
+    pub fn arg(mut self, key: &str, value: impl Into<Argument>) -> Self {
+        if let Self::Message { args, .. } = &mut self {
+            args.push((key.into(), value.into()));
+        }
+        self
+    }
+    pub fn fallback(mut self, value: impl Into<Message>) -> Self {
+        if let Self::Message { fallback, .. } = &mut self {
+            *fallback = Some(Box::new(value.into()));
+        }
+        self
+    }
+    pub fn initial(&self) -> String {
+        match self {
+            Self::Raw(s) => s.clone(),
+            _ => String::new(),
+        }
+    }
+}
+pub fn content(kind: &str, id: &str, field: &str, fallback: impl Into<Message>) -> Message {
+    msg(format!("{kind}-{}-{field}", id.replace('_', "-"))).fallback(fallback)
+}
+pub fn text_list(parts: impl IntoIterator<Item = Message>) -> Message {
+    parts
+        .into_iter()
+        .reduce(|head, tail| msg("list-pair").arg("head", head).arg("tail", tail))
+        .unwrap_or_else(|| msg("effect-none"))
+}
+
+impl Default for Message {
+    fn default() -> Self {
+        Self::Raw(String::new())
+    }
+}
+impl Message {
+    pub fn english(&self) -> String {
+        match self {
+            Self::Raw(s) => s.clone(),
+            Self::Message { id, args, fallback } => {
+                let bundle = english_bundle();
+                let mut values = FluentArgs::new();
+                for (key, value) in args {
+                    values.set(
+                        key.clone(),
+                        match value {
+                            Argument::Number(n) => FluentValue::from(*n),
+                            Argument::Text(s) => FluentValue::from(s.english()),
+                        },
+                    );
+                }
+                if let Some(pattern) = bundle.get_message(id).and_then(|m| m.value()) {
+                    let mut errors = vec![];
+                    
+                    bundle
+                        .format_pattern(pattern, Some(&values), &mut errors)
+                        .into_owned()
+                } else {
+                    fallback
+                        .as_ref()
+                        .map_or_else(|| format!("⟦{id}⟧"), |s| s.english())
+                }
+            }
+        }
+    }
+    pub fn starts_with(&self, s: &str) -> bool {
+        self.english().starts_with(s)
+    }
+    pub fn contains(&self, s: &str) -> bool {
+        self.english().contains(s)
+    }
+}
+impl std::fmt::Display for Message {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.english())
+    }
+}
+impl std::error::Error for Message {}
+impl PartialEq<&str> for Message {
+    fn eq(&self, s: &&str) -> bool {
+        self.english() == *s
+    }
+}
+impl From<Message> for String {
+    fn from(m: Message) -> Self {
+        m.english()
+    }
+}
+impl From<&Message> for Argument {
+    fn from(m: &Message) -> Self {
+        Self::Text(m.clone())
+    }
+}
+macro_rules! refs {($($ty:ty),*)=>{$(impl From<&$ty> for Argument {fn from(v:&$ty)->Self {Self::Number(*v as f64)}})*};}
+refs!(i32, u32, usize, u64, f32, f64);
+pub fn signed(value: impl std::borrow::Borrow<i32>) -> Message {
+    let value = *value.borrow();
+    msg("signed-number")
+        .arg("sign", if value < 0 { "minus" } else { "plus" })
+        .arg("value", value.unsigned_abs())
+}
+fn english_bundle() -> &'static FluentBundle<FluentResource> {
+    static ENGLISH: OnceLock<FluentBundle<FluentResource>> = OnceLock::new();
+    ENGLISH.get_or_init(|| {
+        let mut bundle = FluentBundle::new_concurrent(vec!["en-US".parse().unwrap()]);
+        bundle.set_use_isolating(false);
+        for source in [
+            include_str!("../../../assets/locales/en-US/ui.ftl"),
+            include_str!("../../../assets/locales/en-US/content.ftl"),
+            include_str!("../../../assets/locales/en-US/dialogue.ftl"),
+            include_str!("../../../assets/locales/en-US/core.ftl"),
+        ] {
+            bundle
+                .add_resource(
+                    FluentResource::try_new(source.to_owned())
+                        .expect("valid English Fluent resource"),
+                )
+                .expect("unique Fluent message IDs");
+        }
+        bundle
+    })
+}
+
+impl From<&&str> for Argument {
+    fn from(s: &&str) -> Self {
+        Self::Text((*s).into())
+    }
+}
+impl PartialEq<str> for Message {
+    fn eq(&self, s: &str) -> bool {
+        self.english() == s
+    }
+}
+impl PartialEq<String> for Message {
+    fn eq(&self, s: &String) -> bool {
+        self.english() == *s
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn english_catalog_loads_and_formats_arguments() {
+        // Bevy's bundles register no Fluent functions, so the catalog must not call any.
+        for source in ["ui", "content", "dialogue", "core"] {
+            let path = format!("{}/../../assets/locales/en-US/{source}.ftl", env!("CARGO_MANIFEST_DIR"));
+            let text = std::fs::read_to_string(path).unwrap();
+            assert!(!text.contains("NUMBER(") && !text.contains("DATETIME("), "{source}.ftl");
+        }
+        assert_eq!(msg("location-unexplored"), "Unexplored location");
+        assert_eq!(signed(-3).english(), msg("signed-number").arg("sign", "minus").arg("value", 3).english());
+        assert_eq!(msg("no-such-id").fallback("plain").english(), "plain");
+        assert_eq!(Message::from("@location-unexplored"), "Unexplored location");
+    }
+}

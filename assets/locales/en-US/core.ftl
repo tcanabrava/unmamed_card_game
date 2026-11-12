@@ -1,0 +1,109 @@
+# Rules narration. IDs and arguments are preserved in saved history.
+core-mod-new-card-in-your-hand = New card: “{ $name }” (in your hand).
+core-mod-new-card-hand-full-shuffled-into-your-deck = New card: “{ $name }” (hand full, shuffled into your deck).
+core-actions-you-play = You play “{ $v0 }”. { $v1 }
+core-actions-you-play-bus = You play “{ $v0 }”: bus { $v1 }.
+core-actions-you-can-travel = { $msg } → you can travel { $steps } { $v0 }.
+core-actions- = ▶ { $v0 }
+core-actions-you-rest = You rest.
+core-actions-chapter-cleared-choose-a-card-to-take-with-you = Chapter cleared! Choose a card to take with you.
+core-encounter-you-play = You play “{ $v0 }”.
+core-encounter-the-system-plays = The System plays “{ $v0 }” ({ $v1 }): { $v2 }
+core-encounter-you-block = You block “{ $v0 }”.
+core-encounter-you-say-nothing = You say nothing.
+core-encounter- = ⚔ { $v0 } — { $v1 }
+core-encounter-you-gather-your-thoughts-card = You gather your thoughts (+{ $drawn } card{ $v0 }).
+core-encounter-hits-you = “{ $v0 }” hits you.
+core-encounter-you-beat = You beat { $v0 }!
+core-encounter-wins-they-always-do = { $v0 } wins. They always do.
+core-encounter-you-run = You run.
+core-exam-correct-now-say-it-convincingly-d20-grades-vs = Correct. Now say it convincingly — d20: { $roll } { $bonus } grades = { $total } vs { $v0 } → { $v1 }
+core-exam-that-never-happened-the-jury-looks-at-each-other-it-was = That never happened. The Jury looks at each other. (It was: “{ $v0 }”)
+core-exam- = ════ { $v0 } ════
+    { $v1 }
+core-effects-you-have-nothing-left-to-lose-literally = You have nothing left to lose. Literally.
+core-effects-evicted-you-lose-your-new-home = EVICTED. You lose your { $old }. New home: { $new }.
+core-effects-money =   Money { $amount } → €{ $v0 }
+core-effects-grades-20 =   Grades { $amount } → { $g }/20
+core-effects-social-10 =   Social { $amount } → { $v }/10
+core-effects-you-are-depressed-everything-takes-longer =   You are DEPRESSED. Everything takes longer.
+core-effects-ects =   ECTS { $amount } → { $v }
+core-effects-s-resolve =   { $name }'s resolve { $amount } → { $r }
+core-effects-drew-card-s =   Drew { $n } card(s).
+core-effects-next-bus-roll =   Next bus roll { $amount }
+core-effects-rent =   Rent { $amount } → €{ $r }
+core-effects-you-already-have-something-at-least-as-good =   You already have something at least as good.
+core-effects-police-raid-on-your-squat =   Police raid on your squat!
+core-turn-you-ran-out-of-time = You ran out of time.
+core-turn- = ════ { $v0 } ════
+    { $v1 }
+core-turn-round = ── Round { $v0 } ──
+core-turn-rent-is-due = Rent is due: €{ $amount }.
+core-turn-living-on-the = Living on the { $v0 }:
+core-turn-you-feel-a-bit-better-not-depressed-anymore = You feel a bit better. Not depressed anymore.
+core-turn-you-arrive-at = You arrive at { $v0 }.
+core-turn-new-law-here = New law here: “{ $v0 }”. { $v1 }
+core-turn-the-system-s-turn = ── The System's turn ──
+core-turn-the-system-plays = The System plays “{ $v0 }”: { $v1 }
+core-turn-the-police-found-you = The Police found you.
+core-actions-goal = ══ { $v0 } ══
+    { $v1 }
+    Goal: { $v2 }
+core-encounter-prepares = { $v0 } prepares “{ $v1 }”: { $v2 }
+core-encounter-you-are-back-at = You are back at { $v0 }.
+core-effects-new-home-at-rent =   New home: { $v0 } at { $v1 } (rent €{ $v2 }).
+core-effects-appears-at =   { $v0 } appears at { $v1 }.
+core-effects-you-end-up-at =   You end up at { $v0 }.
+core-turn-goal = ══ { $v0 } ══
+    { $v1 }
+    Goal: { $v2 }
+core-turn-the-politician-passes-a-law-at = The Politician passes a law at { $v0 }: “{ $v1 }”. { $v2 }
+core-turn-the-police-are-at = The Police are at { $v0 }.
+core-peek-empty = Nothing left to peek at. The discard will be shuffled when you draw.
+core-peek-revealed = You can look at the next { $count } cards until your next draw.
+core-movement-label = Movement
+core-bus-label = Bus
+core-movement-roll = { $kind }: rolled { $roll }{ $season }{ $bonus }{ $condition }
+core-movement-season = , season { $bonus }
+core-movement-bonus = , bonus { $bonus }
+core-movement-depressed = , halved (depressed)
+core-movement-travel = { $roll } → you can travel { $count } { $unit }.
+core-movement-points = { $roll } → { $count } movement points
+core-movement-unit = { $count ->
+    [one] movement point
+   *[other] movement points
+    }
+core-step-unit = { $count ->
+    [one] step
+   *[other] steps
+    }
+core-action-roll = d20: { $roll }{ $modifiers }{ $counter }{ $system } = { $total } vs { $difficulty } → { $result }{ $natural }
+core-roll-success = SUCCESS
+core-roll-fail = FAIL
+core-natural-twenty = { " " }(natural 20!)
+core-natural-one = { " " }(natural 1)
+core-exam-roll = d20: { $roll } { $bonus } grades = { $total } vs { $target } · { $reaction }
+core-jury-nods = the Jury nods
+core-jury-frowns = the Jury frowns
+core-actions-error-you-can-only-play-cards-like-this-before-rolling-the-bus = You can only play cards like this before rolling the bus.
+core-actions-error-can-only-be-played-in-an-encounter = “{ $v0 }” can only be played in an encounter.
+core-actions-error-not-the-time-to-roll-the-bus = Not the time to roll the bus.
+core-actions-error-you-can-t-reach-from-here = You can't reach '{ $node }' from here.
+core-actions-error-there-is-nothing-to-choose-right-now = There is nothing to choose right now.
+core-actions-error-you-can-t-do-that-right-now = You can't do that right now.
+core-actions-error-nothing-to-choose = Nothing to choose.
+core-encounter-error-you-are-not-in-an-encounter = You are not in an encounter.
+core-encounter-error-invalid-card-choice = Invalid card choice.
+core-encounter-error-you-can-use-at-most-modifiers = You can use at most { $v0 } modifiers.
+core-encounter-error-pick-an-action-or-help-card-first-modifiers-go-with-it = Pick an action or help card first; modifiers go with it.
+core-encounter-error-isn-t-a-roll-modifier = “{ $v0 }” isn't a roll modifier.
+core-encounter-error-help-cards-don-t-roll-so-modifiers-would-be-wasted = Help cards don't roll, so modifiers would be wasted.
+core-exam-error-there-is-no-exam-right-now = There is no exam right now.
+core-exam-error-no-such-answer = No such answer.
+core-actions-error-no-such-card = No such card.
+core-do-nothing = Do nothing
+core-card-action = { $name } [d20 ≥ { $difficulty }]
+core-card-help = { $name } [help]
+core-card-modifier = { $name } [roll { $roll }, bus { $bus }]
+core-status = Round { $round }/{ $deadline } · { $season } · €{ $money } · Grades { $grades }/20 · Social { $social }/10 · ECTS { $ects } · { $housing }{ $home }{ $condition }
+core-status-home = { " @ " }{ $place }

@@ -2,28 +2,47 @@
 
 use crate::prelude::*;
 
-pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(String, Color)> {
+pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(UiText, Color, MapRole)> {
     let g = &state.game;
-    let mut tags = Vec::new();
+    let mut tags = vec![];
     if g.student.home.as_deref() == Some(id) {
-        tags.push(("⌂ home".to_string(), GOOD));
+        tags.push((msg("map-home"), GOOD, MapRole::Home));
     }
     if g.map().exit == id {
-        tags.push(("⚑ exit".into(), pal.accent));
+        tags.push((msg("map-exit"), pal.accent, MapRole::Goal));
     }
     if g.police == id {
-        tags.push(("POLICE".into(), Color::srgb(0.45, 0.65, 1.0)));
+        tags.push((
+            msg("map-police"),
+            Color::srgb(0.45, 0.65, 1.),
+            MapRole::Threat,
+        ));
     }
     if g.politician == id {
-        tags.push(("politician".into(), Color::srgb(0.95, 0.75, 0.40)));
+        tags.push((
+            msg("map-official"),
+            Color::srgb(0.95, 0.75, 0.4),
+            MapRole::Official,
+        ));
     }
     if let Some(e) = g.node_enemies.get(id) {
-        tags.push((state.data.enemies[e].name.clone(), BAD));
+        tags.push((
+            msg("threat-name").arg(
+                "name",
+                content("enemy", e, "name", &state.data.enemies[e].name),
+            ),
+            BAD,
+            MapRole::Threat,
+        ));
     }
     if let Some(l) = g.laws.get(id) {
         tags.push((
-            format!("law: {}", state.data.laws[&l.law].name),
+            msg("map-law").arg(
+                "law",
+                content("law", &l.law, "name", &state.data.laws[&l.law].name),
+            ),
             Color::srgb(0.9, 0.9, 0.55),
+            MapRole::Notice,
         ));
     }
     tags
@@ -43,7 +62,7 @@ pub(crate) struct MapLabel {
 pub(crate) fn map_label(
     parent: &mut ChildSpawnerCommands,
     font: &Handle<Font>,
-    s: &str,
+    s: impl Into<UiText>,
     size: f32,
     color: Color,
     at: Vec2,
@@ -53,7 +72,8 @@ pub(crate) fn map_label(
     owner: &str,
     key: &str,
 ) {
-    let width = (s.chars().count() as f32 * size * 0.65 + 10.).min(320.);
+    let source = s.into();
+    let width = 320.;
     parent.spawn((
         MapLabel {
             id: format!("{owner}:{key}"),
@@ -76,7 +96,8 @@ pub(crate) fn map_label(
         },
         UiAction::Inspect(owner.to_string()),
         children![(
-            Text::new(s),
+            Text::new(source.initial()),
+            TranslatedText(source),
             TextFont::from_font_size(size).with_font(font.clone()),
             TextColor(color),
             Pickable::IGNORE
@@ -289,37 +310,15 @@ pub(crate) fn rebuild_map(
                 });
                 let mut y = role.radius() + 6.;
                 let stops = destinations.get(&n.id).copied();
-                let mut label = if here {
-                    format!("YOU · {}", n.name)
-                } else if !known && g.student.home.as_deref() == Some(&n.id) {
-                    "⌂ Home · unexplored".into()
-                } else if !known && n.id == map.exit {
-                    "⚑ Goal · unexplored".into()
-                } else if !known {
-                    if selected {
-                        "SELECTED · [?] Explore".into()
-                    } else {
-                        "[?] Explore".into()
-                    }
-                } else {
-                    format!(
-                        "{} {}{}",
-                        place_badge(&n.kind),
-                        n.name,
-                        stops
-                            .map(|d| format!(" · {d} point{}", if d == 1 { "" } else { "s" }))
-                            .unwrap_or_default()
-                    )
-                };
-                if role == MapRole::Goal && known {
-                    label = format!("⚑ {label}");
-                }
-                if role == MapRole::Home && known {
-                    label = format!("⌂ {label}");
-                }
-                if selected && !here && !label.starts_with("SELECTED") {
-                    label = format!("SELECTED · {label}");
-                }
+                let mut label=if here {msg("map-player-place").arg("place",place_name(g,&n.id))}
+                else if !known && g.student.home.as_deref()==Some(&n.id) {msg("map-home-unknown")}
+                else if !known && n.id==map.exit {msg("map-goal-unknown")}
+                else if !known {msg("map-explore")}
+                else {msg("map-place-distance").arg("badge",place_badge(&n.kind)).arg("place",place_name(g,&n.id))
+                    .arg("distance",stops.map_or_else(UiText::default,|d|msg("map-distance").arg("count",d)))};
+                if role==MapRole::Goal && known {label=msg("map-goal-label").arg("place",label);}
+                if role==MapRole::Home && known {label=msg("map-home-label").arg("place",label);}
+                if selected && !here {label=msg("map-selected").arg("place",label);}
                 if !street || here || selected || can_go {
                     map_label(
                         root,
@@ -347,46 +346,11 @@ pub(crate) fn rebuild_map(
                     y += 22.;
                 }
                 if known {
-                    for (index, (tag, color)) in
+                    for (index, (tag, color, tag_role)) in
                         node_tags(state, &pal, &n.id).into_iter().enumerate()
                     {
-                        if tag.contains("exit") && role == MapRole::Goal
-                            || tag == "⌂ home" && role == MapRole::Home
-                        {
-                            continue;
-                        }
-                        let tag_role = if tag == "⌂ home" {
-                            MapRole::Home
-                        } else if tag.contains("exit") {
-                            MapRole::Goal
-                        } else if tag == "POLICE"
-                            || g.node_enemies
-                                .get(&n.id)
-                                .is_some_and(|id| state.data.enemies[id].name == tag)
-                        {
-                            MapRole::Threat
-                        } else if tag == "politician" {
-                            MapRole::Official
-                        } else {
-                            MapRole::Notice
-                        };
-                        // Moving threats disappear outside current vision, even in explored areas.
-                        if !visible && tag != "⌂ home" && !tag.contains("exit") {
-                            continue;
-                        }
-                        let tag = if tag == "politician" {
-                            "◆ OFFICIAL".into()
-                        } else if tag == "POLICE" {
-                            "◆ POLICE".into()
-                        } else if g
-                            .node_enemies
-                            .get(&n.id)
-                            .is_some_and(|id| state.data.enemies[id].name == tag)
-                        {
-                            format!("▲ {tag}")
-                        } else {
-                            tag
-                        };
+                        if tag_role==MapRole::Goal && role==MapRole::Goal || tag_role==MapRole::Home && role==MapRole::Home {continue;}
+                        if !visible && !matches!(tag_role,MapRole::Home|MapRole::Goal) {continue;}
                         map_label(
                             root,
                             &fonts.bold,
@@ -543,7 +507,7 @@ pub(crate) fn update_tooltip(
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut tip: Single<(&mut Node, &mut Visibility, &Children), With<Tooltip>>,
-    mut texts: Query<&mut Text>,
+    mut texts: Query<&mut TranslatedText>,
 ) {
     let (camera, tf) = *camera;
     let found = if pointer_over_ui(&hover, &ui_nodes) {
@@ -558,7 +522,7 @@ pub(crate) fn update_tooltip(
         let g = &state.game;
         let n = g.map().node(&id)?;
         if !exploration.known(map_point(n, &terrain)) {
-            return Some("[?] Unexplored stop — select to preview travel".into());
+            return Some(msg("map-tooltip-unexplored"));
         }
         let kind = state
             .data
@@ -566,10 +530,18 @@ pub(crate) fn update_tooltip(
             .get(&n.kind)
             .map(|t| t.name.as_str())
             .unwrap_or(&n.kind);
-        let mut line = format!("{} — {}", n.name, kind);
-        if let Some((_, d)) = g.destinations().into_iter().find(|(x, _)| *x == id) {
-            line += &format!(" · {d} point{}", if d == 1 { "" } else { "s" });
-        }
+        let line = msg("map-tooltip-place")
+            .arg("place", place_name(g, &id))
+            .arg("kind", content("node-type", &n.kind, "name", kind))
+            .arg(
+                "distance",
+                g.destinations()
+                    .into_iter()
+                    .find(|(x, _)| *x == id)
+                    .map_or_else(UiText::default, |(_, d)| {
+                        msg("map-distance").arg("count", d)
+                    }),
+            );
         Some(line)
     });
     let line = game_line.or_else(|| {
@@ -589,7 +561,14 @@ pub(crate) fn update_tooltip(
                 (distance < 144.).then_some((distance, place))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, place)| format!("{} — {} · scenery", place.name, place.kind))
+            .map(|(_, place)| {
+                msg("map-tooltip-scenery")
+                    .arg("place", place.name.as_str())
+                    .arg(
+                        "kind",
+                        content("scenery", &place.kind, "name", place.kind.as_str()),
+                    )
+            })
     });
     let Some(line) = line else {
         **vis = Visibility::Hidden;
@@ -712,7 +691,9 @@ mod layout_privacy_tests {
             .collect();
         assert!(!marker_entities.is_empty());
         for entity in marker_entities {
-            if app.world().get::<Visibility>(entity)==Some(&Visibility::Hidden) {continue;}
+            if app.world().get::<Visibility>(entity) == Some(&Visibility::Hidden) {
+                continue;
+            }
             let transform = app.world().get::<Transform>(entity).unwrap();
             assert_ne!(transform.scale, Vec3::ONE);
             assert_eq!(

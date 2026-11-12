@@ -306,6 +306,21 @@ mod tests {
 /// The core's public narration contains moving actor locations. Mask those
 /// reports in the GUI when the named stop is outside sight, keeping the rules
 /// and terminal narration unchanged.
+pub(crate) fn fog_message(message:&UiText,map:&ht_core::data::Map,visible:impl Fn(&ht_core::data::MapNode)->bool)->UiText {
+    let UiText::Message{id,args,..}=message else {
+        let UiText::Raw(raw)=message else {unreachable!()};
+        return fog_log_line(raw,map,visible).into();
+    };
+    let hidden=match id.as_str() {
+        "core-turn-the-police-are-at"=>"fog-police-hidden",
+        "core-turn-the-politician-passes-a-law-at"=>"fog-law-hidden",
+        "core-effects-appears-at"=>"fog-threat-hidden",
+        _=>return message.clone(),
+    };
+    let node=args.iter().find(|(key,_)|key=="node-id").and_then(|(_,arg)|match arg {Argument::Text(UiText::Raw(id))=>map.node(id),_=>None});
+    if node.is_some_and(visible) {message.clone()}else{msg(hidden)}
+}
+
 pub(crate) fn fog_log_line(
     line: &str,
     map: &ht_core::data::Map,

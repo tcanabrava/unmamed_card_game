@@ -5,7 +5,9 @@ use super::*;
 impl Game {
     pub(crate) fn evict(&mut self) {
         if self.student.housing == 0 {
-            self.say("You have nothing left to lose. Literally.".to_string());
+            self.say(message(
+                "core-effects-you-have-nothing-left-to-lose-literally",
+            ));
             self.set_end(EndingCause::Broke);
             return;
         }
@@ -15,7 +17,11 @@ impl Game {
         let pos = self.position.clone();
         self.student.home = self.find_home(self.student.housing, &pos);
         let new = self.housing().name.clone();
-        self.say(format!("EVICTED. You lose your {old}. New home: {new}."));
+        self.say(
+            message("core-effects-evicted-you-lose-your-new-home")
+                .arg("old", &(old))
+                .arg("new", &(new)),
+        );
         let m = self.data.config.final_exam.eviction.clone();
         self.remember(m);
     }
@@ -34,7 +40,11 @@ impl Game {
                 s.money += amount;
                 let m = s.money;
                 if *amount != 0 {
-                    self.say(format!("  Money {amount:+} → €{}", m.max(0)));
+                    self.say(
+                        message("core-effects-money")
+                            .arg("amount", signed(amount))
+                            .arg("v0", m.max(0)),
+                    );
                 }
                 if *amount < 0 && m <= 0 {
                     self.student.money = 0;
@@ -45,7 +55,11 @@ impl Game {
                 s.grades = (s.grades + amount).clamp(0, 20);
                 let g = s.grades;
                 let expel = cfg.expel_grades;
-                self.say(format!("  Grades {amount:+} → {g}/20"));
+                self.say(
+                    message("core-effects-grades-20")
+                        .arg("amount", signed(amount))
+                        .arg("g", g),
+                );
                 if g <= expel {
                     self.set_end(EndingCause::Expelled);
                 }
@@ -57,22 +71,37 @@ impl Game {
                 if newly {
                     s.depressed = true;
                 }
-                self.say(format!("  Social {amount:+} → {v}/10"));
+                self.say(
+                    message("core-effects-social-10")
+                        .arg("amount", signed(amount))
+                        .arg("v", v),
+                );
                 if newly {
-                    self.say("  You are DEPRESSED. Everything takes longer.".to_string());
+                    self.say(message(
+                        "core-effects-you-are-depressed-everything-takes-longer",
+                    ));
                 }
             }
             Effect::Ects { amount } => {
                 s.ects = (s.ects + amount).max(0);
                 let v = s.ects;
-                self.say(format!("  ECTS {amount:+} → {v}"));
+                self.say(
+                    message("core-effects-ects")
+                        .arg("amount", signed(amount))
+                        .arg("v", v),
+                );
             }
             Effect::Resolve { amount } => {
                 if let Some(enc) = enc {
                     enc.resolve += amount;
                     let name = self.data.enemies[&enc.enemy].name.clone();
                     let r = enc.resolve.max(0);
-                    self.say(format!("  {name}'s resolve {amount:+} → {r}"));
+                    self.say(
+                        message("core-effects-s-resolve")
+                            .arg("name", &(name))
+                            .arg("amount", signed(amount))
+                            .arg("r", r),
+                    );
                 }
             }
             Effect::Draw { amount } => {
@@ -83,7 +112,7 @@ impl Game {
                     }
                 }
                 if n > 0 {
-                    self.say(format!("  Drew {n} card(s)."));
+                    self.say(message("core-effects-drew-card-s").arg("n", n));
                 }
             }
             Effect::Peek { amount } => {
@@ -96,39 +125,48 @@ impl Game {
                     .cloned()
                     .collect();
                 self.say(if self.deck_peek.is_empty() {
-                    "Nothing left to peek at. The discard will be shuffled when you draw.".into()
+                    message("core-peek-empty")
                 } else {
-                    format!(
-                        "You can look at the next {} cards until your next draw.",
-                        self.deck_peek.len()
-                    )
+                    message("core-peek-revealed").arg("count", self.deck_peek.len())
                 });
             }
             Effect::Bus { amount } => {
                 s.bus_bonus += amount;
-                self.say(format!("  Next bus roll {amount:+}"));
+                self.say(message("core-effects-next-bus-roll").arg("amount", signed(amount)));
             }
             Effect::Rent { amount } => {
                 if s.rent > 0 {
                     s.rent = (s.rent + amount).max(0);
                     let r = s.rent;
-                    self.say(format!("  Rent {amount:+} → €{r}"));
+                    self.say(
+                        message("core-effects-rent")
+                            .arg("amount", signed(amount))
+                            .arg("r", r),
+                    );
                 }
             }
             Effect::SetHousing { tier, rent } => {
                 let idx = self.data.housing_index(tier).expect("validated");
                 if idx <= s.housing {
-                    self.say("  You already have something at least as good.".to_string());
+                    self.say(message(
+                        "core-effects-you-already-have-something-at-least-as-good",
+                    ));
                 } else {
                     s.housing = idx;
                     s.rent = rent.unwrap_or(cfg.housing[idx].rent);
                     s.home = Some(self.position.clone());
-                    let msg = format!(
-                        "  New home: {} at {} (rent €{}).",
-                        cfg.housing[idx].name,
-                        self.node_name(&self.position),
-                        self.student.rent
-                    );
+                    let msg = message("core-effects-new-home-at-rent")
+                        .arg("v0", &(cfg.housing[idx].name))
+                        .arg(
+                            "v1",
+                            content(
+                                "place",
+                                &self.position,
+                                "name",
+                                self.node_name(&self.position),
+                            ),
+                        )
+                        .arg("v2", self.student.rent);
                     self.say(msg);
                 }
             }
@@ -150,11 +188,10 @@ impl Game {
                     }
                 };
                 if let Some(n) = target {
-                    let msg = format!(
-                        "  {} appears at {}.",
-                        self.data.enemies[enemy].name,
-                        self.node_name(&n)
-                    );
+                    let msg = message("core-effects-appears-at")
+                        .arg("node-id", n.as_str())
+                        .arg("v0", &(self.data.enemies[enemy].name))
+                        .arg("v1", content("place", &n, "name", self.node_name(&n)));
                     self.node_enemies.insert(n, enemy.clone());
                     self.say(msg);
                 }
@@ -162,13 +199,14 @@ impl Game {
             Effect::MoveTo { node } => {
                 if self.map().node(node).is_some() {
                     self.previous = std::mem::replace(&mut self.position, node.clone());
-                    let msg = format!("  You end up at {}.", self.node_name(node));
+                    let msg = message("core-effects-you-end-up-at")
+                        .arg("v0", content("place", node, "name", self.node_name(node)));
                     self.say(msg);
                 }
             }
             Effect::Raid => {
                 if self.housing().raidable {
-                    self.say("  Police raid on your squat!".to_string());
+                    self.say(message("core-effects-police-raid-on-your-squat"));
                     self.evict();
                 }
             }

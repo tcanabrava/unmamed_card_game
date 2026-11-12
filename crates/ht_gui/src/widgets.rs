@@ -2,25 +2,34 @@
 
 use crate::prelude::*;
 
-pub(crate) fn text(fonts: &Fonts, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+pub(crate) fn text(fonts: &Fonts, s: impl Into<UiText>, size: f32, color: Color) -> impl Bundle {
+    let source = s.into();
     (
-        Text::new(s),
+        Text::new(source.initial()),
+        TranslatedText(source),
         TextFont::from_font_size(size).with_font(fonts.regular.clone()),
         TextColor(color),
         Pickable::IGNORE,
     )
 }
 
-pub(crate) fn bold(fonts: &Fonts, s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+pub(crate) fn bold(fonts: &Fonts, s: impl Into<UiText>, size: f32, color: Color) -> impl Bundle {
+    let source = s.into();
     (
-        Text::new(s),
+        Text::new(source.initial()),
+        TranslatedText(source),
         TextFont::from_font_size(size).with_font(fonts.bold.clone()),
         TextColor(color),
         Pickable::IGNORE,
     )
 }
 
-pub(crate) fn button(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, action: Option<UiAction>) {
+pub(crate) fn button(
+    p: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    label: impl Into<UiText>,
+    action: Option<UiAction>,
+) {
     let enabled = action.is_some();
     let mut e = p.spawn((
         Node {
@@ -28,36 +37,44 @@ pub(crate) fn button(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, a
             border_radius: BorderRadius::all(Val::Px(6.0)),
             ..default()
         },
-        BackgroundColor(if enabled { BUTTON } else { Color::srgb(0.13, 0.13, 0.15) }),
+        BackgroundColor(if enabled {
+            BUTTON
+        } else {
+            Color::srgb(0.13, 0.13, 0.15)
+        }),
     ));
     e.with_child(text(fonts, label, 15.0, if enabled { TEXT } else { DIM }));
     if let Some(a) = action {
-        e.insert((a, Hoverable { base: BUTTON, hover: BUTTON_HOVER }));
+        e.insert((
+            a,
+            Hoverable {
+                base: BUTTON,
+                hover: BUTTON_HOVER,
+            },
+        ));
     }
 }
 
-pub(crate) fn effects_text(effects: &[Effect]) -> String {
-    let parts: Vec<String> = effects
-        .iter()
-        .map(|e| match e {
-            Effect::Money { amount } => format!("{}€{}", if *amount < 0 { "−" } else { "+" }, amount.abs()),
-            Effect::Grades { amount } => format!("{amount:+} grades"),
-            Effect::Social { amount } => format!("{amount:+} social"),
-            Effect::Ects { amount } => format!("{amount:+} ECTS"),
-            Effect::Resolve { amount } => format!("{amount:+} resolve"),
-            Effect::Peek { amount } => format!("peek at the next {amount} cards"),
-            Effect::Draw { amount } => format!("draw {amount}"),
-            Effect::Bus { amount } => format!("{amount:+} bus"),
-            Effect::Rent { amount } => format!("rent {amount:+}"),
-            Effect::SetHousing { tier, .. } => format!("housing: {tier}"),
-            Effect::SpawnEnemy { .. } => "enemy appears".into(),
-            Effect::MoveTo { .. } => "moves you".into(),
-            Effect::Raid => "raid".into(),
-        })
-        .collect();
-    if parts.is_empty() { "nothing".into() } else { parts.join(", ") }
+pub(crate) fn effects_text(effects: &[Effect]) -> UiText {
+    text_list(effects.iter().map(|effect| match effect {
+        Effect::Money { amount } => msg("effect-money").arg("amount", signed(*amount)),
+        Effect::Grades { amount } => msg("effect-grades").arg("amount", signed(*amount)),
+        Effect::Social { amount } => msg("effect-social").arg("amount", signed(*amount)),
+        Effect::Ects { amount } => msg("effect-ects").arg("amount", signed(*amount)),
+        Effect::Resolve { amount } => msg("effect-resolve").arg("amount", signed(*amount)),
+        Effect::Peek { amount } => msg("effect-peek").arg("count", *amount),
+        Effect::Draw { amount } => msg("effect-draw").arg("count", *amount),
+        Effect::Bus { amount } => msg("effect-bus").arg("amount", signed(*amount)),
+        Effect::Rent { amount } => msg("effect-rent").arg("amount", signed(*amount)),
+        Effect::SetHousing { tier, .. } => msg("effect-housing").arg("tier", tier.as_str()),
+        Effect::SpawnEnemy { .. } => msg("effect-enemy"),
+        Effect::MoveTo { .. } => msg("effect-move"),
+        Effect::Raid => msg("effect-raid"),
+    }))
 }
 
 pub(crate) fn pips(filled: i32, total: i32, on: char, off: char) -> String {
-    (0..total.max(filled)).map(|i| if i < filled { on } else { off }).collect()
+    (0..total.max(filled))
+        .map(|i| if i < filled { on } else { off })
+        .collect()
 }

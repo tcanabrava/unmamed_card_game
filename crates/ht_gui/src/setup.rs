@@ -8,11 +8,18 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         bold: assets.load("fonts/DejaVuSans-Bold.ttf"),
     };
     commands.spawn((
-        Text::new("© OpenStreetMap contributors · openstreetmap.org/copyright | Elevation: ACT Luxembourg (CC0)"),
+        Text::new(""),
+        TranslatedText(msg("map-attribution")),
         TextFont::from_font_size(11.0).with_font(fonts.regular.clone()),
-        TextColor(Color::srgb(0.9,0.9,0.9)),
-        Node {position_type:PositionType::Absolute,left:Val::Px(12.0),top:Val::Px(TOP+8.0),..default()},
-        GlobalZIndex(5),Pickable::IGNORE,
+        TextColor(Color::srgb(0.9, 0.9, 0.9)),
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(12.0),
+            top: Val::Px(TOP + 8.0),
+            ..default()
+        },
+        GlobalZIndex(5),
+        Pickable::IGNORE,
     ));
     // The hover tooltip lives outside the rebuilt UI so it can follow the mouse.
     commands.spawn((
@@ -29,6 +36,7 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         Pickable::IGNORE,
         children![(
             Text::new(""),
+            TranslatedText(UiText::default()),
             TextFont::from_font_size(14.0).with_font(fonts.bold.clone()),
             TextColor(TEXT),
             Pickable::IGNORE,

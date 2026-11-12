@@ -91,11 +91,6 @@ pub(crate) fn rebuild_ui(
 
 pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette) {
     let g = &state.game;
-    let met = if g.objective_met() {
-        "  ✓ goal met"
-    } else {
-        ""
-    };
     root.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -115,24 +110,48 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
         let s = &g.student;
         h.spawn(bold(
             fonts,
-            format!(
-                "Round {}/{} · {} · €{} · Grades {}/20 · Social {}/10 · {} ECTS · {}{}",
-                g.round,
-                state.data.config.deadline_rounds,
-                g.season().name,
-                s.money,
-                s.grades,
-                s.social,
-                s.ects,
-                g.housing().name,
-                if s.depressed { " · Depressed" } else { "" }
-            ),
+            msg("hud-stats")
+                .arg("round", g.round)
+                .arg("deadline", state.data.config.deadline_rounds)
+                .arg(
+                    "season",
+                    content("season", &g.season().id, "name", &g.season().name),
+                )
+                .arg("money", s.money)
+                .arg("grades", s.grades)
+                .arg("social", s.social)
+                .arg("ects", s.ects)
+                .arg(
+                    "housing",
+                    content("housing", &g.housing().id, "name", &g.housing().name),
+                )
+                .arg(
+                    "condition",
+                    if s.depressed {
+                        msg("hud-depressed")
+                    } else {
+                        UiText::Raw(String::new())
+                    },
+                ),
             18.,
             pal.accent,
         ));
         h.spawn(text(
             fonts,
-            format!("{} · {}{met}", g.map().name, g.objective_text()),
+            msg("hud-objective")
+                .arg(
+                    "chapter",
+                    content("chapter", &g.map().id, "name", &g.map().name),
+                )
+                .arg("objective", objective_text(g))
+                .arg(
+                    "complete",
+                    if g.objective_met() {
+                        msg("hud-goal-met")
+                    } else {
+                        UiText::Raw(String::new())
+                    },
+                ),
             13.0,
             TEXT,
         ));
@@ -165,17 +184,17 @@ pub(crate) fn side_panel(
         BackgroundColor(PANEL),
     ))
     .with_children(|p| {
-        button(p, fonts, "Menu", Some(UiAction::NewGame));
+        button(p, fonts, "@ui-menu", Some(UiAction::NewGame));
         p.spawn(Node {
             column_gap: Val::Px(6.),
             ..default()
         })
         .with_children(|row| {
-            run_button(row, fonts, "Save", Some(RunAction::Save), false);
+            run_button(row, fonts, "@ui-save", Some(RunAction::Save), false);
             run_button(
                 row,
                 fonts,
-                "Resume",
+                "@ui-resume",
                 session.has_save().then_some(RunAction::Resume),
                 false,
             );
@@ -189,11 +208,11 @@ pub(crate) fn side_panel(
             .with_children(|row| {
                 row.spawn(text(
                     fonts,
-                    n.profile().nationality.clone(),
+                    country_text(n, "nationality"),
                     12.,
                     Color::srgb(0.1, 0.9, 0.92),
                 ));
-                chip(row, fonts, "Intro", Some(UiAction::ReplayStory), false);
+                chip(row, fonts, "@ui-intro", Some(UiAction::ReplayStory), false);
             });
         }
         turn_compass(p, fonts, g);
@@ -206,7 +225,7 @@ pub(crate) fn side_panel(
                 chip(
                     row,
                     fonts,
-                    "Walk",
+                    "@ui-walk",
                     Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Walk)),
                     g.travel_mode == ht_core::data::TravelMode::Walk,
                 );
@@ -214,7 +233,7 @@ pub(crate) fn side_panel(
                     chip(
                         row,
                         fonts,
-                        "Walk + transit",
+                        "@ui-walk-transit",
                         Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Transit)),
                         g.travel_mode == ht_core::data::TravelMode::Transit,
                     );
@@ -226,17 +245,17 @@ pub(crate) fn side_panel(
                 if g.student.bus_bonus != 0 {
                     p.spawn(text(
                         fonts,
-                        format!("Next movement roll {:+}", g.student.bus_bonus),
+                        msg("movement-next-roll").arg("bonus", signed(g.student.bus_bonus)),
                         14.0,
                         DIM,
                     ));
                 }
-                button(p, fonts, "Roll movement  [Space]", Some(UiAction::RollBus));
+                button(p, fonts, "@ui-roll-movement-space", Some(UiAction::RollBus));
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
                     fonts,
-                    format!("Travel up to {steps} {}", g.map().movement_unit(*steps)),
+                    msg("movement-budget").arg("count", *steps),
                     18.0,
                     TEXT,
                 ));
@@ -245,19 +264,16 @@ pub(crate) fn side_panel(
                 button(
                     p,
                     fonts,
-                    "Stay here",
+                    "@ui-stay-here",
                     Some(UiAction::Travel(g.position.clone())),
                 );
             }
             Phase::Node => {
-                p.spawn(bold(fonts, "What will you do?", 18.0, TEXT));
+                p.spawn(bold(fonts, "@ui-what-will-you-do", 18.0, TEXT));
                 for (i, o) in g.node_options().iter().enumerate() {
-                    let action = if matches!(o.kind, ht_core::game::NodeOptionKind::Leave) {
-                        "End turn"
-                    } else {
-                        &o.label
-                    };
-                    let label = format!("{}. {}", i + 1, action);
+                    let label = msg("numbered-choice")
+                        .arg("number", i + 1)
+                        .arg("choice", node_option_text(g, o));
                     button(
                         p,
                         fonts,
@@ -277,9 +293,9 @@ pub(crate) fn side_panel(
             p,
             fonts,
             if expanded {
-                "History ▴"
+                "@ui-history"
             } else {
-                "History ▾"
+                "@ui-history-alternate"
             },
             Some(RunAction::History),
             expanded,
@@ -311,7 +327,7 @@ pub(crate) fn side_panel(
                         .rev()
                         .take(if expanded { LOG_KEEP } else { 1 })
                     {
-                        let color = if line.starts_with('✗') {
+                        let color = if line.starts_with("✗") {
                             BAD
                         } else if line.starts_with("──") || line.starts_with("══") {
                             DIM
@@ -320,9 +336,7 @@ pub(crate) fn side_panel(
                         };
                         l.spawn(text(
                             fonts,
-                            fog_log_line(line, g.map(), |node| {
-                                exploration.visible(map_point(node, terrain))
-                            }),
+                            fog_message(line,g.map(),|node|exploration.visible(map_point(node,terrain))),
                             12.0,
                             color,
                         ));

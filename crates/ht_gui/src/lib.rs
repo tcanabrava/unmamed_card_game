@@ -44,6 +44,7 @@ mod playtest;
 mod story;
 mod turn_flow;
 pub use playtest::prepare_playtests;
+mod localization;
 mod menu_screen;
 mod places;
 mod run_chooser;
@@ -66,6 +67,7 @@ mod prelude {
     pub(crate) use crate::exploration::*;
     pub(crate) use crate::guidance::*;
     pub(crate) use crate::input::*;
+    pub(crate) use crate::localization::*;
     pub(crate) use crate::map_layout::*;
     pub(crate) use crate::map_plugin::CityCamera;
     pub(crate) use crate::map_view::*;
@@ -219,13 +221,12 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         ..default()
     };
     let mut resume_error = None;
-    if options.resume {
-        if let Err(error) =
+    if options.resume
+        && let Err(error) =
             session.resume(&mut state, &mut initial_exploration, &mut initial_camera)
         {
             resume_error = Some(error);
         }
-    }
     if let Some(id) = options.inspect_stop
         && state.game.map().node(&id).is_some()
     {
@@ -281,7 +282,12 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         )
             .chain(),
     )
-    .add_plugins((CityMapPlugin, DicePlugin, CardsPlugin))
+    .add_plugins((
+        GameLocalizationPlugin,
+        CityMapPlugin,
+        DicePlugin,
+        CardsPlugin,
+    ))
     .add_systems(Startup, setup)
     .add_systems(
         Update,

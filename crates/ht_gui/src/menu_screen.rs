@@ -53,7 +53,7 @@ fn flag(parent: &mut ChildSpawnerCommands, index: usize) {
 }
 
 fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &RunChooser) {
-    panel.spawn(bold(fonts, "Select your Country", 28., TEXT));
+    panel.spawn(bold(fonts, "@ui-select-your-country", 28., TEXT));
     panel
         .spawn(Node {
             column_gap: Val::Px(12.),
@@ -82,7 +82,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                 .with_children(|card| {
                     card.spawn(bold(
                         fonts,
-                        n.profile().country.clone(),
+                        country_text(n, "country"),
                         18.,
                         if chooser.progress.available(n) {
                             TEXT
@@ -103,15 +103,13 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
             ..default()
         })
         .with_children(|info| {
-            info.spawn(text(fonts, n.profile().description.clone(), 15., TEXT));
+            info.spawn(text(fonts, country_text(n, "description"), 15., TEXT));
             if !chooser.progress.available(n) {
                 info.spawn(text(
                     fonts,
-                    format!(
-                        "Complete {} to unlock.",
-                        ht_core::game::Nationality::ALL[n.index() - 1]
-                            .profile()
-                            .country
+                    msg("country-unlock").arg(
+                        "country",
+                        country_text(ht_core::game::Nationality::ALL[n.index() - 1], "country"),
                     ),
                     13.,
                     GOLD,
@@ -130,7 +128,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                 run_button(
                     combo,
                     fonts,
-                    &format!("{}  ▾", chooser.selected.label()),
+                    msg("difficulty-dropdown").arg("difficulty", chooser.selected.label()),
                     Some(RunAction::ToggleDifficulty),
                     false,
                 );
@@ -163,11 +161,11 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
             run_button(
                 buttons,
                 fonts,
-                "Start",
+                "@ui-start",
                 chooser.progress.available(n).then_some(RunAction::Start),
                 false,
             );
-            run_button(buttons, fonts, "Back", Some(RunAction::Cancel), false);
+            run_button(buttons, fonts, "@ui-back", Some(RunAction::Cancel), false);
         });
 }
 
@@ -196,24 +194,24 @@ pub(crate) fn render_run_chooser(
         .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(28.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(|panel| {
             match chooser.page {
                 MenuPage::Home => {
-                    run_button(panel,&fonts,"New Game",Some(RunAction::NewGame),false);
-                    run_button(panel,&fonts,"Credits",Some(RunAction::Credits),false);
-                    run_button(panel,&fonts,"Quit",Some(RunAction::Quit),false);
+                    run_button(panel,&fonts,"@ui-new-game",Some(RunAction::NewGame),false);
+                    run_button(panel,&fonts,"@ui-credits",Some(RunAction::Credits),false);
+                    run_button(panel,&fonts,"@ui-quit",Some(RunAction::Quit),false);
                 }
                 MenuPage::NewGame => country_picker(panel,&fonts,&chooser),
                 MenuPage::Credits => {
-                    panel.spawn(bold(&fonts,"Credits",28.,TEXT));
-                    panel.spawn(text(&fonts,"Hostile Takeover\nBased on the Student vs System board game for the University of Luxembourg.",16.,TEXT));
-                    panel.spawn(text(&fonts,"Built with Rust and Bevy.\nMap data © OpenStreetMap contributors (ODbL).\nElevation: Administration du cadastre et de la topographie, Luxembourg (CC0).\nType: DejaVu Sans (DejaVu / Bitstream Vera licence).",14.,DIM));
-                    panel.spawn(text(&fonts,"All student countries and flags are fictional.",13.,DIM));
-                    run_button(panel,&fonts,"Back",Some(RunAction::Cancel),false);
+                    panel.spawn(bold(&fonts,"@ui-credits",28.,TEXT));
+                    panel.spawn(text(&fonts,"@ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university-of-luxembour",16.,TEXT));
+                    panel.spawn(text(&fonts,"@ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration",14.,DIM));
+                    panel.spawn(text(&fonts,"@ui-all-student-countries-and-flags-are-fictional",13.,DIM));
+                    run_button(panel,&fonts,"@ui-back",Some(RunAction::Cancel),false);
                 }
                 MenuPage::Resume => {
-                    panel.spawn(bold(&fonts,"Resume",28.,TEXT));
+                    panel.spawn(bold(&fonts,"@ui-resume",28.,TEXT));
                     panel.spawn(text(&fonts,session.resume_label(),14.,DIM));
                     if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
-                    run_button(panel,&fonts,"Resume",session.has_save().then_some(RunAction::Resume),false);
-                    run_button(panel,&fonts,"Back",Some(RunAction::Cancel),false);
+                    run_button(panel,&fonts,"@ui-resume",session.has_save().then_some(RunAction::Resume),false);
+                    run_button(panel,&fonts,"@ui-back",Some(RunAction::Cancel),false);
                 }
             }
         });});

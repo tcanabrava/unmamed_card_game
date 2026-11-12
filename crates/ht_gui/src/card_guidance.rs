@@ -6,30 +6,29 @@ pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<&'static st
     match phase {
         Phase::Bus if card.kind == CardKind::Help => None,
         Phase::Bus if card.kind == CardKind::Modifier && card.bus_bonus != 0 => None,
-        Phase::Bus => Some("Encounter only."),
+        Phase::Bus => Some("@ui-encounter-only"),
         Phase::Encounter(_) if card.kind == CardKind::Modifier && card.roll_bonus == 0 => {
-            Some("Movement only.")
+            Some("@ui-movement-only")
         }
         Phase::Encounter(_) => None,
-        Phase::Move { .. } => Some("Choose a destination."),
-        Phase::Node => Some("Choose a place action."),
-        Phase::Draft { .. } => Some("Choose your chapter reward first."),
+        Phase::Move { .. } => Some("@ui-choose-a-destination"),
+        Phase::Node => Some("@ui-choose-a-place-action"),
+        Phase::Draft { .. } => Some("@ui-choose-your-chapter-reward-first"),
         Phase::FinalExam(_) => {
-            Some("Answer with a memory during the defence. Hand cards cannot be played.")
+            Some("@ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played")
         }
-        Phase::GameOver { .. } => Some("This run has ended."),
+        Phase::GameOver { .. } => Some("@ui-this-run-has-ended"),
     }
 }
 
-pub(crate) fn card_hint(state: &UiState, card: &Card) -> String {
+pub(crate) fn card_hint(state: &UiState, card: &Card) -> UiText {
     if let Some(reason) = card_unavailable(&state.game.phase, card) {
-        return format!("Read only · {reason}");
+        return msg("card-read-only").arg("reason", reason);
     }
     match (&state.game.phase, card.kind) {
-        (Phase::Encounter(_), CardKind::Modifier) => format!(
-            "Roll {:+} · Select an Action · Click to remove",
-            card.roll_bonus
-        ),
+        (Phase::Encounter(_), CardKind::Modifier) => {
+            msg("card-selected-modifier").arg("bonus", signed(card.roll_bonus))
+        }
         (Phase::Encounter(enc), CardKind::Action) => {
             let bonus: i32 = state
                 .selected
@@ -42,15 +41,15 @@ pub(crate) fn card_hint(state: &UiState, card: &Card) -> String {
             } else {
                 0
             };
-            format!(
-                "d20 {bonus:+} modifiers {counter:+} counter ≥ {} · Click to play",
-                card.difficulty
-            )
+            msg("card-answer-roll")
+                .arg("modifiers", signed(bonus))
+                .arg("counter", signed(counter))
+                .arg("difficulty", card.difficulty)
         }
-        (Phase::Encounter(_), CardKind::Help) => "No roll · Modifiers kept · Click to play".into(),
-        (Phase::Bus, CardKind::Help) => "No roll · Click to play".into(),
+        (Phase::Encounter(_), CardKind::Help) => "@ui-no-roll-modifiers-kept-click-to-play".into(),
+        (Phase::Bus, CardKind::Help) => "@ui-no-roll-click-to-play".into(),
         (Phase::Bus, CardKind::Modifier) => {
-            format!("Movement {:+} · Click to play", card.bus_bonus)
+            msg("card-movement").arg("bonus", signed(card.bus_bonus))
         }
         _ => unreachable!("card_unavailable checks playable phases"),
     }

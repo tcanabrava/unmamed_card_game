@@ -10,34 +10,34 @@ pub(crate) fn turn_cue(phase: &Phase) -> TurnCue {
     let (stage, title, instruction) = match phase {
         Phase::Bus => (
             Some(0),
-            "Before you go",
-            "Help and movement cards can be played before the roll.",
+            "@ui-before-you-go",
+            "@ui-help-and-movement-cards-can-be-played-before-the-roll",
         ),
         Phase::Move { .. } => (
             Some(1),
-            "Choose a stop",
-            "Inspect a building first. Travel here confirms the move.",
+            "@ui-choose-a-stop",
+            "@ui-inspect-a-building-first-travel-here-confirms-the-move",
         ),
         Phase::Node => (
             Some(2),
-            "At this stop",
-            "Choose an action here, or end your turn.",
+            "@ui-at-this-stop",
+            "@ui-choose-an-action-here-or-end-your-turn",
         ),
         Phase::Encounter(_) => (
             Some(2),
-            "Choose your answer",
-            "Read their intent. Pick a card, then click it again to respond.",
+            "@ui-choose-your-answer",
+            "@ui-read-their-intent-pick-a-card-then-click-it-again-to-respond",
         ),
-        Phase::Draft { .. } => (None, "Chapter reward", "Choose one new card to keep."),
+        Phase::Draft { .. } => (None, "@ui-chapter-reward", "@ui-choose-one-new-card-to-keep"),
         Phase::FinalExam(_) => (
             None,
-            "The defence",
-            "Choose what really happened. Correct memories earn a roll.",
+            "@ui-the-defence",
+            "@ui-choose-what-really-happened-correct-memories-earn-a-roll",
         ),
         Phase::GameOver { .. } => (
             None,
-            "Run ended",
-            "Open New game when you are ready for another run.",
+            "@ui-run-ended",
+            "@ui-open-new-game-when-you-are-ready-for-another-run",
         ),
     };
     TurnCue {
@@ -61,7 +61,7 @@ pub(crate) fn turn_compass(parent: &mut ChildSpawnerCommands, fonts: &Fonts, gam
         .with_children(|panel| {
             panel.spawn(bold(
                 fonts,
-                format!("At {}", game.node_name(&game.position)),
+                msg("turn-place").arg("place",place_name(game,&game.position)),
                 14.,
                 PLAYER_COLOR,
             ));
@@ -72,7 +72,7 @@ pub(crate) fn turn_compass(parent: &mut ChildSpawnerCommands, fonts: &Fonts, gam
                         ..default()
                     })
                     .with_children(|row| {
-                        for (i, label) in ["1 · Roll", "2 · Travel", "3 · Act"]
+                        for (i, label) in ["@ui-1-roll", "@ui-2-travel", "@ui-3-act"]
                             .into_iter()
                             .enumerate()
                         {
@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(turn_cue(&Phase::Node).stage, Some(2));
         let draft = turn_cue(&Phase::Draft { choices: vec![] });
         assert_eq!(draft.stage, None);
-        assert!(draft.instruction.contains("Choose"));
+        assert!(UiText::from(draft.instruction).contains("Choose"));
         assert!(!turn_cue(&Phase::Bus).instruction.is_empty());
     }
 }

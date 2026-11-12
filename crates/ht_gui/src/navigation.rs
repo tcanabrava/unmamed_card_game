@@ -78,21 +78,21 @@ pub(crate) fn place_badge(kind: &str) -> &'static str {
 fn travel_status(phase: &Phase, current: bool, connected: bool) -> &'static str {
     if current {
         return match phase {
-            Phase::Move { .. } => "Stay here to choose an action.",
-            Phase::Node => "Choose an action.",
-            Phase::Encounter(_) => "Finish the encounter.",
-            _ => "Current place.",
+            Phase::Move { .. } => "@ui-stay-here-to-choose-an-action",
+            Phase::Node => "@ui-choose-an-action",
+            Phase::Encounter(_) => "@ui-finish-the-encounter",
+            _ => "@ui-current-place",
         };
     }
     match phase {
-        Phase::Bus => "Roll movement first.",
-        Phase::Move { .. } if !connected => "No route connects this place to your current stop.",
-        Phase::Move { .. } => "Travel ends movement.",
-        Phase::Node => "Finish this turn first.",
-        Phase::Encounter(_) => "Finish the encounter first.",
-        Phase::Draft { .. } => "Choose your reward first.",
-        Phase::FinalExam(_) => "Defence in progress.",
-        Phase::GameOver { .. } => "Run ended.",
+        Phase::Bus => "@ui-roll-movement-first",
+        Phase::Move { .. } if !connected => "@ui-no-route-connects-this-place-to-your-current-stop",
+        Phase::Move { .. } => "@ui-travel-ends-movement",
+        Phase::Node => "@ui-finish-this-turn-first",
+        Phase::Encounter(_) => "@ui-finish-the-encounter-first",
+        Phase::Draft { .. } => "@ui-choose-your-reward-first",
+        Phase::FinalExam(_) => "@ui-defence-in-progress",
+        Phase::GameOver { .. } => "@ui-run-ended-alternate",
     }
 }
 
@@ -137,13 +137,13 @@ fn inspector(
                     place_finder(panel, fonts, state, exploration, terrain);
                     return;
                 };
-                let known = exploration.known(map_point(node, &terrain));
+                let known = exploration.known(map_point(node, terrain));
                 panel.spawn(text(
                     fonts,
                     if node.id == g.position {
-                        "CURRENT PLACE"
+                        "@ui-current-place-alternate"
                     } else {
-                        "DESTINATION PREVIEW"
+                        "@ui-destination-preview"
                     },
                     11.,
                     PLAYER_COLOR,
@@ -151,9 +151,11 @@ fn inspector(
                 panel.spawn(bold(
                     fonts,
                     if known {
-                        format!("{} {}", place_badge(&node.kind), node.name)
+                        msg("place-badge")
+                            .arg("badge", place_badge(&node.kind))
+                            .arg("place", place_name(g, &node.id))
                     } else {
-                        "[?] Unexplored stop".into()
+                        "@ui-unexplored-stop".into()
                     },
                     18.,
                     TEXT,
@@ -167,13 +169,16 @@ fn inspector(
                     if let Some(enemy) = g.node_enemies.get(&node.id) {
                         panel.spawn(bold(
                             fonts,
-                            format!("▲ {}", state.data.enemies[enemy].name),
+                            msg("threat-name").arg(
+                                "name",
+                                content("enemy", enemy, "name", &state.data.enemies[enemy].name),
+                            ),
                             13.,
                             BAD,
                         ));
                     }
                     if g.police == node.id {
-                        panel.spawn(bold(fonts, "◆ Police present", 13., BAD));
+                        panel.spawn(bold(fonts, "@ui-police-present", 13., BAD));
                     }
                 }
                 if node.id != g.position && g.map().distance_metres(&g.position, &node.id).is_some()
@@ -181,11 +186,9 @@ fn inspector(
                     let points = g.travel_distances()[&node.id];
                     panel.spawn(bold(
                         fonts,
-                        format!(
-                            "{} · {points} {}",
-                            g.journey_description(&node.id),
-                            g.map().movement_unit(points)
-                        ),
+                        msg("journey-cost")
+                            .arg("journey", journey_text(g, &node.id))
+                            .arg("count", points),
                         13.,
                         PLAYER_COLOR,
                     ));
@@ -202,22 +205,22 @@ fn inspector(
                         panel,
                         fonts,
                         if node.id == g.position {
-                            "Stay here"
+                            "@ui-stay-here"
                         } else {
-                            "Travel here"
+                            "@ui-travel-here"
                         },
                         Some(UiAction::Travel(node.id.clone())),
                     );
                 } else if matches!(g.phase, Phase::Move { .. }) && connected {
                     panel.spawn(text(
                         fonts,
-                        "Beyond this turn's travel allowance.",
+                        "@ui-beyond-this-turn-s-travel-allowance",
                         12.,
                         DIM,
                     ));
                 }
 
-                panel.spawn(text(fonts, terrain.route_notice.as_str(), 11., GOLD));
+                panel.spawn(text(fonts, &terrain.route_notice, 11., GOLD));
 
                 panel
                     .spawn(Node {
@@ -228,14 +231,14 @@ fn inspector(
                         chip(
                             controls,
                             fonts,
-                            "‹ Places",
+                            "@ui-places",
                             Some(UiAction::CloseInspection),
                             false,
                         );
                         chip(
                             controls,
                             fonts,
-                            "Show on map",
+                            "@ui-show-on-map",
                             Some(UiAction::Locate(node.id.clone())),
                             false,
                         );
@@ -243,16 +246,29 @@ fn inspector(
                 if known {
                     let kind = state.data.node_types.get(&node.kind);
                     if let Some(kind) = kind {
-                        panel.spawn(text(fonts, &kind.name, 14., GOLD));
-                        for action in &kind.actions {
-                            let cost = if action.cost > 0 {
-                                format!(" · €{}", g.scaled_cost(action.cost))
+                        panel.spawn(text(
+                            fonts,
+                            content("node-type", &node.kind, "name", &kind.name),
+                            14.,
+                            GOLD,
+                        ));
+                        for (index, action) in kind.actions.iter().enumerate() {
+                            let action_name = content(
+                                "action",
+                                &format!("{}-{index}", node.kind),
+                                "label",
+                                &action.label,
+                            );
+                            let label = if action.cost > 0 {
+                                msg("action-cost")
+                                    .arg("action", action_name)
+                                    .arg("cost", g.scaled_cost(action.cost))
                             } else {
-                                String::new()
+                                action_name
                             };
                             panel.spawn(text(
                                 fonts,
-                                format!("• {}{}", action.label, cost),
+                                msg("place-action").arg("action", label),
                                 12.,
                                 TEXT,
                             ));
@@ -261,14 +277,27 @@ fn inspector(
                             }
                         }
                     }
-                    if exploration.visible(map_point(node, &terrain)) {
+                    if exploration.visible(map_point(node, terrain)) {
                         if let Some(id) = g.node_enemies.get(&node.id) {
                             let enemy = &state.data.enemies[id];
-                            panel.spawn(bold(fonts, format!("▲ {}", enemy.name), 14., BAD));
-                            panel.spawn(text(fonts, &enemy.text, 12., TEXT));
+                            panel.spawn(bold(
+                                fonts,
+                                msg("threat-name")
+                                    .arg("name", content("enemy", id, "name", &enemy.name)),
+                                14.,
+                                BAD,
+                            ));
                             panel.spawn(text(
                                 fonts,
-                                format!("Resolve {} · Patience {}", enemy.resolve, enemy.patience),
+                                content("enemy", id, "text", &enemy.text),
+                                12.,
+                                TEXT,
+                            ));
+                            panel.spawn(text(
+                                fonts,
+                                msg("threat-stats")
+                                    .arg("resolve", enemy.resolve)
+                                    .arg("patience", enemy.patience),
                                 12.,
                                 BAD,
                             ));
@@ -276,7 +305,7 @@ fn inspector(
                         if g.police == node.id {
                             panel.spawn(bold(
                                 fonts,
-                                "◆ Police — a visit can trigger an encounter",
+                                "@ui-police-a-visit-can-trigger-an-encounter",
                                 13.,
                                 Color::srgb(0.5, 0.7, 1.),
                             ));
@@ -284,7 +313,7 @@ fn inspector(
                     } else {
                         panel.spawn(text(
                             fonts,
-                            "Outside sight. Threat positions are unknown.",
+                            "@ui-outside-sight-threat-positions-are-unknown",
                             12.,
                             DIM,
                         ));
@@ -292,7 +321,7 @@ fn inspector(
                 } else {
                     panel.spawn(text(
                         fonts,
-                        "Travel here to discover its places and threats.",
+                        "@ui-travel-here-to-discover-its-places-and-threats",
                         13.,
                         DIM,
                     ));
@@ -310,16 +339,20 @@ fn inspector(
                             let from = if exploration.known(world(a.from_access)) {
                                 a.from_stop.as_str()
                             } else {
-                                "Unexplored stop"
+                                "@ui-unexplored-stop-alternate"
                             };
                             let to = if exploration.known(world(b.to_access)) {
                                 b.to_stop.as_str()
                             } else {
-                                "Unexplored stop"
+                                "@ui-unexplored-stop-alternate"
                             };
                             panel.spawn(text(
                                 fonts,
-                                format!("{} {} · {from} → {to}", a.mode, a.line),
+                                msg("transit-leg")
+                                    .arg("mode", msg(format!("mode-{}", a.mode)))
+                                    .arg("line", a.line.as_str())
+                                    .arg("from", from)
+                                    .arg("to", to),
                                 12.,
                                 PLAYER_COLOR,
                             ));
@@ -329,11 +362,12 @@ fn inspector(
                 let route = shortest_route(g.map(), &g.position, &node.id);
                 let stops = g.travel_distances().get(&node.id).copied().unwrap_or(0);
                 if node.id == g.position {
-                    panel.spawn(bold(fonts, "YOU ARE HERE", 13., PLAYER_COLOR));
+                    panel.spawn(bold(fonts, "@ui-you-are-here", 13., PLAYER_COLOR));
                 } else if !route.is_empty() {
                     panel.spawn(bold(
                         fonts,
-                        format!("{stops} {} away", g.map().movement_unit(stops)),
+                        msg("distance-away")
+                            .arg("distance", msg("distance-points").arg("count", stops)),
                         14.,
                         PLAYER_COLOR,
                     ));
@@ -357,14 +391,19 @@ fn inspector(
                     panel.spawn(text(
                         fonts,
                         if g.travel_mode == ht_core::data::TravelMode::Transit {
-                            g.journey_description(&node.id)
+                            journey_text(g, &node.id)
                         } else if let Some(m) = g.map().distance_metres(&g.position, &node.id) {
-                            format!(
-                                "{m} m along streets · 1 point / {} m",
-                                g.map().navigation.as_ref().unwrap().metres_per_point
+                            msg("journey-street-cost").arg("metres", m).arg(
+                                "unit",
+                                g.map().navigation.as_ref().unwrap().metres_per_point,
                             )
                         } else {
-                            modes.join(" → ")
+                            msg("route-modes").arg(
+                                "modes",
+                                text_list(
+                                    modes.into_iter().map(|mode| msg(format!("mode-{mode}"))),
+                                ),
+                            )
                         },
                         12.,
                         TEXT,
@@ -482,7 +521,7 @@ fn minimap_pixels(
         );
     }
     for node in &g.map().nodes {
-        let p = map_point(node, &terrain);
+        let p = map_point(node, terrain);
         let visible = exploration.visible(p);
         if exploration.known(p) {
             dot(&mut pixels, projection.project(p), 1, [145, 165, 175, 255]);
@@ -666,7 +705,7 @@ pub(crate) fn update_navigation(
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
             .with_children(|mini| {
-                mini.spawn(bold(&fonts, "Map    N ↑", 13., TEXT));
+                mini.spawn(bold(&fonts, "@ui-map-n", 13., TEXT));
                 mini.spawn((
                     Minimap,
                     ImageNode::new(view.image.as_ref().unwrap().clone()),
@@ -681,19 +720,18 @@ pub(crate) fn update_navigation(
                     &fonts,
                     if let Some(scale) = terrain.map_units_per_metre {
                         let size = bounds.size() / scale / 1000.;
-                        format!(
-                            "{:.0}% charted · {:.1} × {:.1} km",
-                            exploration.fraction() * 100.,
-                            size.x,
-                            size.y
-                        )
+                        msg("minimap-extent")
+                            .arg("percent", (exploration.fraction() * 100.).round())
+                            .arg("width", (f64::from(size.x) * 10.).round() / 10.)
+                            .arg("height", (f64::from(size.y) * 10.).round() / 10.)
                     } else {
-                        format!("{:.0}% explored", exploration.fraction() * 100.)
+                        msg("minimap-explored")
+                            .arg("percent", (exploration.fraction() * 100.).round())
                     },
                     12.,
                     DIM,
                 ));
-                button(mini, &fonts, "Find me  [C]", Some(UiAction::FindPlayer));
+                button(mini, &fonts, "@ui-find-me-c", Some(UiAction::FindPlayer));
             });
             inspector(
                 root,
@@ -716,7 +754,8 @@ pub(crate) fn update_navigation(
                 BackgroundColor(PLAYER_COLOR),
                 GlobalZIndex(4),
                 children![(
-                    Text::new("YOU"),
+                    Text::new(""),
+                    TranslatedText(msg("ui-you")),
                     TextFont::from_font_size(15.).with_font(fonts.bold.clone()),
                     TextColor(Color::srgb(0.02, 0.07, 0.1)),
                     Pickable::IGNORE
@@ -766,7 +805,7 @@ pub(crate) fn position_player_indicator(
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut indicator: Query<(&mut Node, &Children), With<PlayerIndicator>>,
-    mut texts: Query<&mut Text>,
+    mut texts: Query<&mut TranslatedText>,
 ) {
     let Some(node) = state.game.map().node(&state.game.position) else {
         return;
@@ -804,9 +843,9 @@ pub(crate) fn position_player_indicator(
                 } else {
                     "↑"
                 };
-                format!("{arrow} YOU · Find me")
+                msg("player-offscreen").arg("arrow", arrow)
             } else {
-                "YOU".into()
+                msg("ui-you")
             };
         }
     }
@@ -817,13 +856,13 @@ mod tests {
     use super::*;
     #[test]
     fn inspection_guidance_distinguishes_preview_arrival_and_disconnected_routes() {
-        assert!(travel_status(&Phase::Bus, false, true).contains("Roll movement"));
-        assert!(travel_status(&Phase::Move { steps: 3 }, false, true).contains("ends movement"));
-        assert!(travel_status(&Phase::Move { steps: 3 }, false, false).contains("No route"));
-        assert!(travel_status(&Phase::Move { steps: 3 }, true, true).contains("Stay here"));
-        assert!(travel_status(&Phase::Node, true, true).contains("Choose an action"));
-        assert!(travel_status(&Phase::Node, false, true).contains("Finish this turn"));
-        assert!(travel_status(&Phase::Draft { choices: vec![] }, false, true).contains("reward"));
+        assert!(UiText::from(travel_status(&Phase::Bus, false, true)).contains("Roll movement"));
+        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, false, true)).contains("ends movement"));
+        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, false, false)).contains("No route"));
+        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, true, true)).contains("Stay here"));
+        assert!(UiText::from(travel_status(&Phase::Node, true, true)).contains("Choose an action"));
+        assert!(UiText::from(travel_status(&Phase::Node, false, true)).contains("Finish this turn"));
+        assert!(UiText::from(travel_status(&Phase::Draft { choices: vec![] }, false, true)).contains("reward"));
     }
 
     #[test]

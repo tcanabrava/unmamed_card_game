@@ -108,9 +108,9 @@ pub(crate) fn animate_dice(
                     panel.spawn(bold(
                         &fonts,
                         if roll.sides == 6 {
-                            "Movement · d6"
+                            "@ui-movement-d6"
                         } else {
-                            "Make your case · d20"
+                            "@ui-make-your-case-d20"
                         },
                         22.,
                         GOLD,
@@ -129,7 +129,7 @@ pub(crate) fn animate_dice(
                     ));
                     panel.spawn(text(
                         &fonts,
-                        "Click / Enter to reveal, then continue",
+                        "@ui-click-enter-to-reveal-then-continue",
                         12.,
                         DIM,
                     ));
