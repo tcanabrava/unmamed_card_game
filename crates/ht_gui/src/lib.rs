@@ -12,6 +12,7 @@
 
 mod animation;
 mod camera;
+mod campaign_progress;
 mod cards;
 mod dev;
 mod exploration;
@@ -25,6 +26,7 @@ mod palette;
 mod panels;
 mod persistence;
 mod playtest;
+mod story;
 pub use playtest::prepare_playtests;
 mod places;
 mod run_chooser;
@@ -38,6 +40,7 @@ mod widgets;
 mod prelude {
     pub(crate) use crate::animation::*;
     pub(crate) use crate::camera::*;
+    pub(crate) use crate::campaign_progress::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
     pub(crate) use crate::exploration::*;
@@ -54,6 +57,7 @@ mod prelude {
     pub(crate) use crate::run_chooser::*;
     pub(crate) use crate::setup::*;
     pub(crate) use crate::state::*;
+    pub(crate) use crate::story::*;
     pub(crate) use crate::terrain_view::*;
     pub(crate) use crate::weather::*;
     pub(crate) use crate::widgets::*;
@@ -123,7 +127,11 @@ pub struct GuiOptions {
 }
 
 pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
-    let mut game = Game::new(data.clone(), seed);
+    let mut game = Game::new_campaign(data.clone(), seed, ht_core::game::Nationality::Avelune)
+        .unwrap_or_else(|_| Game::new(data.clone(), seed));
+    if options.bot_steps > 0 || options.screenshot.is_some() {
+        game.story_page = 3;
+    }
     let transit_error = if options.allow_transit {
         game.set_travel_mode(ht_core::data::TravelMode::Transit)
             .err()
@@ -193,6 +201,10 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         initial_camera.zoom = zoom;
     }
     let mut chooser = RunChooser::new(&state, data_dir);
+    chooser.progress = CampaignProgress::load(session.path.with_extension("progress.json"));
+    if !options.resume && options.bot_steps == 0 && options.screenshot.is_none() {
+        chooser.show(&state);
+    }
     if let Some(error) = resume_error {
         chooser.show_error(error);
     }
@@ -235,7 +247,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             handle_hover,
             update_terrain,
             update_exploration,
-            camera_control.run_if(run_active),
+            camera_control,
             update_fog,
             rebuild_map,
             rebuild_ui,
@@ -250,7 +262,19 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         )
             .chain(),
     );
-    app.add_systems(Update, (animate_cards, animate_dice).chain().after(rebuild_ui));
+    app.add_systems(
+        Update,
+        (
+            update_campaign_progress,
+            render_story,
+            animate_cards,
+            animate_departing_cards,
+            animate_dice,
+        )
+            .chain()
+            .after(rebuild_ui)
+            .before(render_run_chooser),
+    );
     app.add_systems(
         PostUpdate,
         (position_player_indicator, project_map_labels)

@@ -20,6 +20,7 @@ pub(crate) fn rebuild_ui(
     }
     state.dirty = false;
     state.last_size = size;
+    departing_cards(&mut commands, &fonts, &state, &motion);
     for r in &roots {
         commands.entity(r).despawn();
     }
@@ -128,6 +129,20 @@ pub(crate) fn side_panel(
                 false,
             );
         });
+        if let Some(n) = g.nationality {
+            p.spawn(text(
+                fonts,
+                format!("{} · fictional nationality", n.profile().nationality),
+                12.,
+                Color::srgb(0.1, 0.9, 0.92),
+            ));
+            button(
+                p,
+                fonts,
+                "Read the introduction",
+                Some(UiAction::ReplayStory),
+            );
+        }
         if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
             p.spawn(Node {
                 column_gap: Val::Px(6.),

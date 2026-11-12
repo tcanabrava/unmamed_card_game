@@ -29,7 +29,9 @@ pub(crate) fn handle_clicks(
     session: Res<SaveSession>,
     mut cam: ResMut<CameraControl>,
 ) {
-    if presentation.as_ref().is_some_and(|p| p.busy()) { return; }
+    if presentation.as_ref().is_some_and(|p| p.busy()) {
+        return;
+    }
     // One action per frame: the UI is rebuilt right after, so later presses
     // this frame would point at stale buttons.
     let mut action = None;
@@ -112,7 +114,9 @@ pub(crate) fn handle_keys(
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
-    if presentation.as_ref().is_some_and(|p| p.busy()) { return; }
+    if presentation.as_ref().is_some_and(|p| p.busy()) {
+        return;
+    }
     if chooser.consume_keys {
         chooser.consume_keys = false;
         return;
@@ -138,6 +142,12 @@ pub(crate) fn handle_keys(
         cam.last_cursor = None;
         cam.pan = Vec2::ZERO;
         cam.target = None;
+        return;
+    }
+    if story_active(&state.game) {
+        if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space) {
+            state.dispatch(UiAction::StoryNext);
+        }
         return;
     }
     let digits = [

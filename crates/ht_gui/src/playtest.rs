@@ -47,6 +47,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("06-final-exam-normal", "normal", "exam"),
         ("07-discovery-easy", "easy", "discovery"),
         ("08-discovery-hard", "hard", "discovery"),
+        ("09-arrival-avelune", "normal", "arrival"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -56,8 +57,14 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
         }
         let bounds = bounds_for(&data)?;
-        let mut game = Game::new(data.clone(), 1867);
-        game.roll_bus()?;
+        let mut game = if kind == "arrival" {
+            Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune)?
+        } else {
+            Game::new(data.clone(), 1867)
+        };
+        if kind != "arrival" {
+            game.roll_bus()?;
+        }
         if kind == "transit" {
             // Use an actual high roll, rather than silently changing the movement rules.
             for seed in 1867..1967 {
@@ -170,7 +177,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
                 "{name}: fog would change on the first resumed frame"
             ));
         }
-        manifest.push(serde_json::json!({"id":name,"difficulty":difficulty,"seed":state.game.seed,"fully_charted":fully_charted,"accelerated":kind=="exam","automated_load_check":"passed","human_status":"pending","file":file}));
+        manifest.push(serde_json::json!({"id":name,"difficulty":difficulty,"seed":state.game.seed,"nationality":state.game.nationality,"story_page":state.game.story_page,"fully_charted":fully_charted,"accelerated":kind=="exam","automated_load_check":"passed","human_status":"pending","file":file}));
         outputs.push(file);
     }
     let record = serde_json::json!({"schema":1,"human_sessions_completed":0,"note":"Prepared scenarios only. No human usability or balance results have been collected.","scenarios":manifest});
@@ -193,7 +200,7 @@ mod tests {
         let manifest = std::fs::read(directory.join("manifest.json"));
         let _ = std::fs::remove_dir_all(&directory);
         let files = result.unwrap();
-        assert_eq!(files.len(), 8);
+        assert_eq!(files.len(), 9);
         let manifest: serde_json::Value = serde_json::from_slice(&manifest.unwrap()).unwrap();
         assert_eq!(manifest["human_sessions_completed"], 0);
         for scenario in manifest["scenarios"].as_array().unwrap() {

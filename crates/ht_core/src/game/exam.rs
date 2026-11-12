@@ -91,7 +91,7 @@ impl Game {
 
         let cfg = &self.data.config.final_exam;
         let mut pool: Vec<String> = cfg.decoys.clone();
-        pool.push(cfg.arrival.answer.clone());
+        pool.push(cfg.arrival.answer.replace("{starting_money}",&self.nationality.map_or(self.data.config.start_money,|n|n.profile().starting_money(self.data.config.start_money)).to_string()));
         pool.push(cfg.eviction.answer.clone());
         pool.extend(
             self.data

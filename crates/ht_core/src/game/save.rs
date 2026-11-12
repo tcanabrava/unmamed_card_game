@@ -16,6 +16,10 @@ struct GameSnapshot {
     travel_mode: TravelMode,
     #[serde(default)]
     dice_roll: Option<DiceRoll>,
+    #[serde(default)]
+    nationality: Option<Nationality>,
+    #[serde(default = "completed_story")]
+    story_page: u8,
     rng: Rng,
     round: u32,
     map_index: usize,
@@ -37,9 +41,15 @@ struct GameSnapshot {
     log: Vec<String>,
     pending_end: Option<EndingCause>,
 }
+fn completed_story() -> u8 {
+    3
+}
 pub fn data_signature(data: &GameData) -> Result<String, String> {
     let bytes = serde_json::to_vec(data).map_err(|e| e.to_string())?;
-    Ok(blake3::hash(&bytes).to_hex().to_string())
+    let mut hash = blake3::Hasher::new();
+    hash.update(&bytes);
+    hash.update(NATIONALITIES_JSON.as_bytes());
+    Ok(hash.finalize().to_hex().to_string())
 }
 impl Game {
     pub fn snapshot(&self) -> Result<GameSave, String> {
@@ -55,6 +65,8 @@ impl Game {
                 seed: game.seed,
                 travel_mode: game.travel_mode,
                 dice_roll: game.dice_roll,
+                nationality: game.nationality,
+                story_page: game.story_page,
                 rng: game.rng,
                 round: game.round,
                 map_index: game.map_index,
@@ -103,6 +115,8 @@ impl GameSave {
             seed: state.seed,
             travel_mode: state.travel_mode,
             dice_roll: state.dice_roll,
+            nationality: state.nationality,
+            story_page: state.story_page,
             rng: state.rng,
             round: state.round,
             map_index: state.map_index,
@@ -129,7 +143,14 @@ impl GameSave {
 impl GameSnapshot {
     fn validate(&self, data: &GameData) -> Result<(), String> {
         let bad = || "Invalid saved-game state.".to_string();
-        if self.dice_roll.as_ref().is_some_and(|r| ![6,20].contains(&r.sides) || r.value == 0 || r.value > r.sides || r.sequence == 0) { return Err(bad()); }
+        if self.dice_roll.as_ref().is_some_and(|r| {
+            ![6, 20].contains(&r.sides) || r.value == 0 || r.value > r.sides || r.sequence == 0
+        }) {
+            return Err(bad());
+        }
+        if self.story_page > 3 {
+            return Err(bad());
+        }
         let final_phase = matches!(self.phase, Phase::FinalExam(_) | Phase::GameOver { .. });
         if self.map_index > data.maps.len()
             || (self.map_index == data.maps.len() && !final_phase)

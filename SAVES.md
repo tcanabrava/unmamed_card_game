@@ -42,3 +42,9 @@ silently proceeding as if loading succeeded.
 The UI is manual-save only. The core `GameSave` snapshot API is also available to
 other frontends and testing tools; these GUI files wrap it with exploration/view
 state. Do not treat raw core snapshots as GUI save files.
+
+Campaign saves also preserve fictional nationality and the current arrival-dialogue
+page. Unlocks live separately beside the slot (`run.progress.json` by default), so
+loading an older run does not erase them. Changed nationality rules participate in
+compatibility checks; start a new run after upgrading from a pre-campaign build.
+See [CAMPAIGN.md](CAMPAIGN.md).

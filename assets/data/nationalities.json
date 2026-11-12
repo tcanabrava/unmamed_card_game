@@ -1,0 +1,86 @@
+[
+  {
+    "country": "Avelune",
+    "nationality": "Avelunian",
+    "funding_percent": 100,
+    "recognised_support": true,
+    "description": "Your documents are readily recognised. An exchange network gives you useful contacts and practical support.",
+    "starting_deck": [
+      "polite_excuse",
+      "mom_sent_money",
+      "show_student_card",
+      "ask_nicely",
+      "bureaucratic_form",
+      "portuguese_cafe",
+      "bus_cancelled",
+      "third_coffee",
+      "deep_breath",
+      "mothers_sacrifice",
+      "mom_sent_money",
+      "portuguese_cafe"
+    ]
+  },
+  {
+    "country": "Brumere",
+    "nationality": "Brumerian",
+    "funding_percent": 65,
+    "recognised_support": true,
+    "description": "Your documents are readily recognised, but the same relocation grant is smaller for your passport. Your support network still helps.",
+    "starting_deck": [
+      "polite_excuse",
+      "mom_sent_money",
+      "show_student_card",
+      "ask_nicely",
+      "bureaucratic_form",
+      "portuguese_cafe",
+      "bus_cancelled",
+      "third_coffee",
+      "deep_breath",
+      "mothers_sacrifice",
+      "mom_sent_money",
+      "portuguese_cafe"
+    ]
+  },
+  {
+    "country": "Cindrel",
+    "nationality": "Cindreli",
+    "funding_percent": 100,
+    "recognised_support": false,
+    "description": "You arrive with the same funding, but institutions recognise fewer of your documents and contacts. Getting help takes more effort.",
+    "starting_deck": [
+      "polite_excuse",
+      "pretend_no_french",
+      "show_student_card",
+      "ask_nicely",
+      "bureaucratic_form",
+      "cry_a_little",
+      "bus_cancelled",
+      "third_coffee",
+      "deep_breath",
+      "mothers_sacrifice",
+      "polite_excuse",
+      "bureaucratic_form"
+    ]
+  },
+  {
+    "country": "Dovaryn",
+    "nationality": "Dovaryni",
+    "funding_percent": 65,
+    "recognised_support": false,
+    "description": "A smaller relocation grant and fewer recognised contacts leave you with both barriers at once.",
+    "starting_deck": [
+      "polite_excuse",
+      "pretend_no_french",
+      "show_student_card",
+      "ask_nicely",
+      "bureaucratic_form",
+      "cry_a_little",
+      "bus_cancelled",
+      "third_coffee",
+      "deep_breath",
+      "mothers_sacrifice",
+      "polite_excuse",
+      "bureaucratic_form"
+    ]
+  }
+]

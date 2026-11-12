@@ -42,6 +42,8 @@ pub(crate) struct RunChooser {
     pub open: bool,
     pub consume_keys: bool,
     selected: RunDifficulty,
+    nationality: ht_core::game::Nationality,
+    pub(crate) progress: CampaignProgress,
     current: RunDifficulty,
     city: Option<String>,
     error: Option<String>,
@@ -51,6 +53,7 @@ pub(crate) struct RunChooser {
 #[derive(Component, Clone, Copy)]
 pub(crate) enum RunAction {
     Select(RunDifficulty),
+    Nationality(ht_core::game::Nationality),
     Cancel,
     Start,
     Save,
@@ -62,6 +65,11 @@ impl RunChooser {
     pub fn new(state: &UiState, data_dir: PathBuf) -> Self {
         Self {
             open: false,
+            nationality: state
+                .game
+                .nationality
+                .unwrap_or(ht_core::game::Nationality::Avelune),
+            progress: CampaignProgress::default(),
             consume_keys: false,
             selected: RunDifficulty::current(state),
             current: RunDifficulty::current(state),
@@ -73,6 +81,12 @@ impl RunChooser {
     }
     pub fn show(&mut self, state: &UiState) {
         self.open = true;
+        self.progress.retry();
+        self.nationality = state
+            .game
+            .nationality
+            .filter(|n| self.progress.available(*n))
+            .unwrap_or(ht_core::game::Nationality::Avelune);
         self.selected = RunDifficulty::current(state);
         self.current = self.selected;
         self.city = state.game.map().city.clone();
@@ -145,15 +159,26 @@ impl RunChooser {
                 self.open = false;
                 self.error = None;
             }
+            RunAction::Nationality(n) => {
+                if self.progress.available(n) {
+                    self.nationality = n;
+                    self.error = None;
+                }
+            }
             RunAction::Select(difficulty) => {
                 if self.available(difficulty) {
                     self.selected = difficulty;
                     self.error = None;
                 }
             }
-            RunAction::Start => match self.replacement(state) {
-                Ok(data) => {
-                    state.restart(data, seed);
+            RunAction::Start => match self.replacement(state).and_then(|data| {
+                if !self.progress.available(self.nationality) {
+                    return Err("Finish the previous nationality to unlock this run.".into());
+                }
+                Game::new_campaign(data, seed, self.nationality)
+            }) {
+                Ok(game) => {
+                    state.replace_run(game);
                     exploration.reset_run();
                     self.open = false;
                     self.error = None;
@@ -165,8 +190,12 @@ impl RunChooser {
         false
     }
 }
-pub(crate) fn run_active(chooser: Res<RunChooser>, presentation: Option<Res<Presentation>>) -> bool {
-    !chooser.open && !presentation.is_some_and(|p| p.busy())
+pub(crate) fn run_active(
+    chooser: Res<RunChooser>,
+    presentation: Option<Res<Presentation>>,
+    state: Res<UiState>,
+) -> bool {
+    !chooser.open && !story_active(&state.game) && !presentation.is_some_and(|p| p.busy())
 }
 pub(crate) fn run_button(
     parent: &mut ChildSpawnerCommands,
@@ -225,22 +254,31 @@ pub(crate) fn render_run_chooser(
         return;
     };
     commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node{position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::srgba(0.,0.,0.,0.8))))
-        .with_children(|root|{root.spawn((ScrollablePanel,ScrollPosition::default(),Node{width:Val::Percent(88.),max_width:Val::Px(500.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
+        .with_children(|root|{root.spawn((ScrollablePanel,ScrollPosition::default(),Node{width:Val::Percent(88.),max_width:Val::Px(680.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
         .with_children(|outer|{outer.spawn(Node{flex_direction:FlexDirection::Column,row_gap:Val::Px(12.),flex_shrink:0.,..default()}).with_children(|panel|{
-            panel.spawn(bold(&fonts,"New run / resume",24.,TEXT));
+            panel.spawn(bold(&fonts,"A place to begin",24.,TEXT));
+            panel.spawn(text(&fonts,"Four fictional nationalities. One university. Different access to support. Graduate to unlock the next perspective.",14.,TEXT));
+            for n in ht_core::game::Nationality::ALL {
+                let profile=n.profile();
+                let available=chooser.progress.available(n);
+                let label=format!("{}{}. {}{}\n{}",if chooser.nationality==n {"● "}else{""},n.index()+1,profile.country,if available {""}else{" · locked"},if available {profile.summary(state.data.difficulty_presets.get(chooser.selected.id()).map_or(state.data.config.start_money,|p|p.start_money))}else{format!("Graduate as {} to unlock",ht_core::game::Nationality::ALL[n.index()-1].profile().nationality)});
+                run_button(panel,&fonts,&label,available.then_some(RunAction::Nationality(n)),chooser.nationality==n);
+            }
+            panel.spawn(text(&fonts,chooser.nationality.profile().description.clone(),13.,TEXT));
+            if let Some(error)=&chooser.progress.error {panel.spawn(text(&fonts,error,13.,BAD));}
             panel.spawn(text(&fonts,"Starting or resuming replaces this run. Cancel keeps your current game. New runs clear exploration; saves retain it.",14.,DIM));
             if session.has_save() {run_button(panel,&fonts,&session.resume_label(),Some(RunAction::Resume),false);}else{panel.spawn(text(&fonts,"No saved run yet. Use Save [F5] during play.",12.,DIM));}
             if chooser.building_maps {
-                for difficulty in [RunDifficulty::Easy,RunDifficulty::Normal,RunDifficulty::Hard] {
-                    let available=chooser.available(difficulty);
-                    let selected=chooser.selected==difficulty;
-                    let mut label=format!("{}{}{}",if selected {"● "}else{""},difficulty.label(),if available {""}else{" · unavailable"});
-                    if let Some(preset)=state.data.difficulty_presets.get(difficulty.id()) {
-                        label+=&format!("\n{}\n{}",preset.starting_summary(),preset.support_summary(state.data.config.rent_interval));
+                panel.spawn(bold(&fonts,"City size / map difficulty",15.,TEXT));
+                panel.spawn(Node {column_gap:Val::Px(6.), flex_wrap:FlexWrap::Wrap,..default()}).with_children(|row| {
+                    for difficulty in [RunDifficulty::Easy,RunDifficulty::Normal,RunDifficulty::Hard] {
+                        run_button(row,&fonts,difficulty.label(),chooser.available(difficulty).then_some(RunAction::Select(difficulty)),chooser.selected==difficulty);
                     }
-                    run_button(panel,&fonts,&label,available.then_some(RunAction::Select(difficulty)),selected);
+                });
+                if let Some(preset)=state.data.difficulty_presets.get(chooser.selected.id()) {
+                    panel.spawn(text(&fonts,format!("{} · {}",chooser.nationality.profile().summary(preset.start_money),preset.support_summary(state.data.config.rent_interval)),13.,TEXT));
                 }
-                panel.spawn(text(&fonts,"Each option shows its starting resources and support payments. Movement distances, encounter targets and deadlines use the same rules.",13.,DIM));
+                panel.spawn(text(&fonts,"Nationality changes your initial grant and support cards. Map difficulty sets city size and baseline resources. Grades and social do not change with nationality.",12.,DIM));
             }else{panel.spawn(text(&fonts,"Restart the current custom map.",15.,TEXT));}
             if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
             run_button(panel,&fonts,"Start new run",Some(RunAction::Start),false);

@@ -81,9 +81,18 @@ pub(crate) struct DiceFace;
 #[derive(Component)]
 pub(crate) struct DiceExplanation;
 
+fn die_face(sides: u32, value: u32) -> String {
+    if sides == 6 {
+        ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][(value - 1).min(5) as usize].into()
+    } else {
+        value.to_string()
+    }
+}
 pub(crate) fn animate_dice(
     mut commands: Commands,
     time: Res<Time>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut presses: MessageReader<PointerPress>,
     state: Res<UiState>,
     fonts: Option<Res<Fonts>>,
     mut presentation: ResMut<Presentation>,
@@ -91,6 +100,8 @@ pub(crate) fn animate_dice(
     mut faces: Query<(&mut Text, &mut UiTransform), With<DiceFace>>,
     mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
 ) {
+    let advance = keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space);
+    let clicked = presses.read().any(|p| p.button == PointerButton::Primary);
     let Some(fonts) = fonts else {
         return;
     };
@@ -158,27 +169,52 @@ pub(crate) fn animate_dice(
                     ));
                     panel.spawn((
                         DiceFace,
-                        Text::new(roll.value.to_string()),
+                        Text::new(die_face(roll.sides, roll.value)),
                         TextFont::from_font_size(82.).with_font(fonts.bold.clone()),
-                        TextColor(TEXT),
+                        TextColor(INK),
+                        Node {
+                            width: Val::Px(144.),
+                            height: Val::Px(144.),
+                            padding: UiRect::all(Val::Px(12.)),
+                            border_radius: BorderRadius::all(Val::Px(18.)),
+                            ..default()
+                        },
+                        TextLayout::justify(Justify::Center),
+                        BackgroundColor(CARD_FACE),
                         UiTransform::IDENTITY,
                     ));
-                    panel.spawn((DiceExplanation, Visibility::Hidden, text(&fonts, roll.explanation.clone(), 18., TEXT)));
+                    panel.spawn(text(
+                        &fonts,
+                        "Click / Enter to reveal, then continue",
+                        12.,
+                        DIM,
+                    ));
+                    panel.spawn((
+                        DiceExplanation,
+                        Visibility::Hidden,
+                        text(&fonts, roll.explanation.clone(), 18., TEXT),
+                    ));
                 });
             });
     }
     if !presentation.active {
         return;
     }
+    if presentation.elapsed > 0.15 && (advance || clicked) {
+        presentation.elapsed = if presentation.elapsed < 0.9 { 0.9 } else { 2.2 };
+    }
     presentation.elapsed += time.delta_secs();
     let t = presentation.elapsed;
     for (mut face, mut transform) in &mut faces {
         let spinning = t < 0.9;
-        face.0 = if spinning {
-            (1 + ((t * 37.) as u32 % roll.sides)).to_string()
-        } else {
-            roll.value.to_string()
-        };
+        face.0 = die_face(
+            roll.sides,
+            if spinning {
+                1 + ((t * 37.) as u32 % roll.sides)
+            } else {
+                roll.value
+            },
+        );
         transform.rotation = Rot2::radians(if spinning {
             (t * 28.).sin() * (1. - t / 0.9) * 0.22
         } else {
@@ -190,7 +226,13 @@ pub(crate) fn animate_dice(
             1.
         });
     }
-    for mut visible in &mut explanations { *visible = if t < 0.9 { Visibility::Hidden } else { Visibility::Inherited }; }
+    for mut visible in &mut explanations {
+        *visible = if t < 0.9 {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        };
+    }
     if t >= 2.2 {
         presentation.active = false;
         for e in &roots {
@@ -213,5 +255,93 @@ mod tests {
             y = approach(y, 100., 1. - (-14.0_f32 / 120.).exp());
         }
         assert!((x - y).abs() < 0.1 && x <= 100. && y <= 100.);
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct CardExit {
+    elapsed: f32,
+    left: f32,
+    top: f32,
+    transform: UiTransform,
+}
+/// Keep a played card visible long enough to leave the hand instead of popping away.
+pub(crate) fn departing_cards(
+    commands: &mut Commands,
+    fonts: &Fonts,
+    state: &UiState,
+    poses: &CardPoses,
+) {
+    let keys: std::collections::BTreeSet<_> = state
+        .game
+        .hand
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            format!(
+                "{}:{}:{}",
+                state.game.seed,
+                id,
+                state.game.hand[..i]
+                    .iter()
+                    .filter(|other| *other == id)
+                    .count()
+            )
+        })
+        .collect();
+    for (key, pose) in &poses.0 {
+        if keys.contains(key) || !key.starts_with(&format!("{}:", state.game.seed)) {
+            continue;
+        }
+        let Some(id) = key
+            .split(':')
+            .nth(1)
+            .filter(|id| state.data.cards.contains_key(*id))
+        else {
+            continue;
+        };
+        commands
+            .spawn((
+                CardExit {
+                    elapsed: 0.,
+                    left: pose.left,
+                    top: pose.top,
+                    transform: pose.transform,
+                },
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(pose.left),
+                    top: Val::Px(pose.top),
+                    width: Val::Px(CARD_W),
+                    height: Val::Px(CARD_H),
+                    border_radius: BorderRadius::all(Val::Px(14.)),
+                    overflow: Overflow::clip(),
+                    ..default()
+                },
+                BackgroundColor(CARD_FACE),
+                pose.transform,
+                GlobalZIndex(60),
+                Pickable::IGNORE,
+            ))
+            .with_children(|c| card_face(c, fonts, state, id));
+    }
+}
+pub(crate) fn animate_departing_cards(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut cards: Query<(Entity, &mut CardExit, &mut Node, &mut UiTransform)>,
+) {
+    for (entity, mut exit, mut node, mut transform) in &mut cards {
+        exit.elapsed += time.delta_secs();
+        let t = (exit.elapsed / 0.4).min(1.);
+        let ease = t * t * (3. - 2. * t);
+        node.left = Val::Px(exit.left + ease * 180.);
+        node.top = Val::Px(exit.top + ease * 240.);
+        transform.translation = exit.transform.translation;
+        transform.rotation = exit.transform.rotation.slerp(Rot2::degrees(30.), ease);
+        transform.scale = exit.transform.scale.lerp(Vec2::splat(0.15), ease);
+        if t >= 1. {
+            commands.entity(entity).despawn();
+        }
     }
 }

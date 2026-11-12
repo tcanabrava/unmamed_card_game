@@ -7,6 +7,8 @@
 //! the front-end drains with `drain_log()`.
 
 mod actions;
+mod campaign;
+pub use campaign::*;
 mod effects;
 mod encounter;
 mod exam;
@@ -29,6 +31,9 @@ pub struct Game {
     pub seed: u64,
     pub travel_mode: TravelMode,
     pub dice_roll: Option<DiceRoll>,
+    pub nationality: Option<Nationality>,
+    /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
+    pub story_page: u8,
     pub(crate) rng: Rng,
     pub round: u32,
     pub map_index: usize,
@@ -56,6 +61,26 @@ pub struct Game {
 
 impl Game {
     pub fn new(data: Arc<GameData>, seed: u64) -> Self {
+        Self::new_run(data, seed, None)
+    }
+    pub fn new_campaign(
+        data: Arc<GameData>,
+        seed: u64,
+        nationality: Nationality,
+    ) -> Result<Self, String> {
+        if nationality
+            .profile()
+            .starting_deck
+            .iter()
+            .any(|id| !data.cards.contains_key(id))
+        {
+            return Err(
+                "This custom data set does not contain the nationality’s support cards.".into(),
+            );
+        }
+        Ok(Self::new_run(data, seed, Some(nationality)))
+    }
+    fn new_run(data: Arc<GameData>, seed: u64, nationality: Option<Nationality>) -> Self {
         let mut rng = Rng::new(seed);
         let cfg = &data.config;
         let housing = data
@@ -68,7 +93,13 @@ impl Game {
                 .map(|c| c.id.clone())
                 .collect()
         };
-        let deck = Pile::new(cfg.starting_deck.clone(), &mut rng);
+        let starting_deck = nationality
+            .map(|n| n.profile().starting_deck.clone())
+            .unwrap_or_else(|| cfg.starting_deck.clone());
+        let starting_money = nationality.map_or(cfg.start_money, |n| {
+            n.profile().starting_money(cfg.start_money)
+        });
+        let deck = Pile::new(starting_deck, &mut rng);
         let system_events = Pile::new(ids_of(SystemKind::Event), &mut rng);
         let system_modifiers = Pile::new(ids_of(SystemKind::Modifier), &mut rng);
 
@@ -76,13 +107,15 @@ impl Game {
             seed,
             travel_mode: TravelMode::Walk,
             dice_roll: None,
+            nationality,
+            story_page: if nationality.is_some() { 0 } else { 3 },
             rng,
             round: 0,
             map_index: 0,
             position: String::new(),
             previous: String::new(),
             student: Student {
-                money: cfg.start_money,
+                money: starting_money,
                 grades: cfg.start_grades,
                 social: cfg.start_social,
                 ects: 0,
@@ -114,10 +147,9 @@ impl Game {
             game.draw_card();
         }
         let mut arrival = game.data.config.final_exam.arrival.clone();
-        arrival.answer = arrival.answer.replace(
-            "{starting_money}",
-            &game.data.config.start_money.to_string(),
-        );
+        arrival.answer = arrival
+            .answer
+            .replace("{starting_money}", &starting_money.to_string());
         game.remember(arrival);
         game.start_round();
         game.settle();
@@ -126,7 +158,12 @@ impl Game {
 
     pub(crate) fn present_roll(&mut self, sides: u32, value: u32, explanation: String) {
         let sequence = self.dice_roll.as_ref().map_or(1, |r| r.sequence + 1);
-        self.dice_roll = Some(DiceRoll {sequence, sides, value, explanation});
+        self.dice_roll = Some(DiceRoll {
+            sequence,
+            sides,
+            value,
+            explanation,
+        });
     }
 
     pub(crate) fn say(&mut self, s: String) {

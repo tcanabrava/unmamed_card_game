@@ -33,6 +33,8 @@ pub(crate) fn camera_control(
     mut state: ResMut<UiState>,
     mut cam: ResMut<CameraControl>,
     keys: Res<ButtonInput<KeyCode>>,
+    chooser: Res<RunChooser>,
+    presentation: Res<Presentation>,
     time: Res<Time>,
     terrain: Res<TerrainCache>,
     window: Single<&Window>,
@@ -52,20 +54,24 @@ pub(crate) fn camera_control(
     {
         cam.target = Some(map_point(node, &terrain) + Vec2::new(RIGHT / 2., -90.) * cam.zoom);
     }
+    let active = !chooser.open && !story_active(&state.game) && !presentation.busy();
     let mut dir = Vec2::ZERO;
-    if keys.any_pressed([KeyCode::KeyA, KeyCode::ArrowLeft]) {
+    if active && keys.any_pressed([KeyCode::KeyA, KeyCode::ArrowLeft]) {
         dir.x -= 1.0;
     }
-    if keys.any_pressed([KeyCode::KeyD, KeyCode::ArrowRight]) {
+    if active && keys.any_pressed([KeyCode::KeyD, KeyCode::ArrowRight]) {
         dir.x += 1.0;
     }
-    if keys.any_pressed([KeyCode::KeyW, KeyCode::ArrowUp]) {
+    if active && keys.any_pressed([KeyCode::KeyW, KeyCode::ArrowUp]) {
         dir.y += 1.0;
     }
-    if keys.any_pressed([KeyCode::KeyS, KeyCode::ArrowDown]) {
+    if active && keys.any_pressed([KeyCode::KeyS, KeyCode::ArrowDown]) {
         dir.y -= 1.0;
     }
     let mut pan = std::mem::take(&mut cam.pan);
+    if !active {
+        pan = Vec2::ZERO;
+    }
     if dir != Vec2::ZERO {
         pan += dir.normalize() * 900.0 * cam.zoom * dt;
     }

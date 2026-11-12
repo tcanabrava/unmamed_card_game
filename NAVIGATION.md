@@ -84,3 +84,7 @@ RUSTC_WRAPPER= cargo run --release --offline -- --difficulty normal --seed 1867 
 
 Reproducible player scenarios and the unfilled human-results form are documented in
 [PLAYTEST.md](PLAYTEST.md). Prepared fixtures are not completed human sessions.
+
+The GUI now opens with four sequential, **fictional** nationality runs and a short
+arrival dialogue. Graduation unlocks the next perspective. Map size is a separate
+choice. Dice and hand changes are animated. See [campaign rules and content](CAMPAIGN.md).

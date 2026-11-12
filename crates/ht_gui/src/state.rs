@@ -48,6 +48,9 @@ pub(crate) struct Tooltip;
 
 #[derive(Component, Clone, Debug)]
 pub(crate) enum UiAction {
+    StoryNext,
+    StoryBack,
+    ReplayStory,
     RollBus,
     SetTravelMode(ht_core::data::TravelMode),
     Inspect(String),
@@ -113,6 +116,10 @@ impl UiState {
     }
 
     pub(crate) fn dispatch(&mut self, action: UiAction) {
+        if story_active(&self.game) && !matches!(action, UiAction::StoryNext | UiAction::StoryBack)
+        {
+            return;
+        }
         let filter_only = matches!(action, UiAction::PlacePage(_))
             || matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
         let hand_before = self.game.hand.clone();
@@ -146,6 +153,20 @@ impl UiState {
             }
             UiAction::FindPlayer => {
                 self.recenter = true;
+                Ok(())
+            }
+            UiAction::StoryNext => {
+                self.game.story_page = (self.game.story_page + 1).min(3);
+                Ok(())
+            }
+            UiAction::StoryBack => {
+                self.game.story_page = self.game.story_page.saturating_sub(1);
+                Ok(())
+            }
+            UiAction::ReplayStory => {
+                if self.game.nationality.is_some() {
+                    self.game.story_page = 0;
+                }
                 Ok(())
             }
             UiAction::RollBus => self.game.roll_bus(),
@@ -206,8 +227,11 @@ impl UiState {
     }
 
     pub(crate) fn restart(&mut self, data: Arc<GameData>, seed: u64) {
-        self.game = Game::new(data.clone(), seed);
-        self.data = data;
+        self.replace_run(Game::new(data, seed));
+    }
+    pub(crate) fn replace_run(&mut self, game: Game) {
+        self.data = game.data.clone();
+        self.game = game;
         self.log.clear();
         self.inspected = None;
         self.finder = PlaceFinder::default();
