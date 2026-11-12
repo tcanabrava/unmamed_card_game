@@ -89,6 +89,12 @@ pub struct BuildingSite {
     pub access: [f32; 2],
     pub access_distance_m: u32,
     #[serde(default)]
+    pub access_kind: String,
+    #[serde(default)]
+    pub entrance_osm_id: Option<String>,
+    #[serde(default)]
+    pub street_way_id: u64,
+    #[serde(default)]
     pub roof_z: f32,
     #[serde(default)]
     pub access_z: f32,

@@ -1,0 +1,1208 @@
+{
+  "difficulty": "hard",
+  "preparation_seed": 1867,
+  "rejected_unsafe_connector_candidates": 159902,
+  "mapped_entrances": 7,
+  "places": [
+    {
+      "id": "gare",
+      "building": "way/209293282",
+      "entrance": "node/1378101781",
+      "access_kind": "mapped_main",
+      "gap_m": 0,
+      "review": false
+    },
+    {
+      "id": "auchan",
+      "building": "way/8603699",
+      "entrance": "node/636021344",
+      "access_kind": "mapped",
+      "gap_m": 0,
+      "review": false
+    },
+    {
+      "id": "ban_gasperich",
+      "building": "way/751331032",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "belval",
+      "building": "way/165401539",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "bonnevoie_couch",
+      "building": "way/156932124",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "cessange_rooms",
+      "building": "way/131279595",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "clausen_bars",
+      "building": "way/216534891",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "cloche_mall",
+      "building": "way/694130336",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "cloche_tram",
+      "building": "way/1423058779",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "gare_empty",
+      "building": "way/112487137",
+      "entrance": "node/8984858611",
+      "access_kind": "mapped",
+      "gap_m": 0,
+      "review": false
+    },
+    {
+      "id": "gare_rooms",
+      "building": "way/943999380",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "glacis",
+      "building": "way/778656833",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "grand_rue",
+      "building": "way/172914658",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "grund",
+      "building": "way/926780522",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "hamilius",
+      "building": "way/643060803",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "kirchberg",
+      "building": "way/108445817",
+      "entrance": "node/1968302871",
+      "access_kind": "mapped",
+      "gap_m": 0,
+      "review": false
+    },
+    {
+      "id": "kirchberg_campus",
+      "building": "way/440687004",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 19,
+      "review": true
+    },
+    {
+      "id": "limpertsberg",
+      "building": "way/1239593539",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "neumunster",
+      "building": "way/32858724",
+      "entrance": "node/370137595",
+      "access_kind": "mapped_main",
+      "gap_m": 0,
+      "review": false
+    },
+    {
+      "id": "pfaffenthal",
+      "building": "way/1285557939",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "pfaffenthal_lift",
+      "building": "way/502762887",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "philharmonie",
+      "building": "way/1323940326",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 15,
+      "review": true
+    },
+    {
+      "id": "place_armes",
+      "building": "way/692798721",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "place_paris",
+      "building": "way/681138462",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "rotondes",
+      "building": "way/123658684",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "rue_strasbourg",
+      "building": "way/157108722",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 4,
+      "review": true
+    },
+    {
+      "id": "building_way_792235978",
+      "building": "way/792235978",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_241909054",
+      "building": "way/241909054",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_120656785",
+      "building": "way/120656785",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_1185319906",
+      "building": "way/1185319906",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 14,
+      "review": true
+    },
+    {
+      "id": "building_way_163742460",
+      "building": "way/163742460",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_161967516",
+      "building": "way/161967516",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_99260857",
+      "building": "way/99260857",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_164340726",
+      "building": "way/164340726",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_110527662",
+      "building": "way/110527662",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 24,
+      "review": true
+    },
+    {
+      "id": "building_way_978196545",
+      "building": "way/978196545",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_489138322",
+      "building": "way/489138322",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_696724292",
+      "building": "way/696724292",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 23,
+      "review": true
+    },
+    {
+      "id": "building_relation_2194641",
+      "building": "relation/2194641",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "building_way_162751126",
+      "building": "way/162751126",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_758182500",
+      "building": "way/758182500",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1218614697",
+      "building": "way/1218614697",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_489130442",
+      "building": "way/489130442",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_157934780",
+      "building": "way/157934780",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 18,
+      "review": true
+    },
+    {
+      "id": "building_way_212114166",
+      "building": "way/212114166",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_193848395",
+      "building": "way/193848395",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "building_way_91560591",
+      "building": "way/91560591",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_337635247",
+      "building": "way/337635247",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "building_way_163871456",
+      "building": "way/163871456",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_567155704",
+      "building": "way/567155704",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_187645815",
+      "building": "way/187645815",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_1339869698",
+      "building": "way/1339869698",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_161685764",
+      "building": "way/161685764",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_734621483",
+      "building": "way/734621483",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_161746172",
+      "building": "way/161746172",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_130870146",
+      "building": "way/130870146",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_162140707",
+      "building": "way/162140707",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_164331929",
+      "building": "way/164331929",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_26481167",
+      "building": "way/26481167",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_125677376",
+      "building": "way/125677376",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_152064453",
+      "building": "way/152064453",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_215826241",
+      "building": "way/215826241",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_1156389525",
+      "building": "way/1156389525",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_1387943932",
+      "building": "way/1387943932",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_131547437",
+      "building": "way/131547437",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_120817638",
+      "building": "way/120817638",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_1338023768",
+      "building": "way/1338023768",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 10,
+      "review": true
+    },
+    {
+      "id": "building_way_99417245",
+      "building": "way/99417245",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_172206099",
+      "building": "way/172206099",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 14,
+      "review": true
+    },
+    {
+      "id": "building_way_215826242",
+      "building": "way/215826242",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_624283935",
+      "building": "way/624283935",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_571437680",
+      "building": "way/571437680",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 15,
+      "review": true
+    },
+    {
+      "id": "building_way_144655332",
+      "building": "way/144655332",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 10,
+      "review": true
+    },
+    {
+      "id": "building_way_219355390",
+      "building": "way/219355390",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "building_way_95631698",
+      "building": "way/95631698",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_162121949",
+      "building": "way/162121949",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_1042858993",
+      "building": "way/1042858993",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_571132097",
+      "building": "way/571132097",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_477877388",
+      "building": "way/477877388",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_1222280205",
+      "building": "way/1222280205",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 10,
+      "review": true
+    },
+    {
+      "id": "building_way_1064570565",
+      "building": "way/1064570565",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_162076931",
+      "building": "way/162076931",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_137714726",
+      "building": "way/137714726",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_219684604",
+      "building": "way/219684604",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_540406276",
+      "building": "way/540406276",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 12,
+      "review": true
+    },
+    {
+      "id": "building_way_120512665",
+      "building": "way/120512665",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_131321433",
+      "building": "way/131321433",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_203080270",
+      "building": "way/203080270",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_593034916",
+      "building": "way/593034916",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1224475043",
+      "building": "way/1224475043",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_1222542122",
+      "building": "way/1222542122",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_161863379",
+      "building": "way/161863379",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    },
+    {
+      "id": "building_way_163743578",
+      "building": "way/163743578",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_128402841",
+      "building": "way/128402841",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_187538279",
+      "building": "way/187538279",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_1232639858",
+      "building": "way/1232639858",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_798405628",
+      "building": "way/798405628",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_101159971",
+      "building": "way/101159971",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_relation_2017775",
+      "building": "relation/2017775",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_174903288",
+      "building": "way/174903288",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_1339869480",
+      "building": "way/1339869480",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 4,
+      "review": true
+    },
+    {
+      "id": "building_way_734621499",
+      "building": "way/734621499",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_487433622",
+      "building": "way/487433622",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_161912511",
+      "building": "way/161912511",
+      "entrance": "node/9596948046",
+      "access_kind": "mapped_main",
+      "gap_m": 9,
+      "review": false
+    },
+    {
+      "id": "building_way_161244440",
+      "building": "way/161244440",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_163742065",
+      "building": "way/163742065",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_208442651",
+      "building": "way/208442651",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1230389730",
+      "building": "way/1230389730",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_187645833",
+      "building": "way/187645833",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 4,
+      "review": true
+    },
+    {
+      "id": "building_way_193848390",
+      "building": "way/193848390",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_570961946",
+      "building": "way/570961946",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 8,
+      "review": true
+    },
+    {
+      "id": "building_way_164255287",
+      "building": "way/164255287",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 13,
+      "review": true
+    },
+    {
+      "id": "building_way_164194798",
+      "building": "way/164194798",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 14,
+      "review": true
+    },
+    {
+      "id": "building_way_571132144",
+      "building": "way/571132144",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_372592356",
+      "building": "way/372592356",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_92702885",
+      "building": "way/92702885",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_926235736",
+      "building": "way/926235736",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_164180252",
+      "building": "way/164180252",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_824262789",
+      "building": "way/824262789",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 18,
+      "review": true
+    },
+    {
+      "id": "building_way_1222279813",
+      "building": "way/1222279813",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_489221273",
+      "building": "way/489221273",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_162294038",
+      "building": "way/162294038",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1338023573",
+      "building": "way/1338023573",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 21,
+      "review": true
+    },
+    {
+      "id": "building_way_48993766",
+      "building": "way/48993766",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_123658683",
+      "building": "way/123658683",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_157509364",
+      "building": "way/157509364",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_1337806354",
+      "building": "way/1337806354",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_400496498",
+      "building": "way/400496498",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_937386244",
+      "building": "way/937386244",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_155639270",
+      "building": "way/155639270",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_29050032",
+      "building": "way/29050032",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1273524070",
+      "building": "way/1273524070",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 7,
+      "review": true
+    },
+    {
+      "id": "building_way_164194757",
+      "building": "way/164194757",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 5,
+      "review": true
+    },
+    {
+      "id": "building_way_1309935326",
+      "building": "way/1309935326",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 3,
+      "review": true
+    },
+    {
+      "id": "building_way_945243339",
+      "building": "way/945243339",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 15,
+      "review": true
+    },
+    {
+      "id": "building_way_170447965",
+      "building": "way/170447965",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_29050030",
+      "building": "way/29050030",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 0,
+      "review": true
+    },
+    {
+      "id": "building_way_241165520",
+      "building": "way/241165520",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_250696256",
+      "building": "way/250696256",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 14,
+      "review": true
+    },
+    {
+      "id": "building_way_146186401",
+      "building": "way/146186401",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_157938110",
+      "building": "way/157938110",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_195216442",
+      "building": "way/195216442",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_24457240",
+      "building": "way/24457240",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_561624482",
+      "building": "way/561624482",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 2,
+      "review": true
+    },
+    {
+      "id": "building_way_1238416398",
+      "building": "way/1238416398",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_164340685",
+      "building": "way/164340685",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 1,
+      "review": true
+    },
+    {
+      "id": "building_way_1222279569",
+      "building": "way/1222279569",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 6,
+      "review": true
+    },
+    {
+      "id": "building_way_171829819",
+      "building": "way/171829819",
+      "entrance": "node/11917881084",
+      "access_kind": "mapped",
+      "gap_m": 2,
+      "review": false
+    },
+    {
+      "id": "building_way_162076977",
+      "building": "way/162076977",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 9,
+      "review": true
+    },
+    {
+      "id": "building_way_247988066",
+      "building": "way/247988066",
+      "entrance": null,
+      "access_kind": "estimated",
+      "gap_m": 11,
+      "review": true
+    }
+  ]
+}

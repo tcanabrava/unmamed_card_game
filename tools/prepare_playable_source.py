@@ -24,7 +24,7 @@ def main():
     projection=source['projection']; K=projection['K'];shift=projection['shift']
     def project(lon,lat):return [round((lon-projection['lon0'])*K-shift[0],3),round((projection['lat0']-lat)*K*projection['y_scale']-shift[1],3)]
     def inside(p):return all(real['origin'][i]<=p[i]<=real['origin'][i]+([real['width'],real['height']][i]-1)*real['step'] for i in range(2))
-    roads=[];buildings=[];entrances=[]
+    roads=[];buildings=[];entrances=[];rail_barriers=[]
     class Handler(osmium.SimpleHandler):
         def node(self,node):
             tags=dict(node.tags)
@@ -33,8 +33,11 @@ def main():
                 if inside(p):entrances.append({'id':node.id,'position':p,'main':tags['entrance']=='main'})
         def way(self,way):
             tags=dict(way.tags)
-            if not walkable(tags):return
+            if not walkable(tags) and tags.get('railway') not in {'rail','light_rail','tram'}:return
             nodes=[(n.ref,project(n.lon,n.lat)) for n in way.nodes if n.location.valid()]
+            if tags.get('railway') in {'rail','light_rail','tram'} and tags.get('tunnel')!='yes':
+                rail_barriers.extend([[pa,pb] for (_,pa),(_,pb) in zip(nodes,nodes[1:]) if inside(pa) and inside(pb)])
+            if not walkable(tags):return
             for (a,pa),(b,pb) in zip(nodes,nodes[1:]):
                 if inside(pa) and inside(pb) and a!=b:
                     roads.append({'a':a,'b':b,'pa':pa,'pb':pb,'way':way.id,'highway':tags['highway'],'bridge':tags.get('bridge') in {'yes','viaduct'}})
@@ -49,7 +52,7 @@ def main():
                 identifier=('way/' if area.from_way() else 'relation/')+str(area.orig_id())
                 buildings.append({'id':identifier,'rings':[ring]+holes,'tags':{k:v for k,v in tags.items() if k in {'name','building','amenity','shop','tourism','addr:street','addr:housenumber'}}})
     Handler().apply_file(str(ROOT/'real_maps/raw/luxembourg.osm.pbf'),locations=True,idx='flex_mem')
-    result={'version':1,'osm_sha256':source['osm_sha256'],'prepared_sha256':source['prepared_sha256'],'scale':real['vertical_scale'],'entrances':entrances,'roads':roads,'buildings':sorted(buildings,key=lambda b:b['id'])}
+    result={'version':1,'osm_sha256':source['osm_sha256'],'prepared_sha256':source['prepared_sha256'],'scale':real['vertical_scale'],'rail_barriers':rail_barriers,'entrances':entrances,'roads':roads,'buildings':sorted(buildings,key=lambda b:b['id'])}
     (ROOT/'real_maps/playable_source.json').write_text(json.dumps(result,separators=(',',':'),ensure_ascii=False)+'\n')
     print(f'{len(roads)} walking segments; {len(buildings)} building footprints')
 if __name__=='__main__':main()

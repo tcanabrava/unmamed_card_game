@@ -298,6 +298,12 @@ fn validate_navigation(map: &Map, err: &mut impl FnMut(String)) {
             err(invalid("destination has no building"));
             continue;
         };
+        if !["", "mapped_main", "mapped", "estimated"].contains(&building.access_kind.as_str())
+            || (building.access_kind.starts_with("mapped") && building.entrance_osm_id.is_none())
+            || (building.access_kind == "estimated" && building.entrance_osm_id.is_some())
+        {
+            err(invalid("entrance provenance"));
+        }
         if !buildings.insert(&building.osm_id) {
             err(invalid("duplicate building destination"));
         }

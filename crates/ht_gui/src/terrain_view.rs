@@ -22,7 +22,7 @@ pub(crate) struct TerrainCache {
     streets: ht_terrain::street_routes::StreetRoutes,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) route_notice: String,
-    pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32)>,
+    pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32, String)>,
     route_key: Option<(String, Option<String>, u64)>,
     route_mesh: Option<Handle<Mesh>>,
     pub(crate) navigation_height: f32,
@@ -97,7 +97,12 @@ pub(crate) fn update_terrain(
             n.building.as_ref().map(|b| {
                 (
                     n.id.clone(),
-                    (b.osm_id.clone(), b.fictional, b.access_distance_m),
+                    (
+                        b.osm_id.clone(),
+                        b.fictional,
+                        b.access_distance_m,
+                        b.access_kind.clone(),
+                    ),
                 )
             })
         })
@@ -252,15 +257,32 @@ pub(crate) fn location_description(
     if !known {
         return ("Unexplored location".into(), None);
     }
-    if let Some((_id, fictional, _gap)) = terrain.building_sites.get(node) {
-        return (
-            if *fictional {
-                "Real building · game venue".into()
-            } else {
-                "Mapped building".into()
-            },
-            Some("Street access is estimated from the footprint, not a surveyed entrance."),
-        );
+    if let Some((_id, fictional, gap, kind)) = terrain.building_sites.get(node) {
+        let venue = if *fictional {
+            "Real building · game venue"
+        } else {
+            "Mapped building"
+        };
+        return match kind.as_str() {
+            "mapped_main" => (
+                format!("{venue} · mapped main entrance"),
+                Some(
+                    "OSM entrance; its street connector avoids mapped buildings, water and railway crossings.",
+                ),
+            ),
+            "mapped" => (
+                format!("{venue} · mapped entrance"),
+                Some(
+                    "OSM entrance; its street connector avoids mapped buildings, water and railway crossings.",
+                ),
+            ),
+            _ => (
+                format!("{venue} · estimated access ({gap} m)"),
+                Some(
+                    "Doorway position is estimated. The connector avoids mapped buildings, water and railway crossings.",
+                ),
+            ),
+        };
     }
     let Some(place) = terrain.anchor_details.get(node) else {
         return (
@@ -289,6 +311,28 @@ pub(crate) fn location_description(
 mod location_tests {
     use super::*;
     use ht_terrain::anchors::AnchorPlacement;
+    #[test]
+    fn entrance_precision_is_explicit_and_stays_hidden_under_fog() {
+        let mut cache = TerrainCache::default();
+        for (kind, label) in [
+            ("mapped_main", "mapped main entrance"),
+            ("mapped", "mapped entrance"),
+            ("estimated", "estimated access (18 m)"),
+        ] {
+            cache
+                .building_sites
+                .insert("place".into(), ("way/123".into(), true, 18, kind.into()));
+            assert!(
+                location_description(&cache, "place", true)
+                    .0
+                    .contains(label)
+            );
+            assert_eq!(
+                location_description(&cache, "place", false),
+                ("Unexplored location".into(), None)
+            );
+        }
+    }
     #[test]
     fn unexplored_locations_never_disclose_the_anchor_source_or_precision() {
         let mut terrain = TerrainCache::default();

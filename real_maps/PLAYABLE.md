@@ -16,7 +16,13 @@ Selection reserves chapter references, essential housing tiers, food, work and s
 venues. Remaining destinations use a seeded ordering with geographic and purpose
 coverage. Each selected building is unique and has access to the largest connected
 walking network. Mapped main entrances are preferred, then other mapped entrances;
-otherwise access is estimated from the outer footprint boundary. The maximum gap
+otherwise access is estimated from the outer footprint boundary. Connectors that
+cut through mapped buildings, water polygons or surface railway lines are rejected;
+if a main entrance cannot connect safely, another mapped entrance is tried before
+estimation. The inspector distinguishes all three cases and shows estimated gaps.
+`access-audit-easy.json`, `access-audit-normal.json` and `access-audit-hard.json` record
+source entrance/way IDs and mark estimated or long-gap connections for human review.
+These checks do not establish permission to enter or detect every unmapped gate. The maximum gap
 to the street is 12 map units (about 29 metres). This estimates access, not permission
 to enter a building. Fictional uses of real buildings are labelled as game venues.
 

@@ -17,6 +17,35 @@ def inside(p,ring):
     for a,b in zip(ring,ring[1:]+ring[:1]):
         if (a[1]>p[1])!=(b[1]>p[1]) and p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]:result=not result
     return result
+def proper_cross(a,b,c,d):
+    def orient(a,b,c):return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    return orient(a,b,c)*orient(a,b,d)<-1e-9 and orient(c,d,a)*orient(c,d,b)<-1e-9
+
+def solid(p,rings):return inside(p,rings[0]) and not any(inside(p,h) for h in rings[1:])
+
+def clear_connector(a,b,own,polygons,rails):
+    if dist(a,b)<1e-6:return True
+    probes=[[a[i]+(b[i]-a[i])*t for i in range(2)] for t in [.01,.25,.5,.75,.99]]
+    if any(solid(p,own) for p in probes) or any(proper_cross(a,b,c,d) for ring in own for c,d in zip(ring,ring[1:]+ring[:1])):return False
+    for rings in polygons:
+        if rings is own:continue
+        if any(solid(p,rings) for p in probes):return False
+        if any(proper_cross(a,b,c,d) for ring in rings for c,d in zip(ring,ring[1:]+ring[:1])):return False
+    return not any(proper_cross(a,b,c,d) for c,d in rails)
+
+class ObstacleIndex:
+    def __init__(self,polygons,rails,cell=30.):
+        self.cell=cell;self.polygons=polygons;self.rails=rails;self.grid=collections.defaultdict(set)
+        for kind,items in [('p',polygons),('r',rails)]:
+            for i,item in enumerate(items):
+                points=item[0] if kind=='p' else item
+                for key in self.keys([min(p[j] for p in points) for j in range(2)],[max(p[j] for p in points) for j in range(2)]):self.grid[key].add((kind,i))
+    def keys(self,a,b):
+        return [(x,y) for x in range(math.floor(min(a[0],b[0])/self.cell),math.floor(max(a[0],b[0])/self.cell)+1) for y in range(math.floor(min(a[1],b[1])/self.cell),math.floor(max(a[1],b[1])/self.cell)+1)]
+    def clear(self,a,b,own):
+        items=set().union(*(self.grid[key] for key in self.keys(a,b)))
+        return clear_connector(a,b,own,[self.polygons[i] for k,i in items if k=='p'],[self.rails[i] for k,i in items if k=='r'])
+
 def roof_point(rings):
     ring=rings[0];centre=[sum(p[i] for p in ring)/len(ring) for i in range(2)]
     if inside(centre,ring) and not any(inside(centre,hole) for hole in rings[1:]):return centre
@@ -72,20 +101,24 @@ def generate(seed=1867,check=False):
         if r['a'] not in component:continue
         for x in range(math.floor(min(r['pa'][0],r['pb'][0])/cell),math.floor(max(r['pa'][0],r['pb'][0])/cell)+1):
             for y in range(math.floor(min(r['pa'][1],r['pb'][1])/cell),math.floor(max(r['pa'][1],r['pb'][1])/cell)+1):grid[x,y].append(i)
-    candidates=[]
+    obstacles=ObstacleIndex([b['rings'] for b in source['buildings']]+[land['rings'] for land in real['land'] if land['kind']=='water'],source.get('rail_barriers',[]))
+    candidates=[];rejected=0
     entrances={tuple(e['position']):e for e in source.get('entrances',[])}
     for building in source['buildings']:
         ring=building['rings'][0];best=None
         mapped=[entrances[tuple(p)] for p in ring if tuple(p) in entrances]
-        mains=[e for e in mapped if e['main']]
-        access_points=[e['position'] for e in (mains or mapped)] if mapped else [p for a,b in zip(ring,ring[1:]+ring[:1]) for p in (a,[(a[0]+b[0])/2,(a[1]+b[1])/2])]
-        for points in [access_points]:
+        groups=[('mapped_main',[e['position'] for e in mapped if e['main']]),('mapped',[e['position'] for e in mapped if not e['main']]),('estimated',[p for a,b in zip(ring,ring[1:]+ring[:1]) for p in (a,[(a[0]+b[0])/2,(a[1]+b[1])/2])])]
+        access_kind='estimated'
+        for kind,points in groups:
             for p in points:
                 gx,gy=math.floor(p[0]/cell),math.floor(p[1]/cell)
                 indices={i for x in range(gx-1,gx+2) for y in range(gy-1,gy+2) for i in grid[x,y]}
                 for i in indices:
                     r=roads[i];q,t=project(p,r['pa'],r['pb']);gap=dist(p,q)
-                    if gap<=12. and (best is None or (gap,i)<(best[0],best[1])):best=(gap,i,q,t,p)
+                    if gap<=12. and (best is None or (gap,i)<(best[0],best[1])):
+                        if not obstacles.clear(p,q,building['rings']):rejected+=1;continue
+                        best=(gap,i,q,t,p)
+            if best is not None:access_kind=kind;break
         if best is None:continue
         centre=[sum(p[i] for p in ring)/len(ring) for i in range(2)]
         tags=building['tags'];kind=tags.get('amenity',tags.get('shop',tags.get('building','')))
@@ -94,7 +127,7 @@ def generate(seed=1867,check=False):
         if not name:
             street=tags.get('addr:street','');number=tags.get('addr:housenumber','');address=f'{number} {street}'.strip()
             name=f'{purpose.replace("_"," ").title()} · {address or building["id"]} (game venue)'
-        candidates.append({'source':building,'centre':centre,'best':best,'kind':purpose,'name':name,'fictional':fictional})
+        candidates.append({'source':building,'centre':centre,'best':best,'access_kind':access_kind,'kind':purpose,'name':name,'fictional':fictional})
     # Preserve only narrative references and reviewed landmarks, assigning each a unique real footprint.
     required=set(anchors)
     for path in (ROOT/'assets/data/maps').glob('*.json'):
@@ -159,7 +192,7 @@ def generate(seed=1867,check=False):
                 venue_label={'residence':'Student housing','cheap_residence':'Room to rent','job':'Student workplace','bar':'Neighbourhood bar','restaurant':'Neighbourhood kitchen','university':'Study centre'}.get(c['kind'],'Meeting place')
                 name=f'{venue_label} · {district["name"]} {n+1}'
             nodes.append({'id':c['id'],'name':name,'type':c['kind'],'pos':roof_point(c['source']['rings']),'district':min(legacy['districts'],key=lambda d:dist(d['pos'],c['centre']))['id'],
-                'building':{'osm_id':c['source']['id'],'rings':c['source']['rings'],'access':access,'fictional':c['fictional'],'access_distance_m':round(c['best'][0]/scale),'access_z':elevation(access),'roof_z':max(elevation(p) for ring in c['source']['rings'] for p in ring)+heights.get(tuple(c['source']['rings'][0][0]),12.)}})
+                'building':{'osm_id':c['source']['id'],'rings':c['source']['rings'],'access':access,'fictional':c['fictional'],'access_distance_m':round(c['best'][0]/scale),'access_kind':c['access_kind'],'entrance_osm_id':('node/'+str(entrances[tuple(access)]['id'])) if c['access_kind']!='estimated' else None,'street_way_id':roads[c['best'][1]]['way'],'access_z':elevation(access),'roof_z':max(elevation(p) for ring in c['source']['rings'] for p in ring)+heights.get(tuple(c['source']['rings'][0][0]),12.)}})
         routes=[];distances={};retained=set()
         for a in nodes:
             costs,previous=dijkstra(g,endpoints[a['id']]);distances[a['id']]={}
@@ -187,7 +220,13 @@ def generate(seed=1867,check=False):
         encoded=json.dumps(city,separators=(',',':'),ensure_ascii=False,sort_keys=True)+'\n'
         if check:
             if dest.read_text()!=encoded:raise ValueError(f'{dest}: generated snapshot differs; regenerate it')
-        else:dest.write_text(encoded)
+        elif not dest.exists() or dest.read_text()!=encoded:dest.write_text(encoded)
+        audit={'difficulty':label,'preparation_seed':seed,'rejected_unsafe_connector_candidates':rejected,'mapped_entrances':sum(n['building']['access_kind']!='estimated' for n in nodes),'places':[{'id':n['id'],'building':n['building']['osm_id'],'entrance':n['building']['entrance_osm_id'],'access_kind':n['building']['access_kind'],'gap_m':n['building']['access_distance_m'],'review':n['building']['access_kind']=='estimated' or n['building']['access_distance_m']>15} for n in nodes]}
+        audit_path=ROOT/f'real_maps/access-audit-{label}.json'
+        audit_json=json.dumps(audit,indent=2,ensure_ascii=False)+'\n'
+        if check:
+            if audit_path.read_text()!=audit_json:raise ValueError(f'{audit_path}: access audit differs')
+        elif not audit_path.exists() or audit_path.read_text()!=audit_json:audit_path.write_text(audit_json)
         print(f'{label}: {count} buildings, {len(retained)} street/access segments, {len(routes)} direct routes')
         for c in selected:c.pop('_snap',None)
     return chosen

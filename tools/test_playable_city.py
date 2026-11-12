@@ -1,6 +1,6 @@
 """Small source-topology regressions; run with python -m unittest discover -s tools."""
 import unittest
-from generate_playable_city import dijkstra, project, roof_point, inside
+from generate_playable_city import dijkstra, project, roof_point, inside, clear_connector
 from prepare_playable_source import walkable
 class WalkingTopologyTests(unittest.TestCase):
     def test_railways_and_restricted_roads_are_not_walking_connections(self):
@@ -25,3 +25,12 @@ class WalkingTopologyTests(unittest.TestCase):
         p=roof_point(rings)
         self.assertTrue(inside(p,rings[0]))
         self.assertFalse(inside(p,rings[1]))
+
+    def test_estimated_access_rejects_building_water_and_rail_crossings(self):
+        own=[[[0.,0.],[2.,0.],[2.,2.],[0.,2.]]]
+        obstacle=[[[3.,0.],[4.,0.],[4.,2.],[3.,2.]]]
+        self.assertFalse(clear_connector([2.,1.],[5.,1.],own,[obstacle],[]))
+        self.assertFalse(clear_connector([2.,1.],[5.,1.],own,[],[[[3.,0.],[3.,2.]]]))
+        self.assertFalse(clear_connector([0.,1.],[5.,1.],own,[],[]))
+        self.assertTrue(clear_connector([2.,1.],[5.,1.],own,[],[]))
+        self.assertTrue(clear_connector([2.,1.],[2.,1.],own,[],[]))

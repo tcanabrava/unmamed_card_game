@@ -23,7 +23,8 @@ outside 1–10 are rejected before a run is replaced.
 
 ## Bot comparison
 
-Using the unchanged Smart bot and identical game seeds 0–999, destination count
+These measurements use the maps and rules at commit `e1f8d88`; subsequent GIS
+corrections can change results. Using the unchanged Smart bot and identical game seeds 0–999, destination count
 alone produced graduation rates of 2.1% (Easy), 7.0% (Normal), and 7.6% (Hard).
 Fewer destinations removed useful services, so count alone did not produce the
 intended difficulty order. With the resource presets, the same seeds produced
