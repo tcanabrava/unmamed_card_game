@@ -1,11 +1,10 @@
 //! Cards: the student's, the enemies' and the System's.
 
-use serde::Deserialize;
 use super::Effect;
 use super::{Memory, Outcome};
+use serde::{Deserialize, Serialize};
 
-
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CardKind {
     /// Roll a d20 against `difficulty`; `good` on success, `bad` on failure.
@@ -16,7 +15,7 @@ pub enum CardKind {
     Modifier,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Card {
     pub id: String,
@@ -39,7 +38,7 @@ pub struct Card {
 }
 
 /// An enemy's move ("intent"). Its effects hit the student unless blocked.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EnemyCard {
     pub id: String,
@@ -49,7 +48,7 @@ pub struct EnemyCard {
     pub effects: Vec<Effect>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
     pub id: String,
@@ -69,7 +68,7 @@ pub struct Enemy {
     pub memory: Option<Memory>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SystemKind {
     /// Played on the System's turn.
@@ -78,7 +77,7 @@ pub enum SystemKind {
     Modifier,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemCard {
     pub id: String,
@@ -102,7 +101,7 @@ impl SystemCard {
 }
 
 /// A rule the Politician puts on a node for a few rounds.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Law {
     pub id: String,

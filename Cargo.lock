@@ -3080,6 +3080,7 @@ dependencies = [
 name = "ht_core"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "serde",
  "serde_json",
 ]
@@ -3091,6 +3092,8 @@ dependencies = [
  "bevy",
  "ht_core",
  "ht_terrain",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

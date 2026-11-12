@@ -1,0 +1,44 @@
+# Save and resume
+
+The GUI has one explicit save slot. **Save [F5]** records the run; **Resume [F9]**
+opens the run dialog and **Resume saved run** confirms loading it. Cancel retains
+the active run. There is no autosave: starting a new game leaves the previous slot
+available until you explicitly save the new run.
+
+The default file is `$XDG_STATE_HOME/hostile-takeover/run.json`, or
+`$HOME/.local/state/hostile-takeover/run.json` when XDG_STATE_HOME is unset.
+Override it with `--save-file FILE`. To resume directly:
+
+```sh
+RUSTC_WRAPPER= cargo run --release --offline -- --resume --save-file target/my-run.json
+# Supply the same --data DIR if the save uses custom game data.
+```
+
+A save includes the complete game state: RNG, draw/discard piles, enemies, police,
+laws, memories, phase, encounter intent/deck/roll and final-exam questions. It also
+retains the selected difficulty and walking/transit mode, explored terrain across
+cities, camera position/zoom, inspected destination, finder filter/page, lifted
+card, selected modifiers and GUI history. The save contains references and state,
+not a duplicate copy of the large map data.
+
+Resuming restores the RNG rather than restarting from the initial seed. Repeating
+the same action after reloading therefore produces the same next roll, card and
+outcome. The core tests exercise all phases and compare continued runs exactly.
+The final-exam sentinel map index resolves to the last chapter for GUI rendering.
+
+The versioned format carries a BLAKE3 signature of canonical loaded game data.
+The loader checks the difficulty, data signature, embedded map availability, state
+references/indices, view values, fog dimensions and map keys before replacing any
+active state. Changed rules, maps or data presets require a new run (or the matching
+older data/build). Save format/rules changes must receive an appropriate version
+change; compatibility is deliberately conservative.
+
+Writes use a sibling temporary file, flush/sync it, then rename it into place.
+Failed writes retain the previous slot. Saved input is size-limited; malformed
+state, incompatible data and invalid fog/view records produce an error while the
+active run remains intact. A failed `--resume` opens an error dialog rather than
+silently proceeding as if loading succeeded.
+
+The UI is manual-save only. The core `GameSave` snapshot API is also available to
+other frontends and testing tools; these GUI files wrap it with exploration/view
+state. Do not treat raw core snapshots as GUI save files.

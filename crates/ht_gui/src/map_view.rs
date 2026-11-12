@@ -423,7 +423,7 @@ pub(crate) fn project_map_labels(
         (
             Or<(
                 With<MapUiBlocker>,
-                With<PlacePanel>,
+                With<ScrollablePanel>,
                 With<FanCard>,
                 With<Tooltip>,
             )>,

@@ -1,9 +1,9 @@
 //! Optional data-driven resource presets. Normal inherits config.json.
 use super::Config;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct DifficultyPreset {
     pub start_money: i32,
     pub start_grades: i32,
@@ -35,7 +35,7 @@ impl DifficultyPreset {
         format!("€{} from home every {interval} rounds", self.allowance)
     }
 }
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Overrides {
     start_money: Option<i32>,

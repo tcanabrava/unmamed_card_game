@@ -333,3 +333,87 @@ pub(crate) fn fog_log_line(
         line.into()
     }
 }
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ExplorationSave {
+    seed: Option<u64>,
+    key: String,
+    player: Option<[f32; 2]>,
+    memories: BTreeMap<String, MemorySave>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MemorySave {
+    min: [f32; 2],
+    max: [f32; 2],
+    visited: Vec<bool>,
+}
+impl Exploration {
+    pub(crate) fn export_save(&self) -> ExplorationSave {
+        ExplorationSave {
+            seed: self.seed,
+            key: self.key.clone(),
+            player: self.player.map(|p| p.to_array()),
+            memories: self
+                .memories
+                .iter()
+                .map(|(key, m)| {
+                    (
+                        key.clone(),
+                        MemorySave {
+                            min: m.bounds.min.to_array(),
+                            max: m.bounds.max.to_array(),
+                            visited: m.visited.clone(),
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }
+}
+impl ExplorationSave {
+    pub(crate) fn restore(self, game: &Game, revision: u64) -> Result<Exploration, String> {
+        let keys: BTreeSet<_> = game
+            .data
+            .maps
+            .iter()
+            .map(|m| m.city.as_ref().unwrap_or(&m.id).as_str())
+            .collect();
+        if self.seed != Some(game.seed)
+            || !keys.contains(self.key.as_str())
+            || !self.memories.contains_key(&self.key)
+            || self.player.is_none_or(|p| p.iter().any(|x| !x.is_finite()))
+        {
+            return Err("Invalid saved exploration.".into());
+        }
+        let mut memories = BTreeMap::new();
+        for (key, memory) in self.memories {
+            let min = Vec2::from(memory.min);
+            let max = Vec2::from(memory.max);
+            if !keys.contains(key.as_str())
+                || memory.visited.len() != FOG_SIZE * FOG_SIZE
+                || !min.is_finite()
+                || !max.is_finite()
+                || !min.cmplt(max).all()
+                || (max - min).max_element() > 1e7
+            {
+                return Err("Invalid saved fog grid.".into());
+            }
+            memories.insert(
+                key,
+                Memory {
+                    bounds: MapBounds { min, max },
+                    visited: memory.visited,
+                },
+            );
+        }
+        Ok(Exploration {
+            seed: self.seed,
+            key: self.key,
+            player: self.player.map(Vec2::from),
+            memories,
+            revision,
+        })
+    }
+}

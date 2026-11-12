@@ -7,6 +7,7 @@ pub(crate) fn rebuild_ui(
     mut state: ResMut<UiState>,
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
+    session: Res<SaveSession>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -36,7 +37,7 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal);
-            side_panel(root, &fonts, state, size, &exploration, &terrain);
+            side_panel(root, &fonts, state, size, &exploration, &terrain, &session);
             overlay(root, &fonts, state, size, &pal);
             hand_fan(root, &fonts, state, size);
         });
@@ -87,6 +88,7 @@ pub(crate) fn side_panel(
     size: Vec2,
     exploration: &Exploration,
     terrain: &TerrainCache,
+    session: &SaveSession,
 ) {
     let g = &state.game;
     root.spawn((
@@ -111,6 +113,20 @@ pub(crate) fn side_panel(
             "New game / difficulty [N]",
             Some(UiAction::NewGame),
         );
+        p.spawn(Node {
+            column_gap: Val::Px(6.),
+            ..default()
+        })
+        .with_children(|row| {
+            run_button(row, fonts, "Save [F5]", Some(RunAction::Save), false);
+            run_button(
+                row,
+                fonts,
+                "Resume [F9]",
+                session.has_save().then_some(RunAction::Resume),
+                false,
+            );
+        });
         if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
             p.spawn(Node {
                 column_gap: Val::Px(6.),

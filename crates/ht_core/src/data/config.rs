@@ -1,10 +1,9 @@
 //! Balance numbers, housing tiers, the Final Exam and endings.
 
-use serde::Deserialize;
 use super::{Effect, Memory};
+use serde::{Deserialize, Serialize};
 
-
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct HousingTier {
     pub id: String,
@@ -24,7 +23,7 @@ pub struct HousingTier {
     pub home_node_type: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FinalExamConfig {
     pub name: String,
@@ -40,7 +39,7 @@ pub struct FinalExamConfig {
     pub decoys: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub deadline_rounds: u32,
@@ -84,7 +83,7 @@ pub struct Config {
 
 // ---------------------------------------------------------------- endings --
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EndingCause {
     Broke,
@@ -117,7 +116,7 @@ impl EndingCause {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ending {
     pub id: String,

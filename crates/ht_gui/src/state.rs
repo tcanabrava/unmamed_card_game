@@ -99,6 +99,13 @@ impl UiState {
         }
     }
 
+    pub(crate) fn notice(&mut self, message: String) {
+        self.log.push_back(message);
+        while self.log.len() > LOG_KEEP {
+            self.log.pop_front();
+        }
+        self.dirty = true;
+    }
     pub(crate) fn touch(&mut self) {
         self.dirty = true;
         self.map_dirty = true;

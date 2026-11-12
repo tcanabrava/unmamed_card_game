@@ -25,6 +25,7 @@ pub(crate) fn handle_clicks(
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
     mut exploration: ResMut<Exploration>,
+    session: Res<SaveSession>,
     mut cam: ResMut<CameraControl>,
 ) {
     // One action per frame: the UI is rebuilt right after, so later presses
@@ -47,14 +48,39 @@ pub(crate) fn handle_clicks(
     }
     if let Some(action) = run_action {
         chooser.consume_keys = true;
-        if chooser.apply(
-            action,
-            &mut state,
-            &mut exploration,
-            ht_core::assets::time_seed(),
-        ) {
-            let zoom = cam.zoom;
-            *cam = CameraControl { zoom, ..default() };
+        if matches!(action, RunAction::Save) {
+            if !chooser.open {
+                let result = session.save(&state, &exploration, &cam);
+                state.notice(match result {
+                    Ok(()) => "Run saved.".into(),
+                    Err(e) => format!("✗ Could not save: {e}"),
+                });
+                state.dirty = true;
+            }
+        } else if matches!(action, RunAction::Resume) {
+            if chooser.open {
+                match session.resume(&mut state, &mut exploration, &mut cam) {
+                    Ok(()) => {
+                        chooser.open = false;
+                        state.notice("Saved run resumed.".into());
+                    }
+                    Err(e) => chooser.show_error(e),
+                }
+            } else {
+                chooser.show(&state);
+                cam.press = None;
+                cam.target = None;
+            }
+        } else {
+            if chooser.apply(
+                action,
+                &mut state,
+                &mut exploration,
+                ht_core::assets::time_seed(),
+            ) {
+                let zoom = cam.zoom;
+                *cam = CameraControl { zoom, ..default() };
+            }
         }
     } else if !chooser.open {
         if let Some(action) = action {
@@ -79,6 +105,8 @@ pub(crate) fn handle_keys(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
+    session: Res<SaveSession>,
+    exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
     if chooser.consume_keys {
@@ -91,7 +119,16 @@ pub(crate) fn handle_keys(
         }
         return;
     }
-    if keys.just_pressed(KeyCode::KeyN) {
+    if keys.just_pressed(KeyCode::F5) {
+        let result = session.save(&state, &exploration, &cam);
+        state.notice(match result {
+            Ok(()) => "Run saved.".into(),
+            Err(e) => format!("✗ Could not save: {e}"),
+        });
+        state.dirty = true;
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyN) || keys.just_pressed(KeyCode::F9) {
         chooser.show(&state);
         cam.press = None;
         cam.last_cursor = None;

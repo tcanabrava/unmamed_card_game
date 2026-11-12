@@ -1,7 +1,7 @@
 //! A fog-aware destination finder, sorted by gameplay stop distance.
 use crate::prelude::*;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum PlaceFilter {
     #[default]
     All,
@@ -301,15 +301,14 @@ pub(crate) fn place_finder(
 }
 
 #[derive(Component)]
-pub(crate) struct PlacePanel;
+pub(crate) struct ScrollablePanel;
 
-/// The map's wheel handler ignores UI, so give the clipped inspection panel
-/// its own scrolling. Walking ancestors lets labels and buttons scroll it too.
-pub(crate) fn scroll_places(
+/// Give clipped inspection and run-dialog panels their own scrolling. Walking ancestors lets labels and buttons scroll it too.
+pub(crate) fn scroll_panels(
     mut wheel: MessageReader<MouseWheel>,
     hover: Res<HoverMap>,
     parents: Query<&ChildOf>,
-    mut panels: Query<(&ComputedNode, &mut ScrollPosition), With<PlacePanel>>,
+    mut panels: Query<(&ComputedNode, &mut ScrollPosition), With<ScrollablePanel>>,
 ) {
     let delta = wheel
         .read()

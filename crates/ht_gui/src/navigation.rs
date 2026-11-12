@@ -83,7 +83,7 @@ fn inspector(
     height: f32,
 ) {
     root.spawn((
-        PlacePanel,
+        ScrollablePanel,
         ScrollPosition::default(),
         Node {
             position_type: PositionType::Absolute,

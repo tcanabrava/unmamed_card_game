@@ -4,7 +4,7 @@ use super::Effect;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Periodic {
     pub every: u32,
@@ -12,7 +12,7 @@ pub struct Periodic {
     pub effects: Vec<Effect>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Season {
     pub id: String,
@@ -34,7 +34,7 @@ fn one() -> f32 {
 
 // ------------------------------------------------------------------ nodes --
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeAction {
     pub label: String,
@@ -53,7 +53,7 @@ pub struct NodeAction {
     pub on_win: Vec<Effect>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeType {
     pub id: String,
@@ -61,7 +61,7 @@ pub struct NodeType {
     pub actions: Vec<NodeAction>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapNode {
     pub id: String,
@@ -81,7 +81,7 @@ pub struct MapNode {
 }
 
 /// A selected real footprint with an estimated, street-connected access point.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BuildingSite {
     pub osm_id: String,
@@ -161,7 +161,7 @@ pub struct TransitNetwork {
 }
 
 /// Offline distances and shared geometry routes between building access points.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CityNavigation {
     #[serde(default)]
     pub transit: Option<TransitNetwork>,
@@ -175,7 +175,7 @@ pub struct CityNavigation {
 }
 
 /// A neighbourhood label drawn on the map.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct District {
     pub id: String,
@@ -188,7 +188,7 @@ pub struct District {
 }
 
 /// A river drawn on the terrain, as a polyline in map coordinates.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct River {
     pub name: String,
@@ -196,7 +196,7 @@ pub struct River {
 }
 
 /// A round area on the terrain: `forest` or `park`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Area {
     pub kind: String,
@@ -205,7 +205,7 @@ pub struct Area {
 }
 
 /// How an edge is travelled. Purely visual for now: every edge is one step.
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EdgeKind {
     #[default]
@@ -216,7 +216,7 @@ pub enum EdgeKind {
 }
 
 /// `["a", "b"]` or `["a", "b", "bus"]` in JSON.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(try_from = "Vec<String>")]
 pub struct Edge {
     pub a: String,
@@ -250,7 +250,7 @@ impl TryFrom<Vec<String>> for Edge {
 }
 
 /// A city graph shared by several season maps (`cities/<id>.json`).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct City {
     #[serde(default)]
@@ -267,7 +267,7 @@ pub struct City {
     pub edges: Vec<Edge>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Objective {
     Ects { at_least: i32 },
@@ -276,7 +276,7 @@ pub enum Objective {
     Housing { at_least: String },
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Map {
     #[serde(default)]

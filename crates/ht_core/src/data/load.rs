@@ -1,14 +1,16 @@
 //! `GameData`: loading every JSON file, then cross-checking them.
 
 use super::*;
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct GameData {
     pub config: Config,
+    pub difficulty: String,
     pub difficulty_presets: BTreeMap<String, DifficultyPreset>,
     pub cards: BTreeMap<String, Card>,
     pub enemy_cards: BTreeMap<String, EnemyCard>,
@@ -158,6 +160,7 @@ impl GameData {
         difficulty_presets[difficulty].apply(&mut config);
 
         let data = GameData {
+            difficulty: difficulty.into(),
             difficulty_presets,
             config,
             cards: index("cards.json", cards, &mut errs),

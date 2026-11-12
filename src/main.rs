@@ -26,6 +26,8 @@ fn main() {
             data_dir: args.data,
             show_run_chooser: args.show_run_chooser,
             allow_transit: args.transit,
+            save_file: args.save_file,
+            resume: args.resume,
             assets,
         },
     );

@@ -11,6 +11,8 @@ mod effects;
 mod encounter;
 mod exam;
 mod query;
+mod save;
+pub use save::{GameSave, data_signature};
 mod turn;
 mod types;
 

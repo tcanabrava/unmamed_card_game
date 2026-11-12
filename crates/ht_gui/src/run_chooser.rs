@@ -53,6 +53,8 @@ pub(crate) enum RunAction {
     Select(RunDifficulty),
     Cancel,
     Start,
+    Save,
+    Resume,
 }
 #[derive(Component)]
 pub(crate) struct RunChooserRoot;
@@ -123,6 +125,10 @@ impl RunChooser {
         }
         Ok(Arc::new(data))
     }
+    pub(crate) fn show_error(&mut self, error: String) {
+        self.open = true;
+        self.error = Some(error);
+    }
     pub fn apply(
         &mut self,
         action: RunAction,
@@ -134,6 +140,7 @@ impl RunChooser {
             return false;
         }
         match action {
+            RunAction::Save | RunAction::Resume => {}
             RunAction::Cancel => {
                 self.open = false;
                 self.error = None;
@@ -161,7 +168,7 @@ impl RunChooser {
 pub(crate) fn run_active(chooser: Res<RunChooser>) -> bool {
     !chooser.open
 }
-fn run_button(
+pub(crate) fn run_button(
     parent: &mut ChildSpawnerCommands,
     fonts: &Fonts,
     label: &str,
@@ -201,6 +208,7 @@ pub(crate) fn render_run_chooser(
     mut commands: Commands,
     chooser: Res<RunChooser>,
     state: Res<UiState>,
+    session: Res<SaveSession>,
     fonts: Option<Res<Fonts>>,
     roots: Query<Entity, With<RunChooserRoot>>,
 ) {
@@ -217,10 +225,11 @@ pub(crate) fn render_run_chooser(
         return;
     };
     commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node{position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::srgba(0.,0.,0.,0.8))))
-        .with_children(|root|{root.spawn((Node{width:Val::Percent(88.),max_width:Val::Px(500.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
-        .with_children(|panel|{
-            panel.spawn(bold(&fonts,"Start a new run",24.,TEXT));
-            panel.spawn(text(&fonts,"Starting replaces this run and clears explored terrain. Cancel keeps your current game.",14.,DIM));
+        .with_children(|root|{root.spawn((ScrollablePanel,ScrollPosition::default(),Node{width:Val::Percent(88.),max_width:Val::Px(500.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
+        .with_children(|outer|{outer.spawn(Node{flex_direction:FlexDirection::Column,row_gap:Val::Px(12.),flex_shrink:0.,..default()}).with_children(|panel|{
+            panel.spawn(bold(&fonts,"New run / resume",24.,TEXT));
+            panel.spawn(text(&fonts,"Starting or resuming replaces this run. Cancel keeps your current game. New runs clear exploration; saves retain it.",14.,DIM));
+            if session.has_save() {run_button(panel,&fonts,&session.resume_label(),Some(RunAction::Resume),false);}else{panel.spawn(text(&fonts,"No saved run yet. Use Save [F5] during play.",12.,DIM));}
             if chooser.building_maps {
                 for difficulty in [RunDifficulty::Easy,RunDifficulty::Normal,RunDifficulty::Hard] {
                     let available=chooser.available(difficulty);
@@ -236,7 +245,7 @@ pub(crate) fn render_run_chooser(
             if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
             run_button(panel,&fonts,"Start new run",Some(RunAction::Start),false);
             run_button(panel,&fonts,"Cancel [Escape]",Some(RunAction::Cancel),false);
-        });});
+        });});});
 }
 
 #[cfg(test)]
@@ -371,6 +380,7 @@ mod tests {
             .insert_resource(exploration)
             .insert_resource(CameraControl::default())
             .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<SaveSession>()
             .add_systems(Update, handle_keys);
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()

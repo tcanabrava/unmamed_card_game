@@ -22,6 +22,7 @@ mod navigation;
 mod overlay;
 mod palette;
 mod panels;
+mod persistence;
 mod places;
 mod run_chooser;
 mod setup;
@@ -44,6 +45,7 @@ mod prelude {
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
+    pub(crate) use crate::persistence::*;
     pub(crate) use crate::places::*;
     pub(crate) use crate::run_chooser::*;
     pub(crate) use crate::setup::*;
@@ -112,6 +114,8 @@ pub struct GuiOptions {
     /// Open the run chooser initially, for reproducible UI previews.
     pub show_run_chooser: bool,
     pub allow_transit: bool,
+    pub save_file: Option<std::path::PathBuf>,
+    pub resume: bool,
 }
 
 pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
@@ -130,6 +134,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     }
     let inspect_stop = options
         .inspect_stop
+        .clone()
         .filter(|id| game.map().node(id).is_some());
     let mut state = UiState {
         game,
@@ -153,12 +158,40 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         state.log.push_back(error);
     }
 
-    let chooser = RunChooser::new(
-        &state,
-        options
-            .data_dir
-            .unwrap_or_else(|| options.assets.join("data")),
+    let data_dir = options
+        .data_dir
+        .clone()
+        .unwrap_or_else(|| options.assets.join("data"));
+    let session = SaveSession::new(
+        options.save_file.unwrap_or_else(SaveSession::default_path),
+        data_dir.clone(),
     );
+    let mut initial_exploration = Exploration::default();
+    let mut initial_camera = CameraControl {
+        zoom: options.zoom.unwrap_or(1.),
+        ..default()
+    };
+    let mut resume_error = None;
+    if options.resume {
+        if let Err(error) =
+            session.resume(&mut state, &mut initial_exploration, &mut initial_camera)
+        {
+            resume_error = Some(error);
+        }
+    }
+    if let Some(id) = options.inspect_stop
+        && state.game.map().node(&id).is_some()
+    {
+        state.inspected = Some(id.clone());
+        state.finder.focus = Some(id);
+    }
+    if let Some(zoom) = options.zoom {
+        initial_camera.zoom = zoom;
+    }
+    let mut chooser = RunChooser::new(&state, data_dir);
+    if let Some(error) = resume_error {
+        chooser.show_error(error);
+    }
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -177,22 +210,20 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     )
     .insert_resource(state)
     .insert_resource(chooser)
-    .init_resource::<Exploration>()
+    .insert_resource(initial_exploration)
+    .insert_resource(session)
     .init_resource::<FogView>()
     .init_resource::<NavigationView>()
     .insert_resource(Weather::default())
     .insert_resource(TerrainCache::default())
-    .insert_resource(CameraControl {
-        zoom: options.zoom.unwrap_or(1.0),
-        ..default()
-    })
+    .insert_resource(initial_camera)
     .add_systems(Startup, setup)
     .add_systems(
         Update,
         (
             handle_clicks,
             handle_keys,
-            scroll_places.run_if(run_active),
+            scroll_panels,
             handle_minimap.run_if(run_active),
             handle_map_mouse.run_if(run_active),
             handle_hover,

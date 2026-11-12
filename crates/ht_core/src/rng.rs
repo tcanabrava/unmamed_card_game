@@ -4,7 +4,9 @@
 //! forever, regardless of dependency upgrades. That matters for bug reports
 //! ("seed 1234 crashes on round 17") and for balance simulations.
 
-#[derive(Debug, Clone)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Rng {
     state: u64,
 }

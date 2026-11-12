@@ -8,7 +8,7 @@ impl Game {
     }
 
     pub fn map(&self) -> &Map {
-        &self.data.maps[self.map_index]
+        &self.data.maps[self.map_index.min(self.data.maps.len() - 1)]
     }
 
     pub fn node_name(&self, id: &str) -> String {

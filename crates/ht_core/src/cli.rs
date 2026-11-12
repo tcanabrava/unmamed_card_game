@@ -12,6 +12,8 @@ Usage: hostile_takeover [options]
   --text            play in the terminal instead of the window
   --auto            watch a bot play (in the terminal)
 Developer options (window only):
+  --save-file FILE  GUI save slot (default: user state directory)
+  --resume          resume the GUI save slot
   --transit         start with walking + transit routing
   --show-run-chooser open the new-run dialog (UI previews)
   --screenshot FILE save a screenshot after start-up, then quit
@@ -26,6 +28,8 @@ pub struct Args {
     pub difficulty: Option<String>,
     pub show_run_chooser: bool,
     pub transit: bool,
+    pub save_file: Option<PathBuf>,
+    pub resume: bool,
     pub data: Option<PathBuf>,
     pub text: bool,
     pub auto: bool,
@@ -64,6 +68,8 @@ impl Args {
                     a.difficulty = Some(v);
                 }
                 "--data" => a.data = Some(PathBuf::from(value("--data"))),
+                "--save-file" => a.save_file = Some(PathBuf::from(value("--save-file"))),
+                "--resume" => a.resume = true,
                 "--transit" => a.transit = true,
                 "--show-run-chooser" => a.show_run_chooser = true,
                 "--text" => a.text = true,

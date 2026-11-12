@@ -1,9 +1,11 @@
 //! Types the game state is made of.
 
+use serde::{Deserialize, Serialize};
+
 use crate::data::*;
 use crate::rng::Rng;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Student {
     pub money: i32,
     pub grades: i32,
@@ -21,7 +23,7 @@ pub struct Student {
 }
 
 /// A draw pile with a discard pile that is reshuffled in when it runs out.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Pile {
     pub draw: Vec<String>,
     pub discard: Vec<String>,
@@ -30,7 +32,10 @@ pub struct Pile {
 impl Pile {
     pub(crate) fn new(mut cards: Vec<String>, rng: &mut Rng) -> Self {
         rng.shuffle(&mut cards);
-        Pile { draw: cards, discard: Vec::new() }
+        Pile {
+            draw: cards,
+            discard: Vec::new(),
+        }
     }
 
     pub(crate) fn draw(&mut self, rng: &mut Rng) -> Option<String> {
@@ -42,7 +47,7 @@ impl Pile {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {
     /// Something was waiting on the node the student arrived at.
     Arrival,
@@ -52,7 +57,7 @@ pub enum Context {
     SystemTurn,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Source {
     NodeEnemy(String),
     Police,
@@ -60,7 +65,7 @@ pub enum Source {
     Action(Vec<Effect>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RollInfo {
     pub card: String,
     pub roll: u32,
@@ -72,7 +77,7 @@ pub struct RollInfo {
     pub success: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Encounter {
     pub enemy: String,
     pub resolve: i32,
@@ -86,7 +91,7 @@ pub struct Encounter {
     pub last_roll: Option<RollInfo>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Exam {
     pub resolve: i32,
     pub patience: i32,
@@ -96,22 +101,29 @@ pub struct Exam {
     pub(crate) asked: Vec<usize>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Phase {
     /// Start of the turn: play help/bus cards, then roll the bus.
     Bus,
     /// Pick a destination up to `steps` away.
-    Move { steps: u32 },
+    Move {
+        steps: u32,
+    },
     /// Pick a node option.
     Node,
     Encounter(Encounter),
     /// Map cleared: choose one of these cards.
-    Draft { choices: Vec<String> },
+    Draft {
+        choices: Vec<String>,
+    },
     FinalExam(Exam),
-    GameOver { cause: EndingCause, text: String },
+    GameOver {
+        cause: EndingCause,
+        text: String,
+    },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NodeOptionKind {
     Action(usize),
     Rest,
@@ -119,20 +131,20 @@ pub enum NodeOptionKind {
     Leave,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NodeOption {
     pub label: String,
     pub kind: NodeOptionKind,
     pub available: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActiveLaw {
     pub law: String,
     pub expires: u32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) enum EncounterResult {
     Won,
     Lost,
@@ -140,4 +152,3 @@ pub(crate) enum EncounterResult {
 }
 
 pub type ActionResult = Result<(), String>;
-

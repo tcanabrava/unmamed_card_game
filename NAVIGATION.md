@@ -14,6 +14,13 @@
   Custom `--data` paths are preserved; unavailable or unbaked replacements fail
   before discarding the current game. Custom maps without difficulty variants can
   restart using their loaded settings.
+- **Save/resume:** use Save or **F5** for the current GUI save slot. Resume or **F9**
+  opens the run dialog; **Resume saved run** confirms replacement of the current run.
+  Saves preserve RNG/decks, encounters and exams, difficulty, travel mode, fog,
+  camera, inspected place, finder and card selections. New runs leave the slot intact
+  until explicitly saved. There is no autosave. `--resume --save-file FILE` loads a
+  chosen slot at launch; `--data` must match the saved data set. Corrupt, incompatible
+  or unbaked saves are rejected before replacing the active game. See [SAVES.md](SAVES.md).
 - **Resource presets:** the chooser lists starting money, grades, social and support
   payments for every option. Easy supplies larger buffers, Hard smaller ones; Normal
   inherits `config.json`. The HUD shows the support amount and interval during play.

@@ -1,0 +1,357 @@
+//! Versioned complete game snapshots, including RNG and private deck state.
+use super::*;
+use serde::{Deserialize, Serialize};
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameSave {
+    version: u32,
+    difficulty: String,
+    signature: String,
+    state: GameSnapshot,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GameSnapshot {
+    seed: u64,
+    travel_mode: TravelMode,
+    rng: Rng,
+    round: u32,
+    map_index: usize,
+    position: String,
+    previous: String,
+    student: Student,
+    hand: Vec<String>,
+    deck: Pile,
+    node_enemies: BTreeMap<String, String>,
+    police: String,
+    police_cooldown: u32,
+    politician: String,
+    laws: BTreeMap<String, ActiveLaw>,
+    system_events: Pile,
+    system_modifiers: Pile,
+    system_hand: Vec<String>,
+    memories: Vec<Memory>,
+    phase: Phase,
+    log: Vec<String>,
+    pending_end: Option<EndingCause>,
+}
+pub fn data_signature(data: &GameData) -> Result<String, String> {
+    let bytes = serde_json::to_vec(data).map_err(|e| e.to_string())?;
+    Ok(blake3::hash(&bytes).to_hex().to_string())
+}
+impl Game {
+    pub fn snapshot(&self) -> Result<GameSave, String> {
+        Ok(self.snapshot_with_signature(&data_signature(&self.data)?))
+    }
+    pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
+        let game = self.clone();
+        GameSave {
+            version: 1,
+            difficulty: self.data.difficulty.clone(),
+            signature: signature.into(),
+            state: GameSnapshot {
+                seed: game.seed,
+                travel_mode: game.travel_mode,
+                rng: game.rng,
+                round: game.round,
+                map_index: game.map_index,
+                position: game.position,
+                previous: game.previous,
+                student: game.student,
+                hand: game.hand,
+                deck: game.deck,
+                node_enemies: game.node_enemies,
+                police: game.police,
+                police_cooldown: game.police_cooldown,
+                politician: game.politician,
+                laws: game.laws,
+                system_events: game.system_events,
+                system_modifiers: game.system_modifiers,
+                system_hand: game.system_hand,
+                memories: game.memories,
+                phase: game.phase,
+                log: game.log,
+                pending_end: game.pending_end,
+            },
+        }
+    }
+}
+impl GameSave {
+    pub fn difficulty(&self) -> &str {
+        &self.difficulty
+    }
+    pub fn round(&self) -> u32 {
+        self.state.round
+    }
+    pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
+        if self.version != 1 {
+            return Err("Unsupported saved-game version.".into());
+        }
+        if self.difficulty != data.difficulty || self.signature != data_signature(&data)? {
+            return Err(
+                "Saved game uses different rules or map data. Load the same data set and build."
+                    .into(),
+            );
+        }
+        self.state.validate(&data)?;
+        let state = self.state;
+        Ok(Game {
+            data,
+            seed: state.seed,
+            travel_mode: state.travel_mode,
+            rng: state.rng,
+            round: state.round,
+            map_index: state.map_index,
+            position: state.position,
+            previous: state.previous,
+            student: state.student,
+            hand: state.hand,
+            deck: state.deck,
+            node_enemies: state.node_enemies,
+            police: state.police,
+            police_cooldown: state.police_cooldown,
+            politician: state.politician,
+            laws: state.laws,
+            system_events: state.system_events,
+            system_modifiers: state.system_modifiers,
+            system_hand: state.system_hand,
+            memories: state.memories,
+            phase: state.phase,
+            log: state.log,
+            pending_end: state.pending_end,
+        })
+    }
+}
+impl GameSnapshot {
+    fn validate(&self, data: &GameData) -> Result<(), String> {
+        let bad = || "Invalid saved-game state.".to_string();
+        let final_phase = matches!(self.phase, Phase::FinalExam(_) | Phase::GameOver { .. });
+        if self.map_index > data.maps.len()
+            || (self.map_index == data.maps.len() && !final_phase)
+            || self.round == 0
+            || self.round > data.config.deadline_rounds.saturating_add(1)
+        {
+            return Err(bad());
+        }
+        let map = &data.maps[self.map_index.min(data.maps.len() - 1)];
+        if map.node(&self.position).is_none()
+            || map.node(&self.previous).is_none()
+            || map.node(&self.police).is_none()
+            || map.node(&self.politician).is_none()
+            || self.student.housing >= data.config.housing.len()
+            || self
+                .student
+                .home
+                .as_ref()
+                .is_some_and(|id| map.node(id).is_none())
+            || !(0..=20).contains(&self.student.grades)
+            || !(0..=10).contains(&self.student.social)
+            || self.student.ects < 0
+            || self.student.rent < 0
+            || self.memories.is_empty()
+        {
+            return Err(bad());
+        }
+        if self.travel_mode == TravelMode::Transit && !map.has_transit() {
+            return Err(bad());
+        }
+        if self.hand.len() > data.config.hand_max
+            || self
+                .hand
+                .iter()
+                .chain(&self.deck.draw)
+                .chain(&self.deck.discard)
+                .any(|id| !data.cards.contains_key(id))
+        {
+            return Err(bad());
+        }
+        if self
+            .system_events
+            .draw
+            .iter()
+            .chain(&self.system_events.discard)
+            .any(|id| {
+                !data
+                    .system_cards
+                    .get(id)
+                    .is_some_and(|c| c.kind == SystemKind::Event)
+            })
+            || self
+                .system_modifiers
+                .draw
+                .iter()
+                .chain(&self.system_modifiers.discard)
+                .chain(&self.system_hand)
+                .any(|id| {
+                    !data
+                        .system_cards
+                        .get(id)
+                        .is_some_and(|c| c.kind == SystemKind::Modifier)
+                })
+        {
+            return Err(bad());
+        }
+        if self
+            .node_enemies
+            .iter()
+            .any(|(node, enemy)| map.node(node).is_none() || !data.enemies.contains_key(enemy))
+            || self
+                .laws
+                .iter()
+                .any(|(node, law)| map.node(node).is_none() || !data.laws.contains_key(&law.law))
+        {
+            return Err(bad());
+        }
+        match &self.phase {
+            Phase::Encounter(e) => {
+                if !data.enemies.contains_key(&e.enemy)
+                    || !data.enemy_cards.contains_key(&e.intent)
+                    || e.deck.is_empty()
+                    || e.next > e.deck.len()
+                    || e.deck.iter().any(|id| !data.enemy_cards.contains_key(id))
+                    || e.resolve <= 0
+                    || e.patience <= 0
+                {
+                    return Err(bad());
+                }
+                match &e.source {
+                    Source::NodeEnemy(node) if map.node(node).is_none() => return Err(bad()),
+                    Source::Action(effects) => {
+                        for effect in effects {
+                            match effect {
+                                Effect::SetHousing { tier, .. }
+                                    if data.housing_index(tier).is_none() =>
+                                {
+                                    return Err(bad());
+                                }
+                                Effect::SpawnEnemy { enemy, node }
+                                    if !data.enemies.contains_key(enemy)
+                                        || node.as_ref().is_some_and(|n| map.node(n).is_none()) =>
+                                {
+                                    return Err(bad());
+                                }
+                                Effect::MoveTo { node } if map.node(node).is_none() => {
+                                    return Err(bad());
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                if e.last_roll.as_ref().is_some_and(|r| {
+                    !data.cards.contains_key(&r.card)
+                        || r.system_modifier
+                            .as_ref()
+                            .is_some_and(|id| !data.system_cards.contains_key(id))
+                }) {
+                    return Err(bad());
+                }
+            }
+            Phase::Draft { choices }
+                if choices.is_empty() || choices.iter().any(|id| !data.cards.contains_key(id)) =>
+            {
+                return Err(bad());
+            }
+            Phase::FinalExam(e)
+                if e.options.is_empty()
+                    || e.correct >= e.options.len()
+                    || e.asked.iter().any(|i| *i >= self.memories.len())
+                    || e.resolve <= 0
+                    || e.patience <= 0 =>
+            {
+                return Err(bad());
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn data() -> Arc<GameData> {
+        Arc::new(GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap())
+    }
+    #[test]
+    fn every_phase_round_trips_and_continues_with_identical_rng_and_decks() {
+        let data = data();
+        let signature = data_signature(&data).unwrap();
+        let base = Game::new(data.clone(), 1867);
+        let mut cases = vec![base.clone()];
+        let mut moving = base.clone();
+        moving.roll_bus().unwrap();
+        moving.set_travel_mode(TravelMode::Transit).unwrap();
+        cases.push(moving);
+        let mut node = base.clone();
+        node.phase = Phase::Node;
+        cases.push(node);
+        let mut encounter = base.clone();
+        encounter.start_encounter(&data.config.police_enemy, Context::Arrival, Source::Police);
+        cases.push(encounter);
+        let mut draft = base.clone();
+        draft.phase = Phase::Draft {
+            choices: data.cards.keys().take(3).cloned().collect(),
+        };
+        cases.push(draft);
+        let mut exam = base.clone();
+        exam.map_index = data.maps.len();
+        exam.start_exam();
+        cases.push(exam);
+        let mut over = base.clone();
+        over.set_end(EndingCause::Graduated);
+        over.settle();
+        cases.push(over);
+        for mut game in cases {
+            let save = game.snapshot_with_signature(&signature);
+            let encoded = serde_json::to_vec(&save).unwrap();
+            let mut loaded = serde_json::from_slice::<GameSave>(&encoded)
+                .unwrap()
+                .restore(data.clone())
+                .unwrap();
+            assert_eq!(
+                encoded,
+                serde_json::to_vec(&loaded.snapshot_with_signature(&signature)).unwrap()
+            );
+            assert!(loaded.map().node(&loaded.position).is_some());
+            let mut a = Rng::new(99);
+            let mut b = a.clone();
+            for _ in 0..8 {
+                let x = crate::bot::smart_step(&mut game, &mut a);
+                let y = crate::bot::smart_step(&mut loaded, &mut b);
+                assert_eq!(x, y);
+                assert_eq!(
+                    serde_json::to_vec(&game.snapshot_with_signature(&signature)).unwrap(),
+                    serde_json::to_vec(&loaded.snapshot_with_signature(&signature)).unwrap()
+                );
+                if !x {
+                    break;
+                }
+            }
+        }
+    }
+    #[test]
+    fn corrupt_incompatible_or_invalid_saves_are_rejected() {
+        let data = data();
+        let original = Game::new(data.clone(), 1867).snapshot().unwrap();
+        let mut save = original.clone();
+        save.version = 999;
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original.clone();
+        save.signature = "different".into();
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original.clone();
+        save.state.student.housing = usize::MAX;
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original.clone();
+        save.state.map_index = usize::MAX;
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original.clone();
+        save.state.hand.push("missing card".into());
+        assert!(save.restore(data.clone()).is_err());
+        let mut changed = (*data).clone();
+        changed.config.allowance += 1;
+        assert!(original.restore(Arc::new(changed)).is_err());
+    }
+}
