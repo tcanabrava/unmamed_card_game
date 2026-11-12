@@ -693,7 +693,7 @@ pub(crate) fn update_navigation(
                 BackgroundColor(PLAYER_COLOR),
                 GlobalZIndex(4),
                 children![(
-                    Text::new("● YOU"),
+                    Text::new("YOU"),
                     TextFont::from_font_size(15.).with_font(fonts.bold.clone()),
                     TextColor(Color::srgb(0.02, 0.07, 0.1)),
                     Pickable::IGNORE
@@ -783,7 +783,7 @@ pub(crate) fn position_player_indicator(
                 };
                 format!("{arrow} YOU · Find me")
             } else {
-                "● YOU".into()
+                "YOU".into()
             };
         }
     }

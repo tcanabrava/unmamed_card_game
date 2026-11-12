@@ -15,14 +15,17 @@ mod camera;
 mod campaign_progress;
 mod cards;
 mod dev;
-mod dice_mesh;
-mod dice_labels;
 mod dice_3d;
+mod dice_labels;
+mod dice_mesh;
 mod exploration;
 mod guidance;
 mod input;
 mod map_layout;
 mod map_view;
+mod marker_icons;
+mod marker_mesh;
+mod markers;
 mod navigation;
 mod overlay;
 mod palette;
@@ -52,6 +55,7 @@ mod prelude {
     pub(crate) use crate::input::*;
     pub(crate) use crate::map_layout::*;
     pub(crate) use crate::map_view::*;
+    pub(crate) use crate::markers::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
@@ -239,7 +243,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(Weather::default())
     .insert_resource(TerrainCache::default())
     .insert_resource(initial_camera)
-    .add_systems(Startup, (setup, setup_dice_scene))
+    .add_systems(Startup, (setup, setup_dice_scene, setup_markers))
     .add_systems(
         Update,
         (

@@ -29,6 +29,18 @@ impl Default for CameraControl {
     }
 }
 
+/// Leave room above the pieces for an encounter panel.
+pub(crate) fn player_focus_offset(phase: &Phase) -> Vec2 {
+    Vec2::new(
+        RIGHT / 2.,
+        if matches!(phase, Phase::Encounter(_)) {
+            80.
+        } else {
+            -90.
+        },
+    )
+}
+
 pub(crate) fn camera_control(
     mut state: ResMut<UiState>,
     mut cam: ResMut<CameraControl>,
@@ -46,13 +58,15 @@ pub(crate) fn camera_control(
         if let Some(n) = state.game.map().node(&state.game.position) {
             // The visible map is left of the side panel and above the card
             // fan, so aim a bit right of and below the student.
-            cam.target = Some(map_point(n, &terrain) + Vec2::new(RIGHT / 2.0, -90.0) * cam.zoom);
+            cam.target =
+                Some(map_point(n, &terrain) + player_focus_offset(&state.game.phase) * cam.zoom);
         }
     }
     if let Some(id) = state.finder.focus.take()
         && let Some(node) = state.game.map().node(&id)
     {
-        cam.target = Some(map_point(node, &terrain) + Vec2::new(RIGHT / 2., -90.) * cam.zoom);
+        cam.target =
+            Some(map_point(node, &terrain) + player_focus_offset(&state.game.phase) * cam.zoom);
     }
     let active = !chooser.open && !story_active(&state.game) && !presentation.busy();
     let mut dir = Vec2::ZERO;

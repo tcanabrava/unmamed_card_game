@@ -55,6 +55,19 @@
 - **Minimap:** north-up overview with physical extent, explored percentage, camera
   footprint, selected route, visible threats, goal and cyan player dot. Click or
   drag to pan. Click Find me, the player beacon, or press **C** to return.
+- **3D markers:** the player is a cyan board-game pawn, enemies are red pointed
+  pawns, police have blue faceted heads, and the politician wears an amber/black
+  hat. Your home is a house token and the chapter goal a flag. Destinations use
+  raised transit-style totems with high-contrast signs: ⌂ housing, U study, € work,
+  F food, B bars and T transport. Unknown destinations show only a neutral question
+  mark. The finder includes the sign key. Gold bases identify the selection or
+  reachable stops; a solid torus pulses around the player. Player and enemy pieces
+  are separated when they share a building. Encounters frame them below the action
+  panel. Meshes, sign textures and materials
+  are cached and reused.
+- **Picking:** click the raised cap, post, pawn or its label to inspect. Hover and
+  clicks use the full projected marker volume at every zoom/perspective, with a
+  minimum 44 × 44 pixel target. Inspection still requires Travel here to move.
 - **Markers and labels:** zoom hides local detail while preserving important
   destinations. Labels avoid each other and the HUD; leader lines attach displaced
   labels to their building markers. Hidden detail cannot intercept clicks.
@@ -64,8 +77,9 @@
 - **Inspect before travelling:** check purpose, costs, visible threats and distance,
   then choose **Travel here**. Threats and controls precede longer descriptions.
   Scroll the inspector for details; **Escape** closes it and restores buildings.
-- **Threats:** red triangles are enemies; blue diamonds are police. Actor details
-  and minimap markers disappear outside current sight, even in remembered areas.
+- **Threats:** the city uses red enemy pawns and blue police pawns; the minimap
+  keeps compact red triangles and blue diamonds. Actor details and markers
+  disappear outside current sight, even in remembered areas.
 - **Location precision:** each destination has a real OSM footprint. Game uses of
   buildings are identified as fictional where appropriate; access may be estimated
   rather than a mapped entrance. Walking routes exclude railways and restricted

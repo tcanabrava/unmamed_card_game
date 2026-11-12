@@ -387,11 +387,21 @@ pub(crate) fn node_at_screen(
             } else {
                 terrain.navigation_height.max(MAP_HEIGHT)
             };
-            let projected = camera
-                .world_to_viewport(tf, map_point(n, terrain).extend(height))
-                .ok()?;
-            let distance = projected.distance(p);
-            (distance < 22.).then_some((distance, n.id.clone()))
+            let role = node_role(state, n, exploration, terrain, reachable.contains(&n.id));
+            let extra = n.id == state.game.position
+                && exploration.visible(map_point(n, terrain))
+                && (state.game.node_enemies.contains_key(&n.id)
+                    || state.game.police == n.id
+                    || matches!(state.game.phase, Phase::Encounter(_)));
+            let rect = marker_hit_rect(
+                camera,
+                tf,
+                map_point(n, terrain).extend(height),
+                role,
+                extra,
+            )?;
+            rect.contains(p)
+                .then_some((rect.center().distance(p), n.id.clone()))
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)

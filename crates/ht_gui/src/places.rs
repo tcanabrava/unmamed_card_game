@@ -198,6 +198,12 @@ pub(crate) fn place_finder(
         ));
         return;
     }
+    panel.spawn(text(
+        fonts,
+        "Signs: ⌂ Housing · U Study · € Work\nF Food · B Bars · T Transit · ? Unexplored",
+        11.,
+        DIM,
+    ));
     let page_size = 3;
     let pages = entries.len().div_ceil(page_size);
     let page = state.finder.page.min(pages - 1);

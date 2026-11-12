@@ -30,13 +30,6 @@ pub(crate) struct Fonts {
     pub(crate) bold: Handle<Font>,
 }
 
-#[derive(Resource)]
-pub(crate) struct MapAssets {
-    pub(crate) circle: Handle<Mesh>,
-    pub(crate) triangle: Handle<Mesh>,
-    pub(crate) diamond: Handle<Mesh>,
-}
-
 #[derive(Component)]
 pub(crate) struct UiRoot;
 
@@ -124,6 +117,7 @@ impl UiState {
             || matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
         let hand_before = self.game.hand.clone();
         let map_before = self.game.map_index;
+        let was_encounter = matches!(self.game.phase, Phase::Encounter(_));
         let result = match action {
             UiAction::Locate(node) => {
                 if self.game.map().node(&node).is_some() {
@@ -204,6 +198,9 @@ impl UiState {
             return;
         }
         self.pull_log();
+        if !was_encounter && matches!(self.game.phase, Phase::Encounter(_)) {
+            self.recenter = true;
+        }
         if self.game.map_index != map_before {
             self.inspected = None;
             self.finder.page = 0;

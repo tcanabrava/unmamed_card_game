@@ -125,12 +125,12 @@ pub(crate) fn rebuild_map(
     terrain: Res<TerrainCache>,
     exploration: Res<Exploration>,
     fonts: Option<Res<Fonts>>,
-    assets: Option<Res<MapAssets>>,
+    assets: Option<ResMut<MarkerAssets>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<Entity, With<MapRoot>>,
     mut clear: ResMut<ClearColor>,
 ) {
-    let (Some(fonts), Some(assets)) = (fonts, assets) else {
+    let (Some(fonts), Some(mut assets)) = (fonts, assets) else {
         return;
     };
     if !state.map_dirty {
@@ -188,35 +188,49 @@ pub(crate) fn rebuild_map(
                     navigation_height
                 };
                 let street = n.kind == "street";
-                let hostile = visible && g.node_enemies.contains_key(&n.id);
-                let police = visible && g.police == n.id;
+                let encounter_here=n.id==g.position && matches!(g.phase,Phase::Encounter(_));
+                let police_encounter=matches!(&g.phase,Phase::Encounter(e) if e.enemy==state.data.config.police_enemy);
+                let hostile = visible && (g.node_enemies.contains_key(&n.id) || (encounter_here && !police_encounter));
+                let police = visible && (g.police == n.id || (encounter_here && police_encounter));
                 let here = g.position == n.id;
+                let official = visible && g.politician == n.id;
                 let can_go = moving && reachable.contains(&n.id);
-                let r = role.radius();
-                let mut fill = if here {
+                let fill = if here {
                     PLAYER_COLOR
                 } else if hostile {
                     BAD
                 } else if police {
                     Color::srgb(0.4, 0.65, 1.)
+                } else if official {
+                    Color::srgb(0.98, 0.68, 0.25)
                 } else if !known {
-                    Color::srgb(0.6, 0.65, 0.7)
+                    Color::srgb(0.55, 0.6, 0.65)
                 } else {
                     node_color(&n.kind)
                 };
-                if moving && !can_go && !hostile && !police && !here {
-                    fill = fill.with_alpha(0.35);
-                }
-                let ring = if selected {
-                    Some((GOLD, 5.))
+                let accent = if selected {
+                    GOLD
                 } else if here {
-                    Some((PLAYER_COLOR, 8.0))
+                    PLAYER_COLOR
                 } else if can_go {
-                    Some((pal.accent, 5.0))
-                } else if !street {
-                    Some((Color::srgba(0.0, 0.0, 0.0, 0.7), 2.5))
+                    pal.accent
                 } else {
-                    None
+                    Color::srgb(0.84, 0.86, 0.88)
+                };
+                let piece = if here {
+                    MarkerPiece::Player
+                } else if hostile {
+                    MarkerPiece::Enemy
+                } else if police {
+                    MarkerPiece::Police
+                } else if official {
+                    MarkerPiece::Official
+                } else if n.id == map.exit {
+                    MarkerPiece::Goal
+                } else if g.student.home.as_deref() == Some(n.id.as_str()) {
+                    MarkerPiece::Home
+                } else {
+                    MarkerPiece::Sign(place_symbol(&n.kind, known))
                 };
                 root.spawn((
                     MapMarker { role },
@@ -225,50 +239,24 @@ pub(crate) fn rebuild_map(
                     Pickable::IGNORE,
                 ))
                 .with_children(|marker| {
-                    if let Some((c, w)) = ring {
-                        marker.spawn((
-                            Mesh3d(assets.circle.clone()),
-                            MeshMaterial3d(materials.add(StandardMaterial {
-                                base_color: c,
-                                unlit: true,
-                                ..default()
-                            })),
-                            Transform::default().with_scale(Vec3::splat(r + w)),
-                            Pickable::IGNORE,
-                        ));
-                    }
-                    marker.spawn((
-                        Mesh3d(if here {
-                            assets.circle.clone()
-                        } else if hostile {
-                            assets.triangle.clone()
-                        } else if police {
-                            assets.diamond.clone()
-                        } else {
-                            assets.circle.clone()
-                        }),
-                        MeshMaterial3d(materials.add(StandardMaterial {
-                            base_color: fill,
-                            unlit: true,
-                            alpha_mode: AlphaMode::Blend,
-                            ..default()
-                        })),
-                        Transform::from_translation(Vec3::Z * 0.1).with_scale(Vec3::splat(r)),
-                        Pickable::IGNORE,
-                    ));
-                    if here {
-                        marker.spawn((
-                            PlayerPulse,
-                            Mesh3d(assets.circle.clone()),
-                            MeshMaterial3d(materials.add(StandardMaterial {
-                                base_color: PLAYER_COLOR.with_alpha(0.4),
-                                alpha_mode: AlphaMode::Blend,
-                                unlit: true,
-                                ..default()
-                            })),
-                            Transform::from_translation(Vec3::Z * 0.2).with_scale(Vec3::splat(24.)),
-                            Pickable::IGNORE,
-                        ));
+                    assets.spawn(marker, &mut materials, piece, fill, accent, Vec3::ZERO);
+                    if here && (hostile || police) {
+                        assets.spawn(
+                            marker,
+                            &mut materials,
+                            if hostile {
+                                MarkerPiece::Enemy
+                            } else {
+                                MarkerPiece::Police
+                            },
+                            if hostile {
+                                BAD
+                            } else {
+                                Color::srgb(0.4, 0.65, 1.)
+                            },
+                            Color::srgb(0.95, 0.95, 0.95),
+                            Vec3::NEG_X * 45.,
+                        );
                     }
                 });
                 let mut y = role.radius() + 6.;
@@ -278,7 +266,7 @@ pub(crate) fn rebuild_map(
                     .find(|(id, _)| id == &n.id)
                     .map(|(_, d)| *d);
                 let mut label = if here {
-                    format!("● YOU · {}", n.name)
+                    format!("YOU · {}", n.name)
                 } else if !known && g.student.home.as_deref() == Some(&n.id) {
                     "⌂ Home · unexplored".into()
                 } else if !known && n.id == map.exit {
@@ -465,7 +453,7 @@ pub(crate) fn project_map_labels(
             && let (Ok(point), Ok(unit)) = (point, unit)
         {
             let pixels_per_unit = point.distance(unit).max(0.001);
-            tf.scale = Vec3::splat(1. / pixels_per_unit);
+            tf.scale = Vec3::splat(marker_size(marker.role) / pixels_per_unit);
             *visibility = Visibility::Inherited;
         } else {
             *visibility = Visibility::Hidden;

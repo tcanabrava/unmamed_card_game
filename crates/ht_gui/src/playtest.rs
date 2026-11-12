@@ -124,7 +124,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             fog.chart_for_playtest();
         }
         let mut camera = CameraControl {
-            focus: player + Vec2::new(RIGHT / 2., -90.) * 0.65,
+            focus: player + player_focus_offset(&state.game.phase) * 0.65,
             zoom: 0.65,
             ..default()
         };

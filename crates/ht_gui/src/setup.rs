@@ -2,11 +2,7 @@
 
 use crate::prelude::*;
 
-pub(crate) fn setup(
-    mut commands: Commands,
-    assets: Res<AssetServer>,
-    mut meshes: ResMut<Assets<Mesh>>,
-) {
+pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
     commands.spawn((
         CityCamera,
         IsDefaultUiCamera,
@@ -54,9 +50,4 @@ pub(crate) fn setup(
         )],
     ));
     commands.insert_resource(fonts);
-    commands.insert_resource(MapAssets {
-        circle: meshes.add(Circle::new(1.0)),
-        triangle: meshes.add(RegularPolygon::new(1., 3)),
-        diamond: meshes.add(RegularPolygon::new(1., 4)),
-    });
 }
