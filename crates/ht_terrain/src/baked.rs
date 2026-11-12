@@ -327,6 +327,30 @@ fn ground_mesh(terrain: &crate::Terrain, real: Option<&crate::real::RealCity>) -
     mesh
 }
 
+/// Read only the compressed header, without decoding city meshes (for scenario tooling).
+pub fn load_city_bounds(bytes: &[u8]) -> Result<([f32; 2], [f32; 2]), String> {
+    let mut header = [0u8; 32];
+    if bytes.starts_with(&[0x1f, 0x8b]) {
+        flate2::read::GzDecoder::new(bytes)
+            .read_exact(&mut header)
+            .map_err(|e| e.to_string())?;
+    } else {
+        header.copy_from_slice(bytes.get(..32).ok_or("truncated city header")?);
+    }
+    let mut reader = Reader(&header);
+    if reader.take(8)? != b"HTCITY05" {
+        return Err("invalid city header".into());
+    }
+    reader.u32()?;
+    reader.u32()?;
+    let centre = [reader.f32()?, reader.f32()?];
+    let size = [reader.f32()?, reader.f32()?];
+    if centre.iter().chain(&size).any(|v| !v.is_finite()) || size.iter().any(|v| *v <= 0.) {
+        return Err("invalid city bounds".into());
+    }
+    Ok((centre, size))
+}
+
 /// Decode baked vertices and the selected pre-rendered seasonal ground.
 pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
     let mut decoded = Vec::new();
@@ -539,6 +563,7 @@ mod tests {
             assert_eq!(city.ground, terrain.render_ground(season));
             assert_eq!(city.size, terrain.size());
             assert_eq!(city.centre, terrain.centre());
+            assert_eq!(load_city_bounds(&bytes).unwrap(), (city.centre, city.size));
             assert!(!city.meshes.is_empty());
             let positions: Vec<_> = city
                 .meshes

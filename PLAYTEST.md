@@ -1,0 +1,60 @@
+# Player-test package
+
+**Human sessions completed: 0.** This package prepares repeatable scenarios and
+checks that they load. It does not claim that players have tested the game or that
+usability/balance has passed. Resource forecasting is intentionally out of scope.
+
+## Prepare and launch
+
+```sh
+RUSTC_WRAPPER= cargo build --release --offline
+./target/release/hostile_takeover --prepare-playtests target/playtests
+# Work on a copy: F5 overwrites the chosen save slot.
+cp target/playtests/fixtures/01-discovery-normal.json target/playtests/session.json
+./target/release/hostile_takeover --save-file target/playtests/session.json --resume
+```
+
+The preparer uses the real save/resume loader to verify every scenario, including
+that the first resumed frame will not reset its fog. `manifest.json` records seeds,
+difficulty, pre-charted/accelerated flags, automatic load checks and **pending**
+human status. Rebuilding changed map/rule data requires regenerating the fixtures.
+Regeneration overwrites fixture files; keep working saves and completed reports
+outside the fixtures directory.
+
+## Tasks
+
+| Fixture | Ask the player to do | Record |
+| --- | --- | --- |
+| 01 discovery, Normal | Find yourself without help; inspect Place de Paris; describe its purpose, route and cost; confirm travel; return with Find me/minimap. | Time to locate player; accidental moves; whether fog behaviour and building/scenery distinction are understood. |
+| 02 transit, Normal | Compare Walk with Walk + transit to Auchan. Explain gold/cyan legs, boardings and point costs. Choose a mode and travel. | Which mode they choose and why; unclear stop/transfer information; any implausible path. |
+| 03 resume, Hard | Note difficulty, funds, position, fog and lifted card. F5; perform an action; F9 and confirm resume. Compare before/after. | Whether the restored state is clear; any missing state; accidental replacement. |
+| 04 encounter, Normal | Identify the enemy and intent; lift a card/modifier; save; play; reload and repeat the same choice. | Readability, threat recognition, card-selection restoration and matching roll/outcome. |
+| 05 entrances, Normal | Inspect Gare's mapped entrance, then an estimated-access building. Describe the difference and point to the selected building/access marker. | Whether provenance is understood; questionable connectors, mismatched footprints or confusing markers. |
+| 06 final exam | Save before an answer; answer; reload; repeat. Finish or fail the exam and start/cancel a new run. | Quiz/roll continuity, usable controls, endgame rendering and whether restart/resume are distinct. |
+| 07 / 08 discovery, Easy / Hard | Repeat the opening task and play 10 turns, comparing the resource values and density with Normal. | Clarity, perceived pressure, available services, frustration and reasons for stopping. |
+
+Transit/entrance fixtures are deliberately pre-charted so the geometry can be
+reviewed. The final-exam fixture accelerates stats and chapter progression solely
+to exercise that UI. Other starts use real rolls and normal rules. These fixtures
+must not be counted as normal campaign win-rate observations.
+
+## Session protocol
+
+Start with players who have not seen the implementation. Use a mix of local-map
+familiarity and game experience. Let them think aloud; do not point out buttons
+until they ask. Record assistance, confusion and accidental actions, not just
+completion. Rotate Easy/Normal/Hard order between players to reduce learning bias.
+Repeat at the player's usual window size and after resizing to a smaller window.
+
+Copy `playtests/results-template.json` for each participant. Use a pseudonym; no
+personal identifying data is needed. Keep unperformed checks as null/pending.
+For bugs, include the scenario ID, seed, display size, action sequence, screenshot
+and a copy of the working save. A result is a human observation only after someone
+actually performs the task.
+
+Review recurring confusion and failed critical tasks before calling this tested
+with players. Suggested release gates: players can identify themselves and choose
+a destination without accidental travel; explain movement and transit costs;
+distinguish estimated access; and save/resume an encounter or exam without losing
+state. Numerical human success-rate targets require actual sessions and are not
+invented here. Bot comparisons remain in `BALANCE.md`.

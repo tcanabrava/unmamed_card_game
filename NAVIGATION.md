@@ -81,3 +81,6 @@ RUSTC_WRAPPER= cargo run --release --offline -- --difficulty normal --seed 1867 
   --bot-steps 1 --inspect-stop place_paris --zoom 0.45 \
   --screenshot target/ux-review/building-place-paris.png
 ```
+
+Reproducible player scenarios and the unfilled human-results form are documented in
+[PLAYTEST.md](PLAYTEST.md). Prepared fixtures are not completed human sessions.

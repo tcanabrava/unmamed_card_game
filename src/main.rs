@@ -8,6 +8,21 @@ use std::path::Path;
 fn main() {
     let args = Args::parse();
     let assets = find_assets(Path::new(env!("CARGO_MANIFEST_DIR")));
+    if let Some(directory) = &args.prepare_playtests {
+        let data_dir = args.data.clone().unwrap_or_else(|| assets.join("data"));
+        match ht_gui::prepare_playtests(&data_dir, directory) {
+            Ok(files) => println!(
+                "Prepared {} scenarios in {}. Human results remain pending.",
+                files.len(),
+                directory.display()
+            ),
+            Err(error) => {
+                eprintln!("Could not prepare playtests: {error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let data = args.load_data(&assets);
     let seed = args.seed.unwrap_or_else(time_seed);
     if args.text {

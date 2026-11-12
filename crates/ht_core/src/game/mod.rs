@@ -111,7 +111,11 @@ impl Game {
         for _ in 0..game.data.config.hand_start {
             game.draw_card();
         }
-        let arrival = game.data.config.final_exam.arrival.clone();
+        let mut arrival = game.data.config.final_exam.arrival.clone();
+        arrival.answer = arrival.answer.replace(
+            "{starting_money}",
+            &game.data.config.start_money.to_string(),
+        );
         game.remember(arrival);
         game.start_round();
         game.settle();

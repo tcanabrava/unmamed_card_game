@@ -184,6 +184,11 @@ mod tests {
             );
             let game = Game::new(data.clone(), 1867);
             assert_eq!(game.student.money, preset.start_money);
+            assert!(
+                game.memories[0]
+                    .answer
+                    .contains(&format!("€{}", preset.start_money))
+            );
             assert_eq!(game.student.grades, preset.start_grades);
             assert_eq!(game.student.social, preset.start_social);
             assert_eq!(data.config.allowance, preset.allowance);

@@ -39,6 +39,13 @@ pub(crate) struct Exploration {
     pub revision: u64,
 }
 impl Exploration {
+    /// Diagnostic fixtures only; ordinary play has no reveal-all action.
+    pub(crate) fn chart_for_playtest(&mut self) {
+        for memory in self.memories.values_mut() {
+            memory.visited.fill(true);
+        }
+        self.revision += 1;
+    }
     pub(crate) fn reset_run(&mut self) {
         *self = Self {
             revision: self.revision + 1,

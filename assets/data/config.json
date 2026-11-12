@@ -82,7 +82,7 @@
     "target": 10,
     "arrival": {
       "question": "How did you arrive in Luxembourg?",
-      "answer": "On the free bus from Findel, with one suitcase and €800."
+      "answer": "On the free bus from Findel, with one suitcase and €{starting_money}."
     },
     "eviction": {
       "question": "What happened when you couldn't pay the rent?",

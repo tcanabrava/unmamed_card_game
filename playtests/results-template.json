@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "pending",
+  "participant_pseudonym": "",
+  "date": "",
+  "build_commit": "",
+  "display_size": "",
+  "window_size": "",
+  "local_map_familiarity": "",
+  "game_experience": "",
+  "difficulty_order": [],
+  "tasks": [
+    {"scenario": "01-discovery-normal", "performed": false, "completed_without_help": null, "seconds_to_find_player": null, "accidental_travel": null, "notes": ""},
+    {"scenario": "02-transit-normal", "performed": false, "understood_costs_and_legs": null, "chosen_mode": "", "implausible_route": null, "notes": ""},
+    {"scenario": "03-resume-hard", "performed": false, "state_restored": null, "accidental_replacement": null, "notes": ""},
+    {"scenario": "04-encounter-normal", "performed": false, "enemy_and_intent_clear": null, "same_roll_after_resume": null, "notes": ""},
+    {"scenario": "05-entrances-normal", "performed": false, "understood_access_precision": null, "questionable_places": [], "notes": ""},
+    {"scenario": "06-final-exam-normal", "performed": false, "state_restored": null, "endgame_controls_usable": null, "notes": ""},
+    {"scenario": "07-discovery-easy", "performed": false, "turns_played": null, "perceived_difficulty_1_to_5": null, "notes": ""},
+    {"scenario": "08-discovery-hard", "performed": false, "turns_played": null, "perceived_difficulty_1_to_5": null, "notes": ""}
+  ],
+  "bugs": [],
+  "overall_notes": ""
+}

@@ -23,6 +23,8 @@ mod overlay;
 mod palette;
 mod panels;
 mod persistence;
+mod playtest;
+pub use playtest::prepare_playtests;
 mod places;
 mod run_chooser;
 mod setup;
