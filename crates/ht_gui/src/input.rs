@@ -29,6 +29,7 @@ pub(crate) fn handle_clicks(
     session: Res<SaveSession>,
     browser: Option<Res<PileBrowser>>,
     mut cam: ResMut<CameraControl>,
+    mut history: Option<ResMut<HistoryView>>,
 ) {
     if presentation.as_ref().is_some_and(|p| p.busy()) {
         return;
@@ -57,7 +58,14 @@ pub(crate) fn handle_clicks(
     }
     if let Some(action) = run_action {
         chooser.consume_keys = true;
-        if matches!(action, RunAction::Save) {
+        if matches!(action, RunAction::History) {
+            if !chooser.open
+                && let Some(history) = history.as_mut()
+            {
+                history.expanded = !history.expanded;
+                state.dirty = true;
+            }
+        } else if matches!(action, RunAction::Save) {
             if !chooser.open {
                 let result = session.save(&state, &exploration, &cam);
                 state.notice(match result {
@@ -71,6 +79,7 @@ pub(crate) fn handle_clicks(
                 match session.resume(&mut state, &mut exploration, &mut cam) {
                     Ok(()) => {
                         chooser.open = false;
+                        chooser.has_run = true;
                         if let Some(p) = presentation.as_mut() {
                             **p = Presentation::for_game(&state.game);
                         }
@@ -79,7 +88,7 @@ pub(crate) fn handle_clicks(
                     Err(e) => chooser.show_error(e),
                 }
             } else {
-                chooser.show(&state);
+                chooser.show_resume(&state);
                 cam.press = None;
                 cam.target = None;
             }
@@ -97,7 +106,8 @@ pub(crate) fn handle_clicks(
     } else if !chooser.open {
         if let Some(action) = action {
             if matches!(action, UiAction::NewGame) {
-                chooser.show(&state);
+                chooser.has_run = true;
+                chooser.show_home(&state);
                 chooser.consume_keys = true;
                 cam.press = None;
                 cam.last_cursor = None;
@@ -144,7 +154,7 @@ pub(crate) fn handle_keys(
     }
     if chooser.open {
         if keys.just_pressed(KeyCode::Escape) {
-            chooser.open = false;
+            chooser.back();
         }
         return;
     }
@@ -158,7 +168,12 @@ pub(crate) fn handle_keys(
         return;
     }
     if keys.just_pressed(KeyCode::KeyN) || keys.just_pressed(KeyCode::F9) {
-        chooser.show(&state);
+        chooser.has_run = true;
+        if keys.just_pressed(KeyCode::F9) {
+            chooser.show_resume(&state);
+        } else {
+            chooser.show_home(&state);
+        }
         cam.press = None;
         cam.last_cursor = None;
         cam.pan = Vec2::ZERO;

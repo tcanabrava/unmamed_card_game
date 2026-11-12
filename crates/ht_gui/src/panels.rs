@@ -2,12 +2,18 @@
 
 use crate::prelude::*;
 
+#[derive(Resource, Default)]
+pub(crate) struct HistoryView {
+    pub expanded: bool,
+}
+
 pub(crate) fn rebuild_ui(
     mut commands: Commands,
     mut state: ResMut<UiState>,
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
     session: Res<SaveSession>,
+    history: Option<Res<HistoryView>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -20,6 +26,7 @@ pub(crate) fn rebuild_ui(
     }
     state.dirty = false;
     state.last_size = size;
+    let expanded = history.as_ref().is_some_and(|h| h.expanded);
     let g = &state.game;
     let key = format!(
         "{:?}",
@@ -45,7 +52,7 @@ pub(crate) fn rebuild_ui(
                 state.finder.filter,
                 state.finder.page
             ),
-            (exploration.revision, size)
+            (exploration.revision, size, expanded)
         )
     );
     if *previous == key {
@@ -70,7 +77,15 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal);
-            side_panel(root, &fonts, state, &exploration, &terrain, &session);
+            side_panel(
+                root,
+                &fonts,
+                state,
+                &exploration,
+                &terrain,
+                &session,
+                expanded,
+            );
         });
 }
 
@@ -97,15 +112,27 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
         BackgroundColor(PANEL),
     ))
     .with_children(|h| {
-        h.spawn(bold(fonts, g.status(), 18.0, pal.accent));
-        if let Some(nav)=&g.map().navigation {h.spawn(text(fonts,format!("{} · {} buildings · 1 point / {} m · €{} support / {} rounds",nav.difficulty,g.map().nodes.len(),nav.metres_per_point,state.data.config.allowance,state.data.config.rent_interval),12.,DIM));}
-        h.spawn(text(
+        let s = &g.student;
+        h.spawn(bold(
             fonts,
             format!(
-                "{} — Goal: {}{met}      (drag or WASD to move the map · wheel to zoom · C to centre)",
-                g.map().name,
-                g.objective_text()
+                "Round {}/{} · {} · €{} · Grades {}/20 · Social {}/10 · {} ECTS · {}{}",
+                g.round,
+                state.data.config.deadline_rounds,
+                g.season().name,
+                s.money,
+                s.grades,
+                s.social,
+                s.ects,
+                g.housing().name,
+                if s.depressed { " · Depressed" } else { "" }
             ),
+            18.,
+            pal.accent,
+        ));
+        h.spawn(text(
+            fonts,
+            format!("{} · {}{met}", g.map().name, g.objective_text()),
             13.0,
             TEXT,
         ));
@@ -119,6 +146,7 @@ pub(crate) fn side_panel(
     exploration: &Exploration,
     terrain: &TerrainCache,
     session: &SaveSession,
+    expanded: bool,
 ) {
     let g = &state.game;
     root.spawn((
@@ -137,22 +165,17 @@ pub(crate) fn side_panel(
         BackgroundColor(PANEL),
     ))
     .with_children(|p| {
-        button(
-            p,
-            fonts,
-            "New game / difficulty [N]",
-            Some(UiAction::NewGame),
-        );
+        button(p, fonts, "Menu", Some(UiAction::NewGame));
         p.spawn(Node {
             column_gap: Val::Px(6.),
             ..default()
         })
         .with_children(|row| {
-            run_button(row, fonts, "Save [F5]", Some(RunAction::Save), false);
+            run_button(row, fonts, "Save", Some(RunAction::Save), false);
             run_button(
                 row,
                 fonts,
-                "Resume [F9]",
+                "Resume",
                 session.has_save().then_some(RunAction::Resume),
                 false,
             );
@@ -209,7 +232,6 @@ pub(crate) fn side_panel(
                     ));
                 }
                 button(p, fonts, "Roll movement  [Space]", Some(UiAction::RollBus));
-                p.spawn(text(fonts, turn_cue(&g.phase).instruction, 12.0, DIM));
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
@@ -218,7 +240,7 @@ pub(crate) fn side_panel(
                     18.0,
                     TEXT,
                 ));
-                p.spawn(text(fonts, turn_cue(&g.phase).instruction, 14.0, DIM));
+
                 movement_guidance(p, fonts, state, exploration, terrain);
                 button(
                     p,
@@ -249,17 +271,19 @@ pub(crate) fn side_panel(
                 if cue.stage.is_some() {
                     p.spawn(bold(fonts, cue.title, 18., TEXT));
                 }
-                p.spawn(text(fonts, cue.instruction, 14., TEXT));
             }
         }
-        p.spawn(text(
+        run_button(
+            p,
             fonts,
-            format!("System hand: {}", g.system_hand.len()),
-            12.0,
-            DIM,
-        ));
-
-        p.spawn(bold(fonts, "Latest events · newest first", 14.0, DIM));
+            if expanded {
+                "History ▴"
+            } else {
+                "History ▾"
+            },
+            Some(RunAction::History),
+            expanded,
+        );
         p.spawn((
             ScrollablePanel,
             ScrollPosition::default(),
@@ -281,7 +305,12 @@ pub(crate) fn side_panel(
                     ..default()
                 })
                 .with_children(|l| {
-                    for line in state.log.iter().rev() {
+                    for line in state
+                        .log
+                        .iter()
+                        .rev()
+                        .take(if expanded { LOG_KEEP } else { 1 })
+                    {
                         let color = if line.starts_with('✗') {
                             BAD
                         } else if line.starts_with("──") || line.starts_with("══") {

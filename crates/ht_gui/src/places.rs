@@ -161,12 +161,6 @@ pub(crate) fn place_finder(
     terrain: &TerrainCache,
 ) {
     panel.spawn(bold(fonts, "Find a place", 18., PLAYER_COLOR));
-    panel.spawn(text(
-        fonts,
-        "Choose a purpose, then locate a stop. Only explored places have known purposes.",
-        12.,
-        DIM,
-    ));
     panel
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -190,7 +184,7 @@ pub(crate) fn place_finder(
         panel.spawn(text(
             fonts,
             format!(
-                "No {} places explored yet. Move to reveal more of the city.",
+                "No known {} places.",
                 state.finder.filter.label().to_lowercase()
             ),
             13.,
@@ -198,25 +192,9 @@ pub(crate) fn place_finder(
         ));
         return;
     }
-    panel.spawn(text(
-        fonts,
-        "Signs: ⌂ Housing · U Study · € Work\nF Food · B Bars · T Transit · ? Unexplored",
-        11.,
-        DIM,
-    ));
     let page_size = 3;
     let pages = entries.len().div_ceil(page_size);
     let page = state.finder.page.min(pages - 1);
-    panel.spawn(text(
-        fonts,
-        if matches!(state.game.phase, Phase::Move { .. }) {
-            "Reachable first · distance in movement points"
-        } else {
-            "Nearest by movement points · roll to travel"
-        },
-        11.,
-        DIM,
-    ));
     for entry in entries.iter().skip(page * page_size).take(page_size) {
         let name: String = entry.label.chars().take(33).collect();
         let name = if entry.label.chars().count() > 33 {

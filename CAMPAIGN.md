@@ -1,7 +1,10 @@
 # Four arrivals
 
-The GUI now begins with a nationality and map selector, followed by a three-page
-arrival dialogue. All four selectable countries and nationalities are **fictional**.
+The GUI opens with New Game, Credits and Quit on black. New Game shows country
+names and fictional flags; only the selected country has a description. Start
+begins the three-page arrival dialogue; Back returns to the opening menu.
+Difficulty is hidden until the first graduation, then uses an easy/normal/hard
+dropdown without resource or map-size explanations. All four selectable countries and nationalities are **fictional**.
 They are not proxies for particular real countries or populations.
 
 | Order | Country / nationality | Starting cards | Starting grant |

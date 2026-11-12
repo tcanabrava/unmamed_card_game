@@ -55,15 +55,22 @@ A pile browser blocks gameplay and map input until closed. Opening/closing it or
 reading a card advances no game time. New runs reset the browser. Core peek access
 survives saving; the pile browser itself is a temporary view.
 
-## Opening and previews
+## Screens
 
-The new-run/resume chooser has an opaque black background, ready for later artwork.
-The arrival scene and nationality descriptions are authored in
-`assets/dialogue/arrival.json` and `assets/data/nationalities.json`.
+The opening menu has New Game, Credits and Quit on black. New Game shows each
+fictional country's name and flag. Only the selected country's description and
+lock requirement appear. Its only navigation buttons are Start and Back.
+Difficulty is hidden until the first recorded campaign win, then uses an
+easy/normal/hard dropdown without map-size or resource explanations. Before that
+win, new games use Normal. Existing saves and campaign progress remain compatible.
 
-New card/deck data changes the save compatibility signature; start a new run or
-regenerate developer fixtures after this update. Campaign unlock files remain
-separate from run saves.
+The in-game HUD shows stats and the chapter objective. Location and turn stage
+stay in the sidebar. Repeated control instructions, setup numbers and the hand
+tutorial banner are removed. Card and place details appear on selection. The
+latest event stays visible; History expands the complete log. Menu, Save and
+Resume use short labels; keyboard shortcuts remain available. Resume has its own
+screen rather than adding controls to New Game. Credits list the engine, map,
+elevation and font sources and identify the countries/flags as fictional.
 
 ```sh
 RUSTC_WRAPPER= cargo build --release --offline
@@ -93,8 +100,7 @@ choice has finished. Acknowledged moments are stored in the core save; loading
 does not replay them. Saves made before this field existed load with no moments
 acknowledged. Replaying the arrival leaves these acknowledgements intact.
 
-Latest events are scrollable, newest first, so a long history cannot push the
-most recent result below the window. The HUD/sidebar and encounter overlay now
+History is scrollable, newest first, with the latest event shown while collapsed. The HUD/sidebar and encounter overlay now
 have separate render roots and view signatures. Reading a card updates the hand
 and encounter controls while preserving HUD/history entities and scroll position.
 
@@ -103,16 +109,12 @@ in history/encounter details; its animation does not replay over story or action
 panels. A subsequent rules roll still starts the normal dice presentation.
 
 Encounter controls show current/maximum Resolve and Patience alongside their pips,
-and explain the win condition. Pass and Flee explicitly say that the intent hits;
+with short Pass and Flee consequence text;
 the panel names the place Flee returns to. Selected modifiers are labelled Remove,
 Help cards say no roll, and Action cards say Answer. The control row wraps rather
 than pushing the retreat buttons outside the panel when a card has a long name.
 
-The hand explains card timing for each phase. Bright cards are usable now; dim
-cards remain readable. A selected unavailable card explains when it can be used.
-Action previews separate selected roll modifiers from the intent-counter bonus
-and mention that the System can oppose the roll. Help previews explain that
-there is no roll and selected modifiers remain in hand. The guidance banner
-grows upward from the selected card, keeping multiline instructions clear of
-its face. Availability guidance is checked against core acceptance for every
-card in both the before-roll and encounter phases.
+Selected card hints show play timing, modifier/counter bonuses or a short
+read-only reason. Help previews say no roll and that modifiers are kept. Hints
+grow upward from the selected card. Availability guidance is checked against
+core acceptance for every card before rolling and during encounters.

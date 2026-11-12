@@ -193,33 +193,6 @@ pub(crate) fn hand_fan(
     let mid = (n as f32 - 1.0) / 2.0;
     let rest_top = size.y - CARD_PEEK;
 
-    if state.picked.is_none() {
-        let guidance = match &g.phase {
-            Phase::Bus => "Bright cards: Help or movement · Dim cards: keep for encounters",
-            Phase::Encounter(_) => {
-                "Choose an answer · Gold modifiers are selected · Green cards counter the intent"
-            }
-            Phase::Move { .. } => "Cards are read-only while choosing a destination",
-            Phase::Node => "Cards are read-only here · Choose a place action in the right panel",
-            _ => "",
-        };
-        root.spawn((
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(130.),
-                width: Val::Px((area_w - 260.).max(100.)),
-                bottom: Val::Px(CARD_PEEK + 12.),
-                justify_content: JustifyContent::Center,
-                padding: UiRect::axes(Val::Px(8.), Val::Px(5.)),
-                border_radius: BorderRadius::all(Val::Px(6.)),
-                ..default()
-            },
-            BackgroundColor(Color::srgba(0., 0., 0., 0.8)),
-            Pickable::IGNORE,
-        ))
-        .with_child(text(fonts, guidance, 12., TEXT));
-    }
-
     for (i, id) in g.hand.iter().enumerate() {
         let card = &state.data.cards[id];
         let angle = (i as f32 - mid) * step;
@@ -323,10 +296,7 @@ pub(crate) fn hand_fan(
         && let Some(id) = g.hand.get(i)
     {
         let card = &state.data.cards[id];
-        let hint = format!(
-            "{} Right-click / Esc to put it back.",
-            card_hint(state, card)
-        );
+        let hint = card_hint(state, card);
         root.spawn((
             Node {
                 position_type: PositionType::Absolute,

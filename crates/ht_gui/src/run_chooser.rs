@@ -9,19 +9,15 @@ pub(crate) enum RunDifficulty {
     Hard,
 }
 impl RunDifficulty {
-    fn id(self) -> &'static str {
+    pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Easy => "easy",
             Self::Normal => "normal",
             Self::Hard => "hard",
         }
     }
-    fn label(self) -> &'static str {
-        match self {
-            Self::Easy => "Easy · 50 buildings",
-            Self::Normal => "Normal · 100 buildings",
-            Self::Hard => "Hard · 150 buildings",
-        }
+    pub(crate) fn label(self) -> &'static str {
+        self.id()
     }
     fn current(state: &UiState) -> Self {
         match state
@@ -37,27 +33,43 @@ impl RunDifficulty {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MenuPage {
+    Home,
+    NewGame,
+    Credits,
+    Resume,
+}
 #[derive(Resource)]
 pub(crate) struct RunChooser {
     pub open: bool,
+    pub(crate) page: MenuPage,
+    pub(crate) difficulty_open: bool,
+    pub(crate) quit: bool,
+    pub(crate) has_run: bool,
     pub consume_keys: bool,
-    selected: RunDifficulty,
-    nationality: ht_core::game::Nationality,
+    pub(crate) selected: RunDifficulty,
+    pub(crate) nationality: ht_core::game::Nationality,
     pub(crate) progress: CampaignProgress,
     current: RunDifficulty,
     city: Option<String>,
-    error: Option<String>,
+    pub(crate) error: Option<String>,
     data_dir: PathBuf,
-    building_maps: bool,
+    pub(crate) building_maps: bool,
 }
 #[derive(Component, Clone, Copy)]
 pub(crate) enum RunAction {
     Select(RunDifficulty),
+    NewGame,
+    Credits,
+    Quit,
+    ToggleDifficulty,
     Nationality(ht_core::game::Nationality),
     Cancel,
     Start,
     Save,
     Resume,
+    History,
 }
 #[derive(Component)]
 pub(crate) struct RunChooserRoot;
@@ -65,6 +77,10 @@ impl RunChooser {
     pub fn new(state: &UiState, data_dir: PathBuf) -> Self {
         Self {
             open: false,
+            page: MenuPage::Home,
+            difficulty_open: false,
+            quit: false,
+            has_run: false,
             nationality: state
                 .game
                 .nationality
@@ -81,18 +97,42 @@ impl RunChooser {
     }
     pub fn show(&mut self, state: &UiState) {
         self.open = true;
+        self.page = MenuPage::NewGame;
+        self.difficulty_open = false;
         self.progress.retry();
         self.nationality = state
             .game
             .nationality
             .filter(|n| self.progress.available(*n))
             .unwrap_or(ht_core::game::Nationality::Avelune);
-        self.selected = RunDifficulty::current(state);
-        self.current = self.selected;
+        self.selected = if self.progress.completed > 0 {
+            RunDifficulty::current(state)
+        } else {
+            RunDifficulty::Normal
+        };
+        self.current = RunDifficulty::current(state);
         self.city = state.game.map().city.clone();
         self.error = None;
     }
-    fn available(&self, difficulty: RunDifficulty) -> bool {
+    pub(crate) fn show_home(&mut self, state: &UiState) {
+        self.show(state);
+        self.page = MenuPage::Home;
+    }
+    pub(crate) fn show_resume(&mut self, state: &UiState) {
+        self.show(state);
+        self.page = MenuPage::Resume;
+    }
+    pub(crate) fn back(&mut self) {
+        if self.difficulty_open {
+            self.difficulty_open = false;
+        } else if self.page != MenuPage::Home {
+            self.page = MenuPage::Home;
+            self.error = None;
+        } else if self.has_run {
+            self.open = false;
+        }
+    }
+    pub(crate) fn available(&self, difficulty: RunDifficulty) -> bool {
         if !self.building_maps {
             return difficulty == RunDifficulty::Normal;
         }
@@ -141,6 +181,7 @@ impl RunChooser {
     }
     pub(crate) fn show_error(&mut self, error: String) {
         self.open = true;
+        self.page = MenuPage::Resume;
         self.error = Some(error);
     }
     pub fn apply(
@@ -154,20 +195,24 @@ impl RunChooser {
             return false;
         }
         match action {
-            RunAction::Save | RunAction::Resume => {}
-            RunAction::Cancel => {
-                self.open = false;
-                self.error = None;
-            }
-            RunAction::Nationality(n) => {
-                if self.progress.available(n) {
-                    self.nationality = n;
-                    self.error = None;
+            RunAction::Save | RunAction::Resume | RunAction::History => {}
+            RunAction::NewGame => self.show(state),
+            RunAction::Credits => self.page = MenuPage::Credits,
+            RunAction::Quit => self.quit = true,
+            RunAction::ToggleDifficulty => {
+                if self.progress.completed > 0 {
+                    self.difficulty_open = !self.difficulty_open;
                 }
             }
+            RunAction::Cancel => self.back(),
+            RunAction::Nationality(n) => {
+                self.nationality = n;
+                self.error = None;
+            }
             RunAction::Select(difficulty) => {
-                if self.available(difficulty) {
+                if self.progress.completed > 0 && self.available(difficulty) {
                     self.selected = difficulty;
+                    self.difficulty_open = false;
                     self.error = None;
                 }
             }
@@ -181,6 +226,7 @@ impl RunChooser {
                     state.replace_run(game);
                     exploration.reset_run();
                     self.open = false;
+                    self.has_run = true;
                     self.error = None;
                     return true;
                 }
@@ -237,63 +283,10 @@ pub(crate) fn run_button(
         ));
     }
 }
-pub(crate) fn render_run_chooser(
-    mut commands: Commands,
-    chooser: Res<RunChooser>,
-    state: Res<UiState>,
-    session: Res<SaveSession>,
-    fonts: Option<Res<Fonts>>,
-    roots: Query<Entity, With<RunChooserRoot>>,
-) {
-    if !chooser.is_changed() && (!chooser.open || !roots.is_empty()) {
-        return;
-    }
-    for entity in &roots {
-        commands.entity(entity).despawn();
-    }
-    if !chooser.open {
-        return;
-    }
-    let Some(fonts) = fonts else {
-        return;
-    };
-    commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node{position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::BLACK)))
-        .with_children(|root|{root.spawn((ScrollablePanel,ScrollPosition::default(),Node{width:Val::Percent(88.),max_width:Val::Px(680.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
-        .with_children(|outer|{outer.spawn(Node{flex_direction:FlexDirection::Column,row_gap:Val::Px(12.),flex_shrink:0.,..default()}).with_children(|panel|{
-            panel.spawn(bold(&fonts,"A place to begin",24.,TEXT));
-            panel.spawn(text(&fonts,"Same city. Different passports. Graduate to unlock the next student. All four countries are fictional.",14.,TEXT));
-            for n in ht_core::game::Nationality::ALL {
-                let profile=n.profile();
-                let available=chooser.progress.available(n);
-                let label=format!("{}{}. {}{}\n{}",if chooser.nationality==n {"● "}else{""},n.index()+1,profile.country,if available {""}else{" · locked"},if available {profile.summary(state.data.difficulty_presets.get(chooser.selected.id()).map_or(state.data.config.start_money,|p|p.start_money))}else{format!("Graduate as {} to unlock",ht_core::game::Nationality::ALL[n.index()-1].profile().nationality)});
-                run_button(panel,&fonts,&label,available.then_some(RunAction::Nationality(n)),chooser.nationality==n);
-            }
-            panel.spawn(text(&fonts,chooser.nationality.profile().description.clone(),13.,TEXT));
-            if let Some(error)=&chooser.progress.error {panel.spawn(text(&fonts,error,13.,BAD));}
-            panel.spawn(text(&fonts,"Start again, or pick up your saved game. Your current run will be replaced.",14.,DIM));
-            if session.has_save() {run_button(panel,&fonts,&session.resume_label(),Some(RunAction::Resume),false);}else{panel.spawn(text(&fonts,"No saved run yet. Use Save [F5] during play.",12.,DIM));}
-            if chooser.building_maps {
-                panel.spawn(bold(&fonts,"City size / map difficulty",15.,TEXT));
-                panel.spawn(Node {column_gap:Val::Px(6.), flex_wrap:FlexWrap::Wrap,..default()}).with_children(|row| {
-                    for difficulty in [RunDifficulty::Easy,RunDifficulty::Normal,RunDifficulty::Hard] {
-                        run_button(row,&fonts,difficulty.label(),chooser.available(difficulty).then_some(RunAction::Select(difficulty)),chooser.selected==difficulty);
-                    }
-                });
-                if let Some(preset)=state.data.difficulty_presets.get(chooser.selected.id()) {
-                    panel.spawn(text(&fonts,format!("{} · {}",chooser.nationality.profile().summary(preset.start_money),preset.support_summary(state.data.config.rent_interval)),13.,TEXT));
-                }
-                panel.spawn(text(&fonts,"Your passport decides the welcome pack and grant. City size sets the map and starting resources.",12.,DIM));
-            }else{panel.spawn(text(&fonts,"Restart the current custom map.",15.,TEXT));}
-            if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
-            run_button(panel,&fonts,"Start new run",Some(RunAction::Start),false);
-            run_button(panel,&fonts,"Cancel [Escape]",Some(RunAction::Cancel),false);
-        });});});
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn setup() -> (UiState, RunChooser, Exploration) {
+    pub(super) fn setup() -> (UiState, RunChooser, Exploration) {
         let data_dir = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"));
         let data = Arc::new(GameData::load(&data_dir).unwrap());
         let game = Game::new(data.clone(), 1867);
@@ -315,7 +308,9 @@ mod tests {
             recenter: false,
             turn_marker: (5, 1),
         };
-        let chooser = RunChooser::new(&state, data_dir);
+        let mut chooser = RunChooser::new(&state, data_dir);
+        chooser.progress.completed = 1;
+        chooser.has_run = true;
         let mut exploration = Exploration::default();
         exploration.reveal(
             1867,
@@ -347,7 +342,7 @@ mod tests {
         );
         assert_eq!(state.game.map().nodes.len(), 100);
         chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
-        assert!(!chooser.open);
+        assert!(chooser.open && chooser.page == MenuPage::Home);
         assert_eq!(
             before,
             (
@@ -436,7 +431,7 @@ mod tests {
             .resource_mut::<ButtonInput<KeyCode>>()
             .press(KeyCode::Escape);
         app.update();
-        assert!(!app.world().resource::<RunChooser>().open);
+        assert_eq!(app.world().resource::<RunChooser>().page, MenuPage::Home);
         assert!(matches!(
             app.world().resource::<UiState>().game.phase,
             Phase::Bus
@@ -501,5 +496,94 @@ mod tests {
         assert!(Arc::ptr_eq(&old, &state.data));
         assert_eq!(state.game.seed, 1867);
         assert!(chooser.open);
+    }
+}
+
+#[cfg(test)]
+mod screen_tests {
+    use super::*;
+    fn labels(app: &mut App) -> Vec<String> {
+        app.world_mut()
+            .query::<&Text>()
+            .iter(app.world())
+            .map(|t| t.0.clone())
+            .collect()
+    }
+    #[test]
+    fn menus_show_only_relevant_country_information_and_gate_the_dropdown() {
+        let (state, mut chooser, _) = super::tests::setup();
+        chooser.progress.completed = 0;
+        chooser.show_home(&state);
+        let mut app = App::new();
+        app.insert_resource(chooser)
+            .init_resource::<SaveSession>()
+            .insert_resource(Fonts {
+                regular: default(),
+                bold: default(),
+            })
+            .add_systems(Update, render_run_chooser);
+        app.update();
+        assert_eq!(labels(&mut app), vec!["New Game", "Credits", "Quit"]);
+        app.world_mut().resource_mut::<RunChooser>().show(&state);
+        app.update();
+        let text = labels(&mut app);
+        assert!(text.iter().any(|t| t == "Start"));
+        assert!(text.iter().any(|t| t == "Back"));
+        for n in ht_core::game::Nationality::ALL {
+            assert!(text.contains(&n.profile().country));
+            assert_eq!(
+                text.contains(&n.profile().description),
+                n == ht_core::game::Nationality::Avelune
+            );
+        }
+        assert!(
+            !text
+                .iter()
+                .any(|t| ["easy", "normal", "hard"].contains(&t.as_str()) || t.contains('▾'))
+        );
+        {
+            let mut c = app.world_mut().resource_mut::<RunChooser>();
+            c.progress.completed = 1;
+            c.difficulty_open = true;
+        }
+        app.update();
+        let text = labels(&mut app);
+        for difficulty in ["easy", "normal", "hard"] {
+            assert!(text.iter().any(|t| t == difficulty));
+        }
+    }
+    #[test]
+    fn back_and_credits_preserve_the_run_and_locked_countries_cannot_start() {
+        let (mut state, mut chooser, mut exploration) = super::tests::setup();
+        chooser.progress.completed = 0;
+        chooser.has_run = false;
+        chooser.show_home(&state);
+        let original = (state.game.seed, exploration.revision);
+        chooser.apply(RunAction::Credits, &mut state, &mut exploration, 7);
+        assert_eq!(chooser.page, MenuPage::Credits);
+        chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
+        assert_eq!(chooser.page, MenuPage::Home);
+        chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
+        assert!(chooser.open); // Escape cannot reveal an unstarted map.
+        chooser.apply(RunAction::NewGame, &mut state, &mut exploration, 7);
+        chooser.apply(
+            RunAction::Select(RunDifficulty::Hard),
+            &mut state,
+            &mut exploration,
+            7,
+        );
+        assert_eq!(chooser.selected, RunDifficulty::Normal);
+        chooser.apply(
+            RunAction::Nationality(ht_core::game::Nationality::Dovaryn),
+            &mut state,
+            &mut exploration,
+            7,
+        );
+        assert!(!chooser.apply(RunAction::Start, &mut state, &mut exploration, 7));
+        assert_eq!(original, (state.game.seed, exploration.revision));
+        chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
+        chooser.has_run = true;
+        chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
+        assert!(!chooser.open);
     }
 }

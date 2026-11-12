@@ -175,12 +175,7 @@ pub(crate) fn render_story(
                         if let Some(note) = &line.note {
                             panel.spawn(text(&fonts, note, 12., DIM));
                         }
-                        button(
-                            panel,
-                            &fonts,
-                            &format!("{} [Enter]", line.action),
-                            Some(UiAction::StoryNext),
-                        );
+                        button(panel, &fonts, &line.action, Some(UiAction::StoryNext));
                         if let StoryScene::Moment(i) = scene
                             && i < 3
                         {
@@ -194,7 +189,6 @@ pub(crate) fn render_story(
                         if matches!(scene,StoryScene::Arrival(page) if page>0) {
                             button(panel, &fonts, "Back", Some(UiAction::StoryBack));
                         }
-                        panel.spawn(text(&fonts, "No hurry. The clock waits here.", 12., DIM));
                     });
             });
         });

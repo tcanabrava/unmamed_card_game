@@ -6,19 +6,13 @@ pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<&'static st
     match phase {
         Phase::Bus if card.kind == CardKind::Help => None,
         Phase::Bus if card.kind == CardKind::Modifier && card.bus_bonus != 0 => None,
-        Phase::Bus => Some(
-            "Keep this for an encounter. Only Help and movement modifiers can be played before rolling.",
-        ),
+        Phase::Bus => Some("Encounter only."),
         Phase::Encounter(_) if card.kind == CardKind::Modifier && card.roll_bonus == 0 => {
-            Some("This modifier is for movement. Play it before rolling movement on a later turn.")
+            Some("Movement only.")
         }
         Phase::Encounter(_) => None,
-        Phase::Move { .. } => Some(
-            "Movement is already rolled. Choose a destination; cards can be read but not played.",
-        ),
-        Phase::Node => {
-            Some("Choose a place action in the right panel. Cards can be read but not played here.")
-        }
+        Phase::Move { .. } => Some("Choose a destination."),
+        Phase::Node => Some("Choose a place action."),
         Phase::Draft { .. } => Some("Choose your chapter reward first."),
         Phase::FinalExam(_) => {
             Some("Answer with a memory during the defence. Hand cards cannot be played.")
@@ -29,22 +23,35 @@ pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<&'static st
 
 pub(crate) fn card_hint(state: &UiState, card: &Card) -> String {
     if let Some(reason) = card_unavailable(&state.game.phase, card) {
-        return format!("Read only. {reason}");
+        return format!("Read only · {reason}");
     }
     match (&state.game.phase, card.kind) {
         (Phase::Encounter(_), CardKind::Modifier) => format!(
-            "Selected: roll {:+}. Choose an Action to use it; click again to remove it.", card.roll_bonus
+            "Roll {:+} · Select an Action · Click to remove",
+            card.roll_bonus
         ),
         (Phase::Encounter(enc), CardKind::Action) => {
-            let bonus: i32 = state.selected.iter().filter_map(|i| state.game.hand.get(*i))
-                .map(|id| state.data.cards[id].roll_bonus).sum();
-            let counter = if card.counters.contains(&enc.intent) { state.data.config.counter_bonus } else { 0 };
-            format!("Click again / Enter: d20 {bonus:+} modifiers {counter:+} counter vs {}. The System may oppose the roll.", card.difficulty)
+            let bonus: i32 = state
+                .selected
+                .iter()
+                .filter_map(|i| state.game.hand.get(*i))
+                .map(|id| state.data.cards[id].roll_bonus)
+                .sum();
+            let counter = if card.counters.contains(&enc.intent) {
+                state.data.config.counter_bonus
+            } else {
+                0
+            };
+            format!(
+                "d20 {bonus:+} modifiers {counter:+} counter ≥ {} · Click to play",
+                card.difficulty
+            )
         }
-        (Phase::Encounter(_), CardKind::Help) =>
-            "Click again / Enter: use Help, block the intent, no roll. Selected modifiers stay in your hand.".into(),
-        (Phase::Bus, CardKind::Help) => "Click again / Enter: use Help, no roll. This does not end your turn.".into(),
-        (Phase::Bus, CardKind::Modifier) => format!("Click again / Enter: add {:+} to your next movement roll. Roll movement when ready.", card.bus_bonus),
+        (Phase::Encounter(_), CardKind::Help) => "No roll · Modifiers kept · Click to play".into(),
+        (Phase::Bus, CardKind::Help) => "No roll · Click to play".into(),
+        (Phase::Bus, CardKind::Modifier) => {
+            format!("Movement {:+} · Click to play", card.bus_bonus)
+        }
         _ => unreachable!("card_unavailable checks playable phases"),
     }
 }

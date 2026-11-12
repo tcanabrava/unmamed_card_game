@@ -5,17 +5,15 @@
   purpose: housing, study, work, food, bars, transport services and shelters.
   Other buildings are scenery. Explored markers sit above their actual roofs;
   selecting one outlines the footprint and marks its estimated street access.
-- **New run / difficulty:** click **New game / difficulty** in the right panel or
-  press **N** at any time. Choose 50, 100 or 150 buildings and click **Start new run**.
-  Opening the dialog and changing the selection keep the current run intact;
-  **Cancel** or **Escape** returns to it. Starting resets the run, fog, inspected
-  place, finder and card selection. Gameplay shortcuts and map controls are blocked
-  while the dialog is open. The current difficulty remains selected when reopening.
-  Custom `--data` paths are preserved; unavailable or unbaked replacements fail
-  before discarding the current game. Custom maps without difficulty variants can
-  restart using their loaded settings.
+- **Menus:** the opening menu contains New Game, Credits and Quit. New Game
+  shows four fictional countries with flags and details for the selected country
+  only. Start begins a run; Back returns to the menu. Difficulty is hidden until
+  the first campaign win, then appears as an easy/normal/hard dropdown. Normal is
+  used before that unlock. Selecting a country or difficulty preserves the current
+  run until Start. Escape returns through the menu; from an in-game menu it resumes
+  play. Custom data and unbaked-map validation remain in effect.
 - **Save/resume:** use Save or **F5** for the current GUI save slot. Resume or **F9**
-  opens the run dialog; **Resume saved run** confirms replacement of the current run.
+  opens a separate Resume screen; **Resume** confirms replacement of the current run.
   Saves preserve RNG/decks, encounters and exams, difficulty, travel mode, fog,
   camera, inspected place, finder and card selections. New runs leave the slot intact
   until explicitly saved. There is no autosave. `--resume --save-file FILE` loads a
@@ -113,8 +111,8 @@ before the first rendered frame. Wheel zoom and camera transitions ease smoothly
 Map, dice and card features live in separate Bevy plugins; selected cards and pile
 controls have their own render root. See [UI.md](UI.md) for ownership and pile rules.
 
-The right panel now shows your current place and the active Roll / Travel / Act
-stage. Latest events are scrollable with the newest result first. Reading a hand
+The right panel shows your current place and the active Roll / Travel / Act
+stage. The latest event is visible; History expands the scrollable newest-first log. Reading a hand
 card preserves this panel and its scroll position. Campaigns introduce later
 chapters, the first encounter and the defence with short saved story moments;
 acknowledged moments do not repeat after loading. Intro replays the arrival only.

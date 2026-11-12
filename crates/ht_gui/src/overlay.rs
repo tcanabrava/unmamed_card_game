@@ -36,14 +36,16 @@ pub(crate) fn overlay(
             root.spawn(bundle).with_children(|p| {
                 p.spawn(bold(fonts, format!("⚔ {}", enemy.name), 24.0, BAD));
                 p.spawn(text(fonts, enemy.text.clone(), 13.0, DIM));
-                p.spawn(text(fonts, "Bring their resolve to zero before their patience runs out.", 13.0, TEXT));
+
                 p.spawn(bold(
                     fonts,
                     format!(
                         "Resolve {}/{} {}    Patience {}/{} {}",
-                        enc.resolve.max(0), enemy.resolve,
+                        enc.resolve.max(0),
+                        enemy.resolve,
                         pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
-                        enc.patience.max(0), enemy.patience,
+                        enc.patience.max(0),
+                        enemy.patience,
                         pips(enc.patience.max(0), enemy.patience, '●', '○')
                     ),
                     16.0,
@@ -60,9 +62,19 @@ pub(crate) fn overlay(
                     BackgroundColor(Color::srgb(0.25, 0.08, 0.08)),
                 ))
                 .with_children(|i| {
-                    i.spawn(bold(fonts, format!("Intent: “{}”", intent.name), 16.0, TEXT));
+                    i.spawn(bold(
+                        fonts,
+                        format!("Intent: “{}”", intent.name),
+                        16.0,
+                        TEXT,
+                    ));
                     i.spawn(text(fonts, intent.text.clone(), 13.0, TEXT));
-                    i.spawn(bold(fonts, format!("If not blocked: {}", effects_text(&intent.effects)), 13.0, BAD));
+                    i.spawn(bold(
+                        fonts,
+                        format!("If not blocked: {}", effects_text(&intent.effects)),
+                        13.0,
+                        BAD,
+                    ));
                 });
                 if let Some(r) = &enc.last_roll {
                     let mut s = format!("Last roll: d20 {}", r.roll);
@@ -79,17 +91,30 @@ pub(crate) fn overlay(
                     p.spawn(bold(fonts, s, 18.0, if r.success { GOOD } else { BAD }));
                 }
                 if !state.selected.is_empty() {
-                    let names: Vec<String> =
-                        state.selected.iter().map(|i| state.data.cards[&g.hand[*i]].name.clone()).collect();
-                    p.spawn(text(fonts, format!("Roll modifiers ({}/{}): {}", names.len(), state.data.config.max_modifiers, names.join(", ")), 13.0, GOLD));
+                    let names: Vec<String> = state
+                        .selected
+                        .iter()
+                        .map(|i| state.data.cards[&g.hand[*i]].name.clone())
+                        .collect();
+                    p.spawn(text(
+                        fonts,
+                        format!(
+                            "Roll modifiers ({}/{}): {}",
+                            names.len(),
+                            state.data.config.max_modifiers,
+                            names.join(", ")
+                        ),
+                        13.0,
+                        GOLD,
+                    ));
                 }
-                p.spawn(text(
-                    fonts,
-                    "Read a card, then click it again to answer. Gold ♦ cards are selected roll modifiers; click again to remove. A green border marks a counter.",
-                    12.0,
-                    DIM,
-                ));
-                p.spawn(Node { column_gap: Val::Px(10.0), row_gap: Val::Px(8.0), flex_wrap: FlexWrap::Wrap, ..default() }).with_children(|b| {
+                p.spawn(Node {
+                    column_gap: Val::Px(10.0),
+                    row_gap: Val::Px(8.0),
+                    flex_wrap: FlexWrap::Wrap,
+                    ..default()
+                })
+                .with_children(|b| {
                     if let Some(i) = state.picked
                         && let Some(id) = g.hand.get(i)
                     {
@@ -101,11 +126,16 @@ pub(crate) fn overlay(
                         };
                         button(b, fonts, &label, Some(UiAction::PlayPicked));
                     }
-                    button(b, fonts, "Pass · take the hit  [P]", Some(UiAction::Pass));
-                    button(b, fonts, "Flee · take the hit and leave  [F]", Some(UiAction::Flee));
+                    button(b, fonts, "Pass", Some(UiAction::Pass));
+                    button(b, fonts, "Flee", Some(UiAction::Flee));
                 });
                 let destination = g.node_name(&g.previous);
-                p.spawn(text(fonts, format!("Pass spends an exchange. Flee returns you to {destination}."), 12.0, DIM));
+                p.spawn(text(
+                    fonts,
+                    format!("Pass: take the hit. Flee: take the hit, return to {destination}."),
+                    12.0,
+                    DIM,
+                ));
             });
         }
         Phase::Draft { choices } => {

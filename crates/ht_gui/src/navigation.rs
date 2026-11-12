@@ -78,23 +78,21 @@ pub(crate) fn place_badge(kind: &str) -> &'static str {
 fn travel_status(phase: &Phase, current: bool, connected: bool) -> &'static str {
     if current {
         return match phase {
-            Phase::Move { .. } => "You are here. Stay here to choose an action without travelling.",
-            Phase::Node => "You are here. Choose an action in the right panel.",
-            Phase::Encounter(_) => "You are here. Finish the encounter before travelling again.",
-            _ => "You are here.",
+            Phase::Move { .. } => "Stay here to choose an action.",
+            Phase::Node => "Choose an action.",
+            Phase::Encounter(_) => "Finish the encounter.",
+            _ => "Current place.",
         };
     }
     match phase {
-        Phase::Bus => "Preview only. Roll movement in the right panel before travelling.",
+        Phase::Bus => "Roll movement first.",
         Phase::Move { .. } if !connected => "No route connects this place to your current stop.",
-        Phase::Move { .. } => {
-            "Preview only. Travel here confirms your destination and ends movement."
-        }
-        Phase::Node => "Preview only. Finish this turn before travelling again.",
-        Phase::Encounter(_) => "Preview only. Finish the encounter before travelling again.",
-        Phase::Draft { .. } => "Preview only. Choose your chapter reward before continuing.",
-        Phase::FinalExam(_) => "Preview only. Your defence is in progress.",
-        Phase::GameOver { .. } => "Preview only. This run has ended.",
+        Phase::Move { .. } => "Travel ends movement.",
+        Phase::Node => "Finish this turn first.",
+        Phase::Encounter(_) => "Finish the encounter first.",
+        Phase::Draft { .. } => "Choose your reward first.",
+        Phase::FinalExam(_) => "Defence in progress.",
+        Phase::GameOver { .. } => "Run ended.",
     }
 }
 
@@ -242,12 +240,6 @@ fn inspector(
                             false,
                         );
                     });
-                panel.spawn(text(
-                    fonts,
-                    "Scroll for place actions and details",
-                    11.,
-                    DIM,
-                ));
                 if known {
                     let kind = state.data.node_types.get(&node.kind);
                     if let Some(kind) = kind {
@@ -674,7 +666,7 @@ pub(crate) fn update_navigation(
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
             .with_children(|mini| {
-                mini.spawn(bold(&fonts, "CITY · click to pan    N ↑", 13., TEXT));
+                mini.spawn(bold(&fonts, "Map    N ↑", 13., TEXT));
                 mini.spawn((
                     Minimap,
                     ImageNode::new(view.image.as_ref().unwrap().clone()),
@@ -696,10 +688,7 @@ pub(crate) fn update_navigation(
                             size.y
                         )
                     } else {
-                        format!(
-                            "{:.0}% charted · click to pan",
-                            exploration.fraction() * 100.
-                        )
+                        format!("{:.0}% explored", exploration.fraction() * 100.)
                     },
                     12.,
                     DIM,

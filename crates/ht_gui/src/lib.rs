@@ -44,6 +44,7 @@ mod playtest;
 mod story;
 mod turn_flow;
 pub use playtest::prepare_playtests;
+mod menu_screen;
 mod places;
 mod run_chooser;
 mod setup;
@@ -69,6 +70,7 @@ mod prelude {
     pub(crate) use crate::map_plugin::CityCamera;
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
+    pub(crate) use crate::menu_screen::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
@@ -236,11 +238,13 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     let mut chooser = RunChooser::new(&state, data_dir);
     chooser.progress = CampaignProgress::load(session.path.with_extension("progress.json"));
     if !options.resume && options.bot_steps == 0 && options.screenshot.is_none() {
-        chooser.show(&state);
+        chooser.show_home(&state);
     }
+    let resumed = options.resume && resume_error.is_none();
     if let Some(error) = resume_error {
         chooser.show_error(error);
     }
+    chooser.has_run = resumed || options.bot_steps > 0;
     let presentation = Presentation::for_game(&state.game);
     let mut app = App::new();
     app.add_plugins(
@@ -297,6 +301,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             .chain()
             .in_set(UiStage::Dialogs),
     );
+    app.init_resource::<HistoryView>();
+    app.add_systems(Update, exit_from_menu);
     if options.show_run_chooser {
         app.add_systems(
             Update,
