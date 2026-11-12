@@ -82,6 +82,7 @@ impl Game {
                 } else if roll == 1 {
                     msg += " (natural 1)";
                 }
+                self.present_roll(20, roll, msg.clone());
                 self.say(msg);
                 enc.last_roll = Some(RollInfo {
                     card: card.id.clone(),

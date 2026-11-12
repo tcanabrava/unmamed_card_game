@@ -14,6 +14,8 @@ pub struct GameSave {
 struct GameSnapshot {
     seed: u64,
     travel_mode: TravelMode,
+    #[serde(default)]
+    dice_roll: Option<DiceRoll>,
     rng: Rng,
     round: u32,
     map_index: usize,
@@ -52,6 +54,7 @@ impl Game {
             state: GameSnapshot {
                 seed: game.seed,
                 travel_mode: game.travel_mode,
+                dice_roll: game.dice_roll,
                 rng: game.rng,
                 round: game.round,
                 map_index: game.map_index,
@@ -99,6 +102,7 @@ impl GameSave {
             data,
             seed: state.seed,
             travel_mode: state.travel_mode,
+            dice_roll: state.dice_roll,
             rng: state.rng,
             round: state.round,
             map_index: state.map_index,
@@ -125,6 +129,7 @@ impl GameSave {
 impl GameSnapshot {
     fn validate(&self, data: &GameData) -> Result<(), String> {
         let bad = || "Invalid saved-game state.".to_string();
+        if self.dice_roll.as_ref().is_some_and(|r| ![6,20].contains(&r.sides) || r.value == 0 || r.value > r.sides || r.sequence == 0) { return Err(bad()); }
         let final_phase = matches!(self.phase, Phase::FinalExam(_) | Phase::GameOver { .. });
         if self.map_index > data.maps.len()
             || (self.map_index == data.maps.len() && !final_phase)

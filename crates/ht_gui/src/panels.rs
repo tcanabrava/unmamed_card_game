@@ -8,6 +8,7 @@ pub(crate) fn rebuild_ui(
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
     session: Res<SaveSession>,
+    motion: Res<CardPoses>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -39,7 +40,7 @@ pub(crate) fn rebuild_ui(
             hud(root, &fonts, state, &pal);
             side_panel(root, &fonts, state, size, &exploration, &terrain, &session);
             overlay(root, &fonts, state, size, &pal);
-            hand_fan(root, &fonts, state, size);
+            hand_fan(root, &fonts, state, size, &motion);
         });
 }
 

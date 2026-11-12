@@ -10,6 +10,7 @@
 //! game state changes. The `Game` is the only source of truth, so nothing has
 //! to be kept in sync by hand.
 
+mod animation;
 mod camera;
 mod cards;
 mod dev;
@@ -35,6 +36,7 @@ mod widgets;
 
 /// Everything the modules share: Bevy, the rules crate, and each other.
 mod prelude {
+    pub(crate) use crate::animation::*;
     pub(crate) use crate::camera::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
@@ -214,6 +216,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(chooser)
     .insert_resource(initial_exploration)
     .insert_resource(session)
+    .init_resource::<CardPoses>()
+    .init_resource::<Presentation>()
     .init_resource::<FogView>()
     .init_resource::<NavigationView>()
     .insert_resource(Weather::default())
@@ -246,6 +250,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         )
             .chain(),
     );
+    app.add_systems(Update, (animate_cards, animate_dice).chain().after(rebuild_ui));
     app.add_systems(
         PostUpdate,
         (position_player_indicator, project_map_labels)

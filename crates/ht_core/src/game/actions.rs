@@ -68,6 +68,7 @@ impl Game {
             "{msg} → you can travel {steps} {}.",
             self.map().movement_unit(steps)
         ));
+        self.present_roll(6, roll as u32, format!("{msg} → {steps} movement points"));
         self.phase = Phase::Move { steps };
         Ok(())
     }

@@ -165,8 +165,8 @@ impl RunChooser {
         false
     }
 }
-pub(crate) fn run_active(chooser: Res<RunChooser>) -> bool {
-    !chooser.open
+pub(crate) fn run_active(chooser: Res<RunChooser>, presentation: Option<Res<Presentation>>) -> bool {
+    !chooser.open && !presentation.is_some_and(|p| p.busy())
 }
 pub(crate) fn run_button(
     parent: &mut ChildSpawnerCommands,

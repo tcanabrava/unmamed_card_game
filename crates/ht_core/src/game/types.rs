@@ -152,3 +152,12 @@ pub(crate) enum EncounterResult {
 }
 
 pub type ActionResult = Result<(), String>;
+
+/// A presentation event; animation never consumes gameplay randomness.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiceRoll {
+    pub sequence: u64,
+    pub sides: u32,
+    pub value: u32,
+    pub explanation: String,
+}

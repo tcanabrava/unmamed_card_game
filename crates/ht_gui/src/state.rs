@@ -80,6 +80,7 @@ pub(crate) struct FanCard {
     pub(crate) rest: UiTransform,
     pub(crate) hover: UiTransform,
     pub(crate) z: i32,
+    pub(crate) hovered: bool,
 }
 
 /// Map (JSON, y down) → world (y up).

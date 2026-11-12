@@ -28,6 +28,7 @@ pub struct Game {
     pub data: Arc<GameData>,
     pub seed: u64,
     pub travel_mode: TravelMode,
+    pub dice_roll: Option<DiceRoll>,
     pub(crate) rng: Rng,
     pub round: u32,
     pub map_index: usize,
@@ -74,6 +75,7 @@ impl Game {
         let mut game = Game {
             seed,
             travel_mode: TravelMode::Walk,
+            dice_roll: None,
             rng,
             round: 0,
             map_index: 0,
@@ -120,6 +122,11 @@ impl Game {
         game.start_round();
         game.settle();
         game
+    }
+
+    pub(crate) fn present_roll(&mut self, sides: u32, value: u32, explanation: String) {
+        let sequence = self.dice_roll.as_ref().map_or(1, |r| r.sequence + 1);
+        self.dice_roll = Some(DiceRoll {sequence, sides, value, explanation});
     }
 
     pub(crate) fn say(&mut self, s: String) {

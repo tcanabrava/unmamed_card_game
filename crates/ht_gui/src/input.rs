@@ -25,9 +25,11 @@ pub(crate) fn handle_clicks(
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
     mut exploration: ResMut<Exploration>,
+    presentation: Option<Res<Presentation>>,
     session: Res<SaveSession>,
     mut cam: ResMut<CameraControl>,
 ) {
+    if presentation.as_ref().is_some_and(|p| p.busy()) { return; }
     // One action per frame: the UI is rebuilt right after, so later presses
     // this frame would point at stale buttons.
     let mut action = None;
@@ -105,10 +107,12 @@ pub(crate) fn handle_keys(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
+    presentation: Option<Res<Presentation>>,
     session: Res<SaveSession>,
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
+    if presentation.as_ref().is_some_and(|p| p.busy()) { return; }
     if chooser.consume_keys {
         chooser.consume_keys = false;
         return;
@@ -308,10 +312,10 @@ pub(crate) fn handle_hover(
     mut over: MessageReader<PointerOver>,
     mut out: MessageReader<PointerOut>,
     hoverables: Query<&Hoverable>,
-    fan: Query<&FanCard>,
+    fan: Query<&CardTween>,
     parents: Query<&ChildOf>,
     mut colors: Query<(&Hoverable, &mut BackgroundColor)>,
-    mut cards: Query<(&FanCard, &mut UiTransform, &mut ZIndex)>,
+    mut cards: Query<(&mut FanCard, &mut ZIndex)>,
 ) {
     let events: Vec<(Entity, bool)> = out
         .read()
@@ -325,9 +329,9 @@ pub(crate) fn handle_hover(
             bg.0 = if on { h.hover } else { h.base };
         }
         if let Some(e) = find_up(ev, &fan, &parents)
-            && let Ok((f, mut tf, mut z)) = cards.get_mut(e)
+            && let Ok((mut f, mut z)) = cards.get_mut(e)
         {
-            *tf = if on { f.hover } else { f.rest };
+            f.hovered = on;
             z.0 = if on { 1000 } else { f.z };
         }
     }

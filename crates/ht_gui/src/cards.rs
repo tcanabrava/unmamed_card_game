@@ -113,7 +113,7 @@ pub(crate) fn card_widget(p: &mut ChildSpawnerCommands, fonts: &Fonts, state: &U
 }
 
 /// The hand as a fan of playing cards along an arc at the bottom of the map.
-pub(crate) fn hand_fan(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2) {
+pub(crate) fn hand_fan(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, size: Vec2, motion: &CardPoses) {
     let g = &state.game;
     let n = g.hand.len();
     if n == 0 || matches!(g.phase, Phase::GameOver { .. } | Phase::Draft { .. } | Phase::FinalExam(_)) {
@@ -172,11 +172,14 @@ pub(crate) fn hand_fan(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &U
         };
         let face = if playable || picked { CARD_FACE } else { Color::srgb(0.80, 0.78, 0.73) };
 
+        let key = format!("{}:{}:{}", g.seed, id, g.hand[..i].iter().filter(|other| *other == id).count());
+        let pose = motion.0.get(&key).copied().unwrap_or(CardPose { left, top: size.y + 40., transform: UiTransform::from_rotation(Rot2::radians(angle)) });
         root.spawn((
+            CardTween { key, left, top },
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px(left),
-                top: Val::Px(top),
+                left: Val::Px(pose.left),
+                top: Val::Px(pose.top),
                 width: Val::Px(CARD_W),
                 height: Val::Px(CARD_H),
                 flex_direction: FlexDirection::Column,
@@ -187,9 +190,9 @@ pub(crate) fn hand_fan(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &U
             },
             BackgroundColor(face),
             BorderColor::all(border),
-            rest,
+            pose.transform,
             ZIndex(z),
-            FanCard { rest, hover, z },
+            FanCard { rest, hover, z, hovered: false },
             UiAction::Hand(i),
         ))
         .with_children(|c| card_face(c, fonts, state, id));
