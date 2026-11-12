@@ -21,6 +21,7 @@ pub use cards_plugin::CardsPlugin;
 pub use dice_plugin::DicePlugin;
 pub use map_plugin::CityMapPlugin;
 mod campaign_progress;
+mod card_guidance;
 mod cards;
 mod dev;
 mod dice_3d;
@@ -56,6 +57,7 @@ mod prelude {
     pub(crate) use crate::camera::*;
     pub(crate) use crate::campaign_progress::*;
     pub(crate) use crate::card_animation::*;
+    pub(crate) use crate::card_guidance::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
     pub(crate) use crate::dice_3d::*;

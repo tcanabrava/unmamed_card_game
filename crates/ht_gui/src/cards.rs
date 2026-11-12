@@ -193,6 +193,33 @@ pub(crate) fn hand_fan(
     let mid = (n as f32 - 1.0) / 2.0;
     let rest_top = size.y - CARD_PEEK;
 
+    if state.picked.is_none() {
+        let guidance = match &g.phase {
+            Phase::Bus => "Bright cards: Help or movement · Dim cards: keep for encounters",
+            Phase::Encounter(_) => {
+                "Choose an answer · Gold modifiers are selected · Green cards counter the intent"
+            }
+            Phase::Move { .. } => "Cards are read-only while choosing a destination",
+            Phase::Node => "Cards are read-only here · Choose a place action in the right panel",
+            _ => "",
+        };
+        root.spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(130.),
+                width: Val::Px((area_w - 260.).max(100.)),
+                bottom: Val::Px(CARD_PEEK + 12.),
+                justify_content: JustifyContent::Center,
+                padding: UiRect::axes(Val::Px(8.), Val::Px(5.)),
+                border_radius: BorderRadius::all(Val::Px(6.)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0., 0., 0., 0.8)),
+            Pickable::IGNORE,
+        ))
+        .with_child(text(fonts, guidance, 12., TEXT));
+    }
+
     for (i, id) in g.hand.iter().enumerate() {
         let card = &state.data.cards[id];
         let angle = (i as f32 - mid) * step;
@@ -205,11 +232,7 @@ pub(crate) fn hand_fan(
         let picked = state.picked == Some(i);
         let selected = state.selected.contains(&i);
         let counters = intent.as_ref().is_some_and(|it| card.counters.contains(it));
-        let playable = match &g.phase {
-            Phase::Bus => card.kind == CardKind::Help || card.bus_bonus != 0,
-            Phase::Encounter(_) => card.kind != CardKind::Modifier || card.roll_bonus != 0,
-            _ => false,
-        };
+        let playable = card_unavailable(&g.phase, card).is_none();
 
         let rest = if picked {
             // Lifted out of the fan: straight, centred and fully visible.
@@ -300,44 +323,16 @@ pub(crate) fn hand_fan(
         && let Some(id) = g.hand.get(i)
     {
         let card = &state.data.cards[id];
-        let put_back = "Right-click / Esc to put it back.";
-        let hint = match (&g.phase, card.kind) {
-            (Phase::Encounter(_), CardKind::Modifier) => format!(
-                "Roll {:+}. Choose an action to use it. Click again to remove it. {put_back}",
-                card.roll_bonus
-            ),
-            (Phase::Encounter(_), CardKind::Action) => {
-                let bonus: i32 = state
-                    .selected
-                    .iter()
-                    .map(|m| state.data.cards[&g.hand[*m]].roll_bonus)
-                    .sum();
-                let counter = intent.as_ref().is_some_and(|it| card.counters.contains(it));
-                let extra = bonus
-                    + if counter {
-                        state.data.config.counter_bonus
-                    } else {
-                        0
-                    };
-                format!(
-                    "Click it again (or Enter) to roll d20 {extra:+} vs {}. {put_back}",
-                    card.difficulty
-                )
-            }
-            (Phase::Encounter(_) | Phase::Bus, CardKind::Help) => {
-                format!("Click it again (or Enter) to play it. {put_back}")
-            }
-            (Phase::Bus, CardKind::Modifier) if card.bus_bonus != 0 => {
-                format!("Click it again (or Enter) to use it on the bus. {put_back}")
-            }
-            _ => format!("You can't play this card right now. {put_back}"),
-        };
+        let hint = format!(
+            "{} Right-click / Esc to put it back.",
+            card_hint(state, card)
+        );
         root.spawn((
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Px(size.x / 2. - 300.0),
                 width: Val::Px(600.0),
-                top: Val::Px(size.y / 2. - CARD_H * 1.08 / 2. - 48.0),
+                bottom: Val::Px(size.y / 2. + CARD_H * 1.08 / 2. + 8.0),
                 padding: UiRect::axes(Val::Px(10.0), Val::Px(6.0)),
                 justify_content: JustifyContent::Center,
                 border_radius: BorderRadius::all(Val::Px(6.0)),

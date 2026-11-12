@@ -107,3 +107,12 @@ and explain the win condition. Pass and Flee explicitly say that the intent hits
 the panel names the place Flee returns to. Selected modifiers are labelled Remove,
 Help cards say no roll, and Action cards say Answer. The control row wraps rather
 than pushing the retreat buttons outside the panel when a card has a long name.
+
+The hand explains card timing for each phase. Bright cards are usable now; dim
+cards remain readable. A selected unavailable card explains when it can be used.
+Action previews separate selected roll modifiers from the intent-counter bonus
+and mention that the System can oppose the roll. Help previews explain that
+there is no roll and selected modifiers remain in hand. The guidance banner
+grows upward from the selected card, keeping multiline instructions clear of
+its face. Availability guidance is checked against core acceptance for every
+card in both the before-roll and encounter phases.
