@@ -74,7 +74,12 @@
 - **Place finder:** filter explored places by purpose. Unknown reachable places
   appear anonymously under All. Results prioritize reachability, then movement cost.
   Selecting a place locates and inspects it without moving or revealing terrain.
-- **Inspect before travelling:** check purpose, costs, visible threats and distance,
+- **Inspect before travelling:** the inspector labels your current place separately
+  from destination previews. Guidance follows the current phase: roll first, finish
+  an encounter, choose a chapter reward, or finish this turn. Disconnected places
+  explicitly report no route. Confirming Travel here ends movement; selecting a
+  preview does not. The node-action panel calls the skip action **End turn**.
+  Check purpose, costs, visible threats and distance,
   then choose **Travel here**. Threats and controls precede longer descriptions.
   Scroll the inspector for details; **Escape** closes it and restores buildings.
 - **Threats:** the city uses red enemy pawns and blue police pawns; the minimap

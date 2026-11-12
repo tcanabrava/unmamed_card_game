@@ -230,7 +230,12 @@ pub(crate) fn side_panel(
             Phase::Node => {
                 p.spawn(bold(fonts, "What will you do?", 18.0, TEXT));
                 for (i, o) in g.node_options().iter().enumerate() {
-                    let label = format!("{}. {}", i + 1, o.label);
+                    let action = if matches!(o.kind, ht_core::game::NodeOptionKind::Leave) {
+                        "End turn"
+                    } else {
+                        &o.label
+                    };
+                    let label = format!("{}. {}", i + 1, action);
                     button(
                         p,
                         fonts,

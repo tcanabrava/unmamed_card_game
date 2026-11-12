@@ -74,6 +74,30 @@ pub(crate) fn place_badge(kind: &str) -> &'static str {
     }
 }
 
+/// Inspection never moves the player; explain what currently permits travel.
+fn travel_status(phase: &Phase, current: bool, connected: bool) -> &'static str {
+    if current {
+        return match phase {
+            Phase::Move { .. } => "You are here. Stay here to choose an action without travelling.",
+            Phase::Node => "You are here. Choose an action in the right panel.",
+            Phase::Encounter(_) => "You are here. Finish the encounter before travelling again.",
+            _ => "You are here.",
+        };
+    }
+    match phase {
+        Phase::Bus => "Preview only. Roll movement in the right panel before travelling.",
+        Phase::Move { .. } if !connected => "No route connects this place to your current stop.",
+        Phase::Move { .. } => {
+            "Preview only. Travel here confirms your destination and ends movement."
+        }
+        Phase::Node => "Preview only. Finish this turn before travelling again.",
+        Phase::Encounter(_) => "Preview only. Finish the encounter before travelling again.",
+        Phase::Draft { .. } => "Preview only. Choose your chapter reward before continuing.",
+        Phase::FinalExam(_) => "Preview only. Your defence is in progress.",
+        Phase::GameOver { .. } => "Preview only. This run has ended.",
+    }
+}
+
 fn inspector(
     root: &mut ChildSpawnerCommands,
     fonts: &Fonts,
@@ -116,6 +140,16 @@ fn inspector(
                     return;
                 };
                 let known = exploration.known(map_point(node, &terrain));
+                panel.spawn(text(
+                    fonts,
+                    if node.id == g.position {
+                        "CURRENT PLACE"
+                    } else {
+                        "DESTINATION PREVIEW"
+                    },
+                    11.,
+                    PLAYER_COLOR,
+                ));
                 panel.spawn(bold(
                     fonts,
                     if known {
@@ -158,6 +192,13 @@ fn inspector(
                         PLAYER_COLOR,
                     ));
                 }
+                let connected = g.map().distance_metres(&g.position, &node.id).is_some();
+                panel.spawn(text(
+                    fonts,
+                    travel_status(&g.phase, node.id == g.position, connected),
+                    12.,
+                    TEXT,
+                ));
                 if g.destinations().iter().any(|(id, _)| id == &node.id) {
                     button(
                         panel,
@@ -169,14 +210,7 @@ fn inspector(
                         },
                         Some(UiAction::Travel(node.id.clone())),
                     );
-                } else if !matches!(g.phase, Phase::Move { .. }) {
-                    panel.spawn(text(
-                        fonts,
-                        "Roll movement on your turn to travel.",
-                        12.,
-                        DIM,
-                    ));
-                } else {
+                } else if matches!(g.phase, Phase::Move { .. }) && connected {
                     panel.spawn(text(
                         fonts,
                         "Beyond this turn's travel allowance.",
@@ -792,6 +826,17 @@ pub(crate) fn position_player_indicator(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn inspection_guidance_distinguishes_preview_arrival_and_disconnected_routes() {
+        assert!(travel_status(&Phase::Bus, false, true).contains("Roll movement"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, false, true).contains("ends movement"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, false, false).contains("No route"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, true, true).contains("Stay here"));
+        assert!(travel_status(&Phase::Node, true, true).contains("Choose an action"));
+        assert!(travel_status(&Phase::Node, false, true).contains("Finish this turn"));
+        assert!(travel_status(&Phase::Draft { choices: vec![] }, false, true).contains("reward"));
+    }
+
     #[test]
     fn minimap_preserves_aspect_north_and_world_round_trip() {
         let bounds = MapBounds {
