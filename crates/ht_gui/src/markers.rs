@@ -403,3 +403,33 @@ mod tests {
         }
     }
 }
+
+/// Size before hierarchy propagation so newly spawned meshes never render at unit scale.
+pub(crate) fn size_markers(
+    camera: Single<(&Camera, &Transform), With<CityCamera>>,
+    cam: Res<CameraControl>,
+    mut markers: Query<(&MapMarker, &mut Transform, &mut Visibility), Without<CityCamera>>,
+) {
+    let global = GlobalTransform::from(*camera.1);
+    for (marker, mut tf, mut visibility) in &mut markers {
+        if marker.role.marker_visible(cam.zoom)
+            && let (Ok(point), Ok(unit)) = (
+                camera.0.world_to_viewport(&global, tf.translation),
+                camera
+                    .0
+                    .world_to_viewport(&global, tf.translation + Vec3::X),
+            )
+        {
+            tf.scale = Vec3::splat(marker_size(marker.role) / point.distance(unit).max(0.001));
+            *visibility = Visibility::Inherited;
+        } else {
+            *visibility = Visibility::Hidden;
+        }
+    }
+}
+#[derive(Resource, Default)]
+pub(crate) struct MapEntityCache {
+    pub key: Option<(usize, u64, usize)>,
+    pub root: Option<Entity>,
+    pub nodes: BTreeMap<String, (String, Entity)>,
+}

@@ -194,8 +194,12 @@ pub(crate) fn run_active(
     chooser: Res<RunChooser>,
     presentation: Option<Res<Presentation>>,
     state: Res<UiState>,
+    browser: Option<Res<PileBrowser>>,
 ) -> bool {
-    !chooser.open && !story_active(&state.game) && !presentation.is_some_and(|p| p.busy())
+    !chooser.open
+        && !story_active(&state.game)
+        && !presentation.is_some_and(|p| p.busy())
+        && !browser.is_some_and(|p| p.open.is_some())
 }
 pub(crate) fn run_button(
     parent: &mut ChildSpawnerCommands,
@@ -253,11 +257,11 @@ pub(crate) fn render_run_chooser(
     let Some(fonts) = fonts else {
         return;
     };
-    commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node{position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::srgba(0.,0.,0.,0.8))))
+    commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node{position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::BLACK)))
         .with_children(|root|{root.spawn((ScrollablePanel,ScrollPosition::default(),Node{width:Val::Percent(88.),max_width:Val::Px(680.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(24.)),row_gap:Val::Px(12.),flex_direction:FlexDirection::Column,overflow:Overflow::scroll_y(),border_radius:BorderRadius::all(Val::Px(12.)),..default()},BackgroundColor(PANEL)))
         .with_children(|outer|{outer.spawn(Node{flex_direction:FlexDirection::Column,row_gap:Val::Px(12.),flex_shrink:0.,..default()}).with_children(|panel|{
             panel.spawn(bold(&fonts,"A place to begin",24.,TEXT));
-            panel.spawn(text(&fonts,"Four fictional nationalities. One university. Different access to support. Graduate to unlock the next perspective.",14.,TEXT));
+            panel.spawn(text(&fonts,"Same city. Different passports. Graduate to unlock the next student. All four countries are fictional.",14.,TEXT));
             for n in ht_core::game::Nationality::ALL {
                 let profile=n.profile();
                 let available=chooser.progress.available(n);
@@ -266,7 +270,7 @@ pub(crate) fn render_run_chooser(
             }
             panel.spawn(text(&fonts,chooser.nationality.profile().description.clone(),13.,TEXT));
             if let Some(error)=&chooser.progress.error {panel.spawn(text(&fonts,error,13.,BAD));}
-            panel.spawn(text(&fonts,"Starting or resuming replaces this run. Cancel keeps your current game. New runs clear exploration; saves retain it.",14.,DIM));
+            panel.spawn(text(&fonts,"Start again, or pick up your saved game. Your current run will be replaced.",14.,DIM));
             if session.has_save() {run_button(panel,&fonts,&session.resume_label(),Some(RunAction::Resume),false);}else{panel.spawn(text(&fonts,"No saved run yet. Use Save [F5] during play.",12.,DIM));}
             if chooser.building_maps {
                 panel.spawn(bold(&fonts,"City size / map difficulty",15.,TEXT));
@@ -278,7 +282,7 @@ pub(crate) fn render_run_chooser(
                 if let Some(preset)=state.data.difficulty_presets.get(chooser.selected.id()) {
                     panel.spawn(text(&fonts,format!("{} · {}",chooser.nationality.profile().summary(preset.start_money),preset.support_summary(state.data.config.rent_interval)),13.,TEXT));
                 }
-                panel.spawn(text(&fonts,"Nationality changes your initial grant and support cards. Map difficulty sets city size and baseline resources. Grades and social do not change with nationality.",12.,DIM));
+                panel.spawn(text(&fonts,"Your passport decides the welcome pack and grant. City size sets the map and starting resources.",12.,DIM));
             }else{panel.spawn(text(&fonts,"Restart the current custom map.",15.,TEXT));}
             if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
             run_button(panel,&fonts,"Start new run",Some(RunAction::Start),false);

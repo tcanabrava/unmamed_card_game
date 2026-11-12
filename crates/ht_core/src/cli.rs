@@ -16,6 +16,7 @@ Developer options (window only):
   --save-file FILE  GUI save slot (default: user state directory)
   --resume          resume the GUI save slot
   --transit         start with walking + transit routing
+  --show-pile PILE   preview draw or discard browser (window)
   --show-run-chooser open the new-run dialog (UI previews)
   --screenshot FILE save a screenshot after start-up, then quit
   --bot-steps N     let the bot make N moves first
@@ -28,6 +29,7 @@ pub struct Args {
     pub seed: Option<u64>,
     pub difficulty: Option<String>,
     pub show_run_chooser: bool,
+    pub show_pile: Option<String>,
     pub transit: bool,
     pub save_file: Option<PathBuf>,
     pub prepare_playtests: Option<PathBuf>,
@@ -76,6 +78,13 @@ impl Args {
                 "--save-file" => a.save_file = Some(PathBuf::from(value("--save-file"))),
                 "--resume" => a.resume = true,
                 "--transit" => a.transit = true,
+                "--show-pile" => {
+                    let pile = value("--show-pile");
+                    if !["draw", "discard"].contains(&pile.as_str()) {
+                        bad("--show-pile");
+                    }
+                    a.show_pile = Some(pile);
+                }
                 "--show-run-chooser" => a.show_run_chooser = true,
                 "--text" => a.text = true,
                 "--auto" => {

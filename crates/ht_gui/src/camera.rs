@@ -5,6 +5,8 @@ use crate::prelude::*;
 #[derive(Resource)]
 pub(crate) struct CameraControl {
     pub(crate) zoom: f32,
+    pub(crate) zoom_target: Option<f32>,
+    pub(crate) roof_height: Option<f32>,
     pub(crate) focus: Vec2,
     /// Where the camera is gliding to, if anywhere.
     pub(crate) target: Option<Vec2>,
@@ -20,6 +22,8 @@ impl Default for CameraControl {
     fn default() -> Self {
         CameraControl {
             zoom: 1.0,
+            zoom_target: None,
+            roof_height: None,
             focus: Vec2::ZERO,
             target: None,
             press: None,
@@ -46,13 +50,21 @@ pub(crate) fn camera_control(
     mut cam: ResMut<CameraControl>,
     keys: Res<ButtonInput<KeyCode>>,
     chooser: Res<RunChooser>,
-    presentation: Res<Presentation>,
+    presentation: Option<Res<Presentation>>,
+    browser: Option<Res<PileBrowser>>,
     time: Res<Time>,
     terrain: Res<TerrainCache>,
     window: Single<&Window>,
     mut camera: Single<&mut Transform, With<CityCamera>>,
 ) {
     let dt = time.delta_secs();
+    if let Some(target) = cam.zoom_target {
+        cam.zoom = (cam.zoom.ln() + (target.ln() - cam.zoom.ln()) * (1. - (-12. * dt).exp())).exp();
+        if (cam.zoom - target).abs() < 0.0005 {
+            cam.zoom = target;
+            cam.zoom_target = None;
+        }
+    }
     if state.recenter {
         state.recenter = false;
         if let Some(n) = state.game.map().node(&state.game.position) {
@@ -68,7 +80,10 @@ pub(crate) fn camera_control(
         cam.target =
             Some(map_point(node, &terrain) + player_focus_offset(&state.game.phase) * cam.zoom);
     }
-    let active = !chooser.open && !story_active(&state.game) && !presentation.busy();
+    let active = !chooser.open
+        && !story_active(&state.game)
+        && !presentation.is_some_and(|p| p.busy())
+        && !browser.is_some_and(|p| p.open.is_some());
     let mut dir = Vec2::ZERO;
     if active && keys.any_pressed([KeyCode::KeyA, KeyCode::ArrowLeft]) {
         dir.x -= 1.0;
@@ -95,7 +110,7 @@ pub(crate) fn camera_control(
     }
     if let Some(t) = cam.target {
         let p = cam.focus;
-        let next = p.lerp(t, (dt * 6.0).min(1.0));
+        let next = p.lerp(t, 1. - (-6. * dt).exp());
         cam.focus = next;
         if next.distance(t) < 1.0 {
             cam.target = None;
@@ -125,8 +140,66 @@ pub(crate) fn camera_control(
         .and_then(|n| n.building.as_ref())
         .map_or(navigation_height, |b| b.roof_z + 6.);
     // Keep roof-attached destinations centred while the camera remains above the fog plane.
+    let roof_height = cam.roof_height.map_or(roof_height, |current| {
+        current + (roof_height - current) * (1. - (-12. * dt).exp())
+    });
+    cam.roof_height = Some(roof_height);
     let focus = (cam.focus - Vec2::Y * (navigation_height - roof_height) * tilt.tan())
         .extend(navigation_height);
     camera.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
     camera.look_at(focus, Vec3::Y);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn zoom_moves_toward_the_wheel_target_without_snapping() {
+        let directory =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"));
+        let data = Arc::new(GameData::load(&directory).unwrap());
+        let game = Game::new(data.clone(), 1867);
+        let state = UiState {
+            game,
+            data,
+            inspected: None,
+            finder: default(),
+            dirty: true,
+            map_dirty: true,
+            log: default(),
+            selected: vec![],
+            picked: None,
+            last_size: Vec2::ZERO,
+            recenter: false,
+            turn_marker: (0, 0),
+        };
+        let chooser = RunChooser::new(&state, directory);
+        let mut app = App::new();
+        app.insert_resource(state)
+            .insert_resource(chooser)
+            .init_resource::<TerrainCache>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .insert_resource(Time::<()>::default())
+            .insert_resource(CameraControl {
+                zoom: 1.,
+                zoom_target: Some(0.4),
+                ..default()
+            })
+            .add_systems(Update, camera_control);
+        app.world_mut().spawn(Window::default());
+        app.world_mut().spawn((CityCamera, Transform::default()));
+        for i in 0..90 {
+            let previous = app.world().resource::<CameraControl>().zoom;
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_secs_f32(1. / 60.));
+            app.update();
+            let current = app.world().resource::<CameraControl>().zoom;
+            assert!(current <= previous && current >= 0.4);
+            if i == 0 {
+                assert!(current > 0.4 && current < 1.);
+            }
+        }
+        assert_eq!(app.world().resource::<CameraControl>().zoom, 0.4);
+    }
 }

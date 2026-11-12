@@ -40,6 +40,7 @@ fn main() {
             zoom: args.zoom,
             data_dir: args.data,
             show_run_chooser: args.show_run_chooser,
+            show_pile:args.show_pile,
             allow_transit: args.transit,
             save_file: args.save_file,
             resume: args.resume,

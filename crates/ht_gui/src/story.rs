@@ -9,6 +9,8 @@ struct Line {
     title: String,
     body: String,
     action: String,
+    #[serde(default)]
+    note: Option<String>,
 }
 fn lines() -> &'static [Line] {
     static LINES: OnceLock<Vec<Line>> = OnceLock::new();
@@ -102,6 +104,9 @@ pub(crate) fn render_story(
                         ));
                         panel.spawn(bold(&fonts, line.title.clone(), 28., TEXT));
                         panel.spawn(text(&fonts, body, 18., TEXT));
+                        if let Some(note) = &line.note {
+                            panel.spawn(text(&fonts, note, 12., DIM));
+                        }
                         button(
                             panel,
                             &fonts,
@@ -111,12 +116,7 @@ pub(crate) fn render_story(
                         if state.game.story_page > 0 {
                             button(panel, &fonts, "Back", Some(UiAction::StoryBack));
                         }
-                        panel.spawn(text(
-                            &fonts,
-                            "Take your time. Dialogue does not advance the game clock.",
-                            12.,
-                            DIM,
-                        ));
+                        panel.spawn(text(&fonts, "No hurry. The clock waits here.", 12., DIM));
                     });
             });
         });
@@ -164,7 +164,7 @@ mod tests {
     #[test]
     fn opening_has_three_authored_pages_with_a_concrete_first_action() {
         assert_eq!(lines().len(), 3);
-        assert!(lines()[1].body.contains("fictional"));
+        assert!(lines()[1].note.as_ref().unwrap().contains("fictional"));
         assert!(lines()[2].body.contains("Travel here"));
         assert!(
             lines()

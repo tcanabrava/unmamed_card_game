@@ -113,83 +113,99 @@ impl UiState {
         {
             return;
         }
+        let presentation_only = matches!(
+            action,
+            UiAction::FindPlayer
+                | UiAction::StoryNext
+                | UiAction::StoryBack
+                | UiAction::ReplayStory
+        ) || matches!(action,UiAction::Hand(i) if self.picked!=Some(i) || matches!(self.game.phase,Phase::Encounter(_)) && self.game.hand.get(i).is_some_and(|id|self.data.cards[id].kind==CardKind::Modifier));
         let filter_only = matches!(action, UiAction::PlacePage(_))
             || matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
         let hand_before = self.game.hand.clone();
         let map_before = self.game.map_index;
         let was_encounter = matches!(self.game.phase, Phase::Encounter(_));
-        let result = match action {
-            UiAction::Locate(node) => {
-                if self.game.map().node(&node).is_some() {
-                    self.finder.focus = Some(node.clone());
-                    self.inspected = Some(node);
+        let result =
+            match action {
+                UiAction::Locate(node) => {
+                    if self.game.map().node(&node).is_some() {
+                        self.finder.focus = Some(node.clone());
+                        self.inspected = Some(node);
+                    }
+                    Ok(())
                 }
-                Ok(())
-            }
-            UiAction::FilterPlaces(filter) => {
-                self.finder.filter = filter;
-                self.finder.page = 0;
-                self.finder.focus = None;
-                self.inspected = None;
-                Ok(())
-            }
-            UiAction::PlacePage(page) => {
-                self.finder.page = page;
-                Ok(())
-            }
-            UiAction::Inspect(node) => {
-                self.inspected = Some(node);
-                Ok(())
-            }
-            UiAction::CloseInspection => {
-                self.inspected = None;
-                Ok(())
-            }
-            UiAction::FindPlayer => {
-                self.recenter = true;
-                Ok(())
-            }
-            UiAction::StoryNext => {
-                self.game.story_page = (self.game.story_page + 1).min(3);
-                Ok(())
-            }
-            UiAction::StoryBack => {
-                self.game.story_page = self.game.story_page.saturating_sub(1);
-                Ok(())
-            }
-            UiAction::ReplayStory => {
-                if self.game.nationality.is_some() {
-                    self.game.story_page = 0;
-                }
-                Ok(())
-            }
-            UiAction::RollBus => self.game.roll_bus(),
-            UiAction::SetTravelMode(mode) => self.game.set_travel_mode(mode),
-            UiAction::Hand(i) => self.hand_click(i),
-            UiAction::PlayPicked => match self.picked {
-                Some(i) => self.play(i),
-                None => Err("Pick a card first.".into()),
-            },
-            UiAction::NodeOption(i) => self.game.choose_option(i),
-            UiAction::Travel(n) => {
-                let result = self.game.travel(&n);
-                if result.is_ok() {
-                    self.inspected = None;
+                UiAction::FilterPlaces(filter) => {
+                    self.finder.filter = filter;
                     self.finder.page = 0;
                     self.finder.focus = None;
-                    self.recenter = true;
+                    self.inspected = None;
+                    Ok(())
                 }
-                result
-            }
-            UiAction::Pass => self.game.encounter_pass(),
-            UiAction::Flee => self.game.encounter_flee(),
-            UiAction::Draft(i) => self.game.choose_draft(i),
-            UiAction::Answer(i) => self.game.exam_answer(i),
-            UiAction::NewGame => {
-                self.restart(self.data.clone(), ht_core::assets::time_seed());
-                Ok(())
-            }
-        };
+                UiAction::PlacePage(page) => {
+                    self.finder.page = page;
+                    Ok(())
+                }
+                UiAction::Inspect(node) => {
+                    self.inspected = Some(node);
+                    Ok(())
+                }
+                UiAction::CloseInspection => {
+                    self.inspected = None;
+                    Ok(())
+                }
+                UiAction::FindPlayer => {
+                    self.recenter = true;
+                    Ok(())
+                }
+                UiAction::StoryNext => {
+                    self.game.story_page = (self.game.story_page + 1).min(3);
+                    Ok(())
+                }
+                UiAction::StoryBack => {
+                    self.game.story_page = self.game.story_page.saturating_sub(1);
+                    Ok(())
+                }
+                UiAction::ReplayStory => {
+                    if self.game.nationality.is_some() {
+                        self.game.story_page = 0;
+                    }
+                    Ok(())
+                }
+                UiAction::RollBus => self.game.roll_bus(),
+                UiAction::SetTravelMode(mode) => self.game.set_travel_mode(mode),
+                UiAction::Hand(i) => self.hand_click(i),
+                UiAction::PlayPicked => match self.picked {
+                    Some(i)
+                        if matches!(self.game.phase, Phase::Encounter(_))
+                            && self.game.hand.get(i).is_some_and(|id| {
+                                self.data.cards[id].kind == CardKind::Modifier
+                            }) =>
+                    {
+                        self.hand_click(i)
+                    }
+                    Some(i) => self.play(i),
+                    None => Err("Pick a card first.".into()),
+                },
+                UiAction::NodeOption(i) => self.game.choose_option(i),
+                UiAction::Travel(n) => {
+                    let result = self.game.travel(&n);
+                    if result.is_ok() {
+                        self.inspected = None;
+                        self.finder.page = 0;
+                        self.finder.focus = None;
+                        self.recenter = true;
+                    }
+                    result
+                }
+                UiAction::Pass => self.game.encounter_pass(),
+                UiAction::Flee => self.game.encounter_flee(),
+                UiAction::Draft(i) => self.game.choose_draft(i),
+                UiAction::Answer(i) => self.game.exam_answer(i),
+                UiAction::NewGame => {
+                    self.restart(self.data.clone(), ht_core::assets::time_seed());
+                    Ok(())
+                }
+            };
         if let Err(e) = result {
             self.log.push_back(format!("✗ {e}"));
         }
@@ -220,7 +236,10 @@ impl UiState {
             self.turn_marker = marker;
             self.recenter = true;
         }
-        self.touch();
+        self.dirty = true;
+        if !presentation_only {
+            self.map_dirty = true;
+        }
     }
 
     pub(crate) fn restart(&mut self, data: Arc<GameData>, seed: u64) {
@@ -250,6 +269,9 @@ impl UiState {
             }
             if let Some(pos) = self.selected.iter().position(|s| *s == i) {
                 self.selected.remove(pos);
+                if self.picked == Some(i) {
+                    self.picked = None;
+                }
             } else if self.selected.len() >= self.data.config.max_modifiers {
                 return Err(format!(
                     "At most {} modifiers per roll.",
@@ -257,6 +279,7 @@ impl UiState {
                 ));
             } else {
                 self.selected.push(i);
+                self.picked = Some(i);
             }
             return Ok(());
         }

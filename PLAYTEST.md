@@ -59,3 +59,9 @@ a destination without accidental travel; explain movement and transit costs;
 distinguish estimated access; and save/resume an encounter or exam without losing
 state. Numerical human success-rate targets require actual sessions and are not
 invented here. Bot comparisons remain in `BALANCE.md`.
+
+`10-peek-avelune` is a real opening hand in which Been There Before has been played.
+Use it to check the next-three-card browser, discard inspection, save/resume of the
+peek grant and its expiry after a draw. Compare with an ordinary opening, where the
+draw pile must stay hidden. Test centred-card inspection while all other hand cards
+and both stacks remain accessible. These are prepared scenarios, not human results.

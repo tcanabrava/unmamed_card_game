@@ -8,8 +8,6 @@ use bevy::{
 use std::collections::BTreeMap;
 
 #[derive(Component)]
-pub(crate) struct CityCamera;
-#[derive(Component)]
 pub(crate) struct DiceCamera;
 #[derive(Component)]
 pub(crate) struct DiceBody;

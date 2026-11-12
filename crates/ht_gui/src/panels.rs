@@ -8,7 +8,6 @@ pub(crate) fn rebuild_ui(
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
     session: Res<SaveSession>,
-    motion: Res<CardPoses>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -20,7 +19,6 @@ pub(crate) fn rebuild_ui(
     }
     state.dirty = false;
     state.last_size = size;
-    departing_cards(&mut commands, &fonts, &state, &motion);
     for r in &roots {
         commands.entity(r).despawn();
     }
@@ -41,7 +39,6 @@ pub(crate) fn rebuild_ui(
             hud(root, &fonts, state, &pal);
             side_panel(root, &fonts, state, size, &exploration, &terrain, &session);
             overlay(root, &fonts, state, size, &pal);
-            hand_fan(root, &fonts, state, size, &motion);
         });
 }
 
@@ -231,12 +228,7 @@ pub(crate) fn side_panel(
         }
         p.spawn(text(
             fonts,
-            format!(
-                "Deck {} · Discard {} · The System holds {} card(s)",
-                g.deck.draw.len(),
-                g.deck.discard.len(),
-                g.system_hand.len()
-            ),
+            format!("System hand: {}", g.system_hand.len()),
             12.0,
             DIM,
         ));

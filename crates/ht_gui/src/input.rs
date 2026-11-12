@@ -27,9 +27,14 @@ pub(crate) fn handle_clicks(
     mut exploration: ResMut<Exploration>,
     presentation: Option<Res<Presentation>>,
     session: Res<SaveSession>,
+    browser: Option<Res<PileBrowser>>,
     mut cam: ResMut<CameraControl>,
 ) {
     if presentation.as_ref().is_some_and(|p| p.busy()) {
+        return;
+    }
+    if browser.as_ref().is_some_and(|p| p.open.is_some()) {
+        presses.clear();
         return;
     }
     // One action per frame: the UI is rebuilt right after, so later presses
@@ -111,11 +116,24 @@ pub(crate) fn handle_keys(
     mut chooser: ResMut<RunChooser>,
     presentation: Option<Res<Presentation>>,
     session: Res<SaveSession>,
+    mut browser: Option<ResMut<PileBrowser>>,
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
     if presentation.as_ref().is_some_and(|p| p.busy()) {
         return;
+    }
+    if let Some(browser) = browser.as_mut() {
+        if browser.consume_keys {
+            browser.consume_keys = false;
+            return;
+        }
+        if browser.open.is_some() {
+            if keys.just_pressed(KeyCode::Escape) {
+                browser.open = None;
+            }
+            return;
+        }
     }
     if chooser.consume_keys {
         chooser.consume_keys = false;
@@ -267,7 +285,9 @@ pub(crate) fn handle_map_mouse(
             MouseScrollUnit::Line => ev.y,
             MouseScrollUnit::Pixel => ev.y / 40.0,
         };
-        cam.zoom = (cam.zoom * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM);
+        cam.zoom_target = Some(
+            (cam.zoom_target.unwrap_or(cam.zoom) * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM),
+        );
     }
 
     let any = [MouseButton::Left, MouseButton::Right, MouseButton::Middle];

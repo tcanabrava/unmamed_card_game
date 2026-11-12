@@ -128,6 +128,7 @@ pub(crate) fn rebuild_map(
     assets: Option<ResMut<MarkerAssets>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<Entity, With<MapRoot>>,
+    mut cache: ResMut<MapEntityCache>,
     mut clear: ResMut<ClearColor>,
 ) {
     let (Some(fonts), Some(mut assets)) = (fonts, assets) else {
@@ -137,8 +138,18 @@ pub(crate) fn rebuild_map(
         return;
     }
     state.map_dirty = false;
-    for r in &roots {
-        commands.entity(r).despawn();
+    let key = (
+        Arc::as_ptr(&state.data) as usize,
+        state.game.seed,
+        state.game.map_index,
+    );
+    if cache.key != Some(key) {
+        for r in &roots {
+            commands.entity(r).despawn();
+        }
+        cache.nodes.clear();
+        cache.root = None;
+        cache.key = Some(key);
     }
     let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
     let pal = palette(&state.game.season().id);
@@ -146,23 +157,33 @@ pub(crate) fn rebuild_map(
     let state = &*state;
     let g = &state.game;
     let map = g.map();
-    let reachable: BTreeSet<String> = g.destinations().into_iter().map(|(n, _)| n).collect();
+    let destinations: std::collections::BTreeMap<_, _> = g.destinations().into_iter().collect();
+    let reachable: BTreeSet<String> = destinations.keys().cloned().collect();
     let moving = matches!(g.phase, Phase::Move { .. });
 
-    commands
-        .spawn((
-            MapRoot,
-            Transform::default(),
-            Visibility::default(),
-            Node {
-                position_type: PositionType::Absolute,
-                width: Val::Percent(100.0),
-                height: Val::Percent(100.0),
-                ..default()
-            },
-            GlobalZIndex(-1),
-            Pickable::IGNORE,
-        ))
+    let root_entity = if let Some(entity) = cache.root {
+        entity
+    } else {
+        let entity = commands
+            .spawn((
+                MapRoot,
+                Transform::default(),
+                Visibility::default(),
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: Val::Percent(100.),
+                    height: Val::Percent(100.),
+                    ..default()
+                },
+                GlobalZIndex(-1),
+                Pickable::IGNORE,
+            ))
+            .id();
+        cache.root = Some(entity);
+        entity
+    };
+    let mut retained = BTreeSet::new();
+    commands.entity(root_entity)
         .with_children(|root| {
             for n in &map.nodes {
                 let known = exploration.known(map_point(n, &terrain));
@@ -178,6 +199,13 @@ pub(crate) fn rebuild_map(
                     continue;
                 }
 
+                retained.insert(n.id.clone());
+                let signature=format!("{:?}",(known,visible,selected,reachable_stop,moving && reachable_stop,destinations.get(&n.id),node_role(state,n,&exploration,&terrain,reachable_stop),node_tags(state,&pal,&n.id),g.position==n.id,n.id==g.position && matches!(&g.phase,Phase::Encounter(e) if e.enemy==state.data.config.police_enemy),n.id==g.position && matches!(g.phase,Phase::Encounter(_)),&g.season().id));
+                if cache.nodes.get(&n.id).is_some_and(|(old,_)|old==&signature) {continue;}
+                if let Some((_,entity))=cache.nodes.remove(&n.id) {root.commands().entity(entity).despawn();}
+                let mut group=root.spawn((Transform::default(),Visibility::Inherited,Node {position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),..default()},Pickable::IGNORE));
+                cache.nodes.insert(n.id.clone(),(signature,group.id()));
+                group.with_children(|root| {
                 let role = node_role(state, n, &exploration, &terrain, reachable_stop);
                 let p = map_point(n, &terrain);
                 let navigation_height = if known {
@@ -260,11 +288,7 @@ pub(crate) fn rebuild_map(
                     }
                 });
                 let mut y = role.radius() + 6.;
-                let stops = g
-                    .destinations()
-                    .iter()
-                    .find(|(id, _)| id == &n.id)
-                    .map(|(_, d)| *d);
+                let stops = destinations.get(&n.id).copied();
                 let mut label = if here {
                     format!("YOU · {}", n.name)
                 } else if !known && g.student.home.as_deref() == Some(&n.id) {
@@ -379,8 +403,20 @@ pub(crate) fn rebuild_map(
                         y += 21.;
                     }
                 }
+                });
             }
         });
+    let removed: Vec<_> = cache
+        .nodes
+        .keys()
+        .filter(|id| !retained.contains(*id))
+        .cloned()
+        .collect();
+    for id in removed {
+        if let Some((_, entity)) = cache.nodes.remove(&id) {
+            commands.entity(entity).despawn();
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -398,7 +434,6 @@ pub(crate) fn project_map_labels(
         ),
         Without<MapMarker>,
     >,
-    mut markers: Query<(&MapMarker, &mut Transform, &mut Visibility), Without<MapLabel>>,
     blockers: Query<
         (
             &ComputedNode,
@@ -445,19 +480,6 @@ pub(crate) fn project_map_labels(
             ui_bounds(node, global)
         };
         reserved.push(rect);
-    }
-    for (marker, mut tf, mut visibility) in &mut markers {
-        let point = camera.world_to_viewport(transform, tf.translation);
-        let unit = camera.world_to_viewport(transform, tf.translation + Vec3::X);
-        if marker.role.marker_visible(cam.zoom)
-            && let (Ok(point), Ok(unit)) = (point, unit)
-        {
-            let pixels_per_unit = point.distance(unit).max(0.001);
-            tf.scale = Vec3::splat(marker_size(marker.role) / pixels_per_unit);
-            *visibility = Visibility::Inherited;
-        } else {
-            *visibility = Visibility::Hidden;
-        }
     }
     let mut candidates = Vec::new();
     for (_, label, _, _, measured) in &labels {
@@ -628,6 +650,101 @@ mod layout_privacy_tests {
             exploration,
             TerrainCache::default(),
         )
+    }
+    #[test]
+    fn map_nodes_are_reused_and_new_markers_are_sized_before_their_first_frame() {
+        use bevy::camera::CameraProjection;
+        let (state, fog, terrain) = setup();
+        let mut app = App::new();
+        app.add_plugins(bevy::transform::TransformPlugin)
+            .insert_resource(state)
+            .insert_resource(fog)
+            .insert_resource(terrain)
+            .init_resource::<MapEntityCache>()
+            .init_resource::<CameraControl>()
+            .init_resource::<ClearColor>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .insert_resource(Fonts {
+                regular: default(),
+                bold: default(),
+            })
+            .add_systems(Startup, setup_markers)
+            .add_systems(Update, rebuild_map)
+            .add_systems(
+                PostUpdate,
+                size_markers.before(bevy::transform::TransformSystems::Propagate),
+            );
+        let mut camera = Camera::default();
+        camera.computed.target_info = Some(bevy::camera::RenderTargetInfo {
+            physical_size: UVec2::new(1600, 960),
+            scale_factor: 1.,
+        });
+        camera.computed.clip_from_view = PerspectiveProjection {
+            aspect_ratio: 1600. / 960.,
+            ..default()
+        }
+        .get_clip_from_view();
+        let here = world(
+            app.world()
+                .resource::<UiState>()
+                .game
+                .map()
+                .node("gare")
+                .unwrap()
+                .pos,
+        )
+        .extend(MAP_HEIGHT);
+        app.world_mut().spawn((
+            CityCamera,
+            camera,
+            Transform::from_translation(here + Vec3::new(0., -500., 800.))
+                .looking_at(here, Vec3::Y),
+        ));
+        app.update();
+        let before = app.world().resource::<MapEntityCache>().nodes.clone();
+        assert!(!before.is_empty());
+        let marker_entities: Vec<_> = app
+            .world_mut()
+            .query_filtered::<Entity, With<MapMarker>>()
+            .iter(app.world())
+            .collect();
+        assert!(!marker_entities.is_empty());
+        for entity in marker_entities {
+            if app.world().get::<Visibility>(entity)==Some(&Visibility::Hidden) {continue;}
+            let transform = app.world().get::<Transform>(entity).unwrap();
+            assert_ne!(transform.scale, Vec3::ONE);
+            assert_eq!(
+                app.world()
+                    .get::<GlobalTransform>(entity)
+                    .unwrap()
+                    .to_scale_rotation_translation()
+                    .0,
+                transform.scale
+            );
+        }
+        app.world_mut().resource_mut::<UiState>().map_dirty = true;
+        app.update();
+        assert_eq!(app.world().resource::<MapEntityCache>().nodes, before);
+        app.world_mut()
+            .resource_mut::<UiState>()
+            .dispatch(UiAction::Hand(0));
+        assert!(!app.world().resource::<UiState>().map_dirty);
+        app.update();
+        assert_eq!(app.world().resource::<MapEntityCache>().nodes, before);
+        app.world_mut()
+            .resource_mut::<UiState>()
+            .dispatch(UiAction::Inspect("gare".into()));
+        app.update();
+        let after = &app.world().resource::<MapEntityCache>().nodes;
+        assert!(
+            before
+                .iter()
+                .filter(|(id, (_, entity))| after.get(*id).is_some_and(|(_, next)| next != entity))
+                .count()
+                <= 2
+        );
     }
     #[test]
     fn hidden_actors_cannot_promote_remembered_places_into_overview_threat_markers() {

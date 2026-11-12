@@ -102,3 +102,8 @@ Reproducible player scenarios and the unfilled human-results form are documented
 The GUI now opens with four sequential, **fictional** nationality runs and a short
 arrival dialogue. Graduation unlocks the next perspective. Map size is a separate
 choice. Dice and hand changes are animated. See [campaign rules and content](CAMPAIGN.md).
+
+Map redraws now retain unchanged destination groups, with marker scale applied
+before the first rendered frame. Wheel zoom and camera transitions ease smoothly.
+Map, dice and card features live in separate Bevy plugins; selected cards and pile
+controls have their own render root. See [UI.md](UI.md) for ownership and pile rules.

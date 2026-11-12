@@ -10,8 +10,16 @@
 //! game state changes. The `Game` is the only source of truth, so nothing has
 //! to be kept in sync by hand.
 
-mod animation;
 mod camera;
+mod card_animation;
+mod cards_plugin;
+mod dice_plugin;
+mod dice_presentation;
+mod map_plugin;
+mod piles;
+pub use cards_plugin::CardsPlugin;
+pub use dice_plugin::DicePlugin;
+pub use map_plugin::CityMapPlugin;
 mod campaign_progress;
 mod cards;
 mod dev;
@@ -44,16 +52,18 @@ mod widgets;
 
 /// Everything the modules share: Bevy, the rules crate, and each other.
 mod prelude {
-    pub(crate) use crate::animation::*;
     pub(crate) use crate::camera::*;
     pub(crate) use crate::campaign_progress::*;
+    pub(crate) use crate::card_animation::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
     pub(crate) use crate::dice_3d::*;
+    pub(crate) use crate::dice_presentation::*;
     pub(crate) use crate::exploration::*;
     pub(crate) use crate::guidance::*;
     pub(crate) use crate::input::*;
     pub(crate) use crate::map_layout::*;
+    pub(crate) use crate::map_plugin::CityCamera;
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
     pub(crate) use crate::navigation::*;
@@ -61,6 +71,7 @@ mod prelude {
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
     pub(crate) use crate::persistence::*;
+    pub(crate) use crate::piles::*;
     pub(crate) use crate::places::*;
     pub(crate) use crate::run_chooser::*;
     pub(crate) use crate::setup::*;
@@ -82,6 +93,15 @@ mod prelude {
 }
 
 use prelude::*;
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum UiStage {
+    Input,
+    Map,
+    Panels,
+    Presentation,
+    Dialogs,
+    MapOverlays,
+}
 
 pub(crate) const TOP: f32 = 64.0;
 
@@ -129,6 +149,7 @@ pub struct GuiOptions {
     pub data_dir: Option<std::path::PathBuf>,
     /// Open the run chooser initially, for reproducible UI previews.
     pub show_run_chooser: bool,
+    pub show_pile: Option<String>,
     pub allow_transit: bool,
     pub save_file: Option<std::path::PathBuf>,
     pub resume: bool,
@@ -236,60 +257,34 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(chooser)
     .insert_resource(initial_exploration)
     .insert_resource(session)
-    .init_resource::<CardPoses>()
-    .init_resource::<Presentation>()
-    .init_resource::<FogView>()
-    .init_resource::<NavigationView>()
-    .insert_resource(Weather::default())
-    .insert_resource(TerrainCache::default())
+    .insert_resource(PileBrowser::preview(options.show_pile.as_deref()))
     .insert_resource(initial_camera)
-    .add_systems(Startup, (setup, setup_dice_scene, setup_markers))
-    .add_systems(
+    .configure_sets(
         Update,
         (
-            handle_clicks,
-            handle_keys,
-            scroll_panels,
-            handle_minimap.run_if(run_active),
-            handle_map_mouse.run_if(run_active),
-            handle_hover,
-            update_terrain,
-            update_exploration,
-            camera_control,
-            update_fog,
-            rebuild_map,
-            rebuild_ui,
-            render_run_chooser,
-            update_tooltip,
-            update_street_preview,
-            draw_destination_building,
-            draw_boarding_stops,
-            draw_weather,
-            update_navigation,
-            animate_player,
+            UiStage::Input,
+            UiStage::Map,
+            UiStage::Panels,
+            UiStage::Presentation,
+            UiStage::Dialogs,
+            UiStage::MapOverlays,
         )
             .chain(),
-    );
-    app.add_systems(
+    )
+    .add_plugins((CityMapPlugin, DicePlugin, CardsPlugin))
+    .add_systems(Startup, setup)
+    .add_systems(
         Update,
-        (
-            update_campaign_progress,
-            render_story,
-            animate_cards,
-            animate_departing_cards,
-            animate_dice,
-        )
+        (handle_clicks, handle_keys, scroll_panels, handle_hover)
             .chain()
-            .after(rebuild_ui)
-            .before(render_run_chooser),
-    );
-    app.add_systems(
-        PostUpdate,
-        (position_player_indicator, project_map_labels)
+            .in_set(UiStage::Input),
+    )
+    .add_systems(Update, rebuild_ui.in_set(UiStage::Panels))
+    .add_systems(
+        Update,
+        (update_campaign_progress, render_story, render_run_chooser)
             .chain()
-            .after(bevy::transform::TransformSystems::Propagate)
-            .after(bevy::camera::CameraUpdateSystems)
-            .before(bevy::ui::UiSystems::Layout),
+            .in_set(UiStage::Dialogs),
     );
     if options.show_run_chooser {
         app.add_systems(

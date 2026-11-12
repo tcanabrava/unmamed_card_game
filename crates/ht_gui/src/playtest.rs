@@ -48,6 +48,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("07-discovery-easy", "easy", "discovery"),
         ("08-discovery-hard", "hard", "discovery"),
         ("09-arrival-avelune", "normal", "arrival"),
+        ("10-peek-avelune", "normal", "peek"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -57,12 +58,33 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
         }
         let bounds = bounds_for(&data)?;
-        let mut game = if kind == "arrival" {
+        let mut game = if kind == "arrival" || kind == "peek" {
             Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune)?
         } else {
             Game::new(data.clone(), 1867)
         };
-        if kind != "arrival" {
+        if kind == "peek" {
+            let mut found = false;
+            for seed in 1867..1967 {
+                let mut candidate =
+                    Game::new_campaign(data.clone(), seed, ht_core::game::Nationality::Avelune)?;
+                if let Some(index) = candidate
+                    .hand
+                    .iter()
+                    .position(|id| id == "been_there_before")
+                {
+                    candidate.story_page = 3;
+                    candidate.play_card(index)?;
+                    game = candidate;
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                return Err("No reproducible peek-card opening found.".into());
+            }
+        }
+        if kind != "arrival" && kind != "peek" {
             game.roll_bus()?;
         }
         if kind == "transit" {
@@ -200,7 +222,7 @@ mod tests {
         let manifest = std::fs::read(directory.join("manifest.json"));
         let _ = std::fs::remove_dir_all(&directory);
         let files = result.unwrap();
-        assert_eq!(files.len(), 9);
+        assert_eq!(files.len(), 10);
         let manifest: serde_json::Value = serde_json::from_slice(&manifest.unwrap()).unwrap();
         assert_eq!(manifest["human_sessions_completed"], 0);
         for scenario in manifest["scenarios"].as_array().unwrap() {

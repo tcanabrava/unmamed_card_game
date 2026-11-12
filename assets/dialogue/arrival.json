@@ -1,20 +1,21 @@
 [
   {
-    "speaker": "Arrival · Gare Centrale",
-    "title": "Your first day in Luxembourg",
-    "body": "Congratulations on your university place. The airport bus drops you at Gare Centrale, with a suitcase and an acceptance letter. Classes are approaching. Tonight you have a friend’s couch; your first goal is a room of your own.",
-    "action": "What happens next?"
+    "speaker": "Gare Centrale",
+    "title": "You made it.",
+    "body": "The bus doors hiss shut behind you. One suitcase. A university letter folded soft at the corners.\n\nYour friend has a couch for a few nights. Classes start soon. You need a room before you can think about anything else.",
+    "action": "Shoulder the suitcase"
   },
   {
-    "speaker": "International student desk",
-    "title": "One city. Unequal starting lines.",
-    "body": "You are from {country}. {barriers}\n\nAll four countries and nationalities are fictional. These starting conditions represent unequal treatment, funding and access to support. They say nothing about a student’s talent or worth.",
-    "action": "Show me how to begin"
+    "speaker": "At the student desk",
+    "title": "“Your papers, please.”",
+    "body": "“{country}? Right. Leave your documents here.”\n\n{barriers}\n\nThe clerk calls the next number before you have finished your question.",
+    "action": "Step out of the queue",
+    "note": "All four countries in this story are fictional."
   },
   {
-    "speaker": "A friend’s message",
-    "title": "First, find somewhere to live",
-    "body": "You have €{money}. Your cyan YOU marker shows where you are.\n\n1. Roll the movement die in the right panel.\n2. Use Housing in Find a place, or inspect a highlighted building.\n3. Read its route and cost, then choose Travel here.\n\nLooking around does not move you. Unexplored buildings reveal their purpose as you approach. Secure a room, then go to the campus to finish this chapter.",
-    "action": "Begin my first day"
+    "speaker": "A message from your friend",
+    "title": "“Don’t unpack yet.”",
+    "body": "€{money}. It looked like more at home.\n\n“Try the room viewings near the station. Roll for movement, pick a building, then choose Travel here. You can look around before you commit.”\n\nYour cyan pawn is at Gare Centrale. Choose Housing to find room viewings. A question mark means you need to get closer.\n\nA room first. Then campus.",
+    "action": "Find a room"
   }
 ]

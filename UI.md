@@ -1,0 +1,80 @@
+# UI features
+
+The game installs three Bevy plugins from `ht_gui`:
+
+| Plugin | Owns |
+| --- | --- |
+| `CityMapPlugin` | City camera/light, terrain, fog, navigation, 3D markers, picking, labels, minimap and weather. |
+| `DicePlugin` | Cached dice meshes and numbered materials, isolated dice camera, roll dialog and roll presentation clock. |
+| `CardsPlugin` | Hand root, card motion, pile stacks, pile input and read-only pile browser. |
+
+The host supplies game/UI state, fonts, the save session and the initial camera
+(from CLI options or a resumed run). Plugins register their own resources, startup
+and update systems. They are game feature plugins, not standalone generic widgets.
+`UiStage` orders input, map updates, panels, presentation, dialogs and map overlays.
+Map sizing runs after camera projection updates and **before transform and
+visibility propagation**. Projected labels run after camera transforms propagate.
+
+## Redraws and camera motion
+
+Map nodes retain their entity groups while their displayed state is unchanged.
+Changing an inspection updates the affected groups; unchanged nodes and labels
+stay in place. New runs/maps replace the map root. Destinations are calculated
+once per map update rather than once per building. Picking a hand card and reading
+dialogue do not dirty the map. The hand has its own root and only rebuilds for hand,
+selection, phase, pile-count or window-size changes.
+
+Markers receive their screen-constant scale before children acquire their global
+transforms. This prevents the single frame of full-size geometry during a rebuild.
+Wheel input accumulates a target zoom; the displayed zoom approaches it over time.
+Camera tilt and marker sizing use the displayed zoom. Camera glides and inspected
+roof-height offsets also ease rather than snapping.
+
+## Cards and piles
+
+Click a card to bring it to the centre of the screen, leaving the fan visible.
+Click again/Enter to play it, or right-click/Escape to return it. Encounter modifiers
+stay marked in gold in the hand; their central preview does not cover neighbouring
+cards. The fan reserves space for two clickable stacks: draw on the left, discard
+on the right. Both show counts; discard also shows the top card's name.
+
+The discard browser exposes all student discard cards, newest first. Inspection
+never plays a card or changes the turn. The draw browser exposes **only** the
+`Game::revealed_draw_cards()` result. Without a grant it shows a face-down notice
+and count; it does not enumerate or label the hidden deck.
+
+`Been There Before` is a Help card with `peek: 3`. It reveals up to the next three
+cards in draw order without drawing, shuffling or reordering. The grant lasts until
+the next actual draw. A full hand that prevents drawing does not consume the grant.
+An empty draw pile is not reshuffled merely to permit a peek. Peek state is saved
+with the game and checked against the actual deck prefix on resume. Avelune and
+Brumere each receive one copy in their starting support deck; the deck remains
+12 cards with four Help cards. The card is also available in the ordinary card pool.
+
+A pile browser blocks gameplay and map input until closed. Opening/closing it or
+reading a card advances no game time. New runs reset the browser. Core peek access
+survives saving; the pile browser itself is a temporary view.
+
+## Opening and previews
+
+The new-run/resume chooser has an opaque black background, ready for later artwork.
+The arrival scene and nationality descriptions are authored in
+`assets/dialogue/arrival.json` and `assets/data/nationalities.json`.
+
+New card/deck data changes the save compatibility signature; start a new run or
+regenerate developer fixtures after this update. Campaign unlock files remain
+separate from run saves.
+
+```sh
+RUSTC_WRAPPER= cargo build --release --offline
+./target/release/hostile_takeover --prepare-playtests target/playtests
+./target/release/hostile_takeover --show-run-chooser --screenshot target/menu.png
+./target/release/hostile_takeover --pick-card 0 --screenshot target/card.png
+./target/release/hostile_takeover --show-pile draw --screenshot target/locked-deck.png
+./target/release/hostile_takeover --resume \
+  --save-file target/playtests/fixtures/10-peek-avelune.json \
+  --show-pile draw --screenshot target/peek.png
+```
+
+`--show-pile draw|discard` is a developer preview. It opens the normal browser and
+never grants permission to inspect the draw pile.

@@ -1,0 +1,83 @@
+//! The hand, persistent card animation and pile interface.
+use crate::prelude::*;
+pub struct CardsPlugin;
+impl Plugin for CardsPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<CardPoses>()
+            .init_resource::<PileBrowser>()
+            .add_systems(
+                Update,
+                handle_pile_clicks
+                    .in_set(UiStage::Input)
+                    .before(handle_clicks)
+                    .before(handle_keys),
+            )
+            .add_systems(Update, render_pile_browser.in_set(UiStage::Dialogs))
+            .add_systems(
+                Update,
+                rebuild_hand.in_set(UiStage::Panels).after(rebuild_ui),
+            )
+            .add_systems(
+                Update,
+                (animate_cards, animate_departing_cards)
+                    .chain()
+                    .in_set(UiStage::Presentation),
+            );
+    }
+}
+#[derive(Component)]
+struct HandRoot;
+fn rebuild_hand(
+    mut commands: Commands,
+    state: Res<UiState>,
+    motion: Res<CardPoses>,
+    fonts: Option<Res<Fonts>>,
+    window: Single<&Window>,
+    roots: Query<Entity, With<HandRoot>>,
+    mut previous: Local<String>,
+) {
+    let Some(fonts) = fonts else {
+        return;
+    };
+    let size = Vec2::new(window.width(), window.height());
+    let key = format!(
+        "{:?}",
+        (
+            Arc::as_ptr(&state.data) as usize,
+            state.game.seed,
+            &state.game.phase,
+            &state.game.hand,
+            state.picked,
+            &state.selected,
+            size,
+            (
+                state.game.deck.draw.len(),
+                state.game.deck.discard.len(),
+                state.game.revealed_draw_cards().len()
+            )
+        )
+    );
+    if *previous == key {
+        return;
+    }
+    *previous = key;
+    departing_cards(&mut commands, &fonts, &state, &motion);
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    commands
+        .spawn((
+            HandRoot,
+            Node {
+                width: Val::Percent(100.),
+                height: Val::Percent(100.),
+                ..default()
+            },
+            GlobalZIndex(10),
+            Pickable::IGNORE,
+        ))
+        .with_children(|root| {
+            hand_fan(root, &fonts, &state, size, &motion);
+            pile_stacks(root, &fonts, &state);
+        });
+}
