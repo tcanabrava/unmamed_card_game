@@ -73,7 +73,8 @@ pub(crate) fn map_label(
     key: &str,
 ) {
     let source = s.into();
-    let width = 320.;
+    // Until the text is measured, estimate from the English length.
+    let width = (source.english().chars().count() as f32 * size * 0.65 + 10.).min(320.);
     parent.spawn((
         MapLabel {
             id: format!("{owner}:{key}"),
@@ -96,7 +97,7 @@ pub(crate) fn map_label(
         },
         UiAction::Inspect(owner.to_string()),
         children![(
-            Text::new(source.initial()),
+            Text::new(source.english()),
             TranslatedText(source),
             TextFont::from_font_size(size).with_font(font.clone()),
             TextColor(color),

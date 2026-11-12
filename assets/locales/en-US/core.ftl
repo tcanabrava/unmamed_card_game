@@ -19,8 +19,6 @@ core-encounter-wins-they-always-do = { $v0 } wins. They always do.
 core-encounter-you-run = You run.
 core-exam-correct-now-say-it-convincingly-d20-grades-vs = Correct. Now say it convincingly — d20: { $roll } { $bonus } grades = { $total } vs { $v0 } → { $v1 }
 core-exam-that-never-happened-the-jury-looks-at-each-other-it-was = That never happened. The Jury looks at each other. (It was: “{ $v0 }”)
-core-exam- = ════ { $v0 } ════
-    { $v1 }
 core-effects-you-have-nothing-left-to-lose-literally = You have nothing left to lose. Literally.
 core-effects-evicted-you-lose-your-new-home = EVICTED. You lose your { $old }. New home: { $new }.
 core-effects-money =   Money { $amount } → €{ $v0 }
@@ -35,8 +33,9 @@ core-effects-rent =   Rent { $amount } → €{ $r }
 core-effects-you-already-have-something-at-least-as-good =   You already have something at least as good.
 core-effects-police-raid-on-your-squat =   Police raid on your squat!
 core-turn-you-ran-out-of-time = You ran out of time.
-core-turn- = ════ { $v0 } ════
-    { $v1 }
+core-banner-major = ════ { $title } ════
+core-banner-minor = ══ { $title } ══
+core-goal = Goal: { $goal }
 core-turn-round = ── Round { $v0 } ──
 core-turn-rent-is-due = Rent is due: €{ $amount }.
 core-turn-living-on-the = Living on the { $v0 }:
@@ -46,17 +45,11 @@ core-turn-new-law-here = New law here: “{ $v0 }”. { $v1 }
 core-turn-the-system-s-turn = ── The System's turn ──
 core-turn-the-system-plays = The System plays “{ $v0 }”: { $v1 }
 core-turn-the-police-found-you = The Police found you.
-core-actions-goal = ══ { $v0 } ══
-    { $v1 }
-    Goal: { $v2 }
 core-encounter-prepares = { $v0 } prepares “{ $v1 }”: { $v2 }
 core-encounter-you-are-back-at = You are back at { $v0 }.
 core-effects-new-home-at-rent =   New home: { $v0 } at { $v1 } (rent €{ $v2 }).
 core-effects-appears-at =   { $v0 } appears at { $v1 }.
 core-effects-you-end-up-at =   You end up at { $v0 }.
-core-turn-goal = ══ { $v0 } ══
-    { $v1 }
-    Goal: { $v2 }
 core-turn-the-politician-passes-a-law-at = The Politician passes a law at { $v0 }: “{ $v1 }”. { $v2 }
 core-turn-the-police-are-at = The Police are at { $v0 }.
 core-peek-empty = Nothing left to peek at. The discard will be shuffled when you draw.
@@ -73,9 +66,9 @@ core-movement-unit = { $count ->
     [one] movement point
    *[other] movement points
     }
-core-step-unit = { $count ->
-    [one] step
-   *[other] steps
+core-stop-unit = { $count ->
+    [one] stop
+   *[other] stops
     }
 core-action-roll = d20: { $roll }{ $modifiers }{ $counter }{ $system } = { $total } vs { $difficulty } → { $result }{ $natural }
 core-roll-success = SUCCESS
@@ -101,9 +94,12 @@ core-encounter-error-help-cards-don-t-roll-so-modifiers-would-be-wasted = Help c
 core-exam-error-there-is-no-exam-right-now = There is no exam right now.
 core-exam-error-no-such-answer = No such answer.
 core-actions-error-no-such-card = No such card.
+core-actions-error-no-such-option = No such option.
 core-do-nothing = Do nothing
 core-card-action = { $name } [d20 ≥ { $difficulty }]
 core-card-help = { $name } [help]
 core-card-modifier = { $name } [roll { $roll }, bus { $bus }]
+core-card-modifier-roll = { $name } [roll { $roll }]
+core-card-modifier-bus = { $name } [bus { $bus }]
 core-status = Round { $round }/{ $deadline } · { $season } · €{ $money } · Grades { $grades }/20 · Social { $social }/10 · ECTS { $ects } · { $housing }{ $home }{ $condition }
 core-status-home = { " @ " }{ $place }

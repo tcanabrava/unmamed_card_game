@@ -1,1 +1,1 @@
-(locale: "en-US", resources: ["ui.ftl", "content.ftl", "dialogue.ftl", "core.ftl"])
+(locale: "en-US", resources: ["ui.ftl", "dialogue.ftl", "core.ftl"])

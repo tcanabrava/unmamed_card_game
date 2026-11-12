@@ -20,14 +20,14 @@ impl PlaceFilter {
         Self::Food,
         Self::Transport,
     ];
-    fn label(self) -> &'static str {
+    fn label(self) -> UiText {
         match self {
-            Self::All => "@ui-all",
-            Self::Housing => "@ui-housing",
-            Self::Study => "@ui-study",
-            Self::Work => "@ui-work",
-            Self::Food => "@ui-food-bars",
-            Self::Transport => "@ui-transport",
+            Self::All => msg("ui-all"),
+            Self::Housing => msg("ui-housing"),
+            Self::Study => msg("ui-study"),
+            Self::Work => msg("ui-work"),
+            Self::Food => msg("ui-food-bars"),
+            Self::Transport => msg("ui-transport"),
         }
     }
     fn matches(self, kind: &str) -> bool {
@@ -54,7 +54,7 @@ pub(crate) struct PlaceFinder {
 #[derive(Debug)]
 pub(crate) struct PlaceEntry {
     pub id: String,
-    pub label: String,
+    pub label: UiText,
     pub stops: u32,
     pub reachable: bool,
     pub known: bool,
@@ -89,9 +89,11 @@ pub(crate) fn find_places(
             continue;
         }
         let label = if known {
-            format!("{} {}", place_badge(&node.kind), node.name)
+            msg("place-badge")
+                .arg("badge", place_badge(&node.kind))
+                .arg("place", place_name(game, &node.id))
         } else {
-            "@ui-unexplored-stop".into()
+            msg("ui-unexplored-stop")
         };
         let threat = exploration.visible(p)
             && (game.node_enemies.contains_key(&node.id) || game.police == node.id);
@@ -104,9 +106,7 @@ pub(crate) fn find_places(
             threat,
         });
     }
-    entries.sort_by(|a, b| {
-        (!a.reachable, a.stops, &a.label, &a.id).cmp(&(!b.reachable, b.stops, &b.label, &b.id))
-    });
+    entries.sort_by_cached_key(|e| (!e.reachable, e.stops, e.label.english(), e.id.clone()));
     entries
 }
 
@@ -160,7 +160,7 @@ pub(crate) fn place_finder(
     exploration: &Exploration,
     terrain: &TerrainCache,
 ) {
-    panel.spawn(bold(fonts, "@ui-find-a-place", 18., PLAYER_COLOR));
+    panel.spawn(bold(fonts, msg("ui-find-a-place"), 18., PLAYER_COLOR));
     panel
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -193,14 +193,7 @@ pub(crate) fn place_finder(
     let pages = entries.len().div_ceil(page_size);
     let page = state.finder.page.min(pages - 1);
     for entry in entries.iter().skip(page * page_size).take(page_size) {
-        let name = if entry.known {
-            let kind = &state.game.map().node(&entry.id).unwrap().kind;
-            msg("place-badge")
-                .arg("badge", place_badge(kind))
-                .arg("place", place_name(&state.game, &entry.id))
-        } else {
-            msg("ui-unexplored-stop")
-        };
+        let name = entry.label.clone();
         let distance = if entry.stops == 0 {
             msg("ui-you-are-here-alternate")
         } else {
@@ -414,7 +407,7 @@ mod tests {
         assert!(
             hidden
                 .iter()
-                .all(|e| UiText::from(e.label.as_str()) == "[?] Unexplored stop" && !e.threat)
+                .all(|e| e.label == "[?] Unexplored stop" && !e.threat)
         );
         state.finder.filter = PlaceFilter::Study;
         assert!(

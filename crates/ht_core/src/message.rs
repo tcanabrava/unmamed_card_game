@@ -40,12 +40,9 @@ impl From<&String> for Argument {
 macro_rules! numbers {($($ty:ty),*)=>{$(impl From<$ty> for Argument {fn from(v:$ty)->Self {Self::Number(v as f64)}})*};}
 numbers!(i32, u32, usize, u64, f32, f64);
 impl From<String> for Message {
+    /// Plain text is never an id: use [`msg`] for catalog entries.
     fn from(value: String) -> Self {
-        if let Some(id) = value.strip_prefix('@') {
-            msg(id)
-        } else {
-            Self::Raw(value)
-        }
+        Self::Raw(value)
     }
 }
 impl From<&str> for Message {
@@ -83,13 +80,9 @@ impl Message {
         }
         self
     }
-    pub fn initial(&self) -> String {
-        match self {
-            Self::Raw(s) => s.clone(),
-            _ => String::new(),
-        }
-    }
 }
+/// Text authored in the data files. English comes from the data itself (the
+/// fallback); a translation overrides it with a `<kind>-<id>-<field>` entry.
 pub fn content(kind: &str, id: &str, field: &str, fallback: impl Into<Message>) -> Message {
     msg(format!("{kind}-{}-{field}", id.replace('_', "-"))).fallback(fallback)
 }
@@ -178,7 +171,6 @@ fn english_bundle() -> &'static FluentBundle<FluentResource> {
         bundle.set_use_isolating(false);
         for source in [
             include_str!("../../../assets/locales/en-US/ui.ftl"),
-            include_str!("../../../assets/locales/en-US/content.ftl"),
             include_str!("../../../assets/locales/en-US/dialogue.ftl"),
             include_str!("../../../assets/locales/en-US/core.ftl"),
         ] {
@@ -215,7 +207,7 @@ mod tests {
     #[test]
     fn english_catalog_loads_and_formats_arguments() {
         // Bevy's bundles register no Fluent functions, so the catalog must not call any.
-        for source in ["ui", "content", "dialogue", "core"] {
+        for source in ["ui", "dialogue", "core"] {
             let path = format!("{}/../../assets/locales/en-US/{source}.ftl", env!("CARGO_MANIFEST_DIR"));
             let text = std::fs::read_to_string(path).unwrap();
             assert!(!text.contains("NUMBER(") && !text.contains("DATETIME("), "{source}.ftl");
@@ -223,6 +215,6 @@ mod tests {
         assert_eq!(msg("location-unexplored"), "Unexplored location");
         assert_eq!(signed(-3).english(), msg("signed-number").arg("sign", "minus").arg("value", 3).english());
         assert_eq!(msg("no-such-id").fallback("plain").english(), "plain");
-        assert_eq!(Message::from("@location-unexplored"), "Unexplored location");
+        assert_eq!(Message::from("@location-unexplored"), "@location-unexplored");
     }
 }

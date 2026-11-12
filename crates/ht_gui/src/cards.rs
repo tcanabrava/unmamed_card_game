@@ -25,7 +25,11 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
     let kind_line = match card.kind {
         CardKind::Action => msg("card-kind-action").arg("difficulty", card.difficulty),
         CardKind::Help => msg("card-kind-help"),
-        CardKind::Modifier => msg("card-kind-modifier")
+        CardKind::Modifier => msg(match (card.roll_bonus, card.bus_bonus) {
+            (_, 0) => "card-kind-modifier-roll",
+            (0, _) => "card-kind-modifier-movement",
+            _ => "card-kind-modifier",
+        })
             .arg("roll", signed(card.roll_bonus))
             .arg("movement", signed(card.bus_bonus)),
     };

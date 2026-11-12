@@ -55,12 +55,12 @@ impl SaveSession {
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
         if bytes.len() as u64 > LIMIT {
-            return Err("@ui-persistence-saved-run-is-too-large".into());
+            return Err(msg("ui-persistence-saved-run-is-too-large"));
         }
         let save: SavedRun = serde_json::from_slice(&bytes)
-            .map_err(|_| "@ui-persistence-saved-run-is-corrupt-or-uses-an-unsupported-format".to_string())?;
+            .map_err(|_| msg("ui-persistence-saved-run-is-corrupt-or-uses-an-unsupported-format").to_string())?;
         if save.version != 1 {
-            return Err("@ui-persistence-unsupported-saved-run-version".into());
+            return Err(msg("ui-persistence-unsupported-saved-run-version"));
         }
         Ok(save)
     }
@@ -73,7 +73,7 @@ impl SaveSession {
                         "custom"
                     })
             })
-            .unwrap_or("@ui-persistence-resume-saved-run".into())
+            .unwrap_or(msg("ui-persistence-resume-saved-run"))
     }
     pub fn save(
         &self,
@@ -82,7 +82,7 @@ impl SaveSession {
         camera: &CameraControl,
     ) -> Result<(), UiText> {
         if exploration.player.is_none() || exploration.bounds().is_none() {
-            return Err("@ui-persistence-the-map-is-still-loading-try-saving-again-shortly".into());
+            return Err(msg("ui-persistence-the-map-is-still-loading-try-saving-again-shortly"));
         }
         let save = SavedRun {
             version: 1,
@@ -105,7 +105,7 @@ impl SaveSession {
         let filename = self
             .path
             .file_name()
-            .ok_or("@ui-persistence-invalid-save-filename")?
+            .ok_or(msg("ui-persistence-invalid-save-filename"))?
             .to_string_lossy();
         let temporary = self
             .path
@@ -137,8 +137,7 @@ impl SaveSession {
         for map in &data.maps {
             if city_bytes(ht_terrain::baked::map_fingerprint(map)).is_none() {
                 return Err(
-                    "@ui-persistence-saved-map-is-not-included-in-this-build-rebuild-with-the-same-data-set"
-                        .into(),
+                    msg("ui-persistence-saved-map-is-not-included-in-this-build-rebuild-with-the-same-data-set"),
                 );
             }
         }
@@ -157,7 +156,7 @@ impl SaveSession {
             || view.focus.iter().any(|v| !v.is_finite() || v.abs() > 1e7)
             || view.log.len() > LOG_KEEP
         {
-            return Err("@ui-persistence-invalid-saved-view-state".into());
+            return Err(msg("ui-persistence-invalid-saved-view-state"));
         }
         state.data = data;
         state.game = game;

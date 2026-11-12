@@ -77,10 +77,10 @@ impl Game {
         let data = Arc::clone(&self.data);
         let cfg = &data.config.final_exam;
         self.say(
-            message("core-exam-")
-                .arg("v0", &(cfg.name))
-                .arg("v1", &(cfg.text)),
+            message("core-banner-major")
+                .arg("title", message("exam-name").fallback(&cfg.name)),
         );
+        self.say(message("exam-text").fallback(&cfg.text));
         let mut exam = Exam {
             resolve: cfg.resolve,
             patience: cfg.patience,

@@ -2,22 +2,22 @@
 use crate::prelude::*;
 use ht_core::data::Card;
 
-pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<&'static str> {
+pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<UiText> {
     match phase {
         Phase::Bus if card.kind == CardKind::Help => None,
         Phase::Bus if card.kind == CardKind::Modifier && card.bus_bonus != 0 => None,
-        Phase::Bus => Some("@ui-encounter-only"),
+        Phase::Bus => Some(msg("ui-encounter-only")),
         Phase::Encounter(_) if card.kind == CardKind::Modifier && card.roll_bonus == 0 => {
-            Some("@ui-movement-only")
+            Some(msg("ui-movement-only"))
         }
         Phase::Encounter(_) => None,
-        Phase::Move { .. } => Some("@ui-choose-a-destination"),
-        Phase::Node => Some("@ui-choose-a-place-action"),
-        Phase::Draft { .. } => Some("@ui-choose-your-chapter-reward-first"),
+        Phase::Move { .. } => Some(msg("ui-choose-a-destination")),
+        Phase::Node => Some(msg("ui-choose-a-place-action")),
+        Phase::Draft { .. } => Some(msg("ui-choose-your-chapter-reward-first")),
         Phase::FinalExam(_) => {
-            Some("@ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played")
+            Some(msg("ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played"))
         }
-        Phase::GameOver { .. } => Some("@ui-this-run-has-ended"),
+        Phase::GameOver { .. } => Some(msg("ui-this-run-has-ended")),
     }
 }
 
@@ -46,8 +46,8 @@ pub(crate) fn card_hint(state: &UiState, card: &Card) -> UiText {
                 .arg("counter", signed(counter))
                 .arg("difficulty", card.difficulty)
         }
-        (Phase::Encounter(_), CardKind::Help) => "@ui-no-roll-modifiers-kept-click-to-play".into(),
-        (Phase::Bus, CardKind::Help) => "@ui-no-roll-click-to-play".into(),
+        (Phase::Encounter(_), CardKind::Help) => msg("ui-no-roll-modifiers-kept-click-to-play"),
+        (Phase::Bus, CardKind::Help) => msg("ui-no-roll-click-to-play"),
         (Phase::Bus, CardKind::Modifier) => {
             msg("card-movement").arg("bonus", signed(card.bus_bonus))
         }

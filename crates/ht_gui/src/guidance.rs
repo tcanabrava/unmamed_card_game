@@ -98,9 +98,9 @@ pub(crate) fn next_choices(
                 name: if known {
                     place_name(game, &node.id)
                 } else {
-                    "@ui-chapter-goal-unexplored".into()
+                    msg("ui-chapter-goal-unexplored")
                 },
-                reason: "@ui-chapter-requirements-met-reach-this-destination-to-leave".into(),
+                reason: msg("ui-chapter-requirements-met-reach-this-destination-to-leave"),
                 cost,
                 threat,
                 score: 200,
@@ -242,8 +242,8 @@ pub(crate) fn next_choices(
         {
             choices.push(NextChoice {
                 id: node.id.clone(),
-                name: "@ui-unexplored-building".into(),
-                reason: "@ui-explore-to-discover-its-purpose".into(),
+                name: msg("ui-unexplored-building"),
+                reason: msg("ui-explore-to-discover-its-purpose"),
                 cost: costs[&node.id],
                 threat: false,
                 score: 0,
@@ -261,9 +261,9 @@ pub(crate) fn movement_guidance(
     terrain: &TerrainCache,
 ) {
     let choices = next_choices(&state.game, exploration, terrain);
-    panel.spawn(bold(fonts, "@ui-what-next", 14., TEXT));
+    panel.spawn(bold(fonts, msg("ui-what-next"), 14., TEXT));
     if choices.is_empty() {
-        panel.spawn(text(fonts,"@ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions",12.,DIM));
+        panel.spawn(text(fonts,msg("ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions"),12.,DIM));
     }
     for choice in choices {
         let distance = if choice.cost == 0 {
@@ -283,13 +283,13 @@ pub(crate) fn movement_guidance(
         if choice.threat {
             panel.spawn(text(
                 fonts,
-                "@ui-visible-threat-at-this-destination",
+                msg("ui-visible-threat-at-this-destination"),
                 12.,
                 BAD,
             ));
         }
     }
-    panel.spawn(text(fonts,"@ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk",11.,DIM));
+    panel.spawn(text(fonts,msg("ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk"),11.,DIM));
 }
 
 #[cfg(test)]

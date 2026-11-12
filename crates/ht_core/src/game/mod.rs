@@ -176,6 +176,14 @@ impl Game {
         self.log.push(s.into());
     }
 
+    /// A chapter opening: banner, intro and goal, one log entry per line.
+    pub(crate) fn say_chapter(&mut self, title: Message, intro: Message) {
+        self.say(crate::message::msg("core-banner-minor").arg("title", title));
+        self.say(intro);
+        let goal = self.objective_message();
+        self.say(crate::message::msg("core-goal").arg("goal", goal));
+    }
+
     pub(crate) fn set_end(&mut self, cause: EndingCause) {
         if self.pending_end.is_none() {
             self.pending_end = Some(cause);

@@ -97,7 +97,7 @@ impl Game {
                     message(if self.map().navigation.is_some() {
                         "core-movement-unit"
                     } else {
-                        "core-step-unit"
+                        "core-stop-unit"
                     })
                     .arg("count", steps),
                 ),
@@ -135,7 +135,7 @@ impl Game {
             .node_options()
             .into_iter()
             .nth(index)
-            .ok_or_else(|| message("core-actions-error-no-such-card"))?;
+            .ok_or_else(|| message("core-actions-error-no-such-option"))?;
         if !opt.available {
             return Err(message("core-actions-error-you-can-t-do-that-right-now"));
         }
@@ -216,11 +216,9 @@ impl Game {
         } else {
             self.load_map(self.map_index);
             let map = self.map();
-            let msg = message("core-actions-goal")
-                .arg("v0", content("chapter", &map.id, "name", &map.name))
-                .arg("v1", content("chapter", &map.id, "intro", &map.intro))
-                .arg("v2", self.objective_message());
-            self.say(msg);
+            let title = content("chapter", &map.id, "name", &map.name);
+            let intro = content("chapter", &map.id, "intro", &map.intro);
+            self.say_chapter(title, intro);
             self.system_turn();
         }
         self.settle();

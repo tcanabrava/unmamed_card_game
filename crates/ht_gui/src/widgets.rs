@@ -5,7 +5,7 @@ use crate::prelude::*;
 pub(crate) fn text(fonts: &Fonts, s: impl Into<UiText>, size: f32, color: Color) -> impl Bundle {
     let source = s.into();
     (
-        Text::new(source.initial()),
+        Text::new(source.english()),
         TranslatedText(source),
         TextFont::from_font_size(size).with_font(fonts.regular.clone()),
         TextColor(color),
@@ -16,7 +16,7 @@ pub(crate) fn text(fonts: &Fonts, s: impl Into<UiText>, size: f32, color: Color)
 pub(crate) fn bold(fonts: &Fonts, s: impl Into<UiText>, size: f32, color: Color) -> impl Bundle {
     let source = s.into();
     (
-        Text::new(source.initial()),
+        Text::new(source.english()),
         TranslatedText(source),
         TextFont::from_font_size(size).with_font(fonts.bold.clone()),
         TextColor(color),

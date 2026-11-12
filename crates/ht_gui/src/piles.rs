@@ -41,10 +41,10 @@ pub(crate) fn readable_cards(game: &Game, pile: PileView) -> Vec<String> {
 }
 pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState) {
     for (pile, label, count, left) in [
-        (PileView::Draw, "@ui-draw", state.game.deck.draw.len(), true),
+        (PileView::Draw, msg("ui-draw"), state.game.deck.draw.len(), true),
         (
             PileView::Discard,
-            "@ui-discard",
+            msg("ui-discard"),
             state.game.deck.discard.len(),
             false,
         ),
@@ -275,9 +275,9 @@ pub(crate) fn render_pile_browser(
                     panel.spawn(text(
                         &fonts,
                         if pile == PileView::Draw {
-                            "@ui-face-down-play-a-peek-card-to-see-what-s-coming"
+                            msg("ui-face-down-play-a-peek-card-to-see-what-s-coming")
                         } else {
-                            "@ui-nothing-discarded-yet"
+                            msg("ui-nothing-discarded-yet")
                         },
                         18.,
                         TEXT,
@@ -346,7 +346,7 @@ pub(crate) fn render_pile_browser(
                 pile_button(
                     panel,
                     &fonts,
-                    "@ui-back-to-the-table-esc",
+                    msg("ui-back-to-the-table-esc"),
                     PileAction::Close,
                 );
             });

@@ -18,17 +18,15 @@ impl Game {
         let season = self.season().clone();
         if self.round == 1 || (self.round - 1).is_multiple_of(cfg.season_length) {
             self.say(
-                message("core-turn-")
-                    .arg("v0", content("season", &season.id, "name", &season.name))
-                    .arg("v1", content("season", &season.id, "text", &season.text)),
+                message("core-banner-major")
+                    .arg("title", content("season", &season.id, "name", &season.name)),
             );
+            self.say(content("season", &season.id, "text", &season.text));
             if self.round == 1 {
                 let map = self.map();
-                let msg = message("core-turn-goal")
-                    .arg("v0", content("chapter", &map.id, "name", &map.name))
-                    .arg("v1", content("chapter", &map.id, "intro", &map.intro))
-                    .arg("v2", self.objective_message());
-                self.say(msg);
+                let title = content("chapter", &map.id, "name", &map.name);
+                let intro = content("chapter", &map.id, "intro", &map.intro);
+                self.say_chapter(title, intro);
             }
         }
         self.say(message("core-turn-round").arg("v0", self.round));

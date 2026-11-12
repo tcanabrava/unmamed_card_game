@@ -177,7 +177,7 @@ pub(crate) fn render_story(
                             ));
                         }
                         if matches!(scene,StoryScene::Arrival(page) if page>0) {
-                            button(panel, &fonts, "@ui-back", Some(UiAction::StoryBack));
+                            button(panel, &fonts, msg("ui-back"), Some(UiAction::StoryBack));
                         }
                     });
             });

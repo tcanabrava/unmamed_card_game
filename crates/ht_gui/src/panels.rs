@@ -184,17 +184,17 @@ pub(crate) fn side_panel(
         BackgroundColor(PANEL),
     ))
     .with_children(|p| {
-        button(p, fonts, "@ui-menu", Some(UiAction::NewGame));
+        button(p, fonts, msg("ui-menu"), Some(UiAction::NewGame));
         p.spawn(Node {
             column_gap: Val::Px(6.),
             ..default()
         })
         .with_children(|row| {
-            run_button(row, fonts, "@ui-save", Some(RunAction::Save), false);
+            run_button(row, fonts, msg("ui-save"), Some(RunAction::Save), false);
             run_button(
                 row,
                 fonts,
-                "@ui-resume",
+                msg("ui-resume"),
                 session.has_save().then_some(RunAction::Resume),
                 false,
             );
@@ -212,7 +212,7 @@ pub(crate) fn side_panel(
                     12.,
                     Color::srgb(0.1, 0.9, 0.92),
                 ));
-                chip(row, fonts, "@ui-intro", Some(UiAction::ReplayStory), false);
+                chip(row, fonts, msg("ui-intro"), Some(UiAction::ReplayStory), false);
             });
         }
         turn_compass(p, fonts, g);
@@ -225,7 +225,7 @@ pub(crate) fn side_panel(
                 chip(
                     row,
                     fonts,
-                    "@ui-walk",
+                    msg("ui-walk"),
                     Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Walk)),
                     g.travel_mode == ht_core::data::TravelMode::Walk,
                 );
@@ -233,7 +233,7 @@ pub(crate) fn side_panel(
                     chip(
                         row,
                         fonts,
-                        "@ui-walk-transit",
+                        msg("ui-walk-transit"),
                         Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Transit)),
                         g.travel_mode == ht_core::data::TravelMode::Transit,
                     );
@@ -250,7 +250,7 @@ pub(crate) fn side_panel(
                         DIM,
                     ));
                 }
-                button(p, fonts, "@ui-roll-movement-space", Some(UiAction::RollBus));
+                button(p, fonts, msg("ui-roll-movement-space"), Some(UiAction::RollBus));
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
@@ -264,12 +264,12 @@ pub(crate) fn side_panel(
                 button(
                     p,
                     fonts,
-                    "@ui-stay-here",
+                    msg("ui-stay-here"),
                     Some(UiAction::Travel(g.position.clone())),
                 );
             }
             Phase::Node => {
-                p.spawn(bold(fonts, "@ui-what-will-you-do", 18.0, TEXT));
+                p.spawn(bold(fonts, msg("ui-what-will-you-do"), 18.0, TEXT));
                 for (i, o) in g.node_options().iter().enumerate() {
                     let label = msg("numbered-choice")
                         .arg("number", i + 1)
@@ -293,9 +293,9 @@ pub(crate) fn side_panel(
             p,
             fonts,
             if expanded {
-                "@ui-history"
+                msg("ui-history")
             } else {
-                "@ui-history-alternate"
+                msg("ui-history-alternate")
             },
             Some(RunAction::History),
             expanded,

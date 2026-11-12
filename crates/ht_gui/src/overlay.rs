@@ -174,8 +174,8 @@ pub(crate) fn overlay(
                         };
                         button(b, fonts, &label, Some(UiAction::PlayPicked));
                     }
-                    button(b, fonts, "@ui-pass", Some(UiAction::Pass));
-                    button(b, fonts, "@ui-flee", Some(UiAction::Flee));
+                    button(b, fonts, msg("ui-pass"), Some(UiAction::Pass));
+                    button(b, fonts, msg("ui-flee"), Some(UiAction::Flee));
                 });
                 let destination = place_name(g, &g.previous);
                 p.spawn(text(
@@ -192,10 +192,10 @@ pub(crate) fn overlay(
             b.0.width = Val::Px(width);
             b.0.left = Val::Px((((size.x - RIGHT) - width) / 2.0).max(10.0));
             root.spawn(b).with_children(|p| {
-                p.spawn(bold(fonts, "@ui-chapter-cleared", 24.0, pal.accent));
+                p.spawn(bold(fonts, msg("ui-chapter-cleared"), 24.0, pal.accent));
                 p.spawn(text(
                     fonts,
-                    "@ui-choose-one-card-to-take-with-you",
+                    msg("ui-choose-one-card-to-take-with-you"),
                     14.0,
                     TEXT,
                 ));
@@ -246,7 +246,7 @@ pub(crate) fn overlay(
                 }
                 p.spawn(text(
                     fonts,
-                    "@ui-only-one-of-these-really-happened-do-you-remember",
+                    msg("ui-only-one-of-these-really-happened-do-you-remember"),
                     12.0,
                     DIM,
                 ));
@@ -275,7 +275,7 @@ pub(crate) fn overlay(
                     12.0,
                     DIM,
                 ));
-                button(p, fonts, "@ui-new-game-n", Some(UiAction::NewGame));
+                button(p, fonts, msg("ui-new-game-n"), Some(UiAction::NewGame));
             });
         }
         _ => {}

@@ -53,7 +53,7 @@ fn flag(parent: &mut ChildSpawnerCommands, index: usize) {
 }
 
 fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &RunChooser) {
-    panel.spawn(bold(fonts, "@ui-select-your-country", 28., TEXT));
+    panel.spawn(bold(fonts, msg("ui-select-your-country"), 28., TEXT));
     panel
         .spawn(Node {
             column_gap: Val::Px(12.),
@@ -161,11 +161,11 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
             run_button(
                 buttons,
                 fonts,
-                "@ui-start",
+                msg("ui-start"),
                 chooser.progress.available(n).then_some(RunAction::Start),
                 false,
             );
-            run_button(buttons, fonts, "@ui-back", Some(RunAction::Cancel), false);
+            run_button(buttons, fonts, msg("ui-back"), Some(RunAction::Cancel), false);
         });
 }
 
@@ -194,24 +194,24 @@ pub(crate) fn render_run_chooser(
         .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(28.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(|panel| {
             match chooser.page {
                 MenuPage::Home => {
-                    run_button(panel,&fonts,"@ui-new-game",Some(RunAction::NewGame),false);
-                    run_button(panel,&fonts,"@ui-credits",Some(RunAction::Credits),false);
-                    run_button(panel,&fonts,"@ui-quit",Some(RunAction::Quit),false);
+                    run_button(panel,&fonts,msg("ui-new-game"),Some(RunAction::NewGame),false);
+                    run_button(panel,&fonts,msg("ui-credits"),Some(RunAction::Credits),false);
+                    run_button(panel,&fonts,msg("ui-quit"),Some(RunAction::Quit),false);
                 }
                 MenuPage::NewGame => country_picker(panel,&fonts,&chooser),
                 MenuPage::Credits => {
-                    panel.spawn(bold(&fonts,"@ui-credits",28.,TEXT));
-                    panel.spawn(text(&fonts,"@ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university-of-luxembour",16.,TEXT));
-                    panel.spawn(text(&fonts,"@ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration",14.,DIM));
-                    panel.spawn(text(&fonts,"@ui-all-student-countries-and-flags-are-fictional",13.,DIM));
-                    run_button(panel,&fonts,"@ui-back",Some(RunAction::Cancel),false);
+                    panel.spawn(bold(&fonts,msg("ui-credits"),28.,TEXT));
+                    panel.spawn(text(&fonts,msg("ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university-of-luxembour"),16.,TEXT));
+                    panel.spawn(text(&fonts,msg("ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration"),14.,DIM));
+                    panel.spawn(text(&fonts,msg("ui-all-student-countries-and-flags-are-fictional"),13.,DIM));
+                    run_button(panel,&fonts,msg("ui-back"),Some(RunAction::Cancel),false);
                 }
                 MenuPage::Resume => {
-                    panel.spawn(bold(&fonts,"@ui-resume",28.,TEXT));
+                    panel.spawn(bold(&fonts,msg("ui-resume"),28.,TEXT));
                     panel.spawn(text(&fonts,session.resume_label(),14.,DIM));
                     if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
-                    run_button(panel,&fonts,"@ui-resume",session.has_save().then_some(RunAction::Resume),false);
-                    run_button(panel,&fonts,"@ui-back",Some(RunAction::Cancel),false);
+                    run_button(panel,&fonts,msg("ui-resume"),session.has_save().then_some(RunAction::Resume),false);
+                    run_button(panel,&fonts,msg("ui-back"),Some(RunAction::Cancel),false);
                 }
             }
         });});

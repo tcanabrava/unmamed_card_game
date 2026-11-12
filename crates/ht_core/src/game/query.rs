@@ -60,8 +60,15 @@ impl Game {
                     message("objective-grades").arg("count", *at_least)
                 }
                 Objective::Money { at_least } => message("objective-money").arg("count", *at_least),
-                Objective::Housing { at_least } => message("objective-housing")
-                    .arg("housing", content("housing", at_least, "name", at_least)),
+                Objective::Housing { at_least } => {
+                    let tiers = &self.data.config.housing;
+                    let name = tiers
+                        .iter()
+                        .find(|t| t.id == *at_least)
+                        .map_or(at_least, |t| &t.name);
+                    message("objective-housing")
+                        .arg("housing", content("housing", at_least, "name", name))
+                }
             }
         }));
         message("objective-go").arg("requirements", parts).arg(
@@ -206,6 +213,8 @@ impl Game {
         message(match c.kind {
             CardKind::Action => "core-card-action",
             CardKind::Help => "core-card-help",
+            CardKind::Modifier if c.bus_bonus == 0 => "core-card-modifier-roll",
+            CardKind::Modifier if c.roll_bonus == 0 => "core-card-modifier-bus",
             CardKind::Modifier => "core-card-modifier",
         })
         .arg("name", content("card", id, "name", &c.name))

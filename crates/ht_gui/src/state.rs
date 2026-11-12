@@ -187,7 +187,7 @@ impl UiState {
                         self.hand_click(i)
                     }
                     Some(i) => self.play(i),
-                    None => Err("@ui-pick-a-card-first".into()),
+                    None => Err(msg("ui-pick-a-card-first")),
                 },
                 UiAction::NodeOption(i) => self.game.choose_option(i),
                 UiAction::Travel(n) => {
@@ -265,10 +265,10 @@ impl UiState {
     /// First click lifts a card out of the fan; clicking it again plays it.
     /// Modifiers in an encounter are toggled instead.
     pub(crate) fn hand_click(&mut self, i: usize) -> Result<(), UiText> {
-        let card = &self.data.cards[self.game.hand.get(i).ok_or("@ui-no-such-card")?];
+        let card = &self.data.cards[self.game.hand.get(i).ok_or(msg("ui-no-such-card"))?];
         if matches!(self.game.phase, Phase::Encounter(_)) && card.kind == CardKind::Modifier {
             if card.roll_bonus == 0 {
-                return Err("@ui-that-card-only-helps-the-bus".into());
+                return Err(msg("ui-that-card-only-helps-the-bus"));
             }
             if let Some(pos) = self.selected.iter().position(|s| *s == i) {
                 self.selected.remove(pos);
@@ -292,7 +292,7 @@ impl UiState {
     }
 
     pub(crate) fn play(&mut self, i: usize) -> Result<(), UiText> {
-        let card = &self.data.cards[self.game.hand.get(i).ok_or("@ui-no-such-card")?];
+        let card = &self.data.cards[self.game.hand.get(i).ok_or(msg("ui-no-such-card"))?];
         match &self.game.phase {
             Phase::Bus => self.game.play_card(i),
             Phase::Encounter(_) => {

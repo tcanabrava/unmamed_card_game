@@ -89,7 +89,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/fight.rs` | Encounter card choice: success odds, counters, when to spend modifiers. |
 | `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. |
 | `rng.rs` | `Rng` (SplitMix64): `die`, `below`, `chance`, `shuffle`, `pick`. Own RNG so seeds never change. |
-| `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. A `"@some-id"` string converts into `msg("some-id")`. |
+| `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
 | `tests/smoke.rs` | Data is valid; same seed = same game; 500 random games finish; broken data is reported; "rich" smart bots reach the exam; **balance guard**: the smart bot graduates between 1% and 50% and finds a room > 80%. |
@@ -152,8 +152,16 @@ bots call `.english()`.
 | `assets/locales/en-US/main.ftl.ron` | The bundle: locale + list of `.ftl` resources. A new language is a sibling folder with the same files. |
 | `ui.ftl` | GUI labels, hints, map and minimap text (`ui-*`, `map-*`, `effect-*`...). |
 | `core.ftl` | Messages produced by `ht_core` (log lines, action errors: `core-*`). |
-| `content.ftl` | Names and texts of data content, keyed `<kind>-<id>-<field>` (see `message::content`); the JSON text is the fallback. |
 | `dialogue.ftl` | Story beats (arrival, chapter and encounter moments). |
+
+Content authored in `assets/data` (cards, enemies, laws, places...) is not
+copied into en-US: `message::content(kind, id, field, text)` shows the JSON
+text unless a locale defines `<kind>-<id>-<field>` (underscores in ids become
+dashes, e.g. `card-polite-excuse-name`, `place-<node id>-name`). A translation
+adds a `content.ftl` with those keys to its own bundle.
+
+Catalog ids are always written with `msg("id")`; plain strings are plain text.
+Log messages are one line each (the GUI colours and collapses per entry).
 
 Do not use Fluent functions (`NUMBER()`, `DATETIME()`): bevy_fluent's bundles
 register none. Round numbers in code instead. A test in `message.rs` checks this.
@@ -210,4 +218,4 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 - `ht_core` and `ht_terrain` never depend on Bevy.
 - JSON uses stable `snake_case` ids; `deny_unknown_fields` catches typos.
 - Internal methods split across `game/*.rs` are `pub(crate)`.
-- Files stay small and focused: split a module when it passes ~300 lines.
+- Files stay small and focused: split a module when it passes ~1000 lines.

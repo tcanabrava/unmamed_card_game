@@ -75,24 +75,24 @@ pub(crate) fn place_badge(kind: &str) -> &'static str {
 }
 
 /// Inspection never moves the player; explain what currently permits travel.
-fn travel_status(phase: &Phase, current: bool, connected: bool) -> &'static str {
+fn travel_status(phase: &Phase, current: bool, connected: bool) -> UiText {
     if current {
         return match phase {
-            Phase::Move { .. } => "@ui-stay-here-to-choose-an-action",
-            Phase::Node => "@ui-choose-an-action",
-            Phase::Encounter(_) => "@ui-finish-the-encounter",
-            _ => "@ui-current-place",
+            Phase::Move { .. } => msg("ui-stay-here-to-choose-an-action"),
+            Phase::Node => msg("ui-choose-an-action"),
+            Phase::Encounter(_) => msg("ui-finish-the-encounter"),
+            _ => msg("ui-current-place"),
         };
     }
     match phase {
-        Phase::Bus => "@ui-roll-movement-first",
-        Phase::Move { .. } if !connected => "@ui-no-route-connects-this-place-to-your-current-stop",
-        Phase::Move { .. } => "@ui-travel-ends-movement",
-        Phase::Node => "@ui-finish-this-turn-first",
-        Phase::Encounter(_) => "@ui-finish-the-encounter-first",
-        Phase::Draft { .. } => "@ui-choose-your-reward-first",
-        Phase::FinalExam(_) => "@ui-defence-in-progress",
-        Phase::GameOver { .. } => "@ui-run-ended-alternate",
+        Phase::Bus => msg("ui-roll-movement-first"),
+        Phase::Move { .. } if !connected => msg("ui-no-route-connects-this-place-to-your-current-stop"),
+        Phase::Move { .. } => msg("ui-travel-ends-movement"),
+        Phase::Node => msg("ui-finish-this-turn-first"),
+        Phase::Encounter(_) => msg("ui-finish-the-encounter-first"),
+        Phase::Draft { .. } => msg("ui-choose-your-reward-first"),
+        Phase::FinalExam(_) => msg("ui-defence-in-progress"),
+        Phase::GameOver { .. } => msg("ui-run-ended-alternate"),
     }
 }
 
@@ -141,9 +141,9 @@ fn inspector(
                 panel.spawn(text(
                     fonts,
                     if node.id == g.position {
-                        "@ui-current-place-alternate"
+                        msg("ui-current-place-alternate")
                     } else {
-                        "@ui-destination-preview"
+                        msg("ui-destination-preview")
                     },
                     11.,
                     PLAYER_COLOR,
@@ -155,7 +155,7 @@ fn inspector(
                             .arg("badge", place_badge(&node.kind))
                             .arg("place", place_name(g, &node.id))
                     } else {
-                        "@ui-unexplored-stop".into()
+                        msg("ui-unexplored-stop")
                     },
                     18.,
                     TEXT,
@@ -178,7 +178,7 @@ fn inspector(
                         ));
                     }
                     if g.police == node.id {
-                        panel.spawn(bold(fonts, "@ui-police-present", 13., BAD));
+                        panel.spawn(bold(fonts, msg("ui-police-present"), 13., BAD));
                     }
                 }
                 if node.id != g.position && g.map().distance_metres(&g.position, &node.id).is_some()
@@ -205,16 +205,16 @@ fn inspector(
                         panel,
                         fonts,
                         if node.id == g.position {
-                            "@ui-stay-here"
+                            msg("ui-stay-here")
                         } else {
-                            "@ui-travel-here"
+                            msg("ui-travel-here")
                         },
                         Some(UiAction::Travel(node.id.clone())),
                     );
                 } else if matches!(g.phase, Phase::Move { .. }) && connected {
                     panel.spawn(text(
                         fonts,
-                        "@ui-beyond-this-turn-s-travel-allowance",
+                        msg("ui-beyond-this-turn-s-travel-allowance"),
                         12.,
                         DIM,
                     ));
@@ -231,14 +231,14 @@ fn inspector(
                         chip(
                             controls,
                             fonts,
-                            "@ui-places",
+                            msg("ui-places"),
                             Some(UiAction::CloseInspection),
                             false,
                         );
                         chip(
                             controls,
                             fonts,
-                            "@ui-show-on-map",
+                            msg("ui-show-on-map"),
                             Some(UiAction::Locate(node.id.clone())),
                             false,
                         );
@@ -305,7 +305,7 @@ fn inspector(
                         if g.police == node.id {
                             panel.spawn(bold(
                                 fonts,
-                                "@ui-police-a-visit-can-trigger-an-encounter",
+                                msg("ui-police-a-visit-can-trigger-an-encounter"),
                                 13.,
                                 Color::srgb(0.5, 0.7, 1.),
                             ));
@@ -313,7 +313,7 @@ fn inspector(
                     } else {
                         panel.spawn(text(
                             fonts,
-                            "@ui-outside-sight-threat-positions-are-unknown",
+                            msg("ui-outside-sight-threat-positions-are-unknown"),
                             12.,
                             DIM,
                         ));
@@ -321,7 +321,7 @@ fn inspector(
                 } else {
                     panel.spawn(text(
                         fonts,
-                        "@ui-travel-here-to-discover-its-places-and-threats",
+                        msg("ui-travel-here-to-discover-its-places-and-threats"),
                         13.,
                         DIM,
                     ));
@@ -337,14 +337,14 @@ fn inspector(
                             let a = &t.rides[first];
                             let b = &t.rides[last];
                             let from = if exploration.known(world(a.from_access)) {
-                                a.from_stop.as_str()
+                                UiText::from(a.from_stop.as_str())
                             } else {
-                                "@ui-unexplored-stop-alternate"
+                                msg("ui-unexplored-stop-alternate")
                             };
                             let to = if exploration.known(world(b.to_access)) {
-                                b.to_stop.as_str()
+                                UiText::from(b.to_stop.as_str())
                             } else {
-                                "@ui-unexplored-stop-alternate"
+                                msg("ui-unexplored-stop-alternate")
                             };
                             panel.spawn(text(
                                 fonts,
@@ -362,7 +362,7 @@ fn inspector(
                 let route = shortest_route(g.map(), &g.position, &node.id);
                 let stops = g.travel_distances().get(&node.id).copied().unwrap_or(0);
                 if node.id == g.position {
-                    panel.spawn(bold(fonts, "@ui-you-are-here", 13., PLAYER_COLOR));
+                    panel.spawn(bold(fonts, msg("ui-you-are-here"), 13., PLAYER_COLOR));
                 } else if !route.is_empty() {
                     panel.spawn(bold(
                         fonts,
@@ -705,7 +705,7 @@ pub(crate) fn update_navigation(
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
             .with_children(|mini| {
-                mini.spawn(bold(&fonts, "@ui-map-n", 13., TEXT));
+                mini.spawn(bold(&fonts, msg("ui-map-n"), 13., TEXT));
                 mini.spawn((
                     Minimap,
                     ImageNode::new(view.image.as_ref().unwrap().clone()),
@@ -731,7 +731,7 @@ pub(crate) fn update_navigation(
                     12.,
                     DIM,
                 ));
-                button(mini, &fonts, "@ui-find-me-c", Some(UiAction::FindPlayer));
+                button(mini, &fonts, msg("ui-find-me-c"), Some(UiAction::FindPlayer));
             });
             inspector(
                 root,
@@ -856,13 +856,13 @@ mod tests {
     use super::*;
     #[test]
     fn inspection_guidance_distinguishes_preview_arrival_and_disconnected_routes() {
-        assert!(UiText::from(travel_status(&Phase::Bus, false, true)).contains("Roll movement"));
-        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, false, true)).contains("ends movement"));
-        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, false, false)).contains("No route"));
-        assert!(UiText::from(travel_status(&Phase::Move { steps: 3 }, true, true)).contains("Stay here"));
-        assert!(UiText::from(travel_status(&Phase::Node, true, true)).contains("Choose an action"));
-        assert!(UiText::from(travel_status(&Phase::Node, false, true)).contains("Finish this turn"));
-        assert!(UiText::from(travel_status(&Phase::Draft { choices: vec![] }, false, true)).contains("reward"));
+        assert!(travel_status(&Phase::Bus, false, true).contains("Roll movement"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, false, true).contains("ends movement"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, false, false).contains("No route"));
+        assert!(travel_status(&Phase::Move { steps: 3 }, true, true).contains("Stay here"));
+        assert!(travel_status(&Phase::Node, true, true).contains("Choose an action"));
+        assert!(travel_status(&Phase::Node, false, true).contains("Finish this turn"));
+        assert!(travel_status(&Phase::Draft { choices: vec![] }, false, true).contains("reward"));
     }
 
     #[test]

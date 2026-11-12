@@ -81,15 +81,20 @@ fn refresh_catalog(
         *catalog = builder.build(&folder.0);
     }
 }
+/// Fills every translated `Text`. Until the catalog is loaded (or if it never
+/// loads) the embedded English is shown, so the UI is never blank.
 fn translate_text(catalog: Res<Localization>, mut texts: Query<(Ref<TranslatedText>, &mut Text)>) {
-    if catalog.is_empty() {
-        return;
-    }
     for (source, mut text) in &mut texts {
         if !catalog.is_changed() && !source.is_changed() {
             continue;
         }
-        let value = source.0.resolve(&catalog);
+        let value = if catalog.is_empty() {
+            source.0.english()
+        } else {
+            // bevy_fluent keeps Fluent's bidi isolation marks around arguments;
+            // the UI font has no glyphs for them.
+            source.0.resolve(&catalog).replace(['\u{2068}', '\u{2069}'], "")
+        };
         if text.0 != value {
             text.0 = value;
         }
@@ -165,4 +170,16 @@ pub(crate) fn memory_text(game: &Game, raw: &str) -> UiText {
         return msg(format!("memory-decoy-{i}")).fallback(raw);
     }
     raw.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_ending_cause_has_a_title() {
+        for cause in ht_core::data::EndingCause::ALL {
+            let id = format!("ending-{}", format!("{cause:?}").to_lowercase());
+            assert!(!msg(&id).english().starts_with('⟦'), "{id}");
+        }
+    }
 }

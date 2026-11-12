@@ -29,7 +29,7 @@ impl CampaignProgress {
         match std::fs::read(path) {
             Ok(bytes) => match serde_json::from_slice::<Record>(&bytes) {
                 Ok(r) if r.version==1 && r.completed<=4 => progress.completed=r.completed,
-                _ => progress.error=Some("@ui-campaign_progress-campaign-progress-could-not-be-read-the-file-has-been-kept-the-first-nationality-rema".into()),
+                _ => progress.error=Some(msg("ui-campaign_progress-campaign-progress-could-not-be-read-the-file-has-been-kept-the-first-nationality-rema")),
             },
             Err(e) if e.kind()==std::io::ErrorKind::NotFound => {},
             Err(e) => progress.error=Some(msg("core-ui-campaign_progress-cannot-read-campaign-progress").arg("e", e.to_string())),
@@ -95,7 +95,7 @@ impl CampaignProgress {
         }
         self.attempted = Some((game.seed, nationality));
         if self.error.is_some() {
-            return Err("@ui-campaign_progress-campaign-progress-is-unreadable-it-has-not-been-overwritten".into());
+            return Err(msg("ui-campaign_progress-campaign-progress-is-unreadable-it-has-not-been-overwritten"));
         }
         // Finishing a locked imported run cannot skip an earlier nationality.
         if nationality.index() != self.completed as usize {
@@ -105,11 +105,11 @@ impl CampaignProgress {
         if let Some(path) = &self.path {
             Self::write(path, completed)?;
         } else {
-            return Err("@ui-campaign_progress-no-campaign-progress-file-is-configured".into());
+            return Err(msg("ui-campaign_progress-no-campaign-progress-file-is-configured"));
         }
         self.completed = completed;
         Ok(Some(if completed == 4 {
-            "@ui-campaign_progress-all-four-fictional-nationalities-completed-thank-you-for-seeing-the-same-city-from-fo".into()
+            msg("ui-campaign_progress-all-four-fictional-nationalities-completed-thank-you-for-seeing-the-same-city-from-fo")
         } else {
             msg("core-ui-campaign_progress-is-now-unlocked-your-campaign-progress-has-been-saved").arg("v0", &(Nationality::ALL[completed as usize].profile().country))
         }))

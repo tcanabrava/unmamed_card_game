@@ -16,11 +16,11 @@ impl RunDifficulty {
             Self::Hard => "hard",
         }
     }
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> UiText {
         match self {
-            Self::Easy => "@difficulty-easy",
-            Self::Normal => "@difficulty-normal",
-            Self::Hard => "@difficulty-hard",
+            Self::Easy => msg("difficulty-easy"),
+            Self::Normal => msg("difficulty-normal"),
+            Self::Hard => msg("difficulty-hard"),
         }
     }
     fn current(state: &UiState) -> Self {
@@ -157,14 +157,14 @@ impl RunChooser {
             return Ok(state.data.clone());
         }
         if !self.available(self.selected) {
-            return Err("@ui-this-difficulty-is-not-included-in-this-data-set".into());
+            return Err(msg("ui-this-difficulty-is-not-included-in-this-data-set"));
         }
         let data =
             GameData::load_difficulty(&self.data_dir, self.selected.id()).map_err(|errors| {
                 msg("core-ui-run_chooser-could-not-load-this-map").arg("v0", errors
                         .first()
-                        .map(String::as_str)
-                        .unwrap_or("@ui-invalid-map-data"))
+                        .map(UiText::from)
+                        .unwrap_or_else(|| msg("ui-invalid-map-data")))
             })?;
         for map in &data.maps {
             if map
@@ -172,10 +172,10 @@ impl RunChooser {
                 .as_ref()
                 .is_none_or(|nav| nav.difficulty != self.selected.id())
             {
-                return Err("@ui-this-data-set-does-not-contain-the-selected-difficulty".into());
+                return Err(msg("ui-this-data-set-does-not-contain-the-selected-difficulty"));
             }
             if city_bytes(ht_terrain::baked::map_fingerprint(map)).is_none() {
-                return Err("@ui-this-map-is-not-included-in-this-build-rebuild-the-game-with-this-data-set-before-starting".into());
+                return Err(msg("ui-this-map-is-not-included-in-this-build-rebuild-the-game-with-this-data-set-before-starting"));
             }
         }
         Ok(Arc::new(data))
@@ -219,7 +219,7 @@ impl RunChooser {
             }
             RunAction::Start => match self.replacement(state).and_then(|data| {
                 if !self.progress.available(self.nationality) {
-                    return Err("@ui-finish-the-previous-nationality-to-unlock-this-run".into());
+                    return Err(msg("ui-finish-the-previous-nationality-to-unlock-this-run"));
                 }
                 Game::new_campaign(data, seed, self.nationality).map_err(UiText::from)
             }) {
