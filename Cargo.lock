@@ -3163,9 +3163,17 @@ dependencies = [
  "blake3",
  "fluent",
  "fluent-syntax",
+ "ht_dice",
  "ron",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ht_dice"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

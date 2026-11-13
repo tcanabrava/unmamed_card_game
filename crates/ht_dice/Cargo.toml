@@ -1,0 +1,8 @@
+[package]
+name = "ht_dice"
+description = "Hostile Takeover dice: the deterministic RNG and the d20 check rule. No Bevy."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
