@@ -285,9 +285,10 @@ impl Game {
         self.police = map.police_start.clone();
         self.politician = map.politician_start.clone();
         self.node_enemies = map
-            .nodes
+            .enemies
             .iter()
-            .filter_map(|n| n.enemy.clone().map(|e| (n.id.clone(), e)))
+            .filter(|(node, _)| map.node(node).is_some())
+            .map(|(node, enemy)| (node.clone(), enemy.clone()))
             .collect();
         self.laws.clear();
         let home_ok = self

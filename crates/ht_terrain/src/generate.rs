@@ -287,7 +287,7 @@ mod tests {
 
     fn map() -> Map {
         let data = GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).expect("data loads");
-        data.maps[0].clone()
+        data.maps[0].graph.clone()
     }
 
     #[test]

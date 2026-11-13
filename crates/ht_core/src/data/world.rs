@@ -3,7 +3,9 @@
 
 use super::Effect;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
+// `Map` below (one chapter) takes the place of `ht_map::Map` (its graph).
 pub use ht_map::*;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -59,4 +61,99 @@ pub struct NodeType {
     pub id: String,
     pub name: String,
     pub actions: Vec<NodeAction>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Objective {
+    Ects { at_least: i32 },
+    Grades { at_least: i32 },
+    Money { at_least: i32 },
+    Housing { at_least: String },
+}
+
+/// One chapter (`maps/<id>.json`): a city graph plus where everyone starts
+/// and what the student must achieve. Dereferences to the graph, so
+/// `map.node(..)`, `map.nodes`, `map.distances(..)` work directly.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(from = "MapFile")]
+pub struct Map {
+    pub graph: ht_map::Map,
+    pub intro: String,
+    pub start: String,
+    pub exit: String,
+    pub police_start: String,
+    pub politician_start: String,
+    pub objective: Vec<Objective>,
+    /// Use the nodes and edges of `cities/<city>.json`.
+    pub city: Option<String>,
+    /// Enemies placed on nodes when the map loads: node id -> enemy id.
+    pub enemies: BTreeMap<String, String>,
+}
+
+impl std::ops::Deref for Map {
+    type Target = ht_map::Map;
+    fn deref(&self) -> &ht_map::Map {
+        &self.graph
+    }
+}
+
+impl std::ops::DerefMut for Map {
+    fn deref_mut(&mut self) -> &mut ht_map::Map {
+        &mut self.graph
+    }
+}
+
+/// The JSON shape of a chapter file.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MapFile {
+    id: String,
+    name: String,
+    intro: String,
+    start: String,
+    exit: String,
+    police_start: String,
+    politician_start: String,
+    objective: Vec<Objective>,
+    #[serde(default)]
+    city: Option<String>,
+    #[serde(default)]
+    enemies: BTreeMap<String, String>,
+    /// Own nodes/edges (if no `city`), or extra ones on top of the city.
+    #[serde(default)]
+    nodes: Vec<MapNode>,
+    #[serde(default)]
+    edges: Vec<Edge>,
+    #[serde(default)]
+    districts: Vec<District>,
+    #[serde(default)]
+    rivers: Vec<River>,
+    #[serde(default)]
+    areas: Vec<Area>,
+}
+
+impl From<MapFile> for Map {
+    fn from(file: MapFile) -> Self {
+        Map {
+            graph: ht_map::Map::from(City {
+                navigation: None,
+                id: file.id,
+                name: file.name,
+                districts: file.districts,
+                rivers: file.rivers,
+                areas: file.areas,
+                nodes: file.nodes,
+                edges: file.edges,
+            }),
+            intro: file.intro,
+            start: file.start,
+            exit: file.exit,
+            police_start: file.police_start,
+            politician_start: file.politician_start,
+            objective: file.objective,
+            city: file.city,
+            enemies: file.enemies,
+        }
+    }
 }

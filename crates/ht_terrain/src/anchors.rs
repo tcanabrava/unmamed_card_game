@@ -57,7 +57,7 @@ impl AnchorRegistry {
         map: &Map,
         city: &'a RealCity,
     ) -> Result<Vec<ResolvedAnchor<'a>>, String> {
-        if map.city.as_deref() != Some("luxembourg") {
+        if map.base_city.as_deref() != Some("luxembourg") {
             return Ok(Vec::new());
         }
         let end = [
@@ -241,7 +241,7 @@ mod tests {
                 .contains("does not name a gameplay stop")
         );
         let mut map = data.maps[0].clone();
-        map.city = Some("other_city".into());
+        map.base_city = Some("other_city".into());
         assert!(registry.resolve(&map, &city).unwrap().is_empty());
     }
 }

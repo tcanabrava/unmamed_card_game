@@ -204,11 +204,6 @@ impl GameData {
                         n.id, n.kind
                     ));
                 }
-                if let Some(e) = &n.enemy
-                    && !self.enemies.contains_key(e)
-                {
-                    err(format!("{file}: node '{}' has unknown enemy '{e}'", n.id));
-                }
             }
             for (node, enemy) in &m.enemies {
                 if !ids.contains(node.as_str()) {

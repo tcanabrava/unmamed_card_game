@@ -14,11 +14,8 @@ pub struct MapNode {
     pub name: String,
     #[serde(rename = "type")]
     pub kind: String,
-    /// Position on screen, for the Bevy map view.
+    /// Position in map units.
     pub pos: [f32; 2],
-    /// Enemy placed on this node when the map loads.
-    #[serde(default)]
-    pub enemy: Option<String>,
     #[serde(default)]
     pub building: Option<BuildingSite>,
     /// Neighbourhood this node belongs to (for labels and grouping).
@@ -213,35 +210,17 @@ pub struct City {
     pub edges: Vec<Edge>,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum Objective {
-    Ects { at_least: i32 },
-    Grades { at_least: i32 },
-    Money { at_least: i32 },
-    Housing { at_least: String },
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
+/// A playable graph: a [`City`] (or several merged) plus lookup tables.
+///
+/// Build one with `Map::from(city)`, or deserialize it and call
+/// [`Map::build`] once before using the lookups.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Map {
     #[serde(default)]
     pub navigation: Option<CityNavigation>,
     pub id: String,
     pub name: String,
-    pub intro: String,
-    pub start: String,
-    pub exit: String,
-    pub police_start: String,
-    pub politician_start: String,
-    pub objective: Vec<Objective>,
-    /// Use the nodes and edges of `cities/<city>.json`.
-    #[serde(default)]
-    pub city: Option<String>,
-    /// Enemies placed on nodes when the map loads: node id -> enemy id.
-    #[serde(default)]
-    pub enemies: BTreeMap<String, String>,
-    /// Own nodes/edges (if no `city`), or extra ones on top of the city.
     #[serde(default)]
     pub nodes: Vec<MapNode>,
     #[serde(default)]
@@ -252,7 +231,10 @@ pub struct Map {
     pub rivers: Vec<River>,
     #[serde(default)]
     pub areas: Vec<Area>,
-    /// Built at load time from `edges`.
+    /// Id of the city [`Map::build`] put under this map, if any.
+    #[serde(default)]
+    pub base_city: Option<String>,
+    /// Built by [`Map::build`] from `edges`.
     #[serde(skip)]
     pub adjacency: BTreeMap<String, Vec<String>>,
     #[serde(skip)]
@@ -262,14 +244,34 @@ pub struct Map {
     adj_index: Vec<Vec<usize>>,
 }
 
+impl From<City> for Map {
+    fn from(city: City) -> Self {
+        let mut map = Map {
+            navigation: city.navigation,
+            id: city.id,
+            name: city.name,
+            nodes: city.nodes,
+            edges: city.edges,
+            districts: city.districts,
+            rivers: city.rivers,
+            areas: city.areas,
+            ..Default::default()
+        };
+        map.build(None);
+        map
+    }
+}
+
 impl Map {
     pub fn node(&self, id: &str) -> Option<&MapNode> {
         self.index.get(id).map(|i| &self.nodes[*i])
     }
 
-    /// Merges the city (if any), places enemies and builds the lookup tables.
+    /// Puts `city` (if any) under this map's own nodes and edges, keeping
+    /// the map's id and name, and builds the lookup tables.
     pub fn build(&mut self, city: Option<City>) {
         if let Some(city) = city {
+            self.base_city = Some(city.id);
             self.navigation = city.navigation;
             let mut nodes = city.nodes;
             nodes.append(&mut self.nodes);
@@ -293,11 +295,6 @@ impl Map {
             .enumerate()
             .map(|(i, n)| (n.id.clone(), i))
             .collect();
-        for (node, enemy) in &self.enemies {
-            if let Some(&i) = self.index.get(node) {
-                self.nodes[i].enemy = Some(enemy.clone());
-            }
-        }
         self.adjacency.clear();
         for e in &self.edges {
             self.adjacency
