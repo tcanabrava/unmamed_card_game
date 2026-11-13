@@ -7,6 +7,7 @@ edition.workspace = true
 [dependencies]
 blake3 = "1"
 fluent = "0.16"
+ht_battle.workspace = true
 ht_dice.workspace = true
 ht_map.workspace = true
 serde.workspace = true

@@ -77,18 +77,28 @@ pub struct RollInfo {
     pub success: bool,
 }
 
+/// A fight in this game: the `ht_battle` numbers (`enemy`, `resolve`,
+/// `patience`, `intent`, reachable directly through deref) plus where it
+/// came from and what happens afterwards.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Encounter {
-    pub enemy: String,
-    pub resolve: i32,
-    pub patience: i32,
-    /// The enemy card that will hit the student unless blocked.
-    pub intent: String,
-    pub(crate) deck: Vec<String>,
-    pub(crate) next: usize,
+    pub fight: ht_battle::Fight,
     pub context: Context,
     pub source: Source,
     pub last_roll: Option<RollInfo>,
+}
+
+impl std::ops::Deref for Encounter {
+    type Target = ht_battle::Fight;
+    fn deref(&self) -> &ht_battle::Fight {
+        &self.fight
+    }
+}
+
+impl std::ops::DerefMut for Encounter {
+    fn deref_mut(&mut self) -> &mut ht_battle::Fight {
+        &mut self.fight
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -64,32 +64,28 @@ impl Game {
             }
             _ => {
                 let roll = self.rng.die(20);
-                let mut total = roll as i32 + bonus + if counter { cfg.counter_bonus } else { 0 };
-                let mut success = ht_dice::d20::succeeds(roll, total, card.difficulty);
+                let counter_bonus = if counter { cfg.counter_bonus } else { 0 };
                 // The System spoils the roll with the smallest modifier that is enough.
+                let spoilers: Vec<i32> = self
+                    .system_hand
+                    .iter()
+                    .map(|id| data.system_cards[id].amount)
+                    .collect();
+                let attack =
+                    ht_battle::attack(roll, bonus + counter_bonus, card.difficulty, &spoilers);
+                let (total, success) = (attack.total, attack.success);
                 let mut system_modifier = None;
-                if success && roll != 20 {
-                    let best = self
-                        .system_hand
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, id)| total + data.system_cards[*id].amount < card.difficulty)
-                        .max_by_key(|(_, id)| data.system_cards[*id].amount)
-                        .map(|(i, _)| i);
-                    if let Some(i) = best {
-                        let id = self.system_hand.remove(i);
-                        let sc = &data.system_cards[&id];
-                        total += sc.amount;
-                        success = false;
-                        self.say(
-                            message("core-encounter-the-system-plays")
-                                .arg("v0", content("system", &sc.id, "name", &sc.name))
-                                .arg("v1", signed(sc.amount))
-                                .arg("v2", content("system", &sc.id, "text", &sc.text)),
-                        );
-                        self.system_modifiers.discard.push(id.clone());
-                        system_modifier = Some(id);
-                    }
+                if let Some(i) = attack.spoiler {
+                    let id = self.system_hand.remove(i);
+                    let sc = &data.system_cards[&id];
+                    self.say(
+                        message("core-encounter-the-system-plays")
+                            .arg("v0", content("system", &sc.id, "name", &sc.name))
+                            .arg("v1", signed(sc.amount))
+                            .arg("v2", content("system", &sc.id, "text", &sc.text)),
+                    );
+                    self.system_modifiers.discard.push(id.clone());
+                    system_modifier = Some(id);
                 }
                 let optional = |id: &str, value: i32| {
                     if value == 0 {
@@ -103,7 +99,7 @@ impl Game {
                     .arg("modifiers", optional("roll-modifiers", bonus))
                     .arg(
                         "counter",
-                        optional("roll-counter", if counter { cfg.counter_bonus } else { 0 }),
+                        optional("roll-counter", counter_bonus),
                     )
                     .arg(
                         "system",
@@ -212,9 +208,13 @@ impl Game {
     pub(crate) fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
         let data = Arc::clone(&self.data);
         let enemy = &data.enemies[enemy_id];
-        let mut deck = enemy.deck.clone();
-        self.rng.shuffle(&mut deck);
-        let intent = deck[0].clone();
+        let fight = ht_battle::Fight::start(
+            enemy_id,
+            enemy.resolve,
+            enemy.patience,
+            enemy.deck.clone(),
+            &mut self.rng,
+        );
         self.say(
             message("core-encounter-")
                 .arg("v0", content("enemy", &enemy.id, "name", &enemy.name))
@@ -231,12 +231,7 @@ impl Game {
             );
         }
         let enc = Encounter {
-            enemy: enemy_id.to_string(),
-            resolve: enemy.resolve,
-            patience: enemy.patience,
-            intent,
-            deck,
-            next: 1,
+            fight,
             context,
             source,
             last_roll: None,
@@ -266,18 +261,15 @@ impl Game {
     }
 
     pub(crate) fn after_exchange(&mut self, mut enc: Encounter) {
-        enc.patience -= 1;
-        if enc.resolve <= 0 {
-            self.end_encounter(enc, EncounterResult::Won);
-        } else if enc.patience <= 0 {
-            self.end_encounter(enc, EncounterResult::Lost);
-        } else {
-            enc.intent = enc.deck[enc.next % enc.deck.len()].clone();
-            enc.next = (enc.next + 1) % enc.deck.len();
-            if self.pending_end.is_none() {
-                self.announce_intent(&enc);
+        match enc.end_exchange() {
+            ht_battle::Standing::Won => self.end_encounter(enc, EncounterResult::Won),
+            ht_battle::Standing::Lost => self.end_encounter(enc, EncounterResult::Lost),
+            ht_battle::Standing::Continues => {
+                if self.pending_end.is_none() {
+                    self.announce_intent(&enc);
+                }
+                self.phase = Phase::Encounter(enc);
             }
-            self.phase = Phase::Encounter(enc);
         }
     }
 

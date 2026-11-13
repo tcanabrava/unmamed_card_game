@@ -252,8 +252,8 @@ impl GameSnapshot {
             Phase::Encounter(e) => {
                 if !data.enemies.contains_key(&e.enemy)
                     || !data.enemy_cards.contains_key(&e.intent)
-                    || e.deck.is_empty()
-                    || e.deck.iter().any(|id| !data.enemy_cards.contains_key(id))
+                    || e.deck().is_empty()
+                    || e.deck().iter().any(|id| !data.enemy_cards.contains_key(id))
                     || e.resolve <= 0
                     || e.patience <= 0
                 {

@@ -3171,6 +3171,7 @@ dependencies = [
  "blake3",
  "fluent",
  "fluent-syntax",
+ "ht_battle",
  "ht_dice",
  "ht_map",
  "ron",
