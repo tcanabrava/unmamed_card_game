@@ -8,6 +8,7 @@ edition.workspace = true
 blake3 = "1"
 fluent = "0.16"
 ht_dice.workspace = true
+ht_map.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

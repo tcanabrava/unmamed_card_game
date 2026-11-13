@@ -3164,6 +3164,7 @@ dependencies = [
  "fluent",
  "fluent-syntax",
  "ht_dice",
+ "ht_map",
  "ron",
  "serde",
  "serde_json",
@@ -3198,6 +3199,13 @@ dependencies = [
  "ht_terrain",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ht_map"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
