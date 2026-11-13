@@ -22,13 +22,20 @@ python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
 
 ```
 hostile_takeover (root: two thin binaries)
-├── ht_gui      Bevy front-end ───────┐
-│   └── ht_terrain  terrain generator │ (no Bevy)
-├── ht_text     terminal front-end    │ (no Bevy)
-└── ht_core     rules ◄───────────────┘ (no Bevy; everything depends on it)
+├── ht_gui        Bevy front-end
+│   ├── ht_dice_view  3D dice for Bevy          ┐ reusable: know nothing
+│   └── ht_terrain    terrain generator (no Bevy)│ about this game
+│       └── ht_map    city graph (no Bevy)       │
+├── ht_text       terminal front-end (no Bevy)   │
+└── ht_core       rules (no Bevy)                │
+    ├── ht_dice   RNG + d20 check (no Bevy)      │
+    └── ht_map                                   ┘
 ```
 
-Only `ht_gui` depends on Bevy, so the rules, the terrain and their tests
+`ht_dice`, `ht_dice_view` and `ht_map` are game-agnostic: they never depend
+on `ht_core`, so other games can use them. `ht_terrain` needs only `ht_map`
+(its Luxembourg anchors are still specific to this city). Only `ht_gui` and
+`ht_dice_view` depend on Bevy, so the rules, the terrain and their tests
 build quickly and in parallel. Workspace dependencies are declared once in
 the root `Cargo.toml` (`[workspace.dependencies]`).
 
@@ -37,7 +44,10 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `src/main.rs` | `hostile_takeover`: parse args → load data → `ht_gui::run` (or `ht_text::run` with `--text`). Needs the `gui` feature (default). |
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
 | `crates/ht_core` | The rules. Plain Rust + serde. |
-| `crates/ht_terrain` | Procedural SimCity-style terrain under the graph. Depends on `ht_core` for `Map`. |
+| `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
+| `crates/ht_dice_view` | Bevy 3D dice: meshes, numeral atlas, off-screen scene, roll clock. |
+| `crates/ht_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
+| `crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (`ht_core` only in tests). |
 | `crates/ht_text` | Terminal UI over `ht_core::Game`. |
 | `crates/ht_gui` | Bevy UI over `ht_core::Game`, draws `ht_terrain` output. |
 | `assets/data/` | All game content (JSON). See "Data files". |
@@ -56,7 +66,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `mod.rs` | Module list + re-exports. |
 | `effect.rs` | `Effect` (the one change-the-world format: `{"type": "money", "amount": -50}`), `Outcome`, `Memory`. |
 | `cards.rs` | `Card`/`CardKind` (student), `EnemyCard` (intents), `Enemy`, `SystemCard`/`SystemKind`, `Law`. |
-| `world.rs` | `Season`, `NodeType`/`NodeAction`, `MapNode`, `District`, `River`, `Area`, `Edge`/`EdgeKind`, `City`, `Objective`, `Map` (+ `node`, `neighbours`, `distances` BFS, `build` merges a city into a map). |
+| `world.rs` | `Season`, `NodeType`/`NodeAction`, `Objective`, `Map` (one chapter: start, exit, police, objectives, enemies; derefs to its `ht_map::Map` graph). Re-exports `ht_map`. |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
 | `validate.rs` | Cross-file checks: every id points at something real, ranges, reachability. |
@@ -88,11 +98,38 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
 | `bot/fight.rs` | Encounter card choice: success odds, counters, when to spend modifiers. |
 | `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. |
-| `rng.rs` | `Rng` (SplitMix64): `die`, `below`, `chance`, `shuffle`, `pick`. Own RNG so seeds never change. |
 | `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
 | `tests/smoke.rs` | Data is valid; same seed = same game; 500 random games finish; broken data is reported; "rich" smart bots reach the exam; **balance guard**: the smart bot graduates between 1% and 50% and finds a room > 80%. |
+
+## `ht_dice` — randomness and checks
+
+| File | Contents |
+|---|---|
+| `rng.rs` | `Rng` (SplitMix64): `die`, `below`, `chance`, `shuffle`, `pick`. Own RNG so seeds never change. `ht_core::rng::Rng` re-exports it. |
+| `d20.rs` | `succeeds` (natural 20 wins, natural 1 fails) and `success_chance`. |
+
+## `ht_dice_view` — 3D dice for Bevy
+
+The host rolls (rules) and only shows the result here: `DiceViewPlugin`,
+then `DiceRoller::start(sides, value)` / `skip()` / `revealed()` / `busy()`,
+and `DiceScene::image` in any `ImageNode`.
+
+| File | Contents |
+|---|---|
+| `lib.rs` | `DiceViewPlugin` (render layer option), `DiceViewSystems` set. |
+| `mesh.rs` | Bevelled d6/d8/d12/d20 meshes, face frames, result rims, `result_rotation`. |
+| `labels.rs` | Numeral atlas rasterised from the bundled font. |
+| `scene.rs` | Off-screen lit scene + camera rendering to an image, `DiceRoller` clock, tumble animation. |
+
+## `ht_map` — the city graph
+
+`lib.rs`: `MapNode`, `BuildingSite`, `District`, `River`, `Area`,
+`Edge`/`EdgeKind`, `City` (file format), `CityNavigation` (street distances,
+routes, `TransitNetwork`), `TravelMode`, and `Map` (`From<City>`, `build`
+puts a base city under it, `node`, `neighbours`, `hops` BFS, `distances`,
+`transit_journey`).
 
 ## `ht_terrain` — the city around the graph
 
@@ -128,6 +165,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `terrain_view.rs` | `TerrainCache`: load baked city geometry/textures, street previews and map anchors. |
 | `travel_animation.rs`, `building_fade.rs` | Board-piece road hops and smooth route clearance; preserve baked geometry/normals. |
 | `water_view.rs`, `assets/shaders/water.wesl` | Animated PBR ripple material for baked vector water. |
+| `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
 | `battle_view.rs` | `BattlePlugin`: retained place backgrounds and opponent/student illustrations. |
 | `map_view.rs` | `rebuild_map` (nodes, labels, tags as world entities), `draw_map_edges` (gizmos), tooltip, street-label zoom LOD. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
