@@ -28,11 +28,12 @@ hostile_takeover (root: two thin binaries)
 │       └── ht_map    city graph (no Bevy)       │
 ├── ht_text       terminal front-end (no Bevy)   │
 └── ht_core       rules (no Bevy)                │
+    ├── ht_battle fight mechanics (no Bevy)      │
     ├── ht_dice   RNG + d20 check (no Bevy)      │
     └── ht_map                                   ┘
 ```
 
-`ht_dice`, `ht_dice_view` and `ht_map` are game-agnostic: they never depend
+`ht_dice`, `ht_dice_view`, `ht_map` and `ht_battle` are game-agnostic: they never depend
 on `ht_core`, so other games can use them. `ht_terrain` needs only `ht_map`
 (its Luxembourg anchors are still specific to this city). Only `ht_gui` and
 `ht_dice_view` depend on Bevy, so the rules, the terrain and their tests
@@ -44,6 +45,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `src/main.rs` | `hostile_takeover`: parse args → load data → `ht_gui::run` (or `ht_text::run` with `--text`). Needs the `gui` feature (default). |
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
 | `crates/ht_core` | The rules. Plain Rust + serde. |
+| `crates/ht_battle` | Fight mechanics: resolve, patience, cycling intents, spoilable d20 attacks. Plain Rust + serde. |
 | `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
 | `crates/ht_dice_view` | Bevy 3D dice: meshes, numeral atlas, off-screen scene, roll clock. |
 | `crates/ht_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
@@ -102,6 +104,13 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
 | `tests/smoke.rs` | Data is valid; same seed = same game; 500 random games finish; broken data is reported; "rich" smart bots reach the exam; **balance guard**: the smart bot graduates between 1% and 50% and finds a room > 80%. |
+
+## `ht_battle` — fight mechanics
+
+`lib.rs`: `Fight` (`start` shuffles the enemy's intents; `end_exchange` →
+`Standing::{Won, Lost, Continues}`) and `attack(roll, bonus, difficulty,
+spoilers)`. No cards or effects: `ht_core/src/game/encounter.rs` supplies
+those and wraps a `Fight` in its `Encounter`.
 
 ## `ht_dice` — randomness and checks
 
@@ -250,7 +259,7 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 | Add a card, enemy, event, law, ending | The JSON in `assets/data/` (validated on load). |
 | Change a number (rent, hand size, police speed...) | `assets/data/config.json`. |
 | Add a new kind of effect | `data/effect.rs` (variant) → `game/effects.rs` (apply) → `data/validate.rs` (check ids) → `ht_gui/widgets.rs::effects_text`. |
-| Change how fights work | `ht_core/src/game/encounter.rs`. |
+| Change how fights work | `ht_core/src/game/encounter.rs` (cards, effects, flow); `ht_battle` (resolve/patience/intent numbers, attack and spoiler rule). |
 | Check the balance after changing data | `cargo run --release -p ht_core --example sim -- 2000`, then `cargo test --release --workspace` (balance guard). |
 | Change the city layout | `tools/gen_luxembourg.py` (districts, links, rivers, forests), then run it. |
 | Change how the city *looks* | `ht_terrain/src/lots.rs` (buildings), `generate.rs` (layers), `render.rs` (colours). |
