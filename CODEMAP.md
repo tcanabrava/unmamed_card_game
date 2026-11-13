@@ -99,6 +99,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | File | Contents |
 |---|---|
 | `lib.rs` | Re-exports `generate`, `Terrain`, `Cell`, `Style`, `Shade`, `Season`. |
+| `water.rs` | Build-time coastline triangulation, island holes and elevation fitting. |
 | `cell.rs` | `Cell` (one texel: water, road, roof, field...), `Style` (old town, urban, towers, suburb, village, campus, ruin), `Shade`. |
 | `generate.rs` | `generate(map, seed) -> Terrain`. Layers: rivers → roads (graph edges rasterised) → parks → city blocks (density from nearby nodes, style from district, grid rotated per district) → wooded valleys → suburbs → fields/forests. `TEXEL` = map units per texel. |
 | `lots.rs` | How a city block is filled per style: perimeter blocks with courtyards, old-town rows, towers on plazas, houses with gardens. |
@@ -124,7 +125,10 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `setup.rs` | Camera, fonts (`Fonts`), circle mesh (`MapAssets`), the hover tooltip entity. |
 | `input.rs` | UI presses (`PointerPress` messages → `UiAction`), keyboard shortcuts, map mouse (wheel zoom, drag pan, click to travel), hover effects (button colour, card lift). |
 | `camera.rs` | `CameraControl` (zoom, glide target, drag state, pan), `camera_control` (keys, glide to student, clamp to map). |
-| `terrain_view.rs` | `TerrainCache`: generate terrain per city, one texture per season, the background sprite. |
+| `terrain_view.rs` | `TerrainCache`: load baked city geometry/textures, street previews and map anchors. |
+| `travel_animation.rs`, `building_fade.rs` | Board-piece road hops and smooth route clearance; preserve baked geometry/normals. |
+| `water_view.rs`, `assets/shaders/water.wesl` | Animated PBR ripple material for baked vector water. |
+| `battle_view.rs` | `BattlePlugin`: retained place backgrounds and opponent/student illustrations. |
 | `map_view.rs` | `rebuild_map` (nodes, labels, tags as world entities), `draw_map_edges` (gizmos), tooltip, street-label zoom LOD. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top), `side_panel` (turn actions + log). |

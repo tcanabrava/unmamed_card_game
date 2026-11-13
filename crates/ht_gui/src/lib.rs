@@ -56,6 +56,7 @@ mod state;
 mod terrain_view;
 mod building_fade;
 mod travel_animation;
+mod water_view;
 mod weather;
 mod widgets;
 

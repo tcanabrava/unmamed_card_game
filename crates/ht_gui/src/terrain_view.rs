@@ -98,6 +98,8 @@ pub(crate) fn update_terrain(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<Entity, With<CityTerrain>>,
+    mut water_materials: ResMut<Assets<crate::water_view::WaterMaterial>>,
+    mut water_material: Local<Option<Handle<crate::water_view::WaterMaterial>>>,
 ) {
     let map = state.game.map();
     let key = (
@@ -171,7 +173,11 @@ pub(crate) fn update_terrain(
             let x = (i % 160) * city.width as usize / 160;
             let y = (i / 160) * city.height as usize / 160;
             let at = (y * city.width as usize + x) * 4;
-            city.ground[at..at + 4].try_into().unwrap()
+            if city.water_mask[i] != 0 {
+                [24, 132, 184, 255]
+            } else {
+                city.ground[at..at + 4].try_into().unwrap()
+            }
         })
         .collect();
     cache.places = city.places;
@@ -237,6 +243,26 @@ pub(crate) fn update_terrain(
     ));
     cache.route_mesh = Some(route_handle.clone());
     let mut handles = vec![ground_mesh, route_handle];
+    if !city.water.positions.is_empty() {
+        let mut water = Mesh::new(
+            bevy::mesh::PrimitiveTopology::TriangleList,
+            RenderAssetUsages::RENDER_WORLD,
+        );
+        water.insert_attribute(Mesh::ATTRIBUTE_POSITION, city.water.positions);
+        water.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.water.normals);
+        let handle = meshes.add(water);
+        let material = water_material
+            .get_or_insert_with(|| water_materials.add(crate::water_view::material()))
+            .clone();
+        commands.spawn((
+            CityTerrain,
+            Mesh3d(handle.clone()),
+            MeshMaterial3d(material),
+            Transform::default(),
+            Pickable::IGNORE,
+        ));
+        handles.push(handle);
+    }
     let palette = building_palette(key.1);
     for baked in city.meshes {
         let colors: Vec<_> = baked.palette.iter().map(|i| palette[*i as usize]).collect();

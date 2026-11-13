@@ -33,3 +33,5 @@ pub use cell::{Cell, Shade, Style};
 pub use footprint::{BuildingFootprint, roof_triangles};
 pub use generate::{Terrain, generate};
 pub use render::{Season, cell_color};
+
+pub mod water;

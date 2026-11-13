@@ -61,6 +61,8 @@ pub struct BakedPlace {
     pub position: [f32; 3],
 }
 pub struct BakedCity {
+    pub water: crate::water::WaterMesh,
+    pub water_mask: Vec<u8>,
     pub streets: crate::street_routes::StreetRoutes,
     pub places: Vec<BakedPlace>,
     pub ground_mesh: GroundMesh,
@@ -117,7 +119,7 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
             .fold(navigation_height, f32::max)
     });
     let ground_mesh = ground_mesh(&terrain, real);
-    let mut out = b"HTCITY05".to_vec();
+    let mut out = b"HTCITY06".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
@@ -277,6 +279,21 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
     write_u32(&mut out, routes.len() as u32);
     out.extend(routes);
 
+    let water = crate::water::bake(map, real);
+    write_u32(&mut out, water.positions.len() as u32);
+    for (p, n) in water.positions.iter().zip(&water.normals) {
+        for value in p.iter().chain(n) {
+            write_f32(&mut out, *value);
+        }
+    }
+    for i in 0..160 * 160 {
+        let x = (i % 160) * terrain.width / 160;
+        let y = (i / 160) * terrain.height / 160;
+        out.push(u8::from(matches!(
+            terrain.cells[y * terrain.width + x],
+            Cell::Water(_) | Cell::Bridge
+        )));
+    }
     let mut compressed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     compressed.write_all(&out).expect("compress city");
     compressed.finish().expect("finish compressed city")
@@ -338,7 +355,7 @@ pub fn load_city_bounds(bytes: &[u8]) -> Result<([f32; 2], [f32; 2]), String> {
         header.copy_from_slice(bytes.get(..32).ok_or("truncated city header")?);
     }
     let mut reader = Reader(&header);
-    if reader.take(8)? != b"HTCITY05" {
+    if reader.take(8)? != b"HTCITY06" {
         return Err("invalid city header".into());
     }
     reader.u32()?;
@@ -363,7 +380,7 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         bytes
     };
     let mut reader = Reader(bytes);
-    if reader.take(8)? != b"HTCITY05" {
+    if reader.take(8)? != b"HTCITY06" {
         return Err("invalid baked city version".into());
     }
     let width = reader.u32()?;
@@ -474,10 +491,26 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
     let route_length = reader.u32()? as usize;
     let streets = serde_json::from_slice(reader.take(route_length)?)
         .map_err(|e| format!("invalid street routes: {e}"))?;
+    let count = reader.u32()? as usize;
+    if count % 3 != 0 || count > reader.0.len() / 24 {
+        return Err("invalid water mesh".into());
+    }
+    let mut water = crate::water::WaterMesh::default();
+    for _ in 0..count {
+        water
+            .positions
+            .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+        water
+            .normals
+            .push([reader.f32()?, reader.f32()?, reader.f32()?]);
+    }
+    let water_mask = reader.take(160 * 160)?.to_vec();
     if !reader.0.is_empty() {
         return Err("trailing baked city bytes".into());
     }
     Ok(BakedCity {
+        water,
+        water_mask,
         streets,
         places,
         ground_mesh,

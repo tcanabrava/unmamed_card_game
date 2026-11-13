@@ -6,7 +6,8 @@ pub struct CityMapPlugin;
 pub(crate) struct CityCamera;
 impl Plugin for CityMapPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<MapEntityCache>()
+        app.add_plugins(MaterialPlugin::<crate::water_view::WaterMaterial>::default())
+            .init_resource::<MapEntityCache>()
             .init_resource::<TravelMotion>()
             .init_resource::<FogView>()
             .init_resource::<NavigationView>()

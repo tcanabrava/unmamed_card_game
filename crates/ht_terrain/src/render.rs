@@ -39,10 +39,42 @@ fn roof_color(style: Style, tone: u8, season: Season) -> Rgb {
         return pick(&[[226, 230, 238], [214, 220, 230], [236, 238, 242]], tone);
     }
     match style {
-        Style::OldTown => pick(&[[88, 94, 110], [104, 100, 112], [166, 92, 66], [96, 104, 118]], tone),
-        Style::Urban => pick(&[[176, 152, 132], [150, 142, 138], [186, 124, 92], [132, 128, 134]], tone),
-        Style::Towers => pick(&[[112, 152, 192], [88, 126, 166], [150, 172, 194], [70, 104, 140]], tone),
-        Style::Suburb | Style::Village => pick(&[[182, 92, 70], [160, 82, 64], [122, 112, 106], [196, 112, 80]], tone),
+        Style::OldTown => pick(
+            &[
+                [88, 94, 110],
+                [104, 100, 112],
+                [166, 92, 66],
+                [96, 104, 118],
+            ],
+            tone,
+        ),
+        Style::Urban => pick(
+            &[
+                [176, 152, 132],
+                [150, 142, 138],
+                [186, 124, 92],
+                [132, 128, 134],
+            ],
+            tone,
+        ),
+        Style::Towers => pick(
+            &[
+                [112, 152, 192],
+                [88, 126, 166],
+                [150, 172, 194],
+                [70, 104, 140],
+            ],
+            tone,
+        ),
+        Style::Suburb | Style::Village => pick(
+            &[
+                [182, 92, 70],
+                [160, 82, 64],
+                [122, 112, 106],
+                [196, 112, 80],
+            ],
+            tone,
+        ),
         Style::Campus => pick(&[[204, 198, 186], [178, 172, 166]], tone),
         Style::Ruin => pick(&[[104, 94, 86], [84, 78, 74], [96, 82, 70]], tone),
     }
@@ -50,10 +82,22 @@ fn roof_color(style: Style, tone: u8, season: Season) -> Rgb {
 
 fn tree_color(v: u8, season: Season) -> Rgb {
     match season {
-        Season::Summer => pick(&[[28, 70, 34], [42, 96, 46], [50, 110, 52], [78, 140, 66]], v),
-        Season::Autumn => pick(&[[86, 44, 22], [180, 92, 34], [152, 62, 30], [214, 150, 52]], v),
-        Season::Winter => pick(&[[38, 54, 48], [52, 72, 62], [60, 80, 70], [232, 236, 242]], v),
-        Season::Spring => pick(&[[46, 96, 46], [72, 140, 64], [88, 160, 74], [238, 172, 204]], v),
+        Season::Summer => pick(
+            &[[28, 70, 34], [42, 96, 46], [50, 110, 52], [78, 140, 66]],
+            v,
+        ),
+        Season::Autumn => pick(
+            &[[86, 44, 22], [180, 92, 34], [152, 62, 30], [214, 150, 52]],
+            v,
+        ),
+        Season::Winter => pick(
+            &[[38, 54, 48], [52, 72, 62], [60, 80, 70], [232, 236, 242]],
+            v,
+        ),
+        Season::Spring => pick(
+            &[[46, 96, 46], [72, 140, 64], [88, 160, 74], [238, 172, 204]],
+            v,
+        ),
     }
 }
 
@@ -68,7 +112,7 @@ fn grass(season: Season, v: u8) -> Rgb {
 
 pub fn cell_color(cell: Cell, season: Season) -> Rgb {
     let winter = season == Season::Winter;
-    match cell {
+    let rgb = match cell {
         Cell::Grass(v) | Cell::Meadow(v) => grass(season, v),
         Cell::Forest(v) => tree_color(v, season),
         Cell::Park(9) => scale(grass(season, 1), if winter { 1.0 } else { 1.08 }),
@@ -82,15 +126,43 @@ pub fn cell_color(cell: Cell, season: Season) -> Rgb {
         }
         Cell::Field { crop, stripe } => {
             let base = match season {
-                Season::Summer => pick(&[[214, 188, 92], [148, 174, 80], [190, 160, 96], [222, 206, 120]], crop),
-                Season::Autumn => pick(&[[142, 100, 62], [166, 128, 82], [120, 90, 60], [176, 148, 96]], crop),
+                Season::Summer => pick(
+                    &[
+                        [214, 188, 92],
+                        [148, 174, 80],
+                        [190, 160, 96],
+                        [222, 206, 120],
+                    ],
+                    crop,
+                ),
+                Season::Autumn => pick(
+                    &[
+                        [142, 100, 62],
+                        [166, 128, 82],
+                        [120, 90, 60],
+                        [176, 148, 96],
+                    ],
+                    crop,
+                ),
                 Season::Winter => pick(&[[236, 238, 242], [226, 230, 236]], crop),
-                Season::Spring => pick(&[[122, 182, 82], [168, 200, 92], [140, 170, 76], [196, 206, 110]], crop),
+                Season::Spring => pick(
+                    &[
+                        [122, 182, 82],
+                        [168, 200, 92],
+                        [140, 170, 76],
+                        [196, 206, 110],
+                    ],
+                    crop,
+                ),
             };
             if stripe { scale(base, 0.9) } else { base }
         }
         Cell::Water(v) => {
-            let base = if winter { [74, 98, 128] } else { [56, 108, 164] };
+            let base = if winter {
+                [74, 98, 128]
+            } else {
+                [56, 108, 164]
+            };
             scale(base, 1.0 + v as f32 * 0.05)
         }
         Cell::Bank => {
@@ -133,20 +205,25 @@ pub fn cell_color(cell: Cell, season: Season) -> Rgb {
                 Shade::Dark => scale(c, 0.66),
             }
         }
-    }
+    };
+    // Increase chroma in sRGB; keep neutral roads and seasonal snow neutral.
+    let luminance = rgb[0] as f32 * 0.2126 + rgb[1] as f32 * 0.7152 + rgb[2] as f32 * 0.0722;
+    rgb.map(|v| ((luminance + (v as f32 - luminance) * 1.35) * 1.03).clamp(0., 255.) as u8)
 }
 
 impl Terrain {
     /// Ground beneath vector buildings and roads. Raster roofs and streets
-    /// become neutral yards; bridge pixels retain water beneath the road mesh.
+    /// become neutral yards; water pixels become banks beneath the vector water surface.
     pub fn render_ground(&self, season: Season) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.cells.len() * 4);
         for cell in &self.cells {
-            let ground = if matches!(cell, Cell::Bridge) {
-                Cell::Water(0)
+            let ground = if matches!(cell, Cell::Bridge | Cell::Water(_)) {
+                Cell::Bank
             } else if cell.is_roof() || cell.is_road() {
                 Cell::Yard
-            } else { *cell };
+            } else {
+                *cell
+            };
             out.extend_from_slice(&cell_color(ground, season));
             out.push(255);
         }
@@ -175,7 +252,12 @@ mod tests {
 
     #[test]
     fn winter_is_whiter_than_summer() {
-        let g = |s| cell_color(Cell::Grass(0), s).iter().map(|v| *v as u32).sum::<u32>();
+        let g = |s| {
+            cell_color(Cell::Grass(0), s)
+                .iter()
+                .map(|v| *v as u32)
+                .sum::<u32>()
+        };
         assert!(g(Season::Winter) > g(Season::Summer) + 200);
     }
 }
