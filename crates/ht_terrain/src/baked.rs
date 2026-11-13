@@ -1,6 +1,6 @@
 //! Build-time city assets. No generation or triangulation is needed to load them.
 use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
-use ht_core::data::Map;
+use ht_map::Map;
 use std::io::{Read, Write};
 
 pub const CITY_SEED: u64 = 1867;

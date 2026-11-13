@@ -1,6 +1,6 @@
 //! Build-time geometric street previews. These do not assert pedestrian access or transit service.
 use crate::{real::RealCity, roads::RoadSegment};
-use ht_core::data::Map;
+use ht_map::Map;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BinaryHeap};
 
@@ -12,7 +12,7 @@ pub struct StreetRoutes {
     #[serde(default)]
     pub transit_rides: Vec<StreetGeometry>,
     #[serde(default)]
-    pub transit_journeys: Vec<ht_core::data::TransitJourney>,
+    pub transit_journeys: Vec<ht_map::TransitJourney>,
 }
 #[derive(Serialize, Deserialize)]
 pub struct StreetGeometry {

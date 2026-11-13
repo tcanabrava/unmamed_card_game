@@ -1,6 +1,6 @@
 //! Straight road ribbons, baked from graph edges and district street grids.
 use crate::{Cell, Terrain};
-use ht_core::data::{EdgeKind, Map};
+use ht_map::{EdgeKind, Map};
 use std::collections::BTreeSet;
 
 #[derive(Debug)]

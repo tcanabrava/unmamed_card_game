@@ -1,11 +1,14 @@
 [package]
 name = "ht_terrain"
-description = "Procedural SimCity-style terrain under the Hostile Takeover city graph. No Bevy."
+description = "Procedural SimCity-style terrain under an ht_map city graph. No Bevy."
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
 flate2 = "1.1"
-ht_core.workspace = true
+ht_map.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+ht_core.workspace = true

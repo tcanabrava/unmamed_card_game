@@ -1,6 +1,6 @@
 //! Reviewed bindings between gameplay stops and registered geographic features.
 use crate::real::{RealCity, RealPlace};
-use ht_core::data::Map;
+use ht_map::Map;
 use serde::Deserialize;
 use std::{collections::BTreeMap, path::Path};
 

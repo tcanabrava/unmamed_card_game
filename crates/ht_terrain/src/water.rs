@@ -1,6 +1,6 @@
 //! Vector coastlines triangulated and fitted to terrain at build time.
 use crate::{real::RealCity, roof_triangles};
-use ht_core::data::Map;
+use ht_map::Map;
 #[derive(Default)]
 pub struct WaterMesh {
     pub positions: Vec<[f32; 3]>,

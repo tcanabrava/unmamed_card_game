@@ -3214,6 +3214,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "ht_core",
+ "ht_map",
  "serde",
  "serde_json",
 ]

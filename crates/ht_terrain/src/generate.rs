@@ -13,7 +13,7 @@ use crate::cell::{Cell, Style};
 use crate::geom::{Grid, P, dist2, seg_dist};
 use crate::lots;
 use crate::noise::{fbm, hash, hash01, value};
-use ht_core::data::{EdgeKind, Map};
+use ht_map::{EdgeKind, Map};
 
 /// Map units per semantic texel. The 3D renderer refines building outlines
 /// into polygons rather than exposing this grid as stepped walls.
