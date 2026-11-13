@@ -25,7 +25,6 @@ mod campaign_progress;
 mod card_guidance;
 mod cards;
 mod dev;
-mod dice_3d;
 mod exploration;
 mod guidance;
 mod input;
@@ -66,7 +65,7 @@ mod prelude {
     pub(crate) use crate::card_guidance::*;
     pub(crate) use crate::cards::*;
     pub(crate) use crate::dev::*;
-    pub(crate) use crate::dice_3d::*;
+    pub(crate) use ht_dice_view::{DiceRoller, DiceScene};
     pub(crate) use crate::dice_presentation::*;
     pub(crate) use crate::exploration::*;
     pub(crate) use crate::guidance::*;

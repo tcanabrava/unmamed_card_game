@@ -1,6 +1,7 @@
-//! A separate lit 3D scene, rendered live into the dice dialog's viewport.
-use ht_dice_view::mesh::{self as dice_mesh, DieFace};
-use crate::prelude::*;
+//! A separate lit 3D scene, rendered live into an image the host can show
+//! anywhere (a dialog, a HUD corner), plus the clock of one roll.
+use crate::mesh::{self as dice_mesh, DieFace};
+use bevy::prelude::*;
 use bevy::{
     camera::{Exposure, RenderTarget, visibility::RenderLayers},
     render::render_resource::TextureFormat,
@@ -8,11 +9,11 @@ use bevy::{
 use std::collections::BTreeMap;
 
 #[derive(Component)]
-pub(crate) struct DiceCamera;
+pub struct DiceCamera;
 #[derive(Component)]
-pub(crate) struct DiceBody;
+pub struct DiceBody;
 #[derive(Component)]
-pub(crate) struct DieResult;
+pub struct DieResult;
 struct Model {
     mesh: Handle<Mesh>,
     material: Handle<StandardMaterial>,
@@ -20,15 +21,65 @@ struct Model {
     points: Vec<Vec3>,
     rims: BTreeMap<u32, Handle<Mesh>>,
 }
+/// Seconds of tumbling before the result is shown.
+pub const REVEAL: f32 = 0.9;
+/// Seconds until the roll is over and the scene stops rendering.
+pub const DONE: f32 = 2.2;
+
+/// Where the dice scene renders, so it never shows up in the host's cameras.
+#[derive(Resource, Clone, Copy)]
+pub struct DiceViewConfig {
+    pub render_layer: usize,
+}
+
+/// The clock of the roll being shown. The host starts it with a result it
+/// already knows; the animation only reveals that result.
+#[derive(Resource, Default)]
+pub struct DiceRoller {
+    roll: Option<(u32, u32)>,
+    elapsed: f32,
+}
+impl DiceRoller {
+    /// Shows a die with `sides` faces (6, 8, 12 or 20) landing on `value`.
+    pub fn start(&mut self, sides: u32, value: u32) {
+        assert!([6, 8, 12, 20].contains(&sides), "no d{sides} model");
+        assert!((1..=sides).contains(&value), "a d{sides} cannot show {value}");
+        self.roll = Some((sides, value));
+        self.elapsed = 0.;
+    }
+
+    pub fn stop(&mut self) {
+        self.roll = None;
+    }
+
+    /// Jumps to the result, or past it if it is already shown.
+    pub fn skip(&mut self) {
+        if self.elapsed > 0.15 {
+            self.elapsed = if self.elapsed < REVEAL { REVEAL } else { DONE };
+        }
+    }
+
+    pub fn busy(&self) -> bool {
+        self.roll.is_some()
+    }
+
+    /// The die has landed and shows its result.
+    pub fn revealed(&self) -> bool {
+        self.roll.is_some() && self.elapsed >= REVEAL
+    }
+}
+
 #[derive(Resource)]
-pub(crate) struct DiceScene {
+pub struct DiceScene {
+    /// The live render of the dice scene: put it in an `ImageNode` or a sprite.
     pub image: Handle<Image>,
     models: BTreeMap<u32, Model>,
     current: u32,
     camera_rotation: Quat,
 }
-pub(crate) fn setup_dice_scene(
+pub fn setup_dice_scene(
     mut commands: Commands,
+    config: Option<Res<DiceViewConfig>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
@@ -74,7 +125,7 @@ pub(crate) fn setup_dice_scene(
             },
         );
     }
-    let layer = RenderLayers::layer(1);
+    let layer = RenderLayers::layer(config.map_or(1, |c| c.render_layer));
     commands
         .spawn((
             DiceBody,
@@ -167,7 +218,7 @@ impl DiceScene {
     ) {
         let model = &self.models[&sides];
         *result.0 = Mesh3d(model.rims[&value].clone());
-        *result.1 = if t >= 0.9 {
+        *result.1 = if t >= REVEAL {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -179,7 +230,7 @@ impl DiceScene {
             self.current = sides;
         }
         let settled = dice_mesh::result_rotation(&model.faces, value, self.camera_rotation);
-        let p = (t / 0.9).clamp(0., 1.);
+        let p = (t / REVEAL).clamp(0., 1.);
         let remaining = 1. - p;
         // Continuous multi-axis tumbling decelerates into the actual numbered face.
         let spin = Quat::from_euler(
@@ -199,5 +250,44 @@ impl DiceScene {
             -1.3 - bottom + 0.015 + (p * std::f32::consts::PI * 3.).sin().abs() * remaining * 0.7,
             0.,
         );
+    }
+}
+
+/// Advances the current roll and poses the die; idle when nothing is rolling.
+pub fn animate_dice_scene(
+    time: Res<Time>,
+    mut roller: ResMut<DiceRoller>,
+    mut scene: ResMut<DiceScene>,
+    mut body: Single<
+        (
+            &mut Mesh3d,
+            &mut MeshMaterial3d<StandardMaterial>,
+            &mut Transform,
+        ),
+        With<DiceBody>,
+    >,
+    mut camera: Single<&mut Camera, With<DiceCamera>>,
+    mut result: Single<(&mut Mesh3d, &mut Visibility), (With<DieResult>, Without<DiceBody>)>,
+) {
+    let Some((sides, value)) = roller.roll else {
+        if camera.is_active {
+            camera.is_active = false;
+        }
+        return;
+    };
+    roller.elapsed += time.delta_secs();
+    camera.is_active = true;
+    let (mesh, material, transform) = &mut *body;
+    let (rim, visibility) = &mut *result;
+    scene.pose(
+        sides,
+        value,
+        roller.elapsed,
+        (rim, visibility),
+        (mesh, material, transform),
+    );
+    if roller.elapsed >= DONE {
+        roller.roll = None;
+        camera.is_active = false;
     }
 }

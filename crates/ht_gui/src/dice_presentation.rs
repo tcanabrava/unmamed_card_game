@@ -3,7 +3,6 @@ use crate::prelude::*;
 #[derive(Resource, Default)]
 pub(crate) struct Presentation {
     observed: Option<(u64, u64)>,
-    elapsed: f32,
     active: bool,
 }
 impl Presentation {
@@ -27,34 +26,21 @@ pub(crate) struct DiceRoot;
 #[derive(Component)]
 pub(crate) struct DiceExplanation;
 
-pub(crate) fn animate_dice(
+pub(crate) fn present_dice(
     mut commands: Commands,
-    time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     mut presses: MessageReader<PointerPress>,
     state: Res<UiState>,
     fonts: Option<Res<Fonts>>,
     mut presentation: ResMut<Presentation>,
+    mut roller: ResMut<DiceRoller>,
+    scene: Option<Res<DiceScene>>,
     roots: Query<Entity, With<DiceRoot>>,
-    mut scene: ResMut<DiceScene>,
-    mut body: Single<
-        (
-            &mut Mesh3d,
-            &mut MeshMaterial3d<StandardMaterial>,
-            &mut Transform,
-        ),
-        With<DiceBody>,
-    >,
-    mut camera: Single<&mut Camera, With<DiceCamera>>,
-    mut result: Single<
-        (&mut Mesh3d, &mut Visibility),
-        (With<DieResult>, Without<DiceBody>, Without<DiceExplanation>),
-    >,
-    mut explanations: Query<&mut Visibility, (With<DiceExplanation>, Without<DieResult>)>,
+    mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
 ) {
     let advance = keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space);
     let clicked = presses.read().any(|p| p.button == PointerButton::Primary);
-    let Some(fonts) = fonts else {
+    let (Some(fonts), Some(scene)) = (fonts, scene) else {
         return;
     };
     let Some(roll) = &state.game.dice_roll else {
@@ -62,7 +48,7 @@ pub(crate) fn animate_dice(
             commands.entity(e).despawn();
         }
         presentation.active = false;
-        camera.is_active = false;
+        roller.stop();
         presentation.observed = None;
         return;
     };
@@ -70,8 +56,8 @@ pub(crate) fn animate_dice(
     if presentation.observed != Some(key) {
         // Loaded results are already observed; only a new rules event rolls here.
         presentation.observed = Some(key);
-        presentation.elapsed = 0.;
         presentation.active = true;
+        roller.start(roll.sides, roll.value);
         for e in &roots {
             commands.entity(e).despawn();
         }
@@ -142,33 +128,21 @@ pub(crate) fn animate_dice(
             });
     }
     if !presentation.active {
+        roller.stop();
         return;
     }
-    if presentation.elapsed > 0.15 && (advance || clicked) {
-        presentation.elapsed = if presentation.elapsed < 0.9 { 0.9 } else { 2.2 };
+    if advance || clicked {
+        roller.skip();
     }
-    presentation.elapsed += time.delta_secs();
-    let t = presentation.elapsed;
-    camera.is_active = true;
-    let (mesh, material, transform) = &mut *body;
-    let (rim, visibility) = &mut *result;
-    scene.pose(
-        roll.sides,
-        roll.value,
-        t,
-        (rim, visibility),
-        (mesh, material, transform),
-    );
     for mut visible in &mut explanations {
-        *visible = if t < 0.9 {
-            Visibility::Hidden
-        } else {
+        *visible = if roller.revealed() {
             Visibility::Inherited
+        } else {
+            Visibility::Hidden
         };
     }
-    if t >= 2.2 {
+    if !roller.busy() {
         presentation.active = false;
-        camera.is_active = false;
         for e in &roots {
             commands.entity(e).despawn();
         }
@@ -213,8 +187,8 @@ mod tests {
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<StandardMaterial>>()
             .add_message::<PointerPress>()
-            .add_systems(Startup, setup_dice_scene)
-            .add_systems(Update, animate_dice);
+            .add_plugins(ht_dice_view::DiceViewPlugin::default())
+            .add_systems(Update, present_dice.before(ht_dice_view::DiceViewSystems));
         app.update();
         assert!(!app.world().resource::<Presentation>().busy());
         assert_eq!(

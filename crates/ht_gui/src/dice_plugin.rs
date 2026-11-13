@@ -1,10 +1,19 @@
-//! Isolated dice scene and roll presentation.
+//! The dice dialog: the game's rolls shown with `ht_dice_view`.
 use crate::prelude::*;
 pub struct DicePlugin;
 impl Plugin for DicePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Presentation>()
-            .add_systems(Startup, setup_dice_scene)
-            .add_systems(Update, animate_dice.in_set(UiStage::Presentation));
+        app.add_plugins(ht_dice_view::DiceViewPlugin::default())
+            .init_resource::<Presentation>()
+            .configure_sets(
+                Update,
+                ht_dice_view::DiceViewSystems.in_set(UiStage::Presentation),
+            )
+            .add_systems(
+                Update,
+                present_dice
+                    .in_set(UiStage::Presentation)
+                    .before(ht_dice_view::DiceViewSystems),
+            );
     }
 }
