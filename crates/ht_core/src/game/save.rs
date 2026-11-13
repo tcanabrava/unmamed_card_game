@@ -48,6 +48,9 @@ struct GameSnapshot {
 fn completed_story() -> u8 {
     3
 }
+/// Hash the current content, including edits made through GameData's public fields.
+/// Callers taking many snapshots of fixed data can reuse this result with
+/// `snapshot_with_signature`; mutable content must not retain a cached signature.
 pub fn data_signature(data: &GameData) -> Result<String, String> {
     let bytes = serde_json::to_vec(data).map_err(|e| e.to_string())?;
     let mut hash = blake3::Hasher::new();
@@ -250,7 +253,6 @@ impl GameSnapshot {
                 if !data.enemies.contains_key(&e.enemy)
                     || !data.enemy_cards.contains_key(&e.intent)
                     || e.deck.is_empty()
-                    || e.next > e.deck.len()
                     || e.deck.iter().any(|id| !data.enemy_cards.contains_key(id))
                     || e.resolve <= 0
                     || e.patience <= 0
@@ -374,6 +376,22 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn signatures_and_saves_follow_in_place_content_edits() {
+        let mut data = (*data()).clone();
+        let original_signature = data_signature(&data).unwrap();
+        data.config.allowance += 1;
+        let edited_signature = data_signature(&data).unwrap();
+        assert_ne!(original_signature, edited_signature);
+
+        // A fresh copy of the same edited content must accept the run's save.
+        let fresh_data = Arc::new(data.clone());
+        let game = Game::new(Arc::new(data), 1867);
+        let save = game.snapshot().unwrap();
+        assert_eq!(save.signature, edited_signature);
+        assert!(save.restore(fresh_data).is_ok());
+    }
+
     #[test]
     fn corrupt_incompatible_or_invalid_saves_are_rejected() {
         let data = data();

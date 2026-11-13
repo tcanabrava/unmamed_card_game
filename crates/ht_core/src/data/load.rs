@@ -88,6 +88,8 @@ impl GameData {
         let endings: Option<Vec<Ending>> = read(dir, "endings.json", &mut errs);
 
         let mut maps = Vec::new();
+        // Chapters share a city: parse each (large) city file once.
+        let mut cities: BTreeMap<String, Option<City>> = BTreeMap::new();
         if let Some(config) = &config {
             for id in &config.maps {
                 let file = format!("maps/{id}.json");
@@ -103,16 +105,19 @@ impl GameData {
                             } else {
                                 format!("cities/{c}.json")
                             };
-                            let city = read::<City>(dir, &file, &mut errs);
-                            if let Some(city) = &city
-                                && &city.id != c
-                            {
-                                errs.push(format!(
-                                    "cities/{c}.json: id is '{}', expected '{c}'",
-                                    city.id
-                                ));
+                            if !cities.contains_key(&file) {
+                                let city = read::<City>(dir, &file, &mut errs);
+                                if let Some(city) = &city
+                                    && &city.id != c
+                                {
+                                    errs.push(format!(
+                                        "{file}: id is '{}', expected '{c}'",
+                                        city.id
+                                    ));
+                                }
+                                cities.insert(file.clone(), city);
                             }
-                            city
+                            cities[&file].clone()
                         }
                         None => None,
                     };

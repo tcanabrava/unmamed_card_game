@@ -16,7 +16,10 @@ impl Game {
             return;
         }
         let season = self.season().clone();
-        if self.round == 1 || (self.round - 1).is_multiple_of(cfg.season_length) {
+        // The last season lasts until the deadline: announce each season once.
+        let new_season = (self.round - 1).is_multiple_of(cfg.season_length)
+            && ((self.round - 1) / cfg.season_length) < data.seasons.len() as u32;
+        if new_season {
             self.say(
                 message("core-banner-major")
                     .arg("title", content("season", &season.id, "name", &season.name)),
@@ -49,8 +52,13 @@ impl Game {
             self.say(message("core-turn-rent-is-due").arg("amount", amount));
             self.apply_effects(&[Effect::Money { amount: -amount }], None);
         }
+        // Rent may just have evicted the student: upkeep is for where they live now.
+        let tier = self.housing().clone();
         if !tier.per_round.is_empty() {
-            self.say(message("core-turn-living-on-the").arg("v0", tier.name.to_lowercase()));
+            self.say(
+                message("core-turn-living-on-the")
+                    .arg("v0", content("housing", &tier.id, "name", &tier.name)),
+            );
             self.apply_effects(&tier.per_round, None);
         }
         if let Some(p) = &season.periodic
@@ -106,7 +114,7 @@ impl Game {
                 return;
             }
         }
-        if self.police == self.position {
+        if self.police == self.position && self.police_cooldown == 0 {
             self.start_encounter(&data.config.police_enemy, Context::Arrival, Source::Police);
         } else if let Some(e) = self.node_enemies.get(&self.position).cloned() {
             let src = Source::NodeEnemy(self.position.clone());
@@ -195,13 +203,18 @@ impl Game {
         }
 
         // The Police follow the shortest path toward the student.
-        let steps = if self.police_cooldown > 0 {
+        // While they rest after a fight they neither move nor arrest, even if
+        // the student is standing at the station they went back to.
+        let resting = self.police_cooldown > 0;
+        let steps = if resting {
             self.police_cooldown -= 1;
             0
         } else {
             self.rng.die(cfg.police_die)
         };
-        let dist = self.map().distances(&self.position);
+        // One step is one street edge, so the chase uses edge hops: walking
+        // points are too coarse to always offer a closer neighbour.
+        let dist = self.map().hops(&self.position);
         for _ in 0..steps {
             if self.police == self.position {
                 break;
@@ -219,7 +232,7 @@ impl Game {
                 None => break,
             }
         }
-        if self.police == self.position {
+        if self.police == self.position && !resting {
             self.say(message("core-turn-the-police-found-you"));
             self.start_encounter(&cfg.police_enemy, Context::SystemTurn, Source::Police);
             return;
@@ -232,5 +245,51 @@ impl Game {
             );
         self.say(msg);
         self.start_round();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at_station(cooldown: u32) -> Game {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        game.position = game.map().police_start.clone();
+        game.police = game.position.clone();
+        game.police_cooldown = cooldown;
+        game.node_enemies.remove(&game.position);
+        game.phase = Phase::Move { steps: 0 };
+        game
+    }
+
+    #[test]
+    fn arrival_only_starts_a_patrol_encounter_after_cooldown_expires() {
+        let mut resting = at_station(2);
+        resting.travel(&resting.position.clone()).unwrap();
+        assert!(matches!(resting.phase, Phase::Node));
+        assert_eq!(
+            resting.police_cooldown, 2,
+            "arrival must not consume resting rounds"
+        );
+
+        let mut active = at_station(0);
+        active.travel(&active.position.clone()).unwrap();
+        assert!(
+            matches!(&active.phase, Phase::Encounter(enc) if matches!(enc.source, Source::Police))
+        );
+    }
+
+    #[test]
+    fn resting_patrol_does_not_suppress_a_location_enemy() {
+        let mut game = at_station(2);
+        game.node_enemies
+            .insert(game.position.clone(), "landlord".into());
+        game.travel(&game.position.clone()).unwrap();
+        assert!(matches!(&game.phase, Phase::Encounter(enc)
+            if enc.enemy == "landlord" && matches!(&enc.source, Source::NodeEnemy(node) if node == &game.position)));
+        assert_eq!(game.police_cooldown, 2);
     }
 }

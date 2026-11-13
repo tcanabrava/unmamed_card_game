@@ -101,10 +101,10 @@ impl Game {
 
     pub fn set_travel_mode(&mut self, mode: TravelMode) -> ActionResult {
         if !matches!(self.phase, Phase::Bus | Phase::Move { .. }) {
-            return Err("Choose travel mode before travelling.".into());
+            return Err(message("core-travel-mode-error-before-travelling"));
         }
         if mode == TravelMode::Transit && !self.map().has_transit() {
-            return Err("No cached transit connections for this map.".into());
+            return Err(message("core-travel-mode-error-no-transit"));
         }
         self.travel_mode = mode;
         Ok(())

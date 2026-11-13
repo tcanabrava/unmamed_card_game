@@ -425,6 +425,10 @@ impl Map {
                 .map(|(id, metres)| (id.clone(), metres.div_ceil(nav.metres_per_point.max(1))))
                 .collect();
         }
+        self.hops(from)
+    }
+    /// Number of edges from `from` to every node connected to it.
+    pub fn hops(&self, from: &str) -> BTreeMap<String, u32> {
         let Some(&start) = self.index.get(from) else {
             return BTreeMap::new();
         };

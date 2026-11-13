@@ -35,7 +35,8 @@ impl Game {
             let c = &data.cards[&self.hand[m]];
             if c.kind != CardKind::Modifier || c.roll_bonus == 0 {
                 return Err(
-                    message("core-encounter-error-isn-t-a-roll-modifier").arg("v0", &(c.name))
+                    message("core-encounter-error-isn-t-a-roll-modifier")
+                        .arg("v0", content("card", &c.id, "name", &c.name))
                 );
             }
             bonus += c.roll_bonus;
@@ -57,7 +58,10 @@ impl Game {
         );
 
         let success = match card.kind {
-            CardKind::Help => true,
+            CardKind::Help => {
+                enc.last_roll = None;
+                true
+            }
             _ => {
                 let roll = self.rng.die(20);
                 let mut total = roll as i32 + bonus + if counter { cfg.counter_bonus } else { 0 };
@@ -223,8 +227,7 @@ impl Game {
         if drawn > 0 {
             self.say(
                 message("core-encounter-you-gather-your-thoughts-card")
-                    .arg("drawn", drawn)
-                    .arg("v0", if drawn == 1 { "" } else { "s" }),
+                    .arg("drawn", drawn),
             );
         }
         let enc = Encounter {
@@ -270,7 +273,7 @@ impl Game {
             self.end_encounter(enc, EncounterResult::Lost);
         } else {
             enc.intent = enc.deck[enc.next % enc.deck.len()].clone();
-            enc.next += 1;
+            enc.next = (enc.next + 1) % enc.deck.len();
             if self.pending_end.is_none() {
                 self.announce_intent(&enc);
             }

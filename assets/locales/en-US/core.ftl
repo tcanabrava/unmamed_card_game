@@ -12,7 +12,10 @@ core-encounter-the-system-plays = The System plays “{ $v0 }” ({ $v1 }): { $v
 core-encounter-you-block = You block “{ $v0 }”.
 core-encounter-you-say-nothing = You say nothing.
 core-encounter- = ⚔ { $v0 } — { $v1 }
-core-encounter-you-gather-your-thoughts-card = You gather your thoughts (+{ $drawn } card{ $v0 }).
+core-encounter-you-gather-your-thoughts-card = You gather your thoughts (+{ $drawn } { $drawn ->
+    [one] card
+   *[other] cards
+    }).
 core-encounter-hits-you = “{ $v0 }” hits you.
 core-encounter-you-beat = You beat { $v0 }!
 core-encounter-wins-they-always-do = { $v0 } wins. They always do.
@@ -103,3 +106,5 @@ core-card-modifier-roll = { $name } [roll { $roll }]
 core-card-modifier-bus = { $name } [bus { $bus }]
 core-status = Round { $round }/{ $deadline } · { $season } · €{ $money } · Grades { $grades }/20 · Social { $social }/10 · ECTS { $ects } · { $housing }{ $home }{ $condition }
 core-status-home = { " @ " }{ $place }
+core-travel-mode-error-before-travelling = Choose travel mode before travelling.
+core-travel-mode-error-no-transit = No cached transit connections for this map.

@@ -11,12 +11,12 @@ impl Game {
             self.set_end(EndingCause::Broke);
             return;
         }
-        let old = self.housing().name.clone();
+        let old = content("housing", &self.housing().id, "name", &self.housing().name);
         self.student.housing -= 1;
         self.student.rent = self.housing().rent;
         let pos = self.position.clone();
         self.student.home = self.find_home(self.student.housing, &pos);
-        let new = self.housing().name.clone();
+        let new = content("housing", &self.housing().id, "name", &self.housing().name);
         self.say(
             message("core-effects-evicted-you-lose-your-new-home")
                 .arg("old", &(old))
@@ -94,7 +94,12 @@ impl Game {
             Effect::Resolve { amount } => {
                 if let Some(enc) = enc {
                     enc.resolve += amount;
-                    let name = self.data.enemies[&enc.enemy].name.clone();
+                    let name = content(
+                        "enemy",
+                        &enc.enemy,
+                        "name",
+                        &self.data.enemies[&enc.enemy].name,
+                    );
                     let r = enc.resolve.max(0);
                     self.say(
                         message("core-effects-s-resolve")
@@ -151,7 +156,10 @@ impl Game {
                     s.rent = rent.unwrap_or(cfg.housing[idx].rent);
                     s.home = Some(self.position.clone());
                     let msg = message("core-effects-new-home-at-rent")
-                        .arg("v0", &(cfg.housing[idx].name))
+                        .arg(
+                            "v0",
+                            content("housing", &cfg.housing[idx].id, "name", &cfg.housing[idx].name),
+                        )
                         .arg(
                             "v1",
                             content(
@@ -167,7 +175,14 @@ impl Game {
             }
             Effect::SpawnEnemy { enemy, node } => {
                 let target = match node {
-                    Some(n) if self.map().node(n).is_some() => Some(n.clone()),
+                    // Never under the student's feet or on top of another enemy.
+                    Some(n)
+                        if self.map().node(n).is_some()
+                            && *n != self.position
+                            && !self.node_enemies.contains_key(n) =>
+                    {
+                        Some(n.clone())
+                    }
                     Some(_) => None,
                     None => {
                         let free: Vec<String> = self
@@ -185,7 +200,10 @@ impl Game {
                 if let Some(n) = target {
                     let msg = message("core-effects-appears-at")
                         .arg("node-id", n.as_str())
-                        .arg("v0", &(self.data.enemies[enemy].name))
+                        .arg(
+                            "v0",
+                            content("enemy", enemy, "name", &self.data.enemies[enemy].name),
+                        )
                         .arg("v1", content("place", &n, "name", self.node_name(&n)));
                     self.node_enemies.insert(n, enemy.clone());
                     self.say(msg);
