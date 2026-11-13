@@ -393,3 +393,67 @@ impl Map {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(id: &str) -> MapNode {
+        MapNode {
+            id: id.into(),
+            name: id.to_uppercase(),
+            kind: "place".into(),
+            pos: [0., 0.],
+            building: None,
+            district: None,
+        }
+    }
+
+    fn edge(a: &str, b: &str) -> Edge {
+        Edge::try_from(vec![a.to_string(), b.to_string()]).unwrap()
+    }
+
+    fn city(id: &str, nodes: &[&str], edges: &[(&str, &str)]) -> City {
+        City {
+            navigation: None,
+            id: id.into(),
+            name: id.into(),
+            districts: vec![],
+            rivers: vec![],
+            areas: vec![],
+            nodes: nodes.iter().map(|n| node(n)).collect(),
+            edges: edges.iter().map(|(a, b)| edge(a, b)).collect(),
+        }
+    }
+
+    #[test]
+    fn hops_follow_edges_and_skip_unreachable_nodes() {
+        let map = Map::from(city("line", &["a", "b", "c", "island"], &[("a", "b"), ("b", "c")]));
+        assert_eq!(map.neighbours("b"), ["a", "c"]);
+        let hops = map.hops("a");
+        assert_eq!(hops["a"], 0);
+        assert_eq!(hops["c"], 2);
+        assert!(!hops.contains_key("island"));
+        assert_eq!(map.distances("a"), hops);
+        assert!(map.hops("nowhere").is_empty());
+    }
+
+    #[test]
+    fn build_puts_a_city_under_the_maps_own_nodes() {
+        let mut map = Map::from(city("chapter", &["extra"], &[("extra", "a")]));
+        map.build(Some(city("town", &["a", "b"], &[("a", "b")])));
+        assert_eq!(map.id, "chapter");
+        assert_eq!(map.base_city.as_deref(), Some("town"));
+        assert_eq!(map.nodes.len(), 3);
+        assert_eq!(map.hops("extra")["b"], 2);
+        assert!(map.node("b").is_some());
+    }
+
+    #[test]
+    fn edges_parse_an_optional_kind() {
+        let e: Edge = serde_json::from_str(r#"["a", "b", "tram"]"#).unwrap();
+        assert_eq!(e.kind, EdgeKind::Tram);
+        assert!(serde_json::from_str::<Edge>(r#"["a", "b", "boat"]"#).is_err());
+        assert!(serde_json::from_str::<Edge>(r#"["a"]"#).is_err());
+    }
+}
