@@ -252,6 +252,7 @@ pub(crate) fn run_active(
     browser: Option<Res<PileBrowser>>,
 ) -> bool {
     !chooser.open
+        && !matches!(state.game.phase, Phase::Encounter(_) | Phase::FinalExam(_))
         && !motion.is_some_and(|m| m.busy())
         && !story_active(&state.game)
         && !presentation.is_some_and(|p| p.busy())

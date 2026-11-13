@@ -10,6 +10,7 @@
 //! game state changes. The `Game` is the only source of truth, so nothing has
 //! to be kept in sync by hand.
 
+mod battle_view;
 mod camera;
 mod card_animation;
 mod cards_plugin;
@@ -291,6 +292,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .add_plugins((
         GameLocalizationPlugin,
         CityMapPlugin,
+        battle_view::BattlePlugin,
         DicePlugin,
         CardsPlugin,
     ))

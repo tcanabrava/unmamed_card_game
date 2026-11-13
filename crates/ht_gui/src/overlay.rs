@@ -10,10 +10,21 @@ pub(crate) fn overlay(
     pal: &Palette,
 ) {
     let g = &state.game;
-    let width = 640.0_f32.min(size.x - RIGHT - 40.0);
+    let width = (if matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
+        520.0_f32
+    } else {
+        640.0
+    })
+    .min(size.x - RIGHT - 40.0);
     let panel = Node {
         position_type: PositionType::Absolute,
-        left: Val::Px(((size.x - RIGHT) - width) / 2.0),
+        left: Val::Px(
+            if matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
+                16.
+            } else {
+                ((size.x - RIGHT) - width) / 2.0
+            },
+        ),
         top: Val::Px(TOP + 20.0),
         width: Val::Px(width),
         flex_direction: FlexDirection::Column,
@@ -333,6 +344,7 @@ pub(crate) fn rebuild_encounter_overlay(
     commands
         .spawn((
             EncounterOverlayRoot,
+            GlobalZIndex(9),
             Node {
                 width: Val::Percent(100.),
                 height: Val::Percent(100.),

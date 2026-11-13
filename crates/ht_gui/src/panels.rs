@@ -70,6 +70,7 @@ pub(crate) fn rebuild_ui(
     commands
         .spawn((
             UiRoot,
+            GlobalZIndex(8),
             Node {
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),

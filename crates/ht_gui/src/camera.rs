@@ -86,7 +86,8 @@ pub(crate) fn camera_control(
         cam.target =
             Some(map_point(node, &terrain) + player_focus_offset(&state.game.phase) * cam.zoom);
     }
-    let active = !travelling
+    let active = !matches!(state.game.phase, Phase::Encounter(_) | Phase::FinalExam(_))
+        && !travelling
         && !chooser.open
         && !story_active(&state.game)
         && !presentation.is_some_and(|p| p.busy())

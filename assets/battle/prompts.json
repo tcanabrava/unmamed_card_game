@@ -1,0 +1,95 @@
+{
+  "tool": "image_gen (built-in)",
+  "assets": [
+    {
+      "id": "housing",
+      "path": "assets/battle/backgrounds/housing.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen original illustrated RPG encounter background.\nScene: a small Luxembourg rental viewing: modest unfurnished apartment, wooden floor, radiator under a tall window, keys on a windowsill.\nStyle: crisp hand-painted cel shading, expressive clean outlines, saturated jewel blue, warm ochre and lively green, European student-life game, cohesive with an illustrated university seminar room. Wide 16:9 landscape. Human-eye-level stage perspective, empty clear foreground on lower left and lower right for character sprites, lower third quiet for cards. No people, no legible text, no logos, no watermark, not pixel art, not pastel."
+    },
+    {
+      "id": "cafe",
+      "path": "assets/battle/backgrounds/cafe.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen original illustrated RPG encounter background.\nScene: a Luxembourg cafe/bar interior, amber lamps, small tables, tiled floor, counter and coffee machine along the back.\nStyle: crisp hand-painted cel shading, expressive clean outlines, saturated jewel blue, warm ochre and lively green, European student-life game, cohesive with an illustrated university seminar room. Wide 16:9 landscape. Human-eye-level stage perspective, empty clear foreground on lower left and lower right for character sprites, lower third quiet for cards. No people, no legible text, no logos, no watermark, not pixel art, not pastel."
+    },
+    {
+      "id": "office",
+      "path": "assets/battle/backgrounds/office.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen original illustrated RPG encounter background.\nScene: a university housing office reception, numbered chairs, administrative desk, document trays and noticeboards with abstract marks, no legible words.\nStyle: crisp hand-painted cel shading, expressive clean outlines, saturated jewel blue, warm ochre and lively green, European student-life game, cohesive with an illustrated university seminar room. Wide 16:9 landscape. Human-eye-level stage perspective, empty clear foreground on lower left and lower right for character sprites, lower third quiet for cards. No people, no legible text, no logos, no watermark, not pixel art, not pastel."
+    },
+    {
+      "id": "bad_professor",
+      "path": "assets/battle/characters/bad_professor.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: a stern middle-aged university professor with round spectacles, tweed jacket, folders and a raised eyebrow.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "street",
+      "path": "assets/battle/backgrounds/street.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen original illustrated RPG encounter background.\nScene: a Luxembourg city street beside warm stone buildings and a tram stop, green hillside visible behind, broad pavement in front.\nStyle: crisp hand-painted cel shading, expressive clean outlines, saturated jewel blue, warm ochre and lively green, European student-life game, cohesive with an illustrated university seminar room. Wide 16:9 landscape. Human-eye-level stage perspective, empty clear foreground on lower left and lower right for character sprites, lower third quiet for cards. No people, no legible text, no logos, no watermark, not pixel art, not pastel."
+    },
+    {
+      "id": "market",
+      "path": "assets/battle/backgrounds/market.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen original illustrated RPG encounter background.\nScene: a Luxembourg winter market square, timber stalls, festive lights, evergreen decorations, clear pavement for the encounter.\nStyle: crisp hand-painted cel shading, expressive clean outlines, saturated jewel blue, warm ochre and lively green, European student-life game, cohesive with an illustrated university seminar room. Wide 16:9 landscape. Human-eye-level stage perspective, empty clear foreground on lower left and lower right for character sprites, lower third quiet for cards. No people, no legible text, no logos, no watermark, not pixel art, not pastel."
+    },
+    {
+      "id": "sabotaging_colleague",
+      "path": "assets/battle/characters/sabotaging_colleague.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an adult postgraduate group-project partner in smart casual clothing, holding a laptop close and smugly presenting somebody else's slide printout.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "landlord",
+      "path": "assets/battle/characters/landlord.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: a self-satisfied middle-aged landlord in an expensive coat, holding an oversized key ring and a rental folder.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "housing_office",
+      "path": "assets/battle/characters/housing_office.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an overworked university housing clerk with a cardigan, reading glasses and a towering stack of forms, professional rather than monstrous.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "police",
+      "path": "assets/battle/characters/police.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an adult police officer in a generic dark blue European-style uniform, no real insignia or weapons, holding a notebook, questioning posture.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "expensive_waiter",
+      "path": "assets/battle/characters/expensive_waiter.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an aloof restaurant waiter in a black waistcoat and white shirt, presenting a bill on a small tray, one eyebrow raised.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "aggressive_drunk",
+      "path": "assets/battle/characters/aggressive_drunk.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an adult tipsy bar patron in a rumpled shirt and blazer, wine glass held away from the body, wagging a finger, belligerent expression, no violence.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "exam_proctor",
+      "path": "assets/battle/characters/exam_proctor.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: a severe adult examination invigilator with a clipboard, practical dark outfit and lanyard, folded-arm stance.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "christmas_vendor",
+      "path": "assets/battle/characters/christmas_vendor.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an adult winter market vendor in a knitted hat, apron and padded coat, holding a steaming cup and a little tray.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "thesis_supervisor",
+      "path": "assets/battle/characters/thesis_supervisor.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: an absent-minded adult thesis supervisor in a rolled-sleeve shirt, glasses and messenger bag, covered manuscript in hand, gesturing toward another revision.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "student",
+      "path": "assets/battle/characters/student.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: one adult university student in plain everyday jacket and trousers with a backpack, seen from behind at three-quarter view facing toward the right, readable silhouette, quietly determined posture.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Back-facing playable student facing screen-right. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "jury",
+      "path": "assets/battle/characters/jury.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent character sprite for an original illustrated student-life RPG encounter screen.\nSubject: a dissertation jury of three adult academics together, contrasting practical professional outfits, holding a thesis and notebooks, skeptical but human, complete full-body group.\nStyle: expressive clean ink outlines and cel shading, rich saturated colors, lightly satirical contemporary European university story, human proportions with a slightly caricatured silhouette, cohesive illustrated game artwork. Three-quarter full-body view facing screen-left toward the player. Entire head, hands and feet inside frame, centered, generous transparent margin, no cropping. One isolated subject group, no setting, no extra objects beyond the described props, no text, no real logos or insignia, no watermark. Exaggerate behavior and posture, never ethnic stereotypes. Genuine transparent background, not a checkerboard, not a colored backdrop."
+    },
+    {
+      "id": "campus",
+      "path": "assets/battle/backgrounds/campus.png",
+      "prompt": "Use case: stylized-concept\nAsset type: widescreen background illustration for an original student-life card game's encounter screen.\nPrimary request: A Luxembourg-inspired university seminar room, clean expressive hand-painted cel shaded game background, saturated warm ochre wood, vivid blue window light, crisp outlines, readable forms, contemporary European campus. No people. The scene will host a student on the lower left and an adversary on the lower right; keep those foreground standing areas clear and the central lower third quiet for UI overlay. Wide 16:9 landscape, straight camera at human eye level with a slight stage-like perspective, detailed room along the back wall, no legible text, no logos, no watermark. Cohesive illustrated RPG battle arena, inviting but tense, not pixel art and not pastel."
+    }
+  ]
+}
