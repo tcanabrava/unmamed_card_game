@@ -3157,6 +3157,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ht_battle"
+version = "0.1.0"
+dependencies = [
+ "ht_dice",
+ "serde",
+]
+
+[[package]]
 name = "ht_core"
 version = "0.1.0"
 dependencies = [

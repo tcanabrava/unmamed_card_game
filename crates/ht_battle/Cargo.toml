@@ -1,0 +1,9 @@
+[package]
+name = "ht_battle"
+description = "Card-versus-intent battles: an enemy that telegraphs its next move, d20 attacks and spoilers. No Bevy."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ht_dice.workspace = true
+serde.workspace = true
