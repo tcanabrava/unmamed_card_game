@@ -1,0 +1,9 @@
+[package]
+name = "ht_cards"
+description = "Generic shuffled draw and discard piles."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ht_dice.workspace = true
+serde.workspace = true

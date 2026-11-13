@@ -1,14 +1,17 @@
-//! Retained battle stage. Intent changes update controls without reloading the art.
+//! Game-specific opponent artwork and battle visibility.
 use crate::prelude::*;
-
+use ht_battle_view::{BattleView, BattleViewPlugin, BattleViewSystems, Stage};
 pub struct BattlePlugin;
 impl Plugin for BattlePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, battle_stage.in_set(UiStage::Panels));
+        app.add_plugins(BattleViewPlugin).add_systems(
+            Update,
+            battle_stage
+                .in_set(UiStage::Panels)
+                .before(BattleViewSystems),
+        );
     }
 }
-#[derive(Component)]
-struct BattleStage;
 fn art(enemy: &str) -> (&'static str, &str) {
     let background = match enemy {
         "landlord" => "housing",
@@ -21,13 +24,10 @@ fn art(enemy: &str) -> (&'static str, &str) {
     (background, enemy)
 }
 fn battle_stage(
-    mut commands: Commands,
     state: Res<UiState>,
     motion: Res<TravelMotion>,
-    assets: Res<AssetServer>,
     window: Single<&Window>,
-    roots: Query<Entity, With<BattleStage>>,
-    mut previous: Local<String>,
+    mut view: ResMut<BattleView>,
 ) {
     let enemy = if motion.busy() {
         None
@@ -38,83 +38,28 @@ fn battle_stage(
             _ => None,
         }
     };
-    let key = format!("{:?}:{:?}", enemy, (window.width(), window.height()));
-    if *previous == key {
-        return;
-    }
-    *previous = key;
-    for entity in &roots {
-        commands.entity(entity).despawn();
-    }
-    let Some(enemy) = enemy else {
-        return;
-    };
-    let (background, character) = art(enemy);
-    let area = Vec2::new(
-        (window.width() - RIGHT).max(1.),
-        (window.height() - TOP).max(1.),
-    );
-    let background_width = area.x.max(area.y * (1672. / 941.));
-    let background_height = background_width * (941. / 1672.);
-    commands
-        .spawn((
-            BattleStage,
-            GlobalZIndex(6),
-            Pickable::IGNORE,
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(0.),
-                top: Val::Px(TOP),
-                width: Val::Px((window.width() - RIGHT).max(0.)),
-                height: Val::Px((window.height() - TOP).max(0.)),
-                overflow: Overflow::clip(),
-                ..default()
+    view.stage = enemy.map(|enemy| {
+        let (background, character) = art(enemy);
+        Stage {
+            background: format!("battle/backgrounds/{background}.png"),
+            player: "battle/characters/student.png".into(),
+            opponent: format!("battle/characters/{character}.png"),
+            background_ratio: 1672. / 941.,
+            player_ratio: 2. / 3.,
+            opponent_ratio: if enemy == "jury" {
+                1217. / 1293.
+            } else {
+                2. / 3.
             },
-            BackgroundColor(Color::BLACK),
-        ))
-        .with_children(|root| {
-            root.spawn((
-                Pickable::IGNORE,
-                ImageNode {
-                    image: assets.load(format!("battle/backgrounds/{background}.png")),
-                    image_mode: NodeImageMode::Stretch,
-                    ..default()
-                },
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px((area.x - background_width) * 0.5),
-                    top: Val::Px((area.y - background_height) * 0.5),
-                    width: Val::Px(background_width),
-                    height: Val::Px(background_height),
-                    ..default()
-                },
-            ));
-            for (file, left, right, width, bottom) in [
-                ("student", Val::Px(25.), Val::Auto, 230., 75.),
-                (character, Val::Auto, Val::Px(25.), 310., 155.),
-            ] {
-                let ratio: f32 = if file == "jury" {
-                    1217. / 1293.
-                } else {
-                    2. / 3.
-                };
-                let height = (width / ratio).min(area.y * 0.58);
-                root.spawn((
-                    Pickable::IGNORE,
-                    ImageNode::new(assets.load(format!("battle/characters/{file}.png"))),
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left,
-                        right,
-                        bottom: Val::Px(bottom),
-                        width: Val::Px(height * ratio),
-                        height: Val::Px(height),
-                        ..default()
-                    },
-                ));
-            }
-        });
+            top: TOP,
+            size: Vec2::new(
+                (window.width() - RIGHT).max(0.),
+                (window.height() - TOP).max(0.),
+            ),
+        }
+    });
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

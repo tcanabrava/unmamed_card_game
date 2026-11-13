@@ -1,0 +1,110 @@
+//! Retained battle artwork driven entirely by host-supplied assets and geometry.
+use bevy::prelude::*;
+
+#[derive(Resource, Default, PartialEq, Clone)]
+pub struct BattleView {
+    pub stage: Option<Stage>,
+}
+#[derive(PartialEq, Clone)]
+pub struct Stage {
+    pub background: String,
+    pub player: String,
+    pub opponent: String,
+    pub background_ratio: f32,
+    pub player_ratio: f32,
+    pub opponent_ratio: f32,
+    pub top: f32,
+    pub size: Vec2,
+}
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BattleViewSystems;
+pub struct BattleViewPlugin;
+impl Plugin for BattleViewPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<BattleView>()
+            .add_systems(Update, render.in_set(BattleViewSystems));
+    }
+}
+#[derive(Component)]
+struct BattleStage;
+fn render(
+    mut commands: Commands,
+    view: Res<BattleView>,
+    assets: Res<AssetServer>,
+    roots: Query<Entity, With<BattleStage>>,
+    mut previous: Local<Option<BattleView>>,
+) {
+    if previous.as_ref() == Some(&*view) {
+        return;
+    }
+    *previous = Some(view.clone());
+    for entity in &roots {
+        commands.entity(entity).despawn();
+    }
+    let Some(stage) = &view.stage else {
+        return;
+    };
+    let background = &stage.background;
+    let character = &stage.opponent;
+    let area = Vec2::new((stage.size.x).max(1.), (stage.size.y).max(1.));
+    let background_width = area.x.max(area.y * stage.background_ratio);
+    let background_height = background_width / stage.background_ratio;
+    commands
+        .spawn((
+            BattleStage,
+            GlobalZIndex(6),
+            Pickable::IGNORE,
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.),
+                top: Val::Px(stage.top),
+                width: Val::Px((stage.size.x).max(0.)),
+                height: Val::Px((stage.size.y).max(0.)),
+                overflow: Overflow::clip(),
+                ..default()
+            },
+            BackgroundColor(Color::BLACK),
+        ))
+        .with_children(|root| {
+            root.spawn((
+                Pickable::IGNORE,
+                ImageNode {
+                    image: assets.load(background.clone()),
+                    image_mode: NodeImageMode::Stretch,
+                    ..default()
+                },
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px((area.x - background_width) * 0.5),
+                    top: Val::Px((area.y - background_height) * 0.5),
+                    width: Val::Px(background_width),
+                    height: Val::Px(background_height),
+                    ..default()
+                },
+            ));
+            for (file, left, right, width, bottom) in [
+                (stage.player.as_str(), Val::Px(25.), Val::Auto, 230., 75.),
+                (character.as_str(), Val::Auto, Val::Px(25.), 310., 155.),
+            ] {
+                let ratio: f32 = if file == character {
+                    stage.opponent_ratio
+                } else {
+                    stage.player_ratio
+                };
+                let height = (width / ratio).min(area.y * 0.58);
+                root.spawn((
+                    Pickable::IGNORE,
+                    ImageNode::new(assets.load(file.to_owned())),
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left,
+                        right,
+                        bottom: Val::Px(bottom),
+                        width: Val::Px(height * ratio),
+                        height: Val::Px(height),
+                        ..default()
+                    },
+                ));
+            }
+        });
+}

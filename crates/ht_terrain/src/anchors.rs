@@ -52,14 +52,13 @@ impl AnchorRegistry {
         }
         Ok(Self(definitions))
     }
+    /// Resolve this registry against the supplied map and city.
+    /// The host selects the registry appropriate to that city.
     pub fn resolve<'a>(
         &'a self,
         map: &Map,
         city: &'a RealCity,
     ) -> Result<Vec<ResolvedAnchor<'a>>, String> {
-        if map.base_city.as_deref() != Some("luxembourg") {
-            return Ok(Vec::new());
-        }
         let end = [
             city.origin[0] + (city.width - 1) as f32 * city.step,
             city.origin[1] + (city.height - 1) as f32 * city.step,
@@ -229,8 +228,11 @@ mod tests {
         );
     }
     #[test]
-    fn misspelled_stop_ids_fail_and_other_cities_never_use_luxembourg_anchors() {
+    fn misspelled_stop_ids_fail_regardless_of_city_name() {
         let (data, city, mut registry) = fixture();
+        let mut other = data.maps[0].clone();
+        other.base_city = Some("other_city".into());
+        assert_eq!(registry.resolve(&other, &city).unwrap().len(), registry.0.len());
         let definition = registry.0.remove("gare").unwrap();
         registry.0.insert("gare_typo".into(), definition);
         assert!(
@@ -242,6 +244,6 @@ mod tests {
         );
         let mut map = data.maps[0].clone();
         map.base_city = Some("other_city".into());
-        assert!(registry.resolve(&map, &city).unwrap().is_empty());
+        assert!(registry.resolve(&map, &city).is_err());
     }
 }

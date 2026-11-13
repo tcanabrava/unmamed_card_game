@@ -73,12 +73,21 @@ fn main() {
         let path = out.join(format!("city-{fingerprint:016x}.bin"));
         fs::write(
             &path,
-            ht_terrain::baked::bake_city_with_sources(
+            ht_terrain::baked::bake_city_with_positions(
                 map,
                 if map.city.as_deref() == Some("luxembourg") {
                     Some(&real)
                 } else {
                     None
+                },
+                &if map.city.as_deref() == Some("luxembourg") {
+                    anchors.resolve(map, &real)
+                        .expect("valid geographic anchors")
+                        .into_iter()
+                        .map(|anchor| (anchor.game_id.to_owned(), anchor.place.position))
+                        .collect()
+                } else {
+                    Default::default()
                 },
             ),
         )

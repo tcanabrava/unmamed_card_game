@@ -33,128 +33,100 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
         .arg("roll", signed(card.roll_bonus))
         .arg("movement", signed(card.bus_bonus)),
     };
-    // Corner indices, like a real playing card: top-left, and bottom-right
-    // upside down.
-    let corner = |top: bool| Node {
-        position_type: PositionType::Absolute,
-        top: if top { Val::Px(8.0) } else { Val::Auto },
-        left: if top { Val::Px(6.0) } else { Val::Auto },
-        bottom: if top { Val::Auto } else { Val::Px(8.0) },
-        right: if top { Val::Auto } else { Val::Px(6.0) },
-        flex_direction: FlexDirection::Column,
-        align_items: AlignItems::Center,
-        width: Val::Px(34.0),
-        ..default()
-    };
-    for top in [true, false] {
-        let rot = UiTransform::from_rotation(Rot2::degrees(if top { 0.0 } else { 180.0 }));
-        c.spawn((corner(top), rot, Pickable::IGNORE))
-            .with_children(|k| {
-                k.spawn(bold(fonts, index.clone(), 20.0, suit_color));
-                k.spawn(bold(fonts, suit, 18.0, suit_color));
-            });
-    }
-    c.spawn((
-        Node {
-            flex_direction: FlexDirection::Column,
-            flex_grow: 1.,
-            min_height: Val::Px(0.),
-            margin: UiRect {
-                left: Val::Px(38.0),
-                right: Val::Px(30.0),
-                top: Val::Px(12.0),
-                bottom: Val::Px(12.0),
-            },
-            row_gap: Val::Px(6.0),
-            ..default()
+    ht_cards_view::card_face(
+        c,
+        suit,
+        &index,
+        suit_color,
+        |k, value, size, color| {
+            k.spawn(bold(fonts, value.to_owned(), size, color));
         },
-        Pickable::IGNORE,
-    ))
-    .with_children(|b| {
-        b.spawn(bold(
-            fonts,
-            content("card", id, "name", card.name.clone()),
-            18.0,
-            INK,
-        ));
-        b.spawn(bold(fonts, kind_line, 11.0, Color::srgb(0.45, 0.40, 0.30)));
-        // Keep the title/type visible; long prose and counter lists stay readable inside the card.
-        b.spawn((
-            ScrollablePanel,
-            ScrollPosition::default(),
-            Node {
-                flex_grow: 1.,
-                min_height: Val::Px(0.),
-                width: Val::Percent(100.),
-                overflow: Overflow::scroll_y(),
-                ..default()
-            },
-        ))
-        .with_children(|scroll| {
-            scroll
-                .spawn((
-                    Node {
-                        width: Val::Percent(100.),
-                        flex_direction: FlexDirection::Column,
-                        row_gap: Val::Px(6.),
-                        flex_shrink: 0.,
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ))
-                .with_children(|b| {
-                    b.spawn(text(
-                        fonts,
-                        content("card", id, "text", card.text.clone()),
-                        13.0,
-                        Color::srgb(0.25, 0.25, 0.28),
-                    ));
-                    let green = Color::srgb(0.10, 0.45, 0.15);
-                    let red = Color::srgb(0.65, 0.12, 0.10);
-                    if let Some(g) = &card.good {
+        |b| {
+            b.spawn(bold(
+                fonts,
+                content("card", id, "name", card.name.clone()),
+                18.0,
+                INK,
+            ));
+            b.spawn(bold(fonts, kind_line, 11.0, Color::srgb(0.45, 0.40, 0.30)));
+            // Keep the title/type visible; long prose and counter lists stay readable inside the card.
+            b.spawn((
+                ScrollablePanel,
+                ScrollPosition::default(),
+                Node {
+                    flex_grow: 1.,
+                    min_height: Val::Px(0.),
+                    width: Val::Percent(100.),
+                    overflow: Overflow::scroll_y(),
+                    ..default()
+                },
+            ))
+            .with_children(|scroll| {
+                scroll
+                    .spawn((
+                        Node {
+                            width: Val::Percent(100.),
+                            flex_direction: FlexDirection::Column,
+                            row_gap: Val::Px(6.),
+                            flex_shrink: 0.,
+                            ..default()
+                        },
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|b| {
                         b.spawn(text(
                             fonts,
-                            msg(if card.kind == CardKind::Help {
-                                "card-help-outcome"
-                            } else {
-                                "card-success-outcome"
-                            })
-                            .arg("text", content("card", id, "good", g.text.clone())),
-                            12.,
-                            green,
+                            content("card", id, "text", card.text.clone()),
+                            13.0,
+                            Color::srgb(0.25, 0.25, 0.28),
                         ));
-                        b.spawn(bold(fonts, effects_text(&g.effects), 12., green));
-                    }
-                    if let Some(bad) = &card.bad {
-                        b.spawn(text(
-                            fonts,
-                            msg("card-failure-outcome")
-                                .arg("text", content("card", id, "bad", bad.text.clone())),
-                            12.,
-                            red,
-                        ));
-                        b.spawn(bold(fonts, effects_text(&bad.effects), 12., red));
-                    }
-                    if !card.counters.is_empty() {
-                        let names = text_list(card.counters.iter().filter_map(|key| {
-                            state
-                                .data
-                                .enemy_cards
-                                .get(key)
-                                .map(|c| content("intent", key, "name", c.name.clone()))
-                        }));
-                        b.spawn(bold(
-                            fonts,
-                            msg("card-counters")
-                                .arg("intents", names)
-                                .arg("bonus", signed(state.data.config.counter_bonus)),
-                            12.,
-                            Color::srgb(0.65, 0.45, 0.),
-                        ));
-                    }
-                });
-        });
-    });
+                        let green = Color::srgb(0.10, 0.45, 0.15);
+                        let red = Color::srgb(0.65, 0.12, 0.10);
+                        if let Some(g) = &card.good {
+                            b.spawn(text(
+                                fonts,
+                                msg(if card.kind == CardKind::Help {
+                                    "card-help-outcome"
+                                } else {
+                                    "card-success-outcome"
+                                })
+                                .arg("text", content("card", id, "good", g.text.clone())),
+                                12.,
+                                green,
+                            ));
+                            b.spawn(bold(fonts, effects_text(&g.effects), 12., green));
+                        }
+                        if let Some(bad) = &card.bad {
+                            b.spawn(text(
+                                fonts,
+                                msg("card-failure-outcome")
+                                    .arg("text", content("card", id, "bad", bad.text.clone())),
+                                12.,
+                                red,
+                            ));
+                            b.spawn(bold(fonts, effects_text(&bad.effects), 12., red));
+                        }
+                        if !card.counters.is_empty() {
+                            let names = text_list(card.counters.iter().filter_map(|key| {
+                                state
+                                    .data
+                                    .enemy_cards
+                                    .get(key)
+                                    .map(|c| content("intent", key, "name", c.name.clone()))
+                            }));
+                            b.spawn(bold(
+                                fonts,
+                                msg("card-counters")
+                                    .arg("intents", names)
+                                    .arg("bonus", signed(state.data.config.counter_bonus)),
+                                12.,
+                                Color::srgb(0.65, 0.45, 0.),
+                            ));
+                        }
+                    });
+            });
+        },
+    );
 }
 
 /// A free-standing card (e.g. in the draft), not part of the fan.
@@ -208,25 +180,18 @@ pub(crate) fn hand_fan(
         Phase::Encounter(enc) => Some(enc.intent.clone()),
         _ => None,
     };
-    let area_w = size.x - RIGHT;
-    let centre_x = area_w / 2.0;
-    let spacing = if n > 1 {
-        ((area_w - CARD_W - 260.0) / (n - 1) as f32).min(120.0)
-    } else {
-        0.0
+    let layout = ht_cards_view::FanLayout {
+        viewport: Vec2::new(size.x - RIGHT, size.y),
+        card_width: CARD_W,
+        radius: FAN_RADIUS,
+        peek: CARD_PEEK,
+        side_padding: 260.,
+        max_spacing: 120.,
     };
-    let step = spacing / FAN_RADIUS;
-    let mid = (n as f32 - 1.0) / 2.0;
-    let rest_top = size.y - CARD_PEEK;
-
     for (i, id) in g.hand.iter().enumerate() {
         let card = &state.data.cards[id];
-        let angle = (i as f32 - mid) * step;
-        // Position on the arc (centre of the card).
-        let cx = centre_x + FAN_RADIUS * angle.sin();
-        let drop = FAN_RADIUS * (1.0 - angle.cos());
-        let left = cx - CARD_W / 2.0;
-        let top = rest_top + drop;
+        let (left, top, angle) = layout.position(i, n);
+        let cx = left + CARD_W / 2.;
 
         let picked = state.picked == Some(i);
         let selected = state.selected.contains(&i);

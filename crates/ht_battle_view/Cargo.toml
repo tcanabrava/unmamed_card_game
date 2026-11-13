@@ -1,0 +1,8 @@
+[package]
+name = "ht_battle_view"
+description = "Game-agnostic retained battle stages for Bevy."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bevy.workspace = true

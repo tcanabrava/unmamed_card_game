@@ -22,7 +22,7 @@ pub fn atlas(sides: u32, cols: u32) -> Image {
     for _ in 0..width * width {
         pixels.extend([background[0], background[1], background[2], 255]);
     }
-    let font = FontRef::try_from_slice(include_bytes!("../../../assets/fonts/DejaVuSans-Bold.ttf"))
+    let font = FontRef::try_from_slice(include_bytes!("../assets/DejaVuSans-Bold.ttf"))
         .expect("bundled font");
     for number in 1..=sides {
         let label = number.to_string();

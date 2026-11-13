@@ -70,6 +70,17 @@ fn path(graph: &[Vec<(usize, usize, f32)>], start: usize, end: usize) -> Option<
     Some(result)
 }
 pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> StreetRoutes {
+    bake_with_positions(map, real, roads, &BTreeMap::new())
+}
+
+/// Bake routes using host-supplied endpoint positions in map coordinates.
+/// Nodes absent from `positions` use their map position.
+pub fn bake_with_positions(
+    map: &Map,
+    real: Option<&RealCity>,
+    roads: &[RoadSegment],
+    positions: &BTreeMap<String, [f32; 2]>,
+) -> StreetRoutes {
     if let Some(nav) = &map.navigation {
         let mut result = StreetRoutes::default();
         let elevation = |p| real.map_or(0., |r| r.elevation(p));
@@ -188,18 +199,9 @@ pub fn bake(map: &Map, real: Option<&RealCity>, roads: &[RoadSegment]) -> Street
         graph[ends[0]].push((ends[1], edge, length));
         graph[ends[1]].push((ends[0], edge, length));
     }
-    let anchors: BTreeMap<String, crate::anchors::AnchorDefinition> =
-        serde_json::from_str(include_str!("../../../real_maps/game_anchors.json"))
-            .expect("reviewed anchors");
     let snap = |id: &str| -> Option<usize> {
         let node = map.node(id)?;
-        let p = real
-            .and_then(|r| {
-                anchors
-                    .get(id)
-                    .and_then(|a| r.places.iter().find(|p| p.id == a.osm_id))
-            })
-            .map_or(node.pos, |p| p.position);
+        let p = positions.get(id).copied().unwrap_or(node.pos);
         points
             .iter()
             .enumerate()
@@ -288,6 +290,9 @@ mod tests {
         assert!(!preview.links[0].triangles.is_empty());
         map.nodes.iter_mut().find(|n| n.id == b).unwrap().pos = [2000., 2000.];
         assert!(bake(&map, None, &roads).links.is_empty());
+        let positions = BTreeMap::from([(b, [200., 200.])]);
+        let overridden = bake_with_positions(&map, None, &roads, &positions);
+        assert_eq!(overridden.links[0].segments, preview.links[0].segments);
     }
     #[test]
     fn shortest_streets_follow_bends_and_reject_disconnected_components() {

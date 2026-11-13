@@ -81,6 +81,15 @@ pub fn bake_city(map: &Map) -> Vec<u8> {
 }
 
 pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -> Vec<u8> {
+    bake_city_with_positions(map, real, &std::collections::BTreeMap::new())
+}
+
+/// Bake a city with host-supplied street endpoint overrides in map coordinates.
+pub fn bake_city_with_positions(
+    map: &Map,
+    real: Option<&crate::real::RealCity>,
+    positions: &std::collections::BTreeMap<String, [f32; 2]>,
+) -> Vec<u8> {
     let terrain = match real {
         Some(real) => real.terrain(),
         None => generate(map, CITY_SEED),
@@ -274,7 +283,7 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
             }
         }
     }
-    let routes = crate::street_routes::bake(map, real, &roads);
+    let routes = crate::street_routes::bake_with_positions(map, real, &roads, positions);
     let routes = serde_json::to_vec(&routes).expect("street routes serialize");
     write_u32(&mut out, routes.len() as u32);
     out.extend(routes);

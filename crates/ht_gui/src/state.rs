@@ -71,13 +71,6 @@ pub(crate) struct Hoverable {
 }
 
 /// A card in the fan: how it sits idle, and how it looks when hovered.
-#[derive(Component)]
-pub(crate) struct FanCard {
-    pub(crate) rest: UiTransform,
-    pub(crate) hover: UiTransform,
-    pub(crate) z: i32,
-    pub(crate) hovered: bool,
-}
 
 /// Map (JSON, y down) → world (y up).
 pub(crate) fn world(pos: [f32; 2]) -> Vec2 {

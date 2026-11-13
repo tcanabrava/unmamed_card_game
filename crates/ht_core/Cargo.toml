@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+ht_cards.workspace = true
 blake3 = "1"
 fluent = "0.16"
 ht_battle.workspace = true

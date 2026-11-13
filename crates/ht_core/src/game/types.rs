@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 
 use crate::data::*;
-use crate::rng::Rng;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Student {
@@ -22,30 +21,7 @@ pub struct Student {
     pub bus_bonus: i32,
 }
 
-/// A draw pile with a discard pile that is reshuffled in when it runs out.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct Pile {
-    pub draw: Vec<String>,
-    pub discard: Vec<String>,
-}
-
-impl Pile {
-    pub(crate) fn new(mut cards: Vec<String>, rng: &mut Rng) -> Self {
-        rng.shuffle(&mut cards);
-        Pile {
-            draw: cards,
-            discard: Vec::new(),
-        }
-    }
-
-    pub(crate) fn draw(&mut self, rng: &mut Rng) -> Option<String> {
-        if self.draw.is_empty() {
-            std::mem::swap(&mut self.draw, &mut self.discard);
-            rng.shuffle(&mut self.draw);
-        }
-        self.draw.pop()
-    }
-}
+pub use ht_cards::Pile;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {

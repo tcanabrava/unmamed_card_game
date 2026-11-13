@@ -3165,6 +3165,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ht_battle_view"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
+
+[[package]]
+name = "ht_cards"
+version = "0.1.0"
+dependencies = [
+ "ht_dice",
+ "serde",
+]
+
+[[package]]
+name = "ht_cards_view"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
+
+[[package]]
 name = "ht_core"
 version = "0.1.0"
 dependencies = [
@@ -3172,6 +3194,7 @@ dependencies = [
  "fluent",
  "fluent-syntax",
  "ht_battle",
+ "ht_cards",
  "ht_dice",
  "ht_map",
  "ron",
@@ -3203,6 +3226,8 @@ dependencies = [
  "bevy_fluent",
  "fluent",
  "fluent_content",
+ "ht_battle_view",
+ "ht_cards_view",
  "ht_core",
  "ht_dice_view",
  "ht_terrain",

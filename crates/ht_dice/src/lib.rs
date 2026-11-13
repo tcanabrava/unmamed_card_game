@@ -1,4 +1,4 @@
-//! Hostile Takeover — the dice.
+//! Deterministic randomness and d20 checks for games.
 //!
 //! Plain Rust, no Bevy and no game content: every random number in the rules
 //! comes from here, so a seed replays the same run forever.

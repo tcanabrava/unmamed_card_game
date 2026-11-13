@@ -23,20 +23,24 @@ python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
 ```
 hostile_takeover (root: two thin binaries)
 ├── ht_gui        Bevy front-end
+│   ├── ht_battle_view retained battle artwork (Bevy)
+│   ├── ht_cards_view card layout and motion (Bevy)
 │   ├── ht_dice_view  3D dice for Bevy          ┐ reusable: know nothing
 │   └── ht_terrain    terrain generator (no Bevy)│ about this game
 │       └── ht_map    city graph (no Bevy)       │
 ├── ht_text       terminal front-end (no Bevy)   │
 └── ht_core       rules (no Bevy)                │
+    ├── ht_cards  generic draw/discard piles (no Bevy)
     ├── ht_battle fight mechanics (no Bevy)      │
     ├── ht_dice   RNG + d20 check (no Bevy)      │
     └── ht_map                                   ┘
 ```
 
-`ht_dice`, `ht_dice_view`, `ht_map` and `ht_battle` are game-agnostic: they never depend
+`ht_cards`, `ht_cards_view`, `ht_battle_view`, `ht_dice`, `ht_dice_view`,
+`ht_map` and `ht_battle` are game-agnostic: they never depend
 on `ht_core`, so other games can use them. `ht_terrain` needs only `ht_map`
-(its Luxembourg anchors are still specific to this city). Only `ht_gui` and
-`ht_dice_view` depend on Bevy, so the rules, the terrain and their tests
+at runtime; the host selects anchor registries and supplies routing endpoint
+overrides. Its tests and preview example still depend on `ht_core` and game fixtures. Only the GUI and presentation crates depend on Bevy, so the rules, the terrain and their tests
 build quickly and in parallel. Workspace dependencies are declared once in
 the root `Cargo.toml` (`[workspace.dependencies]`).
 
@@ -44,6 +48,9 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 |---|---|
 | `src/main.rs` | `hostile_takeover`: parse args → load data → `ht_gui::run` (or `ht_text::run` with `--text`). Needs the `gui` feature (default). |
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
+| `crates/ht_cards` | Generic shuffled draw/discard piles, independent of card definitions. |
+| `crates/ht_cards_view` | Bevy card-face layout and card animation. |
+| `crates/ht_battle_view` | Bevy retained battle artwork driven by host-provided stage data. |
 | `crates/ht_core` | The rules. Plain Rust + serde. |
 | `crates/ht_battle` | Fight mechanics: resolve, patience, cycling intents, spoilable d20 attacks. Plain Rust + serde. |
 | `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
@@ -82,7 +89,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | File | Contents |
 |---|---|
 | `mod.rs` | `struct Game` (all state), `Game::new`, small helpers: `say` (log), `set_end`, `settle`, `remember` (memories for the exam), `draw_card`, `add_card`, `discard_from_hand`, `find_home`, `load_map`. |
-| `types.rs` | `Phase` (Bus → Move → Node / Encounter / Draft / FinalExam / GameOver), `Student`, `Pile` (draw + discard), `Encounter`, `Context`, `Source`, `RollInfo`, `Exam`, `NodeOption`, `ActiveLaw`, `ActionResult`. |
+| `types.rs` | `Phase` (Bus → Move → Node / Encounter / Draft / FinalExam / GameOver), `Student`, `Pile` (re-exported from `ht_cards`, draw + discard), `Encounter`, `Context`, `Source`, `RollInfo`, `Exam`, `NodeOption`, `ActiveLaw`, `ActionResult`. |
 | `query.rs` | Read-only: `map`, `season`, `destinations`, `node_options`, `objective_met/text`, `status`, `card_label`... |
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
 | `encounter.rs` | `encounter_play` (d20 + modifiers + counters, System spoiler AI), `encounter_pass`, `encounter_flee`, `start_encounter`, `after_exchange`, `end_encounter`. |
@@ -276,3 +283,25 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 - JSON uses stable `snake_case` ids; `deny_unknown_fields` catches typos.
 - Internal methods split across `game/*.rs` are `pub(crate)`.
 - Files stay small and focused: split a module when it passes ~1000 lines.
+
+Reusable dice rendering bundles its font and license in `crates/ht_dice_view/assets`.
+Terrain routing never embeds game anchors: `ht_gui/build.rs` supplies reviewed
+positions through `bake_city_with_positions`; the default bake uses node positions.
+
+## Reusable cards and battle presentation
+
+- `ht_cards::Pile<T>` owns shuffled draw/discard mechanics, using `ht_dice::Rng`.
+  `ht_core::game::Pile` re-exports it with string IDs by default. Card definitions,
+  effects, hands and play legality remain game rules in `ht_core`.
+- `ht_cards_view::card_face` builds mirrored corner indices and the content column;
+  callbacks let the host provide localized text and content bundles. `FanLayout`
+  computes hand geometry from host-provided dimensions. Its `animation`
+  module owns fan poses, tweens and departing-card animation. `ht_gui/cards.rs`
+  supplies game content, choices and fan dimensions; `card_animation.rs` chooses
+  which cards depart.
+- `ht_battle_view` renders a retained stage from `BattleView::stage`: asset paths,
+  image aspect ratios and viewport geometry. Hosts update that resource before
+  `BattleViewSystems`. `ht_gui/battle_view.rs` selects artwork and visibility from
+  the game phase and travel state.
+
+These crates do not depend on `ht_core` or load game content or translations.
