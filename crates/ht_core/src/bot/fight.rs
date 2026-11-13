@@ -2,12 +2,7 @@
 
 use crate::data::CardKind;
 use crate::game::{ActionResult, Game, Phase};
-
-/// Chance that d20 + `bonus` reaches `difficulty` (natural 1 fails, 20 wins).
-pub(crate) fn success_chance(difficulty: i32, bonus: i32) -> f32 {
-    let need = (difficulty - bonus).clamp(2, 20);
-    (21 - need) as f32 / 20.0
-}
+use ht_dice::d20::success_chance;
 
 /// Plays the card with the best expected damage to the enemy's resolve,
 /// adding roll modifiers when the odds are poor. Passes with no cards.
@@ -64,17 +59,5 @@ pub(crate) fn act(game: &mut Game) -> ActionResult {
             game.encounter_play(card, &chosen)
         }
         None => game.encounter_pass(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::success_chance;
-
-    #[test]
-    fn odds() {
-        assert_eq!(success_chance(11, 0), 0.5);
-        assert_eq!(success_chance(30, 0), 0.05); // only a natural 20
-        assert_eq!(success_chance(1, 0), 0.95); // a natural 1 still fails
     }
 }

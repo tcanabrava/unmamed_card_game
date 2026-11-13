@@ -65,7 +65,7 @@ impl Game {
             _ => {
                 let roll = self.rng.die(20);
                 let mut total = roll as i32 + bonus + if counter { cfg.counter_bonus } else { 0 };
-                let mut success = roll == 20 || (roll != 1 && total >= card.difficulty);
+                let mut success = ht_dice::d20::succeeds(roll, total, card.difficulty);
                 // The System spoils the roll with the smallest modifier that is enough.
                 let mut system_modifier = None;
                 if success && roll != 20 {

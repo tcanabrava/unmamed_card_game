@@ -18,7 +18,7 @@ impl Game {
             let roll = self.rng.die(20) as i32;
             let bonus = self.student.grades - 10;
             let total = roll + bonus;
-            let ok = roll == 20 || (roll != 1 && total >= cfg.target);
+            let ok = ht_dice::d20::succeeds(roll as u32, total, cfg.target);
             self.present_roll(
                 20,
                 roll as u32,
