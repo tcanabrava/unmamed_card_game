@@ -232,7 +232,7 @@ pub(crate) fn overlay(
                 ));
                 p.spawn(bold(
                     fonts,
-                    msg("quoted-text").arg("text", memory_text(g,&exam.question)),
+                    msg("quoted-text").arg("text", memory_text(g, &exam.question)),
                     18.0,
                     TEXT,
                 ));
@@ -240,7 +240,9 @@ pub(crate) fn overlay(
                     button(
                         p,
                         fonts,
-                        msg("numbered-choice").arg("number", i + 1).arg("choice",memory_text(g,o)),
+                        msg("numbered-choice")
+                            .arg("number", i + 1)
+                            .arg("choice", memory_text(g, o)),
                         Some(UiAction::Answer(i)),
                     );
                 }
@@ -267,8 +269,16 @@ pub(crate) fn overlay(
                 let line =
                     msg(if won { "ending-won" } else { "ending-lost" }).arg("rounds", g.round);
                 p.spawn(text(fonts, line, 16.0, TEXT));
-                let ending_text=state.data.endings.iter().find(|e|e.text==*ending).map_or_else(||UiText::from(ending.clone()),|e|content("ending",&e.id,"text",ending));
-                p.spawn(bold(fonts,ending_text,18.,TEXT));
+                let ending_text = state
+                    .data
+                    .endings
+                    .iter()
+                    .find(|e| e.text == *ending)
+                    .map_or_else(
+                        || UiText::from(ending.clone()),
+                        |e| content("ending", &e.id, "text", ending),
+                    );
+                p.spawn(bold(fonts, ending_text, 18., TEXT));
                 p.spawn(text(
                     fonts,
                     msg("ending-seed").arg("seed", g.seed.to_string()),
@@ -288,6 +298,7 @@ pub(crate) struct EncounterOverlayRoot;
 pub(crate) fn rebuild_encounter_overlay(
     mut commands: Commands,
     state: Res<UiState>,
+    motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<EncounterOverlayRoot>>,
@@ -307,6 +318,7 @@ pub(crate) fn rebuild_encounter_overlay(
             &state.game.hand,
             state.picked,
             &state.selected,
+            motion.as_ref().is_some_and(|m| m.busy()),
             size
         )
     );
@@ -328,5 +340,9 @@ pub(crate) fn rebuild_encounter_overlay(
             },
             Pickable::IGNORE,
         ))
-        .with_children(|root| overlay(root, &fonts, &state, size, &pal));
+        .with_children(|root| {
+            if !motion.as_ref().is_some_and(|m| m.busy()) {
+                overlay(root, &fonts, &state, size, &pal);
+            }
+        });
 }

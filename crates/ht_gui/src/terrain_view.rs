@@ -38,6 +38,55 @@ pub(crate) struct TerrainCache {
     materials: Vec<Handle<StandardMaterial>>,
     image: Option<Handle<Image>>,
 }
+impl TerrainCache {
+    pub fn travel_groups(&self, game: &Game, from: &str, to: &str) -> Vec<Vec<[[f32; 3]; 2]>> {
+        let mut groups = Vec::new();
+        if game.travel_mode == ht_core::data::TravelMode::Transit
+            && let Some(journey) = self
+                .streets
+                .transit_journeys
+                .iter()
+                .find(|j| j.a == from && j.b == to)
+        {
+            for leg in &journey.legs {
+                match leg {
+                    ht_core::data::TransitLeg::Walk { roads } => {
+                        for &id in roads {
+                            groups.push(self.streets.shared[id].segments.clone());
+                        }
+                    }
+                    ht_core::data::TransitLeg::Ride { rides } => {
+                        for &id in rides {
+                            groups.push(self.streets.transit_rides[id].segments.clone());
+                        }
+                    }
+                }
+            }
+            return groups;
+        }
+        for pair in shortest_route(game.map(), from, to).windows(2) {
+            if let Some(link) =
+                self.streets.links.iter().find(|l| {
+                    (l.a == pair[0] && l.b == pair[1]) || (l.b == pair[0] && l.a == pair[1])
+                })
+            {
+                let mut roads: Vec<_> = link
+                    .indices
+                    .iter()
+                    .map(|i| self.streets.shared[*i].segments.clone())
+                    .collect();
+                if !link.segments.is_empty() {
+                    roads.push(link.segments.clone());
+                }
+                if link.a != pair[0] {
+                    roads.reverse();
+                }
+                groups.extend(roads);
+            }
+        }
+        groups
+    }
+}
 #[derive(Component)]
 pub(crate) struct CityTerrain;
 
@@ -167,7 +216,7 @@ pub(crate) fn update_terrain(
         ..default()
     });
     let faded_material = materials.add(StandardMaterial {
-        base_color: Color::srgba(1., 1., 1., 0.18),
+        base_color: Color::WHITE,
         alpha_mode: AlphaMode::Blend,
         perceptual_roughness: 0.9,
         ..default()
@@ -213,14 +262,12 @@ pub(crate) fn update_terrain(
                 bevy::light::NotShadowCaster,
             ));
             commands.entity(entity).insert(NoFrustumCulling);
-            let mask = vec![false; baked.buildings.len()];
-            commands.entity(entity).insert(RouteBuildings {
+            commands.entity(entity).insert(RouteBuildings::new(
                 baked,
                 colors,
-                opaque: handle.clone(),
-                faded: faded.clone(),
-                mask,
-            });
+                handle.clone(),
+                faded.clone(),
+            ));
             handles.push(faded);
         }
         handles.push(handle);
@@ -373,25 +420,17 @@ mod location_tests {
     }
 }
 
-#[derive(Component)]
-pub(crate) struct RouteBuildings {
-    baked: ht_terrain::baked::BakedMesh,
-    colors: Vec<[f32; 4]>,
-    opaque: Handle<Mesh>,
-    faded: Handle<Mesh>,
-    mask: Vec<bool>,
-}
 fn empty_city_mesh() -> Mesh {
     city_mesh(&[], &[], &[])
 }
-fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4]]) -> Mesh {
+pub(crate) fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4]]) -> Mesh {
     // A zero-area triangle keeps persistent empty batches valid for the renderer.
     if positions.is_empty() {
         return city_mesh(&[[0.; 3]; 3], &[[0., 0., 1.]; 3], &[[0.; 4]; 3]);
     }
     let mut mesh = Mesh::new(
         bevy::mesh::PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
+        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
     );
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions.to_vec());
     mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals.to_vec());
@@ -408,8 +447,12 @@ pub(crate) fn update_street_preview(
     exploration: Res<Exploration>,
     mut terrain: ResMut<TerrainCache>,
     mut buildings: Query<&mut RouteBuildings>,
+    motion: Option<Res<TravelMotion>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
+    if motion.as_ref().is_some_and(|m| m.busy()) {
+        return;
+    }
     let key = (
         state.game.position.clone(),
         state.inspected.clone(),
@@ -555,21 +598,6 @@ pub(crate) fn update_street_preview(
             .collect();
         if batch.mask == mask {
             continue;
-        }
-        let mut positions = [Vec::new(), Vec::new()];
-        let mut normals = [Vec::new(), Vec::new()];
-        let mut colors = [Vec::new(), Vec::new()];
-        for (i, &(start, end)) in batch.baked.buildings.iter().enumerate() {
-            let group = usize::from(mask[i]);
-            let range = start as usize..end as usize;
-            positions[group].extend_from_slice(&batch.baked.positions[range.clone()]);
-            normals[group].extend_from_slice(&batch.baked.normals[range.clone()]);
-            colors[group].extend_from_slice(&batch.colors[range]);
-        }
-        for (i, handle) in [&batch.opaque, &batch.faded].into_iter().enumerate() {
-            if let Some(mut mesh) = meshes.get_mut(handle) {
-                *mesh = city_mesh(&positions[i], &normals[i], &colors[i]);
-            }
         }
         batch.mask = mask;
     }

@@ -51,6 +51,7 @@ pub(crate) fn camera_control(
     keys: Res<ButtonInput<KeyCode>>,
     chooser: Res<RunChooser>,
     presentation: Option<Res<Presentation>>,
+    motion: Option<Res<TravelMotion>>,
     browser: Option<Res<PileBrowser>>,
     time: Res<Time>,
     terrain: Res<TerrainCache>,
@@ -64,6 +65,11 @@ pub(crate) fn camera_control(
             cam.zoom = target;
             cam.zoom_target = None;
         }
+    }
+    let travelling = motion.as_ref().is_some_and(|m| m.busy());
+    if travelling && let Some(position) = motion.as_ref().and_then(|m| m.position) {
+        state.recenter = false;
+        cam.target = Some(position.truncate() + Vec2::new(RIGHT / 2., -90.) * cam.zoom);
     }
     if state.recenter {
         state.recenter = false;
@@ -80,7 +86,8 @@ pub(crate) fn camera_control(
         cam.target =
             Some(map_point(node, &terrain) + player_focus_offset(&state.game.phase) * cam.zoom);
     }
-    let active = !chooser.open
+    let active = !travelling
+        && !chooser.open
         && !story_active(&state.game)
         && !presentation.is_some_and(|p| p.busy())
         && !browser.is_some_and(|p| p.open.is_some());
@@ -132,13 +139,16 @@ pub(crate) fn camera_control(
     let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
     let tilt = ((1.5 - cam.zoom) / (1.5 - MIN_ZOOM)).clamp(0.0, 1.0) * 0.85;
     let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
-    let roof_height = state
+    let mut roof_height = state
         .inspected
         .as_deref()
         .and_then(|id| state.game.map().node(id))
         .or_else(|| state.game.map().node(&state.game.position))
         .and_then(|n| n.building.as_ref())
         .map_or(navigation_height, |b| b.roof_z + 6.);
+    if travelling && let Some(position) = motion.as_ref().and_then(|m| m.position) {
+        roof_height = position.z;
+    }
     // Keep roof-attached destinations centred while the camera remains above the fog plane.
     let roof_height = cam.roof_height.map_or(roof_height, |current| {
         current + (roof_height - current) * (1. - (-12. * dt).exp())

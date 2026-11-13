@@ -14,6 +14,7 @@ pub(crate) fn rebuild_ui(
     terrain: Res<TerrainCache>,
     session: Res<SaveSession>,
     history: Option<Res<HistoryView>>,
+    motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<UiRoot>>,
@@ -27,6 +28,7 @@ pub(crate) fn rebuild_ui(
     state.dirty = false;
     state.last_size = size;
     let expanded = history.as_ref().is_some_and(|h| h.expanded);
+    let travelling = motion.is_some_and(|m| m.busy());
     let g = &state.game;
     let key = format!(
         "{:?}",
@@ -52,7 +54,7 @@ pub(crate) fn rebuild_ui(
                 state.finder.filter,
                 state.finder.page
             ),
-            (exploration.revision, size, expanded)
+            (exploration.revision, size, expanded, travelling)
         )
     );
     if *previous == key {
@@ -85,6 +87,7 @@ pub(crate) fn rebuild_ui(
                 &terrain,
                 &session,
                 expanded,
+                travelling,
             );
         });
 }
@@ -166,6 +169,7 @@ pub(crate) fn side_panel(
     terrain: &TerrainCache,
     session: &SaveSession,
     expanded: bool,
+    travelling: bool,
 ) {
     let g = &state.game;
     root.spawn((
@@ -212,7 +216,13 @@ pub(crate) fn side_panel(
                     12.,
                     Color::srgb(0.1, 0.9, 0.92),
                 ));
-                chip(row, fonts, msg("ui-intro"), Some(UiAction::ReplayStory), false);
+                chip(
+                    row,
+                    fonts,
+                    msg("ui-intro"),
+                    Some(UiAction::ReplayStory),
+                    false,
+                );
             });
         }
         turn_compass(p, fonts, g);
@@ -240,6 +250,10 @@ pub(crate) fn side_panel(
                 }
             });
         }
+        if travelling {
+            p.spawn(bold(fonts, msg("movement-travelling"), 18., PLAYER_COLOR));
+            return;
+        }
         match &g.phase {
             Phase::Bus => {
                 if g.student.bus_bonus != 0 {
@@ -250,7 +264,12 @@ pub(crate) fn side_panel(
                         DIM,
                     ));
                 }
-                button(p, fonts, msg("ui-roll-movement-space"), Some(UiAction::RollBus));
+                button(
+                    p,
+                    fonts,
+                    msg("ui-roll-movement-space"),
+                    Some(UiAction::RollBus),
+                );
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
@@ -336,7 +355,9 @@ pub(crate) fn side_panel(
                         };
                         l.spawn(text(
                             fonts,
-                            fog_message(line,g.map(),|node|exploration.visible(map_point(node,terrain))),
+                            fog_message(line, g.map(), |node| {
+                                exploration.visible(map_point(node, terrain))
+                            }),
                             12.0,
                             color,
                         ));

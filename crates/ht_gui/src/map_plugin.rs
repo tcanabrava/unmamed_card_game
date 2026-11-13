@@ -7,6 +7,7 @@ pub(crate) struct CityCamera;
 impl Plugin for CityMapPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<MapEntityCache>()
+            .init_resource::<TravelMotion>()
             .init_resource::<FogView>()
             .init_resource::<NavigationView>()
             .init_resource::<Weather>()
@@ -15,9 +16,10 @@ impl Plugin for CityMapPlugin {
             .add_systems(
                 Update,
                 (
+                    update_terrain,
+                    update_travel_motion,
                     handle_minimap.run_if(run_active),
                     handle_map_mouse.run_if(run_active),
-                    update_terrain,
                     update_exploration,
                     camera_control,
                     update_fog,
@@ -31,6 +33,7 @@ impl Plugin for CityMapPlugin {
                 (
                     update_tooltip,
                     update_street_preview,
+                    animate_route_buildings,
                     draw_destination_building,
                     draw_boarding_stops,
                     draw_weather,
@@ -42,7 +45,8 @@ impl Plugin for CityMapPlugin {
             )
             .add_systems(
                 PostUpdate,
-                size_markers
+                (position_moving_player, size_markers)
+                    .chain()
                     .after(bevy::camera::CameraUpdateSystems)
                     .before(bevy::transform::TransformSystems::Propagate)
                     .before(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate),

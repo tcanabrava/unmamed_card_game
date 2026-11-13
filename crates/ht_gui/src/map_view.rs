@@ -282,33 +282,14 @@ pub(crate) fn rebuild_map(
                 } else {
                     MarkerPiece::Sign(place_symbol(&n.kind, known))
                 };
-                root.spawn((
-                    MapMarker { role },
-                    Transform::from_translation(p.extend(navigation_height)),
-                    Visibility::default(),
-                    Pickable::IGNORE,
-                ))
-                .with_children(|marker| {
-                    assets.spawn(marker, &mut materials, piece, fill, accent, Vec3::ZERO);
-                    if here && (hostile || police) {
-                        assets.spawn(
-                            marker,
-                            &mut materials,
-                            if hostile {
-                                MarkerPiece::Enemy
-                            } else {
-                                MarkerPiece::Police
-                            },
-                            if hostile {
-                                BAD
-                            } else {
-                                Color::srgb(0.4, 0.65, 1.)
-                            },
-                            Color::srgb(0.95, 0.95, 0.95),
-                            Vec3::NEG_X * 45.,
-                        );
-                    }
-                });
+                let mut marker=root.spawn((MapMarker {role},Transform::from_translation(p.extend(navigation_height)),Visibility::default(),Pickable::IGNORE));
+                if here {marker.insert(MovingPlayerMarker);}
+                marker.with_children(|marker| {assets.spawn(marker,&mut materials,piece,fill,accent,Vec3::ZERO);});
+                if here && (hostile || police) {
+                    root.spawn((MapMarker {role},Transform::from_translation(p.extend(navigation_height)),Visibility::default(),Pickable::IGNORE)).with_children(|marker| {
+                        assets.spawn(marker,&mut materials,if hostile {MarkerPiece::Enemy}else{MarkerPiece::Police},if hostile {BAD}else{Color::srgb(0.4,0.65,1.)},Color::srgb(0.95,0.95,0.95),Vec3::NEG_X*45.);
+                    });
+                }
                 let mut y = role.radius() + 6.;
                 let stops = destinations.get(&n.id).copied();
                 let mut label=if here {msg("map-player-place").arg("place",place_name(g,&n.id))}
@@ -386,6 +367,7 @@ pub(crate) fn rebuild_map(
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn project_map_labels(
+    motion: Option<Res<TravelMotion>>,
     cam: Res<CameraControl>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
@@ -447,7 +429,12 @@ pub(crate) fn project_map_labels(
         reserved.push(rect);
     }
     let mut candidates = Vec::new();
-    for (_, label, _, _, measured) in &labels {
+    for (_, mut label, _, _, measured) in &mut labels {
+        if label.role == MapRole::Player
+            && let Some(position) = motion.as_ref().and_then(|m| m.position)
+        {
+            label.at = position + Vec3::Z * 2.;
+        }
         if !label.role.label_visible(cam.zoom) {
             continue;
         }

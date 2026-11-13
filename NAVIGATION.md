@@ -116,3 +116,14 @@ stage. The latest event is visible; History expands the scrollable newest-first 
 card preserves this panel and its scroll position. Campaigns introduce later
 chapters, the first encounter and the defence with short saved story moments;
 acknowledged moments do not repeat after loading. Intro replays the arrival only.
+
+Travel is presented as small hops along the cached street/transit geometry. The
+camera, pawn label and minimap follow the piece; exploration advances along the
+committed route. Rules resolve the journey once, and new actions/encounter panels
+wait until the visual arrival. Loading a save or changing chapter places the
+piece immediately at the saved/spawn point rather than replaying a journey.
+
+Route clearance fades building alpha in both directions, including when changing
+selection mid-transition. Triangle positions and baked normals stay unchanged.
+Only the translucent vertex colors update on ordinary fade frames; geometry is
+repartitioned when a building enters or leaves the translucent batch.

@@ -30,8 +30,10 @@ pub(crate) fn handle_clicks(
     browser: Option<Res<PileBrowser>>,
     mut cam: ResMut<CameraControl>,
     mut history: Option<ResMut<HistoryView>>,
+    motion: Option<Res<TravelMotion>>,
 ) {
-    if presentation.as_ref().is_some_and(|p| p.busy()) {
+    if motion.as_ref().is_some_and(|m| m.busy()) || presentation.as_ref().is_some_and(|p| p.busy())
+    {
         return;
     }
     if browser.as_ref().is_some_and(|p| p.open.is_some()) {
@@ -125,6 +127,7 @@ pub(crate) fn handle_clicks(
 
 pub(crate) fn handle_keys(
     keys: Res<ButtonInput<KeyCode>>,
+    motion: Option<Res<TravelMotion>>,
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
     presentation: Option<Res<Presentation>>,
@@ -133,7 +136,8 @@ pub(crate) fn handle_keys(
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
-    if presentation.as_ref().is_some_and(|p| p.busy()) {
+    if motion.as_ref().is_some_and(|m| m.busy()) || presentation.as_ref().is_some_and(|p| p.busy())
+    {
         return;
     }
     if let Some(browser) = browser.as_mut() {

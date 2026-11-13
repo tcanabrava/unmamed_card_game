@@ -49,12 +49,17 @@ pub(crate) struct StoryRoot;
 pub(crate) fn render_story(
     mut commands: Commands,
     state: Res<UiState>,
+    motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     mut previous: Local<String>,
     roots: Query<Entity, With<StoryRoot>>,
 ) {
     let Some(fonts) = fonts else { return };
-    let scene = story_scene(&state.game);
+    let scene = if motion.is_some_and(|m| m.busy()) {
+        None
+    } else {
+        story_scene(&state.game)
+    };
     let key = format!(
         "{:?}",
         (

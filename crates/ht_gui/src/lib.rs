@@ -53,6 +53,8 @@ mod run_chooser;
 mod setup;
 mod state;
 mod terrain_view;
+mod building_fade;
+mod travel_animation;
 mod weather;
 mod widgets;
 
@@ -87,6 +89,8 @@ mod prelude {
     pub(crate) use crate::state::*;
     pub(crate) use crate::story::*;
     pub(crate) use crate::terrain_view::*;
+    pub(crate) use crate::building_fade::*;
+    pub(crate) use crate::travel_animation::*;
     pub(crate) use crate::turn_flow::*;
     pub(crate) use crate::weather::*;
     pub(crate) use crate::widgets::*;

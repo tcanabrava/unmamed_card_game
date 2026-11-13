@@ -161,10 +161,13 @@ impl RunChooser {
         }
         let data =
             GameData::load_difficulty(&self.data_dir, self.selected.id()).map_err(|errors| {
-                msg("core-ui-run_chooser-could-not-load-this-map").arg("v0", errors
+                msg("core-ui-run_chooser-could-not-load-this-map").arg(
+                    "v0",
+                    errors
                         .first()
                         .map(UiText::from)
-                        .unwrap_or_else(|| msg("ui-invalid-map-data")))
+                        .unwrap_or_else(|| msg("ui-invalid-map-data")),
+                )
             })?;
         for map in &data.maps {
             if map
@@ -172,10 +175,14 @@ impl RunChooser {
                 .as_ref()
                 .is_none_or(|nav| nav.difficulty != self.selected.id())
             {
-                return Err(msg("ui-this-data-set-does-not-contain-the-selected-difficulty"));
+                return Err(msg(
+                    "ui-this-data-set-does-not-contain-the-selected-difficulty",
+                ));
             }
             if city_bytes(ht_terrain::baked::map_fingerprint(map)).is_none() {
-                return Err(msg("ui-this-map-is-not-included-in-this-build-rebuild-the-game-with-this-data-set-before-starting"));
+                return Err(msg(
+                    "ui-this-map-is-not-included-in-this-build-rebuild-the-game-with-this-data-set-before-starting",
+                ));
             }
         }
         Ok(Arc::new(data))
@@ -238,12 +245,14 @@ impl RunChooser {
     }
 }
 pub(crate) fn run_active(
+    motion: Option<Res<TravelMotion>>,
     chooser: Res<RunChooser>,
     presentation: Option<Res<Presentation>>,
     state: Res<UiState>,
     browser: Option<Res<PileBrowser>>,
 ) -> bool {
     !chooser.open
+        && !motion.is_some_and(|m| m.busy())
         && !story_active(&state.game)
         && !presentation.is_some_and(|p| p.busy())
         && !browser.is_some_and(|p| p.open.is_some())

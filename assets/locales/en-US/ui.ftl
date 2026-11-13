@@ -324,3 +324,4 @@ location-access-hint = The pin marks access to this stop, not an exact building 
 location-area = Mapped area reference
 location-area-hint = The pin represents the area, not individual premises.
 location-anchor = { $label } · { $name }
+movement-travelling = Moving…

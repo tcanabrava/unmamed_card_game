@@ -162,10 +162,12 @@ pub(crate) struct FogView {
 }
 
 pub(crate) fn update_exploration(
+    motion: Option<Res<TravelMotion>>,
     mut state: ResMut<UiState>,
     terrain: Res<TerrainCache>,
     mut exploration: ResMut<Exploration>,
 ) {
+    if motion.as_ref().is_some_and(|m|m.busy() && !m.reveal_due) {return;}
     let Some(bounds) = terrain.bounds else {
         return;
     };
@@ -178,7 +180,7 @@ pub(crate) fn update_exploration(
         .city
         .clone()
         .unwrap_or_else(|| state.game.map().id.clone());
-    if exploration.reveal(state.game.seed, key, bounds, map_point(node, &terrain)) {
+    if exploration.reveal(state.game.seed, key, bounds, motion.and_then(|m|m.position).map_or_else(||map_point(node,&terrain),|p|p.truncate())) {
         state.map_dirty = true;
         state.dirty = true;
     }

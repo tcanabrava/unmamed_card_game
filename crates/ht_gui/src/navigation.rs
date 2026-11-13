@@ -86,7 +86,9 @@ fn travel_status(phase: &Phase, current: bool, connected: bool) -> UiText {
     }
     match phase {
         Phase::Bus => msg("ui-roll-movement-first"),
-        Phase::Move { .. } if !connected => msg("ui-no-route-connects-this-place-to-your-current-stop"),
+        Phase::Move { .. } if !connected => {
+            msg("ui-no-route-connects-this-place-to-your-current-stop")
+        }
         Phase::Move { .. } => msg("ui-travel-ends-movement"),
         Phase::Node => msg("ui-finish-this-turn-first"),
         Phase::Encounter(_) => msg("ui-finish-the-encounter-first"),
@@ -731,7 +733,12 @@ pub(crate) fn update_navigation(
                     12.,
                     DIM,
                 ));
-                button(mini, &fonts, msg("ui-find-me-c"), Some(UiAction::FindPlayer));
+                button(
+                    mini,
+                    &fonts,
+                    msg("ui-find-me-c"),
+                    Some(UiAction::FindPlayer),
+                );
             });
             inspector(
                 root,
@@ -800,6 +807,7 @@ pub(crate) fn animate_player(
 }
 
 pub(crate) fn position_player_indicator(
+    motion: Option<Res<TravelMotion>>,
     state: Res<UiState>,
     terrain: Res<TerrainCache>,
     window: Single<&Window>,
@@ -810,16 +818,16 @@ pub(crate) fn position_player_indicator(
     let Some(node) = state.game.map().node(&state.game.position) else {
         return;
     };
-    let projected = camera.0.world_to_viewport(
-        camera.1,
+    let position = motion.and_then(|m| m.position).unwrap_or_else(|| {
         map_point(node, &terrain).extend(
             node.building
                 .as_ref()
                 .map_or(terrain.navigation_height.max(MAP_HEIGHT) + 1., |b| {
                     b.roof_z + 7.
                 }),
-        ),
-    );
+        )
+    });
+    let projected = camera.0.world_to_viewport(camera.1, position);
     let lo = Vec2::new(238., TOP + 52.);
     let hi = Vec2::new(
         (window.width() - RIGHT - 190.).max(lo.x),
