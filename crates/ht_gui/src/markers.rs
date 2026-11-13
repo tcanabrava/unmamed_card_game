@@ -72,7 +72,7 @@ pub(crate) fn setup_markers(
         sphere: meshes.add(Sphere::new(1.).mesh().uv(20, 12)),
         cone: meshes.add(Cone::new(1., 1.)),
         cube: meshes.add(Cuboid::new(1., 1., 1.)),
-        diamond: meshes.add(crate::dice_mesh::generate(8).mesh),
+        diamond: meshes.add(ht_dice_view::mesh::generate(8).mesh),
         ring: meshes.add(Torus::new(0.88, 1.)),
         roof: meshes.add(crate::marker_mesh::house_roof()),
         icons,

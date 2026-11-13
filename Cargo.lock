@@ -3177,6 +3177,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ht_dice_view"
+version = "0.1.0"
+dependencies = [
+ "ab_glyph",
+ "bevy",
+]
+
+[[package]]
 name = "ht_gui"
 version = "0.1.0"
 dependencies = [
@@ -3186,6 +3194,7 @@ dependencies = [
  "fluent",
  "fluent_content",
  "ht_core",
+ "ht_dice_view",
  "ht_terrain",
  "serde",
  "serde_json",

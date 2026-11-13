@@ -26,8 +26,6 @@ mod card_guidance;
 mod cards;
 mod dev;
 mod dice_3d;
-mod dice_labels;
-mod dice_mesh;
 mod exploration;
 mod guidance;
 mod input;

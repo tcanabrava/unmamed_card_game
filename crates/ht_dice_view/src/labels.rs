@@ -1,11 +1,11 @@
 //! Antialiased face numbers rasterised once from the bundled font.
-use crate::prelude::*;
+use bevy::prelude::*;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
 use bevy::{
     asset::RenderAssetUsages,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
-pub(crate) fn atlas(sides: u32, cols: u32) -> Image {
+pub fn atlas(sides: u32, cols: u32) -> Image {
     const TILE: u32 = 256;
     let width = cols * TILE;
     let background = if sides == 20 {

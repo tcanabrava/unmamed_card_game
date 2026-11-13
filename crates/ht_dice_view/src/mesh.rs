@@ -1,5 +1,5 @@
 //! Bevelled Platonic dice, with flat-shaded faces and an antialiased numeral atlas.
-use crate::prelude::*;
+use bevy::prelude::*;
 use bevy::{
     asset::RenderAssetUsages,
     mesh::{Indices, PrimitiveTopology},
@@ -7,14 +7,14 @@ use bevy::{
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
-pub(crate) struct DieFace {
+pub struct DieFace {
     pub number: u32,
     pub normal: Vec3,
     pub right: Vec3,
     pub up: Vec3,
     corners: Vec<usize>,
 }
-pub(crate) struct DieGeometry {
+pub struct DieGeometry {
     pub mesh: Mesh,
     pub atlas: Image,
     pub faces: Vec<DieFace>,
@@ -196,7 +196,7 @@ impl MeshWriter {
         }
     }
 }
-pub(crate) fn generate(sides: u32) -> DieGeometry {
+pub fn generate(sides: u32) -> DieGeometry {
     assert!([6, 8, 12, 20].contains(&sides));
     let v = vertices(sides);
     let faces = hull(&v);
@@ -283,12 +283,12 @@ pub(crate) fn generate(sides: u32) -> DieGeometry {
     DieGeometry {
         mesh: output,
         rims,
-        atlas: crate::dice_labels::atlas(sides, cols),
+        atlas: crate::labels::atlas(sides, cols),
         faces,
     }
 }
 /// Rest on the opposite face, with the result uppermost and its text facing the camera.
-pub(crate) fn result_rotation(faces: &[DieFace], value: u32, camera_rotation: Quat) -> Quat {
+pub fn result_rotation(faces: &[DieFace], value: u32, camera_rotation: Quat) -> Quat {
     let f = faces
         .iter()
         .find(|f| f.number == value)

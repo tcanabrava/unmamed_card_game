@@ -1,5 +1,5 @@
 //! A separate lit 3D scene, rendered live into the dice dialog's viewport.
-use crate::dice_mesh::{self, DieFace};
+use ht_dice_view::mesh::{self as dice_mesh, DieFace};
 use crate::prelude::*;
 use bevy::{
     camera::{Exposure, RenderTarget, visibility::RenderLayers},
