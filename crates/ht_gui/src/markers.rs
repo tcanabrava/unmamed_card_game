@@ -1,6 +1,4 @@
-//! This game's signs and the retained map entities.
-use crate::prelude::*;
-use std::collections::BTreeMap;
+//! This game's signs.
 pub(crate) fn place_symbol(kind: &str, known: bool) -> &'static str {
     if !known {
         return "?";
@@ -33,11 +31,4 @@ mod tests {
         }
         assert_ne!(place_symbol("hub", true), place_symbol("residence", true));
     }
-}
-
-#[derive(Resource, Default)]
-pub(crate) struct MapEntityCache {
-    pub key: Option<(usize, u64, usize)>,
-    pub root: Option<Entity>,
-    pub nodes: BTreeMap<String, (String, Entity)>,
 }

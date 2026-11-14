@@ -6,6 +6,9 @@ impl Plugin for CityMapPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(MaterialPlugin::<ht_map_view::water::WaterMaterial>::default())
             .init_resource::<MapEntityCache>()
+            .init_resource::<MapScene>()
+            .init_resource::<MapLabelTexts>()
+            .init_resource::<LabelObstacles>()
             .init_resource::<TravelMotion>()
             .init_resource::<FogView>()
             .init_resource::<NavigationView>()
@@ -28,6 +31,8 @@ impl Plugin for CityMapPlugin {
                     ht_map_view::drive_camera,
                     update_fog,
                     rebuild_map,
+                    sync_map_scene,
+                    decorate_map_labels,
                 )
                     .chain()
                     .in_set(UiStage::Map),
@@ -59,7 +64,7 @@ impl Plugin for CityMapPlugin {
             )
             .add_systems(
                 PostUpdate,
-                (position_player_indicator, project_map_labels)
+                (position_player_indicator, describe_label_obstacles, project_map_labels)
                     .chain()
                     .after(bevy::transform::TransformSystems::Propagate)
                     .after(bevy::camera::CameraUpdateSystems)

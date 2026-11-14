@@ -16,6 +16,8 @@
 //!   plane over the rest, and its save format.
 //! - [`building_fade`]: vertex-coloured city meshes whose buildings fade
 //!   smoothly out of the way of a route.
+//! - [`scene`]: the places the host describes (`MapScene`), kept as
+//!   retained entities, and their labels laid out on screen.
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
 //! - [`weather`]: falling particles in a host-chosen style.
 //! - [`water`]: the animated water material.
@@ -29,6 +31,7 @@ pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
+pub mod scene;
 pub mod travel;
 pub mod water;
 pub mod weather;
@@ -40,6 +43,7 @@ pub use city::*;
 pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
+pub use scene::*;
 pub use travel::*;
 pub use weather::*;
 

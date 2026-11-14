@@ -48,64 +48,6 @@ pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(UiText
     tags
 }
 
-/// A screen-readable label with explicit importance, independent of its text.
-#[derive(Component)]
-pub(crate) struct MapLabel {
-    id: String,
-    at: Vec3,
-    offset: f32,
-    role: MapRole,
-    fallback_size: Vec2,
-    previous: Option<Vec2>,
-}
-
-pub(crate) fn map_label(
-    parent: &mut ChildSpawnerCommands,
-    font: &Handle<Font>,
-    s: impl Into<UiText>,
-    size: f32,
-    color: Color,
-    at: Vec2,
-    offset: f32,
-    role: MapRole,
-    navigation_height: f32,
-    owner: &str,
-    key: &str,
-) {
-    let source = s.into();
-    // Until the text is measured, estimate from the English length.
-    let width = (source.english().chars().count() as f32 * size * 0.65 + 10.).min(320.);
-    parent.spawn((
-        MapLabel {
-            id: format!("{owner}:{key}"),
-            at: at.extend(navigation_height + 2.),
-            offset,
-            role,
-            fallback_size: Vec2::new(width, size * 1.3 + 4.),
-            previous: None,
-        },
-        Node {
-            position_type: PositionType::Absolute,
-            max_width: Val::Px(320.),
-            padding: UiRect::axes(Val::Px(5.), Val::Px(2.)),
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0., 0., 0., 0.72)),
-        Hoverable {
-            base: Color::srgba(0., 0., 0., 0.72),
-            hover: Color::srgba(0., 0., 0., 0.95),
-        },
-        UiAction::Inspect(owner.to_string()),
-        children![(
-            Text::new(source.english()),
-            TranslatedText(source),
-            TextFont::from_font_size(size).with_font(font.clone()),
-            TextColor(color),
-            Pickable::IGNORE
-        )],
-    ));
-}
-
 pub(crate) fn node_role(
     state: &UiState,
     node: &ht_core::data::MapNode,
@@ -140,39 +82,36 @@ pub(crate) fn node_role(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Labels as this game words them, by `MapLabel::id`, for translation.
+#[derive(Resource, Default)]
+pub(crate) struct MapLabelTexts(pub std::collections::BTreeMap<String, UiText>);
+
+/// Describes every place worth showing to `ht_map_view`, which draws them.
 pub(crate) fn rebuild_map(
-    mut commands: Commands,
     mut state: ResMut<UiState>,
     terrain: Res<TerrainCache>,
     exploration: Res<Exploration>,
     fonts: Option<Res<Fonts>>,
-    assets: Option<ResMut<MarkerAssets>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-    roots: Query<Entity, With<MapRoot>>,
-    mut cache: ResMut<MapEntityCache>,
+    mut scene: ResMut<MapScene>,
+    mut texts: ResMut<MapLabelTexts>,
     mut clear: ResMut<ClearColor>,
 ) {
-    let (Some(fonts), Some(mut assets)) = (fonts, assets) else {
+    let Some(fonts) = fonts else {
         return;
     };
     if !state.map_dirty {
         return;
     }
     state.map_dirty = false;
-    let key = (
-        Arc::as_ptr(&state.data) as usize,
-        state.game.seed,
-        state.game.map_index,
+    scene.key = format!(
+        "{:?}",
+        (
+            Arc::as_ptr(&state.data) as usize,
+            state.game.seed,
+            state.game.map_index,
+        )
     );
-    if cache.key != Some(key) {
-        for r in &roots {
-            commands.entity(r).despawn();
-        }
-        cache.nodes.clear();
-        cache.root = None;
-        cache.key = Some(key);
-    }
+    scene.font = fonts.bold.clone();
     let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
     let pal = palette(&state.game.season().id);
     clear.0 = pal.background;
@@ -182,32 +121,9 @@ pub(crate) fn rebuild_map(
     let destinations: std::collections::BTreeMap<_, _> = g.destinations().into_iter().collect();
     let reachable: BTreeSet<String> = destinations.keys().cloned().collect();
     let moving = matches!(g.phase, Phase::Move { .. });
-
-    let root_entity = if let Some(entity) = cache.root {
-        entity
-    } else {
-        let entity = commands
-            .spawn((
-                MapRoot,
-                Transform::default(),
-                Visibility::default(),
-                Node {
-                    position_type: PositionType::Absolute,
-                    width: Val::Percent(100.),
-                    height: Val::Percent(100.),
-                    ..default()
-                },
-                GlobalZIndex(-1),
-                Pickable::IGNORE,
-            ))
-            .id();
-        cache.root = Some(entity);
-        entity
-    };
-    let mut retained = BTreeSet::new();
-    commands.entity(root_entity)
-        .with_children(|root| {
-            for n in &map.nodes {
+    let mut places = Vec::new();
+    texts.0.clear();
+    for n in &map.nodes {
                 if !map_place_visible(state, n, &exploration, &terrain) { continue; }
                 let known = exploration.known(map_point(n, &terrain));
                 let visible = exploration.visible(map_point(n, &terrain));
@@ -221,14 +137,6 @@ pub(crate) fn rebuild_map(
                 {
                     continue;
                 }
-
-                retained.insert(n.id.clone());
-                let signature=format!("{:?}",(known,visible,selected,reachable_stop,moving && reachable_stop,destinations.get(&n.id),node_role(state,n,&exploration,&terrain,reachable_stop),node_tags(state,&pal,&n.id),g.position==n.id,n.id==g.position && matches!(&g.phase,Phase::Encounter(e) if e.enemy==state.data.config.police_enemy),n.id==g.position && matches!(g.phase,Phase::Encounter(_)),&g.season().id));
-                if cache.nodes.get(&n.id).is_some_and(|(old,_)|old==&signature) {continue;}
-                if let Some((_,entity))=cache.nodes.remove(&n.id) {root.commands().entity(entity).despawn();}
-                let mut group=root.spawn((Transform::default(),Visibility::Inherited,Node {position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),..default()},Pickable::IGNORE));
-                cache.nodes.insert(n.id.clone(),(signature,group.id()));
-                group.with_children(|root| {
                 let role = node_role(state, n, &exploration, &terrain, reachable_stop);
                 let p = map_point(n, &terrain);
                 let navigation_height = if known {
@@ -283,14 +191,11 @@ pub(crate) fn rebuild_map(
                 } else {
                     MarkerPiece::Sign(place_symbol(&n.kind, known))
                 };
-                let mut marker=root.spawn((MapMarker {role},Transform::from_translation(p.extend(navigation_height)),Visibility::default(),Pickable::IGNORE));
-                if here {marker.insert(MovingPlayerMarker);}
-                marker.with_children(|marker| {assets.spawn(marker,&mut materials,piece,fill,accent,Vec3::ZERO);});
-                if here && (hostile || police) {
-                    root.spawn((MapMarker {role},Transform::from_translation(p.extend(navigation_height)),Visibility::default(),Pickable::IGNORE)).with_children(|marker| {
-                        assets.spawn(marker,&mut materials,if hostile {MarkerPiece::Enemy}else{MarkerPiece::Police},if hostile {BAD}else{Color::srgb(0.4,0.65,1.)},Color::srgb(0.95,0.95,0.95),Vec3::NEG_X*45.);
-                    });
-                }
+                let mut labels = Vec::new();
+                let mut add = |text: UiText, size: f32, color: Color, role: MapRole, offset: f32, key: String| {
+                    labels.push(SceneLabel { key: key.clone(), text: text.english(), size, color, role, offset });
+                    texts.0.insert(format!("{}:{key}", n.id), text);
+                };
                 let mut y = role.radius() + 6.;
                 let stops = destinations.get(&n.id).copied();
                 let mut label=if here {msg("map-player-place").arg("place",place_name(g,&n.id))}
@@ -303,10 +208,8 @@ pub(crate) fn rebuild_map(
                 if role==MapRole::Home && known {label=msg("map-home-label").arg("place",label);}
                 if selected && !here {label=msg("map-selected").arg("place",label);}
                 if !street || here || selected || can_go {
-                    map_label(
-                        root,
-                        &fonts.bold,
-                        &label,
+                    add(
+                        label,
                         if here { 16. } else { 12. },
                         if here {
                             PLAYER_COLOR
@@ -315,16 +218,13 @@ pub(crate) fn rebuild_map(
                         } else {
                             TEXT
                         },
-                        p,
-                        y,
                         if matches!(role, MapRole::Threat | MapRole::Official) {
                             MapRole::Place
                         } else {
                             role
                         },
-                        navigation_height,
-                        &n.id,
-                        "name",
+                        y,
+                        "name".into(),
                     );
                     y += 22.;
                 }
@@ -334,54 +234,57 @@ pub(crate) fn rebuild_map(
                     {
                         if tag_role==MapRole::Goal && role==MapRole::Goal || tag_role==MapRole::Home && role==MapRole::Home {continue;}
                         if !visible && !matches!(tag_role,MapRole::Home|MapRole::Goal) {continue;}
-                        map_label(
-                            root,
-                            &fonts.bold,
-                            &tag,
-                            13.,
-                            color,
-                            p,
-                            y,
-                            tag_role,
-                            navigation_height,
-                            &n.id,
-                            &format!("tag-{index}"),
-                        );
+                        add(tag, 13., color, tag_role, y, format!("tag-{index}"));
                         y += 21.;
                     }
                 }
+                // Place names and tags are available in the hover tooltip, never as persistent map text.
+                labels.retain(|label| label.role == MapRole::Notice);
+                places.push(ScenePlace {
+                    id: n.id.clone(),
+                    position: p.extend(navigation_height),
+                    role,
+                    piece,
+                    fill,
+                    accent,
+                    travels: here,
+                    companion: (here && (hostile || police)).then(|| if hostile {
+                        (MarkerPiece::Enemy, BAD)
+                    } else {
+                        (MarkerPiece::Police, Color::srgb(0.4, 0.65, 1.))
+                    }),
+                    labels,
                 });
-            }
-        });
-    let removed: Vec<_> = cache
-        .nodes
-        .keys()
-        .filter(|id| !retained.contains(*id))
-        .cloned()
-        .collect();
-    for id in removed {
-        if let Some((_, entity)) = cache.nodes.remove(&id) {
-            commands.entity(entity).despawn();
+    }
+    scene.places = places;
+    scene.revision += 1;
+}
+
+/// New map labels become clickable and translatable.
+pub(crate) fn decorate_map_labels(
+    mut commands: Commands,
+    texts: Res<MapLabelTexts>,
+    labels: Query<(Entity, &MapLabel, &Children), Added<MapLabel>>,
+) {
+    for (entity, label, children) in &labels {
+        commands.entity(entity).insert((
+            Hoverable {
+                base: Color::srgba(0., 0., 0., 0.72),
+                hover: Color::srgba(0., 0., 0., 0.95),
+            },
+            UiAction::Inspect(label.owner.clone()),
+        ));
+        if let (Some(&child), Some(text)) = (children.first(), texts.0.get(&label.id)) {
+            commands.entity(child).insert(TranslatedText(text.clone()));
         }
     }
 }
 
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
-pub(crate) fn project_map_labels(
-    motion: Option<Res<TravelMotion>>,
-    cam: Res<CameraControl>,
+/// Where map labels may go: inside the visible map, clear of panels and cards.
+#[allow(clippy::type_complexity)]
+pub(crate) fn describe_label_obstacles(
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
-    mut labels: Query<
-        (
-            Entity,
-            &mut MapLabel,
-            &mut Node,
-            &mut Visibility,
-            &ComputedNode,
-        ),
-        Without<MapMarker>,
-    >,
+    mut obstacles: ResMut<LabelObstacles>,
     blockers: Query<
         (
             &ComputedNode,
@@ -402,9 +305,7 @@ pub(crate) fn project_map_labels(
             Without<MapMarker>,
         ),
     >,
-    mut gizmos: Gizmos,
 ) {
-    let (camera, transform) = *camera;
     let viewport = Rect::from_corners(
         Vec2::new(12., TOP + 30.),
         Vec2::new(
@@ -429,61 +330,8 @@ pub(crate) fn project_map_labels(
         };
         reserved.push(rect);
     }
-    let mut candidates = Vec::new();
-    for (_, mut label, _, _, measured) in &mut labels {
-        if label.role == MapRole::Player
-            && let Some(position) = motion.as_ref().and_then(|m| m.position)
-        {
-            label.at = position + Vec3::Z * 2.;
-        }
-        // Place names and tags are available in the hover tooltip, never as persistent map text.
-        if label.role != MapRole::Notice || !label.role.label_visible(cam.zoom) {
-            continue;
-        }
-        if let Ok(point) = camera.world_to_viewport(transform, label.at) {
-            let size = if measured.is_empty() {
-                label.fallback_size
-            } else {
-                measured.size() * measured.inverse_scale_factor()
-            };
-            candidates.push(LabelCandidate {
-                id: label.id.clone(),
-                anchor: point,
-                size,
-                preferred: Vec2::new(12., label.offset),
-                previous: label.previous,
-                role: label.role,
-            });
-        }
-    }
-    let placed: std::collections::BTreeMap<_, _> = place_labels(candidates, viewport, &reserved)
-        .into_iter()
-        .map(|label| (label.id, label.rect))
-        .collect();
-    for (_, mut label, mut node, mut visibility, _) in &mut labels {
-        if let Some(rect) = placed.get(&label.id) {
-            node.left = Val::Px(rect.min.x);
-            node.top = Val::Px(rect.min.y);
-            *visibility = Visibility::Inherited;
-            if let Ok(anchor) = camera.world_to_viewport(transform, label.at) {
-                label.previous = Some(rect.min - anchor);
-                let end = anchor.clamp(rect.min, rect.max);
-                if anchor.distance(end) > 12.
-                    && let Ok(ray) = camera.viewport_to_world(transform, end)
-                    && let Some(distance) =
-                        ray.intersect_plane(Vec3::Z * label.at.z, InfinitePlane3d::new(Vec3::Z))
-                {
-                    gizmos.line(
-                        label.at,
-                        ray.get_point(distance),
-                        Color::srgba(0.8, 0.86, 0.9, 0.4),
-                    );
-                }
-            }
-        } else {
-            *visibility = Visibility::Hidden;
-        }
-    }
+    obstacles.viewport = viewport;
+    obstacles.reserved = reserved;
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -632,6 +480,8 @@ mod layout_privacy_tests {
             .insert_resource(fog)
             .insert_resource(terrain)
             .init_resource::<MapEntityCache>()
+            .init_resource::<MapScene>()
+            .init_resource::<MapLabelTexts>()
             .init_resource::<CameraControl>()
             .init_resource::<ClearColor>()
             .init_resource::<Assets<Mesh>>()
@@ -642,7 +492,7 @@ mod layout_privacy_tests {
                 bold: default(),
             })
             .add_systems(Startup, setup_markers)
-            .add_systems(Update, rebuild_map)
+            .add_systems(Update, (rebuild_map, sync_map_scene).chain())
             .add_systems(
                 PostUpdate,
                 size_markers.before(bevy::transform::TransformSystems::Propagate),

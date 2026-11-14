@@ -34,9 +34,6 @@ pub(crate) struct Fonts {
 pub(crate) struct UiRoot;
 
 #[derive(Component)]
-pub(crate) struct MapRoot;
-
-#[derive(Component)]
 pub(crate) struct Tooltip;
 
 #[derive(Component, Clone, Debug)]
