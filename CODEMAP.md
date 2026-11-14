@@ -25,6 +25,7 @@ hostile_takeover (root: two thin binaries)
 ├── ht_gui        Bevy front-end
 │   ├── ht_battle_view retained battle artwork (Bevy)
 │   ├── ht_cards_view card layout and motion (Bevy)
+│   ├── ht_map_view   3D city map (Bevy)
 │   ├── ht_dice_view  3D dice for Bevy          ┐ reusable: know nothing
 │   └── ht_terrain    terrain generator (no Bevy)│ about this game
 │       └── ht_map    city graph (no Bevy)       │
@@ -37,7 +38,7 @@ hostile_takeover (root: two thin binaries)
 ```
 
 `ht_cards`, `ht_cards_view`, `ht_battle_view`, `ht_dice`, `ht_dice_view`,
-`ht_map` and `ht_battle` are game-agnostic: they never depend
+`ht_map`, `ht_map_view` and `ht_battle` are game-agnostic: they never depend
 on `ht_core`, so other games can use them. `ht_terrain` needs only `ht_map`
 at runtime; the host selects anchor registries and supplies routing endpoint
 overrides. Its tests and preview example still depend on `ht_core` and game fixtures. Only the GUI and presentation crates depend on Bevy, so the rules, the terrain and their tests
@@ -58,7 +59,8 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
 | `crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (`ht_core` only in tests). |
 | `crates/ht_text` | Terminal UI over `ht_core::Game`. |
-| `crates/ht_gui` | Bevy UI over `ht_core::Game`, draws `ht_terrain` output. |
+| `crates/ht_map_view` | Bevy 3D city map drawn from what the host describes: camera, baked city, fog, pieces, labels, weather. |
+| `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. |
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
@@ -174,23 +176,25 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 
 | File | Contents |
 |---|---|
-| `state.rs` | `UiState` (resource: the `Game`, log, picked card, selected modifiers, dirty flags), `UiAction` (every clickable thing), `dispatch` (action → `Game` call → mark dirty), card pick/play logic; components `UiRoot`, `MapRoot`, `StreetLabel`, `Tooltip`, `Hoverable`, `FanCard`; `world()` map→world coords. |
+| `state.rs` | `UiState` (resource: the `Game`, log, picked card, selected modifiers, dirty flags), `UiAction` (every clickable thing), `dispatch` (action → `Game` call → mark dirty), card pick/play logic; components `UiRoot`, `Tooltip`, `Hoverable`, `FanCard`. |
 | `setup.rs` | Camera, fonts (`Fonts`), circle mesh (`MapAssets`), the hover tooltip entity. |
 | `input.rs` | UI presses (`PointerPress` messages → `UiAction`), keyboard shortcuts, map mouse (wheel zoom, drag pan, click to travel), hover effects (button colour, card lift). |
-| `camera.rs` | `CameraControl` (zoom, glide target, drag state, pan), `camera_control` (keys, glide to student, clamp to map). |
-| `terrain_view.rs` | `TerrainCache`: load baked city geometry/textures, street previews and map anchors. |
-| `travel_animation.rs`, `building_fade.rs` | Board-piece road hops and smooth route clearance; preserve baked geometry/normals. |
-| `water_view.rs`, `assets/shaders/water.wesl` | Animated PBR ripple material for baked vector water. |
+| `map_plugin.rs` | `CityMapPlugin`: adds `ht_map_view::MapViewPlugin` and schedules the describing systems below around `MapViewSystems`. |
+| `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey), the bounds, heights and whether panning is allowed. |
+| `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `travel_groups`, street preview and route notice. |
+| `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
+| `exploration.rs` | `update_exploration` (reveal around the student), `fog_message` (hide narration about places out of sight). |
+| `markers.rs` | `place_symbol`: which sign a place kind gets. |
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
 | `battle_view.rs` | `BattlePlugin`: retained place backgrounds and opponent/student illustrations. |
-| `map_view.rs` | `rebuild_map` (nodes, labels, tags as world entities), `draw_map_edges` (gizmos), tooltip, street-label zoom LOD. |
+| `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, tooltip, destination outline. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top), `side_panel` (turn actions + log). |
 | `overlay.rs` | Panel over the map: encounter, draft, Final Exam, game over. |
 | `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
 | `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
 | `palette.rs` | Season palettes, node/edge colours, UI colour constants. |
-| `weather.rs` | Falling snow / leaves / petals (gizmos, screen space → world). |
+| `weather.rs` | `describe_weather`: the season's `WeatherStyle` and screen margins. |
 | `dev.rs` | `--screenshot`: save one frame and quit. |
 
 ## `ht_text` — terminal front-end
@@ -269,6 +273,7 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 | Change how fights work | `ht_core/src/game/encounter.rs` (cards, effects, flow); `ht_battle` (resolve/patience/intent numbers, attack and spoiler rule). |
 | Check the balance after changing data | `cargo run --release -p ht_core --example sim -- 2000`, then `cargo test --release --workspace` (balance guard). |
 | Change the city layout | `tools/gen_luxembourg.py` (districts, links, rivers, forests), then run it. |
+| Change how the map is drawn (pieces, labels, camera, fog) | `ht_map_view`. What is shown for this game: `ht_gui/src/map_view.rs::rebuild_map`. |
 | Change how the city *looks* | `ht_terrain/src/lots.rs` (buildings), `generate.rs` (layers), `render.rs` (colours). |
 | Change the card look or fan | `ht_gui/src/cards.rs` (+ sizes in `lib.rs`). |
 | Add a button / panel | `UiAction` in `state.rs` (+ `dispatch`), draw it in `panels.rs` or `overlay.rs`. |
@@ -287,6 +292,30 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 Reusable dice rendering bundles its font and license in `crates/ht_dice_view/assets`.
 Terrain routing never embeds game anchors: `ht_gui/build.rs` supplies reviewed
 positions through `bake_city_with_positions`; the default bake uses node positions.
+
+## `ht_map_view` — the 3D city map
+
+Add `MapViewPlugin`; every frame the host fills resources and the crate draws.
+Order host systems around `MapViewSystems` (`LoadCity → GlideZoom →
+DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
+`PostUpdate`).
+
+| File | Host fills | Crate does |
+|---|---|---|
+| `city.rs` | `CityView::source` (`CitySource`: key, baked bytes, season) | Uploads ground, water and building meshes; exposes streets, bounds, places, minimap. |
+| `camera.rs` | `CameraControl` target, bounds, heights, `active` | `glide_zoom`, `drive_camera` (keys, pan, glide, clamp, tilt), `size_markers`. `CityCamera`. |
+| `exploration.rs` | `Exploration::reveal(seed, city, bounds, position)` | Sight and memory grid, fog plane, `ExplorationSave`. |
+| `scene.rs` | `MapScene` (`ScenePlace`: position, `MapRole`, `MarkerPiece`, colours, `SceneLabel`s), `LabelObstacles` | Retained entity per place (respawned only when its description changes), label projection. |
+| `travel.rs` | `TravelMotion::start(path)` / `place` / `tick` | Hopping piece along the path, `order_travel_path`. |
+| `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
+| `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
+| `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | — | `MapRole` zoom policy, `place_labels`, 3D pieces and sign faces. |
+| `water.rs`, `water.wesl` | — | Animated water material (shader embedded in the crate). |
+| `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
+
+Still in `ht_gui` because they are this game's UI: the minimap and guidance
+(`navigation.rs`), place filters (`places.rs`), the radial menu, route arcs,
+the tooltip and map mouse input.
 
 ## Reusable cards and battle presentation
 
