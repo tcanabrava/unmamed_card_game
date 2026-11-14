@@ -7,7 +7,6 @@ edition.workspace = true
 [dependencies]
 ht_cards_view.workspace = true
 ht_battle_view.workspace = true
-ab_glyph = "0.2.32"
 serde.workspace = true
 serde_json.workspace = true
 bevy.workspace = true

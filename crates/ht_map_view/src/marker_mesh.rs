@@ -1,7 +1,7 @@
 //! A gabled roof gives the home token the familiar board-game house silhouette.
-use crate::prelude::*;
+use bevy::prelude::*;
 use bevy::{asset::RenderAssetUsages, mesh::PrimitiveTopology};
-pub(crate) fn house_roof() -> Mesh {
+pub fn house_roof() -> Mesh {
     let vertices = [
         Vec3::new(-13., -12., 0.),
         Vec3::new(13., -12., 0.),

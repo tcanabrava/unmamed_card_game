@@ -5,4 +5,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+ab_glyph = "0.2.32"
+ht_dice_view.workspace = true
 bevy.workspace = true

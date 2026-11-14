@@ -29,8 +29,6 @@ mod exploration;
 mod guidance;
 mod input;
 mod map_view;
-mod marker_icons;
-mod marker_mesh;
 mod markers;
 mod navigation;
 mod overlay;

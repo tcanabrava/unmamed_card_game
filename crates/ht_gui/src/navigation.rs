@@ -6,7 +6,6 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::ui::RelativeCursorPosition;
 use std::collections::BTreeMap;
 
-pub(crate) const PLAYER_COLOR: Color = Color::srgb(0.2, 0.95, 0.95);
 const MINI: usize = 184;
 #[derive(Resource, Default)]
 pub(crate) struct NavigationView {
@@ -20,8 +19,6 @@ pub(crate) struct NavigationRoot;
 pub(crate) struct Minimap;
 #[derive(Component)]
 pub(crate) struct PlayerIndicator;
-#[derive(Component)]
-pub(crate) struct PlayerPulse;
 
 pub(crate) fn shortest_route(map: &ht_core::data::Map, from: &str, to: &str) -> Vec<String> {
     if map.node(from).is_none() || map.node(to).is_none() {

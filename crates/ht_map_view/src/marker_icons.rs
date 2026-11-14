@@ -1,12 +1,12 @@
 //! High-contrast sign faces, shared by the front, back and top of each 3D stop totem.
-use crate::prelude::*;
+use bevy::prelude::*;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
 use bevy::{
     asset::RenderAssetUsages,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
-pub(crate) const SYMBOLS: [&str; 10] = ["?", "⌂", "U", "€", "F", "B", "T", "•", "★", "!"];
-pub(crate) fn icon(symbol: &str) -> Image {
+pub const SYMBOLS: [&str; 10] = ["?", "⌂", "U", "€", "F", "B", "T", "•", "★", "!"];
+pub fn icon(symbol: &str) -> Image {
     const SIZE: u32 = 128;
     let unknown = symbol == "?";
     let background = if unknown {
@@ -31,7 +31,7 @@ pub(crate) fn icon(symbol: &str) -> Image {
             }
         }
     }
-    let font = FontRef::try_from_slice(include_bytes!("../../../assets/fonts/DejaVuSans-Bold.ttf"))
+    let font = FontRef::try_from_slice(ht_dice_view::labels::FONT)
         .unwrap();
     let scale = 104.;
     let scaled = font.as_scaled(scale);

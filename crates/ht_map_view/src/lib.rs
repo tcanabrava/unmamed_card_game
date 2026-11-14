@@ -6,10 +6,16 @@
 //!
 //! - [`layout`]: what each kind of map item is allowed to show at a zoom
 //!   level (`MapRole`) and collision-free screen placement of labels.
+//! - [`markers`]: 3D board pieces (`MarkerPiece`, `MarkerAssets`) with
+//!   [`marker_icons`] sign faces and the [`marker_mesh`] house roof.
 
 pub mod layout;
+pub mod marker_icons;
+pub mod marker_mesh;
+pub mod markers;
 
 pub use layout::*;
+pub use markers::*;
 
 /// Navigation overlays sit above the tallest generated tower.
 pub const MAP_HEIGHT: f32 = 130.0;
