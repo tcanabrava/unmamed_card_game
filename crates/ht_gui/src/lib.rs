@@ -70,7 +70,6 @@ mod prelude {
     pub(crate) use crate::input::*;
     pub(crate) use crate::localization::*;
     pub(crate) use ht_map_view::*;
-    pub(crate) use crate::map_plugin::CityCamera;
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
     pub(crate) use crate::menu_screen::*;

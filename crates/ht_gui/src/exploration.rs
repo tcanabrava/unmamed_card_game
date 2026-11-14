@@ -7,25 +7,6 @@ use std::collections::BTreeMap;
 
 pub(crate) const SIGHT: f32 = 380.0;
 pub(crate) const FOG_SIZE: usize = 160;
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct MapBounds {
-    pub min: Vec2,
-    pub max: Vec2,
-}
-impl MapBounds {
-    pub fn size(self) -> Vec2 {
-        self.max - self.min
-    }
-    pub fn uv(self, p: Vec2) -> Vec2 {
-        (p - self.min) / self.size()
-    }
-    pub fn point(self, uv: Vec2) -> Vec2 {
-        self.min + uv * self.size()
-    }
-    pub fn contains(self, p: Vec2) -> bool {
-        p.cmpge(self.min).all() && p.cmple(self.max).all()
-    }
-}
 struct Memory {
     bounds: MapBounds,
     visited: Vec<bool>,

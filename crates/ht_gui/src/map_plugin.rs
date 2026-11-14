@@ -2,8 +2,6 @@
 use crate::prelude::*;
 /// Installs the game's 3D map feature. The host provides the current game and camera state.
 pub struct CityMapPlugin;
-#[derive(Component)]
-pub(crate) struct CityCamera;
 impl Plugin for CityMapPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(MaterialPlugin::<ht_map_view::water::WaterMaterial>::default())
@@ -22,7 +20,9 @@ impl Plugin for CityMapPlugin {
                     handle_minimap.run_if(run_active),
                     handle_map_mouse.run_if(run_active),
                     update_exploration,
+                    ht_map_view::glide_zoom,
                     camera_control,
+                    ht_map_view::drive_camera,
                     update_fog,
                     rebuild_map,
                 )
@@ -62,21 +62,4 @@ impl Plugin for CityMapPlugin {
                     .before(bevy::ui::UiSystems::Layout),
             );
     }
-}
-fn setup_city_camera(mut commands: Commands) {
-    commands.spawn((
-        CityCamera,
-        IsDefaultUiCamera,
-        Camera3d::default(),
-        Msaa::Sample4,
-        bevy::anti_alias::fxaa::Fxaa::default(),
-        Transform::from_xyz(0.0, 0.0, 1500.0),
-    ));
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 12000.0,
-            ..default()
-        },
-        Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.45, -0.35, 0.0)),
-    ));
 }
