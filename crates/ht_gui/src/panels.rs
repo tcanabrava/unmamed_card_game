@@ -96,7 +96,7 @@ pub(crate) fn rebuild_ui(
                         .with_children(|row| chip(row, &fonts, msg("ui-end-turn"), Some(UiAction::NodeOption(index)), false));
                 }
             }
-            if menu_open { side_panel(
+            if menu_open && !matches!(state.game.phase, Phase::Encounter(_)) { side_panel(
                 root,
                 &fonts,
                 state,

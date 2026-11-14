@@ -69,3 +69,24 @@ Restart the game after editing that file. This config controls the dialog's
 buttons, not the combat rules or other input paths such as keyboard shortcuts
 and card interactions. Adding a genuinely new game command requires implementing
 its rules in the host; a mock can freely use new action IDs and transitions.
+
+## In-scene feedback preview
+
+From the workspace root:
+
+```sh
+cargo run --release -p ht_battle_view --example mock_battle -- --assets "$PWD/assets" crates/ht_battle_view/fixtures/screen-feedback.json
+```
+
+This fixture exercises successful attacks, enemy hits and recovery using the
+same shader flashes, floating resource numbers and result banners as the game.
+Set `in_scene: true` to place controls over the scene. Optional `stage` supplies
+`background`, `player` and `opponent` asset paths relative to `--assets`.
+Actions may provide `feedback` with `title`, `detail`, `positive`, and `impacts`.
+Each impact has a `target` (`player` or `opponent`), signed `amount`, `label`
+and `harmful` flag (red for harmful, green for recovery).
+
+The host emits `BattleOutcome` and `BattleImpact` messages after resolving rules.
+The view does not decide whether attacks succeed or how damage is calculated.
+In-game feedback uses actual clamped resource changes and waits for the dice
+reveal; transient feedback is not saved or replayed when loading a game.

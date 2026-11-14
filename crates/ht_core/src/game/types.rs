@@ -131,7 +131,7 @@ pub struct ActiveLaw {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) enum EncounterResult {
+pub enum EncounterResult {
     Won,
     Lost,
     Fled,
@@ -146,4 +146,30 @@ pub struct DiceRoll {
     pub sides: u32,
     pub value: u32,
     pub explanation: crate::message::Message,
+}
+
+/// Exact resolved changes for presentation; never serialized into a saved run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BattleStat {
+    Resolve,
+    Money,
+    Grades,
+    Social,
+    Credits,
+    Housing,
+    Rent,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BattleChange {
+    pub stat: BattleStat,
+    pub amount: i32,
+}
+#[derive(Debug, Clone)]
+pub struct BattleExchange {
+    pub enemy: String,
+    pub card: Option<String>,
+    pub success: Option<bool>,
+    pub roll_sequence: Option<u64>,
+    pub result: Option<EncounterResult>,
+    pub changes: Vec<BattleChange>,
 }

@@ -18,6 +18,12 @@ impl Presentation {
         }
     }
 
+    pub fn feedback_ready(&self, sequence: u64, roller: &DiceRoller) -> bool {
+        self.observed
+            .is_some_and(|(_, observed)| observed == sequence)
+            && !self.awaiting_command
+            && (roller.revealed() || !roller.busy())
+    }
     pub fn busy(&self) -> bool {
         self.active
     }
@@ -97,7 +103,12 @@ pub(crate) fn present_dice(
                     justify_content: JustifyContent::Center,
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.015, 0.02, 0.03, 0.82)),
+                BackgroundColor(Color::srgba(
+                    0.015,
+                    0.02,
+                    0.03,
+                    if roll.sides == 20 { 0.08 } else { 0.82 },
+                )),
             ))
             .with_children(|root| {
                 root.spawn((
@@ -111,7 +122,11 @@ pub(crate) fn present_dice(
                         border_radius: BorderRadius::all(Val::Px(18.)),
                         ..default()
                     },
-                    BackgroundColor(PANEL),
+                    BackgroundColor(if roll.sides == 20 {
+                        Color::srgba(0.03, 0.03, 0.05, 0.55)
+                    } else {
+                        PANEL
+                    }),
                 ))
                 .with_children(|panel| {
                     panel.spawn(bold(
@@ -351,7 +366,9 @@ mod tests {
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()
             .reset_all();
-        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::Enter);
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::Enter);
         app.update();
         assert!(!app.world().resource::<Presentation>().awaiting_command);
         assert!(app.world().resource::<DiceRoller>().busy());
@@ -477,13 +494,15 @@ pub(crate) fn dice_dock(
             &fonts,
             if let Phase::Move { steps } = state.game.phase {
                 msg("movement-budget").arg("count", steps)
-            } else { msg(if matches!(state.game.phase, Phase::Bus) {
-                "movement-die-roll"
-            } else if action.is_some() {
-                "ux-dice-roll-command"
             } else {
-                "ux-dice-select-card"
-            }) },
+                msg(if matches!(state.game.phase, Phase::Bus) {
+                    "movement-die-roll"
+                } else if action.is_some() {
+                    "ux-dice-roll-command"
+                } else {
+                    "ux-dice-select-card"
+                })
+            },
             12.,
             GOLD,
         ));

@@ -124,6 +124,7 @@ impl GameSave {
             seed: state.seed,
             travel_mode: state.travel_mode,
             dice_roll: state.dice_roll,
+            battle_feedback: Vec::new(),
             nationality: state.nationality,
             story_page: state.story_page,
             story_seen: state.story_seen,

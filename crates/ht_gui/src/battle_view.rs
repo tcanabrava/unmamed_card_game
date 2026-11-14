@@ -11,6 +11,22 @@ impl Plugin for BattlePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(BattleViewPlugin)
             .init_resource::<FightActions>()
+            .init_resource::<crate::battle_feedback::BattlePlayback>()
+            .configure_sets(Update, BattleViewSystems.in_set(UiStage::Presentation))
+            .add_systems(
+                Update,
+                crate::battle_feedback::capture
+                    .in_set(UiStage::Panels)
+                    .before(battle_stage)
+                    .before(describe_dialog),
+            )
+            .add_systems(
+                Update,
+                crate::battle_feedback::present
+                    .in_set(UiStage::Presentation)
+                    .after(ht_dice_view::DiceViewSystems)
+                    .before(BattleViewSystems),
+            )
             .configure_sets(Update, BattleInputSystems.in_set(UiStage::Input))
             .add_systems(
                 Update,
@@ -50,14 +66,15 @@ fn battle_stage(
     motion: Res<TravelMotion>,
     window: Single<&Window>,
     mut view: ResMut<BattleView>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
 ) {
     let enemy = if motion.busy() {
-        None
+        playback.enemy.as_deref()
     } else {
         match &state.game.phase {
             Phase::Encounter(enc) => Some(enc.enemy.as_str()),
             Phase::FinalExam(_) => Some("jury"),
-            _ => None,
+            _ => playback.enemy.as_deref(),
         }
     };
     view.stage = enemy.map(|enemy| {
@@ -163,7 +180,15 @@ fn describe_dialog(
     window: Single<&Window>,
     mut view: ResMut<BattleDialog>,
     actions: Res<FightActions>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
+    presentation: Option<Res<Presentation>>,
+    roller: Option<Res<DiceRoller>>,
 ) {
+    if let (Some(playback), Some(presentation), Some(roller)) = (playback, presentation, roller) {
+        if playback.waits_for_roll(&presentation, &roller) {
+            return;
+        }
+    }
     view.0 = None;
     let Some(fonts) = fonts else {
         return;
@@ -252,45 +277,6 @@ fn describe_dialog(
         ),
     ];
     let mut details = Vec::new();
-    if let Some(roll) = &enc.last_roll {
-        let optional = |id: &str, amount| {
-            if amount == 0 {
-                UiText::default()
-            } else {
-                msg(id).arg("bonus", signed(amount))
-            }
-        };
-        details.push(line(
-            msg("encounter-last-roll")
-                .arg("roll", roll.roll)
-                .arg("modifiers", optional("roll-modifiers", roll.modifiers))
-                .arg(
-                    "counter",
-                    optional(
-                        "roll-counter",
-                        if roll.counter {
-                            state.data.config.counter_bonus
-                        } else {
-                            0
-                        },
-                    ),
-                )
-                .arg(
-                    "system",
-                    optional(
-                        "roll-system",
-                        roll.system_modifier
-                            .as_ref()
-                            .map_or(0, |id| state.data.system_cards[id].amount),
-                    ),
-                )
-                .arg("total", roll.total)
-                .arg("difficulty", roll.difficulty),
-            18.,
-            if roll.success { GOOD } else { BAD },
-            true,
-        ));
-    }
     if !state.selected.is_empty() {
         let names = text_list(
             state
@@ -336,9 +322,10 @@ fn describe_dialog(
         .collect();
     view.0 = Some(Dialog {
         revision: revision(&state),
+        in_scene: true,
         left: 16.,
         top: TOP + 20.,
-        width: 520_f32.min((window.width() - 40.).max(120.)),
+        width: (window.width() - 32.).max(120.),
         max_height: (window.height() - TOP - CARD_PEEK - 40.).max(120.),
         regular: fonts.regular.clone(),
         bold: fonts.bold.clone(),
@@ -347,12 +334,7 @@ fn describe_dialog(
         intent: intent_lines,
         details,
         controls,
-        footer: vec![line(
-            msg("encounter-retreat").arg("place", place_name(game, &game.previous)),
-            12.,
-            DIM,
-            false,
-        )],
+        footer: vec![],
     });
 }
 

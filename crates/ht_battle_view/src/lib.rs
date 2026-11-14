@@ -1,10 +1,12 @@
 //! Battle artwork, dialogs and controls driven by host-supplied presentation data.
 //! The host translates strings and consumes `BattleAction` messages; this crate
 //! never loads game content or applies game rules.
+mod feedback;
 pub mod mock;
+pub use feedback::*;
 mod dialog;
-pub use dialog::*;
 use bevy::prelude::*;
+pub use dialog::*;
 
 #[derive(Resource, Default, PartialEq, Clone)]
 pub struct BattleView {
@@ -27,6 +29,7 @@ pub struct BattleViewPlugin;
 impl Plugin for BattleViewPlugin {
     fn build(&self, app: &mut App) {
         dialog::install(app);
+        feedback::install(app);
         app.init_resource::<BattleView>()
             .add_systems(Update, render.in_set(BattleViewSystems));
     }
@@ -37,6 +40,8 @@ fn render(
     mut commands: Commands,
     view: Res<BattleView>,
     assets: Res<AssetServer>,
+    mut materials: ResMut<Assets<HitFlashMaterial>>,
+    mut anchors: ResMut<feedback::ActorAnchors>,
     roots: Query<Entity, With<BattleStage>>,
     mut previous: Local<Option<BattleView>>,
 ) {
@@ -88,19 +93,27 @@ fn render(
                     ..default()
                 },
             ));
-            for (file, left, right, width, bottom) in [
-                (stage.player.as_str(), Val::Px(25.), Val::Auto, 230., 75.),
-                (character.as_str(), Val::Auto, Val::Px(25.), 310., 155.),
+            for (actor, file, ratio, left, right, width, bottom) in [
+                (Combatant::Player, stage.player.as_str(), stage.player_ratio, Val::Px(25.), Val::Auto, 230., 75.),
+                (Combatant::Opponent, character.as_str(), stage.opponent_ratio, Val::Auto, Val::Px(25.), 310., 155.),
             ] {
-                let ratio: f32 = if file == character {
-                    stage.opponent_ratio
-                } else {
-                    stage.player_ratio
-                };
                 let height = (width / ratio).min(area.y * 0.58);
+                let index = if actor == Combatant::Player { 0 } else { 1 };
+                anchors.0[index] = Vec2::new(
+                    if index == 0 {
+                        25. + height * ratio / 2.
+                    } else {
+                        area.x - 25. - height * ratio / 2.
+                    },
+                    stage.top + area.y - bottom - height * 0.7,
+                );
                 root.spawn((
+                    actor,
                     Pickable::IGNORE,
-                    ImageNode::new(assets.load(file.to_owned())),
+                    MaterialNode(materials.add(HitFlashMaterial {
+                        image: assets.load(file.to_owned()),
+                        color: Vec4::ZERO,
+                    })),
                     Node {
                         position_type: PositionType::Absolute,
                         left,

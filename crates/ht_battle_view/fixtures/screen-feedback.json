@@ -1,0 +1,85 @@
+{
+  "title": "In-scene combat feedback",
+  "initial": "fight",
+  "in_scene": true,
+  "stage": {
+    "background": "battle/backgrounds/office.png",
+    "player": "battle/characters/student.png",
+    "opponent": "battle/characters/landlord.png"
+  },
+  "states": {
+    "fight": {
+      "heading": [
+        {
+          "text": "The landlord",
+          "size": 24,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Demand payment",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Choose a simulated outcome"
+        }
+      ],
+      "actions": [
+        {
+          "id": 1,
+          "label": "Successful attack",
+          "feedback": {
+            "title": "SUCCESS \u2014 intent blocked",
+            "detail": "Mock outcome: repeat to inspect the animation.",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "opponent",
+                "amount": -1,
+                "label": "Resolve",
+                "harmful": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 2,
+          "label": "Failed attack",
+          "feedback": {
+            "title": "FAILED \u2014 enemy intent lands",
+            "detail": "Mock outcome: repeat to inspect the animation.",
+            "positive": false,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": -2,
+                "label": "Social",
+                "harmful": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "label": "Recover",
+          "feedback": {
+            "title": "RECOVERED",
+            "detail": "Mock outcome: repeat to inspect the animation.",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": 2,
+                "label": "Social",
+                "harmful": false
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

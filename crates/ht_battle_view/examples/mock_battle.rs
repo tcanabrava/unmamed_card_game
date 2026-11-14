@@ -1,8 +1,8 @@
 //! Run with `cargo run --release -p ht_battle_view --example mock_battle -- FILE.json`.
 use bevy::prelude::*;
 use ht_battle_view::{
-    BattleAction, BattleDialog, BattleInputSystems, BattleViewPlugin, BattleViewSystems,
-    DialogText,
+    BattleAction, BattleDialog, BattleImpact, BattleInputSystems, BattleOutcome, BattleView,
+    BattleViewPlugin, BattleViewSystems, DialogText, FeedbackTheme,
     mock::{MockBattle, MockScenario},
 };
 use std::path::PathBuf;
@@ -14,12 +14,20 @@ struct Source {
 fn main() {
     let mut path = None;
     let mut check = false;
-    for arg in std::env::args().skip(1) {
+    let mut assets = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
         match arg.as_str() {
             "--check" => check = true,
+            "--assets" => {
+                assets = Some(PathBuf::from(args.next().unwrap_or_else(|| {
+                    eprintln!("--assets needs a directory");
+                    std::process::exit(2)
+                })))
+            }
             "--help" | "-h" => {
                 println!(
-                    "mock_battle [--check] [FILE.json]\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
+                    "mock_battle [--check] [--assets DIR] [FILE.json]\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
                 );
                 return;
             }
@@ -49,14 +57,24 @@ fn main() {
         return;
     }
     App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: format!("Battle mock — {}", scenario.title),
-                resolution: (1000u32, 800u32).into(),
-                ..default()
-            }),
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(AssetPlugin {
+                    file_path: assets
+                        .unwrap_or_else(|| PathBuf::from("assets"))
+                        .to_string_lossy()
+                        .into_owned(),
+                    ..default()
+                })
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        title: format!("Battle mock — {}", scenario.title),
+                        resolution: (1000u32, 800u32).into(),
+                        ..default()
+                    }),
+                    ..default()
+                }),
+        )
         .add_plugins(BattleViewPlugin)
         .insert_resource(ClearColor(Color::srgb(0.025, 0.03, 0.045)))
         .insert_resource(MockBattle::new(scenario).expect("validated scenario"))
@@ -78,6 +96,10 @@ fn preview(
     mut dialog: ResMut<BattleDialog>,
     window: Single<&Window>,
     mut exit: MessageWriter<AppExit>,
+    mut impacts: MessageWriter<BattleImpact>,
+    mut outcomes: MessageWriter<BattleOutcome>,
+    mut stage: ResMut<BattleView>,
+    mut theme: ResMut<FeedbackTheme>,
 ) {
     if keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
@@ -96,10 +118,30 @@ fn preview(
     }
     for event in events.read() {
         let previous = battle.state().to_owned();
+        let feedback = battle.feedback(*event);
         if battle.act(*event) {
+            if let Some(feedback) = feedback {
+                outcomes.write(BattleOutcome {
+                    title: feedback.title,
+                    detail: feedback.detail,
+                    positive: feedback.positive,
+                });
+                for impact in feedback.impacts {
+                    impacts.write(BattleImpact {
+                        target: impact.target,
+                        amount: impact.amount,
+                        label: impact.label,
+                        harmful: impact.harmful,
+                    });
+                }
+            }
             info!("Action {}: {previous} → {}", event.action, battle.state());
         }
     }
+    let size = Vec2::new(window.width(), window.height());
+    stage.stage = battle.stage(size);
+    theme.viewport = size;
+    theme.top = 0.;
     let mut next = battle.dialog(
         Vec2::new(window.width(), window.height()),
         default(),
@@ -112,7 +154,7 @@ fn preview(
         bold: false,
     });
     if let Some(error) = &source.error {
-        next.footer.push(DialogText {
+        next.details.push(DialogText {
             text: format!("Reload failed (last valid mock retained): {error}"),
             size: 12.,
             color: Color::srgb(1., 0.35, 0.35),

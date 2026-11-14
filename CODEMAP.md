@@ -186,6 +186,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `exploration.rs` | `update_exploration` (reveal around the student), `fog_message` (hide narration about places out of sight). |
 | `markers.rs` | `place_symbol`: which sign a place kind gets. |
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
+| `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, tooltip, destination outline. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
@@ -423,3 +424,14 @@ through the real battle dialog; R reloads valid JSON, Backspace resets, and
 `fixtures/crowded.json` cover branching choices and layout stress. See the crate
 README for commands and schema examples. Mock scenarios have no `ht_core`
 dependency and never mutate a saved game.
+
+Fight feedback is emitted by `Game::drain_battle_feedback()` as transient
+`BattleExchange` records. Core records clamped resource changes before round
+upkeep and retains the final exchange after the encounter ends. These records
+are excluded from save data. `ht_gui/battle_feedback.rs` waits for the matching
+dice reveal, translates stat names and routes player/opponent impacts.
+`ht_battle_view::BattleImpact` drives alpha-preserving hit shaders and floating
+signed numbers; `BattleOutcome` drives short result banners. The shared crate
+owns no combat rules. `Dialog::in_scene` places status, intent and actions over
+the stage instead of in a side panel. The `screen-feedback.json` mock exercises
+these visuals with JSON-defined outcomes and artwork (see the crate README).

@@ -14,7 +14,49 @@ pub struct MockScenario {
     pub initial: String,
     #[serde(default = "panel_width")]
     pub width: f32,
+    #[serde(default)]
+    pub in_scene: bool,
+    pub stage: Option<MockStage>,
     pub states: BTreeMap<String, MockState>,
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MockStage {
+    pub background: String,
+    pub player: String,
+    pub opponent: String,
+    #[serde(default = "background_ratio")]
+    pub background_ratio: f32,
+    #[serde(default = "actor_ratio")]
+    pub player_ratio: f32,
+    #[serde(default = "actor_ratio")]
+    pub opponent_ratio: f32,
+}
+fn background_ratio() -> f32 {
+    16. / 9.
+}
+fn actor_ratio() -> f32 {
+    2. / 3.
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MockFeedback {
+    pub title: String,
+    #[serde(default)]
+    pub detail: String,
+    #[serde(default = "enabled")]
+    pub positive: bool,
+    #[serde(default)]
+    pub impacts: Vec<MockImpact>,
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MockImpact {
+    pub target: crate::Combatant,
+    pub amount: i32,
+    pub label: String,
+    #[serde(default = "enabled")]
+    pub harmful: bool,
 }
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -62,6 +104,7 @@ pub struct MockAction {
     pub enabled: bool,
     /// Omit to emit an action without changing the state.
     pub next: Option<String>,
+    pub feedback: Option<MockFeedback>,
 }
 impl MockScenario {
     pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
@@ -81,6 +124,21 @@ impl MockScenario {
         }
         if !self.width.is_finite() || !(120. ..=2000.).contains(&self.width) {
             return Err("Mock width must be between 120 and 2000 pixels".into());
+        }
+        if let Some(stage) = &self.stage {
+            if [&stage.background, &stage.player, &stage.opponent]
+                .iter()
+                .any(|path| path.trim().is_empty())
+                || [
+                    stage.background_ratio,
+                    stage.player_ratio,
+                    stage.opponent_ratio,
+                ]
+                .iter()
+                .any(|ratio| !ratio.is_finite() || *ratio <= 0.)
+            {
+                return Err("Stage assets and aspect ratios must be valid".into());
+            }
         }
         for (name, state) in &self.states {
             let mut ids = BTreeSet::new();
@@ -167,6 +225,29 @@ impl MockBattle {
         self.revision += 1;
         true
     }
+    pub fn feedback(&self, event: BattleAction) -> Option<MockFeedback> {
+        if event.revision != self.revision {
+            return None;
+        }
+        self.scenario.states[&self.state]
+            .actions
+            .iter()
+            .find(|action| action.id == event.action && action.enabled)?
+            .feedback
+            .clone()
+    }
+    pub fn stage(&self, size: Vec2) -> Option<crate::Stage> {
+        self.scenario.stage.as_ref().map(|stage| crate::Stage {
+            background: stage.background.clone(),
+            player: stage.player.clone(),
+            opponent: stage.opponent.clone(),
+            background_ratio: stage.background_ratio,
+            player_ratio: stage.player_ratio,
+            opponent_ratio: stage.opponent_ratio,
+            top: 0.,
+            size,
+        })
+    }
     pub fn dialog(&self, size: Vec2, regular: Handle<Font>, bold: Handle<Font>) -> Dialog {
         let state = &self.scenario.states[&self.state];
         let lines = |source: &[MockText]| {
@@ -182,9 +263,14 @@ impl MockBattle {
         };
         Dialog {
             revision: self.revision,
+            in_scene: self.scenario.in_scene,
             left: 24.,
             top: 24.,
-            width: self.scenario.width.min((size.x - 48.).max(120.)),
+            width: if self.scenario.in_scene {
+                (size.x - 48.).max(120.)
+            } else {
+                self.scenario.width.min((size.x - 48.).max(120.))
+            },
             max_height: (size.y - 48.).max(120.),
             regular,
             bold,
@@ -251,6 +337,24 @@ mod tests {
             action: 10
         }));
         MockScenario::parse(include_str!("../fixtures/crowded.json")).unwrap();
+    }
+    #[test]
+    fn screen_fixture_exposes_feedback_only_for_current_actions() {
+        let scenario =
+            MockScenario::parse(include_str!("../fixtures/screen-feedback.json")).unwrap();
+        let mut battle = MockBattle::new(scenario).unwrap();
+        let dialog = battle.dialog(Vec2::new(1000., 800.), default(), default());
+        assert!(dialog.in_scene);
+        assert!(battle.stage(Vec2::new(1000., 800.)).is_some());
+        let event = BattleAction {
+            revision: dialog.revision,
+            action: 1,
+        };
+        let feedback = battle.feedback(event).unwrap();
+        assert_eq!(feedback.impacts[0].target, crate::Combatant::Opponent);
+        assert_eq!(feedback.impacts[0].amount, -1);
+        assert!(battle.act(event));
+        assert!(battle.feedback(event).is_none());
     }
     #[test]
     fn invalid_targets_duplicate_actions_and_unknown_fields_are_rejected() {

@@ -12,6 +12,7 @@
 
 mod battle_view;
 mod battle_actions;
+mod battle_feedback;
 mod camera;
 mod card_animation;
 mod cards_plugin;

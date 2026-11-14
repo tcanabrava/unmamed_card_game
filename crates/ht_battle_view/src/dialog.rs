@@ -11,6 +11,7 @@ pub struct BattleDialog(pub Option<Dialog>);
 pub struct Dialog {
     /// Host token used to reject input from an obsolete fight/selection.
     pub revision: u64,
+    pub in_scene: bool,
     pub left: f32,
     pub top: f32,
     pub width: f32,
@@ -101,6 +102,31 @@ fn controls(
     }
 }
 fn line(parent: &mut ChildSpawnerCommands, dialog: &Dialog, value: &DialogText) {
+    text_node(parent, dialog, value, Val::Percent(100.), Val::Auto);
+}
+fn control_label(parent: &mut ChildSpawnerCommands, dialog: &Dialog, value: &DialogText) {
+    // The label must fill the button's definite content width. Intrinsic sizing
+    // with WordOrCharacter wrapping can otherwise measure it at zero width.
+    let available = if dialog.in_scene {
+        dialog.width * 0.6 - 32.
+    } else {
+        dialog.width - 64.
+    };
+    text_node(
+        parent,
+        dialog,
+        value,
+        Val::Px(available.max(1.)),
+        Val::Percent(100.),
+    );
+}
+fn text_node(
+    parent: &mut ChildSpawnerCommands,
+    dialog: &Dialog,
+    value: &DialogText,
+    max_width: Val,
+    width: Val,
+) {
     parent.spawn((
         Text::new(value.text.clone()),
         TextFont::from_font_size(value.size).with_font(if value.bold {
@@ -109,10 +135,12 @@ fn line(parent: &mut ChildSpawnerCommands, dialog: &Dialog, value: &DialogText) 
             dialog.regular.clone()
         }),
         TextColor(value.color),
+        TextShadow::default(),
         TextLayout::linebreak(bevy::text::LineBreak::WordOrCharacter),
         Node {
+            width,
             min_width: Val::Px(0.),
-            max_width: Val::Percent(100.),
+            max_width,
             ..default()
         },
         Pickable::IGNORE,
@@ -134,6 +162,10 @@ fn render(
     let Some(dialog) = &view.0 else {
         return;
     };
+    if dialog.in_scene {
+        render_scene(&mut commands, dialog);
+        return;
+    }
     commands
         .spawn((
             BattleDialogRoot,
@@ -200,13 +232,15 @@ fn render(
                         Hovered::default(),
                         Node {
                             padding: UiRect::axes(Val::Px(12.), Val::Px(8.)),
+                            width: Val::Px(180_f32.min((dialog.width - 40.).max(1.))),
+                            flex_shrink: 0.,
                             border_radius: BorderRadius::all(Val::Px(6.)),
                             ..default()
                         },
                         BackgroundColor(Color::srgb(0.18, 0.20, 0.26)),
                     ))
                     .with_children(|button| {
-                        line(
+                        control_label(
                             button,
                             dialog,
                             &DialogText {
@@ -258,6 +292,7 @@ mod tests {
     fn fixture() -> Dialog {
         Dialog {
             revision: 7,
+            in_scene: false,
             left: 10.,
             top: 10.,
             width: 400.,
@@ -318,6 +353,81 @@ mod tests {
                 normal: None,
                 extra: None,
             },
+        }
+    }
+    #[test]
+    fn scene_buttons_have_visible_labels_with_real_font_layout() {
+        use bevy::camera::RenderTarget;
+        let mut app = App::new();
+        app.add_plugins(AssetPlugin::default())
+            .init_asset::<bevy::shader::Shader>()
+            .init_asset_loader::<bevy::shader::ShaderLoader>();
+        app.add_plugins(
+            DefaultPlugins
+                .build()
+                .disable::<AssetPlugin>()
+                .disable::<bevy::log::LogPlugin>()
+                .disable::<bevy::audio::AudioPlugin>()
+                .disable::<bevy::gilrs::GilrsPlugin>()
+                .disable::<bevy::winit::WinitPlugin>()
+                .disable::<bevy::render::RenderPlugin>()
+                .disable::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>()
+                .set(WindowPlugin {
+                    primary_window: None,
+                    ..default()
+                }),
+        );
+        let font = app
+            .world_mut()
+            .resource_mut::<Assets<Font>>()
+            .add(Font::from_bytes(
+                include_bytes!("../../../assets/fonts/DejaVuSans.ttf").to_vec(),
+            ));
+        let mut dialog = fixture();
+        dialog.in_scene = true;
+        dialog.width = 968.;
+        dialog.max_height = 500.;
+        dialog.regular = font.clone();
+        dialog.bold = font;
+        app.insert_resource(BattleDialog(Some(dialog)))
+            .add_systems(Update, render);
+        app.world_mut().spawn((
+            Camera2d,
+            IsDefaultUiCamera,
+            RenderTarget::None {
+                size: UVec2::new(1000, 800),
+            },
+        ));
+        app.finish();
+        app.cleanup();
+        for in_scene in [true, false] {
+            for width in [968., 360.] {
+                {
+                    let mut view = app.world_mut().resource_mut::<BattleDialog>();
+                    let dialog = view.0.as_mut().unwrap();
+                    dialog.in_scene = in_scene;
+                    dialog.width = width;
+                    dialog.controls[0].label = "Play a card with a longer translated name".into();
+                }
+                for _ in 0..5 {
+                    app.update();
+                }
+                let world = app.world_mut();
+                let mut count = 0;
+                for (_, bounds, children) in world
+                    .query::<(&Control, &ComputedNode, &Children)>()
+                    .iter(world)
+                {
+                    let label_bounds = world.get::<ComputedNode>(children[0]).unwrap();
+                    assert!(label_bounds.size().x > 10., "Label has no usable width");
+                    assert!(label_bounds.size().y > 10., "Label has no usable height");
+                    assert!(bounds.size().x >= label_bounds.size().x + 23.);
+                    assert!(bounds.size().y >= label_bounds.size().y + 15.);
+                    assert!(bounds.size().x <= width);
+                    count += 1;
+                }
+                assert_eq!(count, 2);
+            }
         }
     }
     #[test]
@@ -391,4 +501,123 @@ mod tests {
         assert_eq!(actions[0].revision, 7);
         assert_eq!(actions[0].action, 42);
     }
+}
+
+fn render_scene(commands: &mut Commands, dialog: &Dialog) {
+    commands
+        .spawn((
+            BattleDialogRoot,
+            Pickable::IGNORE,
+            GlobalZIndex(9),
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(dialog.left),
+                top: Val::Px(dialog.top),
+                width: Val::Px(dialog.width),
+                height: Val::Px(dialog.max_height),
+                ..default()
+            },
+        ))
+        .with_children(|root| {
+            root.spawn((
+                BattleUiBlocker,
+                Node {
+                    position_type: PositionType::Absolute,
+                    right: Val::Px(12.),
+                    top: Val::Px(4.),
+                    width: Val::Px(300_f32.min(dialog.width * 0.28)),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(5.),
+                    ..default()
+                },
+            ))
+            .with_children(|heading| {
+                for value in &dialog.heading {
+                    line(heading, dialog, value);
+                }
+            });
+            let width = 440_f32.min(dialog.width * 0.4);
+            root.spawn((
+                BattleUiBlocker,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px((dialog.width - width) / 2.),
+                    top: Val::Px(100.),
+                    width: Val::Px(width),
+                    padding: UiRect::all(Val::Px(10.)),
+                    flex_direction: FlexDirection::Column,
+                    border_radius: BorderRadius::all(Val::Px(12.)),
+                    row_gap: Val::Px(4.),
+                    ..default()
+                },
+                BackgroundColor(Color::srgba(0.04, 0.02, 0.03, 0.75)),
+            ))
+            .with_children(|intent| {
+                for value in &dialog.intent {
+                    line(intent, dialog, value);
+                }
+            });
+            root.spawn((
+                BattleUiBlocker,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(dialog.width * 0.2),
+                    bottom: Val::Px(8.),
+                    width: Val::Px(dialog.width * 0.6),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Center,
+                    row_gap: Val::Px(8.),
+                    ..default()
+                },
+            ))
+            .with_children(|bar| {
+                for value in &dialog.details {
+                    line(bar, dialog, value);
+                }
+                bar.spawn(Node {
+                    width: Val::Percent(100.),
+                    column_gap: Val::Px(12.),
+                    row_gap: Val::Px(8.),
+                    flex_wrap: FlexWrap::Wrap,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                })
+                .with_children(|row| {
+                    for control in &dialog.controls {
+                        row.spawn((
+                            Control {
+                                revision: dialog.revision,
+                                action: control.action,
+                                enabled: control.enabled,
+                            },
+                            Hovered::default(),
+                            Node {
+                                padding: UiRect::axes(Val::Px(16.), Val::Px(10.)),
+                                width: Val::Px(180_f32.min(dialog.width * 0.6)),
+                                flex_shrink: 0.,
+                                border_radius: BorderRadius::all(Val::Px(10.)),
+                                ..default()
+                            },
+                            BackgroundColor(Color::srgb(0.18, 0.20, 0.26)),
+                        ))
+                        .with_children(|button| {
+                            control_label(
+                                button,
+                                dialog,
+                                &DialogText {
+                                    text: control.label.clone(),
+                                    size: 15.,
+                                    color: if control.enabled {
+                                        Color::WHITE
+                                    } else {
+                                        Color::srgb(0.45, 0.45, 0.45)
+                                    },
+                                    bold: false,
+                                },
+                            )
+                        });
+                    }
+                });
+            });
+        });
 }

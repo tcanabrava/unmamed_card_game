@@ -32,6 +32,7 @@ pub struct Game {
     pub seed: u64,
     pub travel_mode: TravelMode,
     pub dice_roll: Option<DiceRoll>,
+    battle_feedback: Vec<BattleExchange>,
     pub nationality: Option<Nationality>,
     /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
     pub story_page: u8,
@@ -64,6 +65,10 @@ pub struct Game {
 }
 
 impl Game {
+    pub fn drain_battle_feedback(&mut self) -> Vec<BattleExchange> {
+        std::mem::take(&mut self.battle_feedback)
+    }
+
     pub fn new(data: Arc<GameData>, seed: u64) -> Self {
         Self::new_run(data, seed, None)
     }
@@ -111,6 +116,7 @@ impl Game {
             seed,
             travel_mode: TravelMode::Walk,
             dice_roll: None,
+            battle_feedback: Vec::new(),
             nationality,
             story_page: if nationality.is_some() { 0 } else { 3 },
             story_seen: 0,

@@ -380,3 +380,19 @@ ux-dice-continue = Continue [Enter]
 
 ux-dice-roll-command = Roll [Enter]
 ux-dice-select-card = Select an action card
+
+battle-result-success = SUCCESS — intent blocked
+battle-result-failure = FAILED — enemy intent lands
+battle-result-victory = VICTORY
+battle-result-defeat = DEFEAT
+battle-result-retreat = RETREATED
+battle-result-hit = ENEMY ATTACK
+battle-result-intent = Enemy intent resolved
+battle-result-card = { $card } · { $result }
+battle-stat-resolve = Resolve
+battle-stat-money = €
+battle-stat-grades = Grades
+battle-stat-social = Social
+battle-stat-credits = ECTS
+battle-stat-housing = Housing
+battle-stat-rent = Rent
