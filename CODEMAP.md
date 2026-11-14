@@ -23,7 +23,7 @@ python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
 ```
 hostile_takeover (root: two thin binaries)
 ├── ht_gui        Bevy front-end
-│   ├── ht_battle_view retained battle artwork (Bevy)
+│   ├── ht_battle_view battle artwork, dialogs and controls (Bevy)
 │   ├── ht_cards_view card layout and motion (Bevy)
 │   ├── ht_map_view   3D city map (Bevy)
 │   ├── ht_dice_view  3D dice for Bevy          ┐ reusable: know nothing
@@ -51,7 +51,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
 | `crates/ht_cards` | Generic shuffled draw/discard piles, independent of card definitions. |
 | `crates/ht_cards_view` | Bevy card-face layout and card animation. |
-| `crates/ht_battle_view` | Bevy retained battle artwork driven by host-provided stage data. |
+| `crates/ht_battle_view` | Bevy battle stages, retained dialogs, scrolling, controls and action messages. |
 | `crates/ht_core` | The rules. Plain Rust + serde. |
 | `crates/ht_battle` | Fight mechanics: resolve, patience, cycling intents, spoilable d20 attacks. Plain Rust + serde. |
 | `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
@@ -186,11 +186,11 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `exploration.rs` | `update_exploration` (reveal around the student), `fog_message` (hide narration about places out of sight). |
 | `markers.rs` | `place_symbol`: which sign a place kind gets. |
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
-| `battle_view.rs` | `BattlePlugin`: retained place backgrounds and opponent/student illustrations. |
+| `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, tooltip, destination outline. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top), `side_panel` (turn actions + log). |
-| `overlay.rs` | Panel over the map: encounter, draft, Final Exam, game over. |
+| `overlay.rs` | Game-specific draft, Final Exam and game-over panels. Fight dialogs live in `ht_battle_view`. |
 | `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
 | `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
 | `palette.rs` | Season palettes, node/edge colours, UI colour constants. |
@@ -387,6 +387,23 @@ Sandbox checks use `CARGO_CACHE_RUSTC_INFO=0 RUSTC_WRAPPER=` to avoid caching a
 sandbox-denied compiler probe into the user's normal Cargo build.
 
 The current-player scene entry is retained even before destination fog is revealed.
-`TravelMotion::marker_position` lifts only the travelling visual above fog; route
-sampling and exploration keep the physical position. Normal pawn placement resumes at arrival. The pawn is the sole player marker;
+The travelling pawn follows the physical route with small 4-unit hops, landing
+on the route surface between hops; it is never lifted to the fog plane. Normal pawn placement resumes at arrival. The pawn is the sole player marker;
 the redundant YOU label has been removed.
+
+## Battle dialog boundary
+
+`ht_battle_view::BattleDialog` accepts an optional `Dialog`: translated strings,
+fonts, colors, panel bounds, intent/detail lines and controls with opaque action IDs.
+The crate owns entity layout, retention, scrolling, hover feedback and pointer input.
+Controls emit `BattleAction { revision, action }`; the crate never applies rules.
+`BattleUiBlocker` marks the picking panel for host layout/interaction coordination.
+`BattleInputSystems` belongs before the host's action dispatcher; presentation data
+must be supplied before `BattleViewSystems`.
+
+`ht_gui/battle_view.rs` converts the game state to this data, resolves the current
+locale, maps action IDs to play/pass/flee, rejects stale revisions and respects
+active modals/travel. Map-tooltip suppression remains in the host map system,
+which knows when a fight, exam or other modal blocks the map. Artwork remains
+retained independently of changes to fight controls. Draft/exam/end screens stay
+in the game because their flows are not part of the reusable fight dialog.

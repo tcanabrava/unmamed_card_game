@@ -297,6 +297,7 @@ pub(crate) fn describe_label_obstacles(
         (
             Or<(
                 With<MapUiBlocker>,
+                With<ht_battle_view::BattleUiBlocker>,
                 With<ScrollablePanel>,
                 With<FanCard>,
                 With<Tooltip>,
@@ -337,6 +338,9 @@ pub(crate) fn describe_label_obstacles(
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn update_tooltip(
     state: Res<UiState>,
+    chooser: Option<Res<RunChooser>>,
+    presentation: Option<Res<Presentation>>,
+    browser: Option<Res<PileBrowser>>,
     terrain: Res<TerrainCache>,
     exploration: Res<Exploration>,
     cam: Res<CameraControl>,
@@ -347,6 +351,16 @@ pub(crate) fn update_tooltip(
     mut tip: Single<(&mut Node, &mut Visibility, &Children), With<Tooltip>>,
     mut texts: Query<&mut TranslatedText>,
 ) {
+    if !matches!(state.game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
+        || story_active(&state.game)
+        || chooser.as_ref().is_some_and(|chooser| chooser.open)
+        || presentation.as_ref().is_some_and(|presentation| presentation.busy())
+        || browser.as_ref().is_some_and(|browser| browser.open.is_some())
+    {
+        let (_, visibility, _) = &mut *tip;
+        **visibility = Visibility::Hidden;
+        return;
+    }
     let (camera, tf) = *camera;
     let found = if pointer_over_ui(&hover, &ui_nodes) {
         None
@@ -383,33 +397,7 @@ pub(crate) fn update_tooltip(
         let (location, hint) = location_description(&terrain, &id, true);
         Some(text_list(std::iter::once(line).chain(std::iter::once(location)).chain(hint)))
     });
-    let line = game_line.or_else(|| {
-        if state.finder.filter != PlaceFilter::All || pointer_over_ui(&hover, &ui_nodes) || cam.zoom >= STREET_LABEL_ZOOM {
-            return None;
-        }
-        let cursor = window.cursor_position()?;
-        terrain
-            .places
-            .iter()
-            .filter(|place| exploration.known(Vec2::new(place.position[0], place.position[1])))
-            .filter_map(|place| {
-                let point = camera
-                    .world_to_viewport(tf, Vec3::from(place.position))
-                    .ok()?;
-                let distance = point.distance_squared(cursor);
-                (distance < 144.).then_some((distance, place))
-            })
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, place)| {
-                msg("map-tooltip-scenery")
-                    .arg("place", place.name.as_str())
-                    .arg(
-                        "kind",
-                        content("scenery", &place.kind, "name", place.kind.as_str()),
-                    )
-            })
-    });
-    let Some(line) = line else {
+    let Some(line) = game_line else {
         **vis = Visibility::Hidden;
         return;
     };

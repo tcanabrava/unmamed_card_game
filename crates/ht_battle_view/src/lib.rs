@@ -1,4 +1,8 @@
-//! Retained battle artwork driven entirely by host-supplied assets and geometry.
+//! Battle artwork, dialogs and controls driven by host-supplied presentation data.
+//! The host translates strings and consumes `BattleAction` messages; this crate
+//! never loads game content or applies game rules.
+mod dialog;
+pub use dialog::*;
 use bevy::prelude::*;
 
 #[derive(Resource, Default, PartialEq, Clone)]
@@ -21,6 +25,7 @@ pub struct BattleViewSystems;
 pub struct BattleViewPlugin;
 impl Plugin for BattleViewPlugin {
     fn build(&self, app: &mut App) {
+        dialog::install(app);
         app.init_resource::<BattleView>()
             .add_systems(Update, render.in_set(BattleViewSystems));
     }

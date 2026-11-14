@@ -13,13 +13,6 @@ pub struct TravelMotion {
     pub reveal_due: bool,
 }
 impl TravelMotion {
-    /// Presentation position: keep the travelling piece above the fog plane.
-    /// The physical position remains available for route sampling and exploration.
-    pub fn marker_position(&self, ground_height: f32) -> Option<Vec3> {
-        self.position.map(|position| if self.busy() {
-            position.with_z(position.z.max(ground_height + 2.))
-        } else { position })
-    }
     pub fn busy(&self) -> bool {
         self.elapsed < self.duration
     }
@@ -72,7 +65,7 @@ impl TravelMotion {
         let eased = part * part * (3. - 2. * part);
         let progress = (step.floor() + eased) / self.hops;
         let base = sample(&self.path, &self.lengths, progress);
-        self.position = Some(base + Vec3::Z * (part * std::f32::consts::PI).sin() * 18.);
+        self.position = Some(base + Vec3::Z * (part * std::f32::consts::PI).sin() * 4.);
     }
 }
 fn sample(path: &[Vec3], lengths: &[f32], progress: f32) -> Vec3 {
@@ -122,10 +115,9 @@ pub fn order_travel_path(
 pub struct MovingPlayerMarker;
 pub fn position_moving_player(
     motion: Res<TravelMotion>,
-    camera: Res<crate::CameraControl>,
     mut markers: Query<&mut Transform, With<MovingPlayerMarker>>,
 ) {
-    if let Some(position) = motion.marker_position(camera.ground_height) {
+    if let Some(position) = motion.position {
         for mut transform in &mut markers {
             transform.translation = position;
         }
@@ -135,7 +127,22 @@ pub fn position_moving_player(
 mod tests {
     use super::*;
     #[test]
-    fn moving_marker_stays_above_fog_without_changing_the_route_position() {
+    fn each_small_hop_lands_on_the_sloped_route() {
+        let mut motion = TravelMotion::default();
+        motion.start(vec![Vec3::new(0., 0., 10.), Vec3::new(100., 0., 30.)]);
+        let half_hop = motion.duration / motion.hops / 2.;
+        for _ in 0..motion.hops as usize {
+            motion.advance(half_hop);
+            let position = motion.position.unwrap();
+            let surface = 10. + position.x * 0.2;
+            assert!((position.z - surface - 4.).abs() < 0.001);
+            motion.advance(half_hop);
+            let position = motion.position.unwrap();
+            assert!((position.z - (10. + position.x * 0.2)).abs() < 0.001);
+        }
+    }
+    #[test]
+    fn moving_marker_follows_the_hopping_position_without_a_fog_height_lift() {
         let mut app = App::new();
         let mut motion = TravelMotion::default();
         motion.start(vec![Vec3::ZERO, Vec3::new(100., 0., 0.)]);
@@ -148,7 +155,8 @@ mod tests {
         app.update();
         let shown = app.world().get::<Transform>(marker).unwrap().translation;
         assert_eq!(shown.truncate(), position.truncate());
-        assert!(shown.z > 200.);
+        assert_eq!(shown.z, position.z);
+        assert!(shown.z <= 4.);
         assert_eq!(app.world().resource::<TravelMotion>().position, Some(position));
         app.world_mut().resource_mut::<TravelMotion>().place(position);
         app.update();

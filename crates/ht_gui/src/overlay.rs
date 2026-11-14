@@ -38,165 +38,10 @@ pub(crate) fn overlay(
         panel,
         BackgroundColor(Color::srgb(0.05, 0.05, 0.07)),
         BorderColor::all(pal.accent),
+        MapUiBlocker,
     );
 
     match &g.phase {
-        Phase::Encounter(enc) => {
-            let enemy = &state.data.enemies[&enc.enemy];
-            let intent = &state.data.enemy_cards[&enc.intent];
-            root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(
-                    fonts,
-                    msg("encounter-enemy")
-                        .arg("name", content("enemy", &enc.enemy, "name", &enemy.name)),
-                    24.0,
-                    BAD,
-                ));
-                p.spawn(text(
-                    fonts,
-                    content("enemy", &enc.enemy, "text", &enemy.text),
-                    13.0,
-                    DIM,
-                ));
-
-                p.spawn(bold(
-                    fonts,
-                    msg("encounter-stats")
-                        .arg("resolve", enc.resolve.max(0))
-                        .arg("max-resolve", enemy.resolve)
-                        .arg(
-                            "resolve-pips",
-                            pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
-                        )
-                        .arg("patience", enc.patience.max(0))
-                        .arg("max-patience", enemy.patience)
-                        .arg(
-                            "patience-pips",
-                            pips(enc.patience.max(0), enemy.patience, '●', '○'),
-                        ),
-                    16.0,
-                    TEXT,
-                ));
-                p.spawn((
-                    Node {
-                        flex_direction: FlexDirection::Column,
-                        padding: UiRect::all(Val::Px(10.0)),
-                        row_gap: Val::Px(4.0),
-                        border_radius: BorderRadius::all(Val::Px(8.0)),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgb(0.25, 0.08, 0.08)),
-                ))
-                .with_children(|i| {
-                    i.spawn(bold(
-                        fonts,
-                        msg("encounter-intent").arg(
-                            "intent",
-                            content("intent", &enc.intent, "name", &intent.name),
-                        ),
-                        16.0,
-                        TEXT,
-                    ));
-                    i.spawn(text(
-                        fonts,
-                        content("intent", &enc.intent, "text", &intent.text),
-                        13.0,
-                        TEXT,
-                    ));
-                    i.spawn(bold(
-                        fonts,
-                        msg("encounter-hit").arg("effects", effects_text(&intent.effects)),
-                        13.0,
-                        BAD,
-                    ));
-                });
-                if let Some(r) = &enc.last_roll {
-                    let optional = |id: &str, amount: i32| {
-                        if amount == 0 {
-                            UiText::Raw(String::new())
-                        } else {
-                            msg(id).arg("bonus", signed(amount))
-                        }
-                    };
-                    let s = msg("encounter-last-roll")
-                        .arg("roll", r.roll)
-                        .arg("modifiers", optional("roll-modifiers", r.modifiers))
-                        .arg(
-                            "counter",
-                            optional(
-                                "roll-counter",
-                                if r.counter {
-                                    state.data.config.counter_bonus
-                                } else {
-                                    0
-                                },
-                            ),
-                        )
-                        .arg(
-                            "system",
-                            optional(
-                                "roll-system",
-                                r.system_modifier
-                                    .as_ref()
-                                    .map_or(0, |m| state.data.system_cards[m].amount),
-                            ),
-                        )
-                        .arg("total", r.total)
-                        .arg("difficulty", r.difficulty);
-                    p.spawn(bold(fonts, s, 18.0, if r.success { GOOD } else { BAD }));
-                }
-                if !state.selected.is_empty() {
-                    let names = text_list(state.selected.iter().map(|i| {
-                        content(
-                            "card",
-                            &g.hand[*i],
-                            "name",
-                            &state.data.cards[&g.hand[*i]].name,
-                        )
-                    }));
-                    p.spawn(text(
-                        fonts,
-                        msg("encounter-selected-modifiers")
-                            .arg("count", state.selected.len())
-                            .arg("limit", state.data.config.max_modifiers)
-                            .arg("names", names),
-                        13.0,
-                        GOLD,
-                    ));
-                }
-                p.spawn(Node {
-                    column_gap: Val::Px(10.0),
-                    row_gap: Val::Px(8.0),
-                    flex_wrap: FlexWrap::Wrap,
-                    ..default()
-                })
-                .with_children(|b| {
-                    if let Some(i) = state.picked
-                        && let Some(id) = g.hand.get(i)
-                    {
-                        let card = &state.data.cards[id];
-                        let label = match card.kind {
-                            CardKind::Modifier => msg("card-remove")
-                                .arg("card", content("card", id, "name", &card.name)),
-                            CardKind::Help => msg("card-use-help")
-                                .arg("card", content("card", id, "name", &card.name)),
-                            CardKind::Action => msg("card-use-action")
-                                .arg("card", content("card", id, "name", &card.name)),
-                        };
-                        button(b, fonts, &label, Some(UiAction::PlayPicked));
-                    }
-                    button(b, fonts, msg("ui-pass"), Some(UiAction::Pass));
-                    button(b, fonts, msg("ui-flee"), Some(UiAction::Flee));
-                });
-                let destination = place_name(g, &g.previous);
-                p.spawn(text(
-                    fonts,
-                    msg("encounter-retreat").arg("place", destination),
-                    12.0,
-                    DIM,
-                ));
-            });
-        }
         Phase::Draft { choices } => {
             let width = (choices.len() as f32 * (CARD_W + 12.0) + 40.0).max(width);
             let mut b = bundle;
@@ -340,6 +185,7 @@ pub(crate) fn rebuild_encounter_overlay(
     for entity in &roots {
         commands.entity(entity).despawn();
     }
+    if matches!(state.game.phase, Phase::Encounter(_)) { return; }
     let pal = palette(&state.game.season().id);
     commands
         .spawn((

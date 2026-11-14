@@ -1,6 +1,6 @@
 [package]
 name = "ht_battle_view"
-description = "Game-agnostic retained battle stages for Bevy."
+description = "Game-agnostic battle stages, dialogs and action events for Bevy."
 version.workspace = true
 edition.workspace = true
 
