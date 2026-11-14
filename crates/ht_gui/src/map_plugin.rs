@@ -38,6 +38,7 @@ impl Plugin for CityMapPlugin {
                     draw_destination_building,
                     draw_boarding_stops,
                     crate::route_arcs::draw_selected_route,
+                    describe_weather,
                     draw_weather,
                     update_navigation,
                     animate_player,

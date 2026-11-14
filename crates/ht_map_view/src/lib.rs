@@ -14,6 +14,8 @@
 //!   plane over the rest, and its save format.
 //! - [`building_fade`]: vertex-coloured city meshes whose buildings fade
 //!   smoothly out of the way of a route.
+//! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
+//! - [`weather`]: falling particles in a host-chosen style.
 //! - [`water`]: the animated water material.
 
 pub mod bounds;
@@ -24,7 +26,9 @@ pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
+pub mod travel;
 pub mod water;
+pub mod weather;
 
 pub use bounds::*;
 pub use building_fade::*;
@@ -32,6 +36,8 @@ pub use camera::*;
 pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
+pub use travel::*;
+pub use weather::*;
 
 /// Navigation overlays sit above the tallest generated tower.
 pub const MAP_HEIGHT: f32 = 130.0;
