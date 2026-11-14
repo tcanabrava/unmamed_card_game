@@ -20,3 +20,8 @@ impl MapBounds {
         p.cmpge(self.min).all() && p.cmple(self.max).all()
     }
 }
+
+/// Map (JSON, y down) → world (y up).
+pub fn world(pos: [f32; 2]) -> Vec2 {
+    Vec2::new(pos[0], -pos[1])
+}

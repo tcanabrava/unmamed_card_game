@@ -71,10 +71,6 @@ pub(crate) struct Hoverable {
 
 /// A card in the fan: how it sits idle, and how it looks when hovered.
 
-/// Map (JSON, y down) → world (y up).
-pub(crate) fn world(pos: [f32; 2]) -> Vec2 {
-    Vec2::new(pos[0], -pos[1])
-}
 
 impl UiState {
     pub(crate) fn pull_log(&mut self) {

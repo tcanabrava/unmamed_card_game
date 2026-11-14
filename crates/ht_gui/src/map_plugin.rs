@@ -11,11 +11,14 @@ impl Plugin for CityMapPlugin {
             .init_resource::<NavigationView>()
             .init_resource::<Weather>()
             .init_resource::<TerrainCache>()
+            .init_resource::<CityView>()
             .add_systems(Startup, (setup_city_camera, setup_markers))
             .add_systems(
                 Update,
                 (
                     update_terrain,
+                    ht_map_view::update_city,
+                    sync_terrain,
                     update_travel_motion,
                     handle_minimap.run_if(run_active),
                     handle_map_mouse.run_if(run_active),

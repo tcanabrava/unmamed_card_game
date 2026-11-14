@@ -1,13 +1,6 @@
-//! Load city geometry baked by build.rs; runtime only uploads meshes and seasonal colors.
+//! The city baked by build.rs for the current chapter, this game's anchors and route previews.
 use crate::prelude::*;
-use bevy::asset::RenderAssetUsages;
-use bevy::camera::visibility::NoFrustumCulling;
-use bevy::image::ImageSampler;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use ht_terrain::{
-    Season,
-    baked::{building_palette, load_city, map_fingerprint},
-};
+use ht_terrain::{Season, baked::map_fingerprint};
 
 include!(concat!(env!("OUT_DIR"), "/city_assets.rs"));
 
@@ -19,7 +12,8 @@ pub(crate) struct MappedLocation {
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
     key: Option<(String, Season, usize)>,
-    streets: ht_terrain::street_routes::StreetRoutes,
+    revision: u64,
+    streets: Arc<ht_terrain::street_routes::StreetRoutes>,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) boarding_markers: Vec<[f32; 3]>,
@@ -29,13 +23,10 @@ pub(crate) struct TerrainCache {
     pub(crate) navigation_height: f32,
     pub(crate) bounds: Option<MapBounds>,
     pub(crate) map_units_per_metre: Option<f32>,
-    pub(crate) minimap: Vec<[u8; 4]>,
-    pub(crate) places: Vec<ht_terrain::baked::BakedPlace>,
+    pub(crate) minimap: Arc<Vec<[u8; 4]>>,
+    pub(crate) places: Arc<Vec<ht_terrain::baked::BakedPlace>>,
     pub(crate) anchors: std::collections::BTreeMap<String, Vec2>,
     pub(crate) anchor_details: std::collections::BTreeMap<String, MappedLocation>,
-    meshes: Vec<Handle<Mesh>>,
-    materials: Vec<Handle<StandardMaterial>>,
-    image: Option<Handle<Image>>,
 }
 impl TerrainCache {
     pub fn travel_groups(&self, game: &Game, from: &str, to: &str) -> Vec<Vec<[[f32; 3]; 2]>> {
@@ -86,19 +77,12 @@ impl TerrainCache {
         groups
     }
 }
-#[derive(Component)]
-pub(crate) struct CityTerrain;
-
+/// Tells `ht_map_view` which baked city and season to show, and looks up
+/// this game's anchors for it.
 pub(crate) fn update_terrain(
-    mut commands: Commands,
     state: Res<UiState>,
     mut cache: ResMut<TerrainCache>,
-    mut images: ResMut<Assets<Image>>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-    roots: Query<Entity, With<CityTerrain>>,
-    mut water_materials: ResMut<Assets<ht_map_view::water::WaterMaterial>>,
-    mut water_material: Local<Option<Handle<ht_map_view::water::WaterMaterial>>>,
+    mut city: ResMut<CityView>,
 ) {
     let map = state.game.map();
     let key = (
@@ -109,23 +93,15 @@ pub(crate) fn update_terrain(
     if cache.key.as_ref() == Some(&key) {
         return;
     }
-    for entity in &roots {
-        commands.entity(entity).despawn();
-    }
-    for handle in cache.meshes.drain(..) {
-        meshes.remove(handle.id());
-    }
-    for handle in cache.materials.drain(..) {
-        materials.remove(handle.id());
-    }
-    if let Some(handle) = cache.image.take() {
-        images.remove(handle.id());
-    }
     let fingerprint = map_fingerprint(map);
     let bytes = city_bytes(fingerprint).unwrap_or_else(|| panic!(
         "No baked city for map {}. Rebuild with HT_CITY_DATA pointing to the data directory used by --data.", map.id
     ));
-    let city = load_city(bytes, key.1).expect("embedded city asset is valid");
+    city.source = Some(CitySource {
+        key: format!("{}:{}", key.0, key.2),
+        bytes: bytes.into(),
+        season: key.1,
+    });
     cache.anchors = city_anchors(fingerprint)
         .iter()
         .map(|(id, p, _, _, _)| (id.to_string(), world(*p)))
@@ -160,136 +136,21 @@ pub(crate) fn update_terrain(
         })
         .collect();
     cache.map_units_per_metre = city_scale(fingerprint);
-    cache.navigation_height = city.navigation_height;
-    let centre = world(city.centre);
-    let half = Vec2::from(city.size) * 0.5;
-    cache.bounds = Some(MapBounds {
-        min: centre - half,
-        max: centre + half,
-    });
-    cache.minimap = (0..160 * 160)
-        .map(|i| {
-            let x = (i % 160) * city.width as usize / 160;
-            let y = (i / 160) * city.height as usize / 160;
-            let at = (y * city.width as usize + x) * 4;
-            if city.water_mask[i] != 0 {
-                [24, 132, 184, 255]
-            } else {
-                city.ground[at..at + 4].try_into().unwrap()
-            }
-        })
-        .collect();
-    cache.places = city.places;
-    cache.streets = city.streets;
-    cache.route_key = None;
-    let mut image = Image::new(
-        Extent3d {
-            width: city.width,
-            height: city.height,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        city.ground,
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    image.sampler = ImageSampler::linear();
-    let image = images.add(image);
-    let ground_material = materials.add(StandardMaterial {
-        base_color_texture: Some(image.clone()),
-        perceptual_roughness: 1.0,
-        ..default()
-    });
-    let mut ground = Mesh::new(
-        bevy::mesh::PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    ground.insert_attribute(Mesh::ATTRIBUTE_POSITION, city.ground_mesh.positions);
-    ground.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.ground_mesh.normals);
-    ground.insert_attribute(Mesh::ATTRIBUTE_UV_0, city.ground_mesh.uvs);
-    ground.insert_indices(bevy::mesh::Indices::U32(city.ground_mesh.indices));
-    let ground_mesh = meshes.add(ground);
-    commands.spawn((
-        CityTerrain,
-        Mesh3d(ground_mesh.clone()),
-        MeshMaterial3d(ground_material.clone()),
-        Transform::default(),
-        Pickable::IGNORE,
-    ));
-    let building_material = materials.add(StandardMaterial {
-        perceptual_roughness: 0.9,
-        ..default()
-    });
-    let faded_material = materials.add(StandardMaterial {
-        base_color: Color::WHITE,
-        alpha_mode: AlphaMode::Blend,
-        perceptual_roughness: 0.9,
-        ..default()
-    });
-    let mut handles = vec![ground_mesh];
-    if !city.water.positions.is_empty() {
-        let mut water = Mesh::new(
-            bevy::mesh::PrimitiveTopology::TriangleList,
-            RenderAssetUsages::RENDER_WORLD,
-        );
-        water.insert_attribute(Mesh::ATTRIBUTE_POSITION, city.water.positions);
-        water.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.water.normals);
-        let handle = meshes.add(water);
-        let material = water_material
-            .get_or_insert_with(|| water_materials.add(ht_map_view::water::material()))
-            .clone();
-        commands.spawn((
-            CityTerrain,
-            Mesh3d(handle.clone()),
-            MeshMaterial3d(material),
-            Transform::default(),
-            Pickable::IGNORE,
-        ));
-        handles.push(handle);
-    }
-    let palette = building_palette(key.1);
-    for baked in city.meshes {
-        let colors: Vec<_> = baked.palette.iter().map(|i| palette[*i as usize]).collect();
-        let handle = meshes.add(city_mesh(&baked.positions, &baked.normals, &colors));
-        let entity = commands
-            .spawn((
-                CityTerrain,
-                Mesh3d(handle.clone()),
-                MeshMaterial3d(building_material.clone()),
-                Transform::default(),
-                Pickable::IGNORE,
-            ))
-            .id();
-        if !baked.buildings.is_empty() {
-            let faded = meshes.add(empty_city_mesh());
-            commands.spawn((
-                CityTerrain,
-                NoFrustumCulling,
-                Mesh3d(faded.clone()),
-                MeshMaterial3d(faded_material.clone()),
-                Transform::default(),
-                Pickable::IGNORE,
-                bevy::light::NotShadowCaster,
-            ));
-            commands.entity(entity).insert(NoFrustumCulling);
-            commands.entity(entity).insert(RouteBuildings::new(
-                baked,
-                colors,
-                handle.clone(),
-                faded.clone(),
-            ));
-            handles.push(faded);
-        }
-        handles.push(handle);
-    }
-    cache.meshes = handles;
-    cache.materials = vec![
-        ground_material,
-        building_material,
-        faded_material,
-    ];
-    cache.image = Some(image);
     cache.key = Some(key);
+}
+
+/// Mirrors what `ht_map_view` loaded, so the rest of the GUI reads one cache.
+pub(crate) fn sync_terrain(city: Res<CityView>, mut cache: ResMut<TerrainCache>) {
+    if cache.revision == city.revision {
+        return;
+    }
+    cache.revision = city.revision;
+    cache.navigation_height = city.navigation_height;
+    cache.bounds = city.bounds;
+    cache.minimap = city.minimap.clone();
+    cache.places = city.places.clone();
+    cache.streets = city.streets.clone();
+    cache.route_key = None;
 }
 
 /// Verified OSM anchors override only display coordinates; stop costs and game
