@@ -3221,7 +3221,6 @@ dependencies = [
 name = "ht_gui"
 version = "0.1.0"
 dependencies = [
- "ab_glyph",
  "bevy",
  "bevy_fluent",
  "fluent",
@@ -3251,6 +3250,7 @@ dependencies = [
  "ab_glyph",
  "bevy",
  "ht_dice_view",
+ "ht_terrain",
 ]
 
 [[package]]

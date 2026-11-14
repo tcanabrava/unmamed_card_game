@@ -97,8 +97,8 @@ pub(crate) fn update_terrain(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<Entity, With<CityTerrain>>,
-    mut water_materials: ResMut<Assets<crate::water_view::WaterMaterial>>,
-    mut water_material: Local<Option<Handle<crate::water_view::WaterMaterial>>>,
+    mut water_materials: ResMut<Assets<ht_map_view::water::WaterMaterial>>,
+    mut water_material: Local<Option<Handle<ht_map_view::water::WaterMaterial>>>,
 ) {
     let map = state.game.map();
     let key = (
@@ -236,7 +236,7 @@ pub(crate) fn update_terrain(
         water.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.water.normals);
         let handle = meshes.add(water);
         let material = water_material
-            .get_or_insert_with(|| water_materials.add(crate::water_view::material()))
+            .get_or_insert_with(|| water_materials.add(ht_map_view::water::material()))
             .clone();
         commands.spawn((
             CityTerrain,
@@ -429,23 +429,6 @@ mod location_tests {
     }
 }
 
-fn empty_city_mesh() -> Mesh {
-    city_mesh(&[], &[], &[])
-}
-pub(crate) fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4]]) -> Mesh {
-    // A zero-area triangle keeps persistent empty batches valid for the renderer.
-    if positions.is_empty() {
-        return city_mesh(&[[0.; 3]; 3], &[[0., 0., 1.]; 3], &[[0.; 4]; 3]);
-    }
-    let mut mesh = Mesh::new(
-        bevy::mesh::PrimitiveTopology::TriangleList,
-        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-    );
-    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions.to_vec());
-    mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals.to_vec());
-    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.to_vec());
-    mesh
-}
 fn segment_distance(p: Vec2, a: Vec2, b: Vec2) -> f32 {
     let d = b - a;
     let t = ((p - a).dot(d) / d.length_squared().max(0.0001)).clamp(0., 1.);

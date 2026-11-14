@@ -8,12 +8,18 @@
 //!   level (`MapRole`) and collision-free screen placement of labels.
 //! - [`markers`]: 3D board pieces (`MarkerPiece`, `MarkerAssets`) with
 //!   [`marker_icons`] sign faces and the [`marker_mesh`] house roof.
+//! - [`building_fade`]: vertex-coloured city meshes whose buildings fade
+//!   smoothly out of the way of a route.
+//! - [`water`]: the animated water material.
 
+pub mod building_fade;
 pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
+pub mod water;
 
+pub use building_fade::*;
 pub use layout::*;
 pub use markers::*;
 

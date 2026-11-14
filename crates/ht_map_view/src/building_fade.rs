@@ -1,10 +1,11 @@
 //! Animate route clearance without changing surface geometry or recomputing normals.
-use crate::prelude::*;
+use bevy::asset::RenderAssetUsages;
+use bevy::prelude::*;
 use ht_terrain::baked::BakedMesh;
 const CLEAR_ALPHA: f32 = 0.18;
 
 #[derive(Component)]
-pub(crate) struct RouteBuildings {
+pub struct RouteBuildings {
     pub baked: BakedMesh,
     pub mask: Vec<bool>,
     colors: Vec<[f32; 4]>,
@@ -67,7 +68,7 @@ fn split(batch: &RouteBuildings, partition: &[bool]) -> [MeshPart; 2] {
     }
     result
 }
-pub(crate) fn animate_route_buildings(
+pub fn animate_route_buildings(
     time: Res<Time>,
     mut batches: Query<&mut RouteBuildings>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -117,6 +118,23 @@ pub(crate) fn animate_route_buildings(
             }
         }
     }
+}
+pub fn empty_city_mesh() -> Mesh {
+    city_mesh(&[], &[], &[])
+}
+pub fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4]]) -> Mesh {
+    // A zero-area triangle keeps persistent empty batches valid for the renderer.
+    if positions.is_empty() {
+        return city_mesh(&[[0.; 3]; 3], &[[0., 0., 1.]; 3], &[[0.; 4]; 3]);
+    }
+    let mut mesh = Mesh::new(
+        bevy::mesh::PrimitiveTopology::TriangleList,
+        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
+    );
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions.to_vec());
+    mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals.to_vec());
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.to_vec());
+    mesh
 }
 #[cfg(test)]
 mod tests {
