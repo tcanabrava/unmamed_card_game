@@ -1,8 +1,9 @@
 //! Stable screen-space label placement and zoom policy, independent of rendering.
-use crate::prelude::*;
+use crate::STREET_LABEL_ZOOM;
+use bevy::prelude::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MapRole {
+pub enum MapRole {
     Player,
     Selected,
     Threat,
@@ -61,14 +62,14 @@ impl MapRole {
 }
 
 #[derive(Component)]
-pub(crate) struct MapUiBlocker;
+pub struct MapUiBlocker;
 #[derive(Component)]
-pub(crate) struct MapMarker {
+pub struct MapMarker {
     pub role: MapRole,
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct LabelCandidate {
+pub struct LabelCandidate {
     pub id: String,
     pub anchor: Vec2,
     pub size: Vec2,
@@ -77,7 +78,7 @@ pub(crate) struct LabelCandidate {
     pub role: MapRole,
 }
 #[derive(Debug)]
-pub(crate) struct LabelPlacement {
+pub struct LabelPlacement {
     pub id: String,
     pub rect: Rect,
 }
@@ -100,7 +101,7 @@ fn fits(rect: Rect, viewport: Rect, occupied: &[Rect]) -> bool {
 
 /// Place the most important labels first. Lower-priority labels yield instead
 /// of colliding. Reuse a valid previous offset to avoid jitter while panning.
-pub(crate) fn place_labels(
+pub fn place_labels(
     mut candidates: Vec<LabelCandidate>,
     viewport: Rect,
     reserved: &[Rect],
@@ -164,7 +165,7 @@ pub(crate) fn place_labels(
 }
 
 /// Convert transformed UI bounds (physical pixels) into logical screen space.
-pub(crate) fn ui_bounds(node: &ComputedNode, transform: &UiGlobalTransform) -> Rect {
+pub fn ui_bounds(node: &ComputedNode, transform: &UiGlobalTransform) -> Rect {
     let half = node.size() * 0.5;
     let mut lo = Vec2::splat(f32::MAX);
     let mut hi = Vec2::splat(f32::MIN);
@@ -184,6 +185,7 @@ pub(crate) fn ui_bounds(node: &ComputedNode, transform: &UiGlobalTransform) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{MAX_ZOOM, MIN_ZOOM};
     fn viewport() -> Rect {
         Rect::from_corners(Vec2::ZERO, Vec2::splat(600.))
     }

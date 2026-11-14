@@ -1,0 +1,8 @@
+[package]
+name = "ht_map_view"
+description = "Game-agnostic 3D city map for Bevy: markers, labels, terrain and camera, drawn from what the host describes."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bevy.workspace = true

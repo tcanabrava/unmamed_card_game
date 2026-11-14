@@ -18,6 +18,7 @@ ht_core = { path = "crates/ht_core" }
 ht_dice = { path = "crates/ht_dice" }
 ht_dice_view = { path = "crates/ht_dice_view" }
 ht_map = { path = "crates/ht_map" }
+ht_map_view = { path = "crates/ht_map_view" }
 ht_terrain = { path = "crates/ht_terrain" }
 ht_text = { path = "crates/ht_text" }
 ht_gui = { path = "crates/ht_gui" }

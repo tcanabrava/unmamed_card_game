@@ -28,7 +28,6 @@ mod dev;
 mod exploration;
 mod guidance;
 mod input;
-mod map_layout;
 mod map_view;
 mod marker_icons;
 mod marker_mesh;
@@ -74,7 +73,7 @@ mod prelude {
     pub(crate) use crate::guidance::*;
     pub(crate) use crate::input::*;
     pub(crate) use crate::localization::*;
-    pub(crate) use crate::map_layout::*;
+    pub(crate) use ht_map_view::*;
     pub(crate) use crate::map_plugin::CityCamera;
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
@@ -136,15 +135,9 @@ pub(crate) const CARD_PEEK: f32 = 150.0;
 /// Radius of the circle the fan is laid out on.
 pub(crate) const FAN_RADIUS: f32 = 1500.0;
 
-/// Navigation overlays sit above the tallest generated tower.
-pub(crate) const MAP_HEIGHT: f32 = 130.0;
 
-pub(crate) const MIN_ZOOM: f32 = 0.35;
 
-pub(crate) const MAX_ZOOM: f32 = 3.5;
 
-/// Street names are only shown when zoomed in closer than this.
-pub(crate) const STREET_LABEL_ZOOM: f32 = 0.85;
 
 /// Developer options, mainly for automated screenshots.
 #[derive(Default)]
