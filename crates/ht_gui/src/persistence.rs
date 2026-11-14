@@ -145,7 +145,15 @@ impl SaveSession {
             }
         }
         let game = save.game.restore(data.clone())?;
-        let fog = save.exploration.restore(&game, exploration.revision + 1)?;
+        let cities: BTreeSet<&str> = game
+            .data
+            .maps
+            .iter()
+            .map(|m| m.city.as_ref().unwrap_or(&m.id).as_str())
+            .collect();
+        let fog = save
+            .exploration
+            .restore(game.seed, &cities, exploration.revision + 1)?;
         let view = save.view;
         if view
             .inspected

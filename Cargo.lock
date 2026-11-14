@@ -3251,6 +3251,7 @@ dependencies = [
  "bevy",
  "ht_dice_view",
  "ht_terrain",
+ "serde",
 ]
 
 [[package]]

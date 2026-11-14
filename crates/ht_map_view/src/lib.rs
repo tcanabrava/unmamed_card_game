@@ -10,6 +10,8 @@
 //!   [`marker_icons`] sign faces and the [`marker_mesh`] house roof.
 //! - [`camera`]: the tilting city camera (`CameraControl`), driven by what
 //!   the host asks it to look at, and screen-constant marker sizing.
+//! - [`exploration`]: what the player has seen (`Exploration`), the fog
+//!   plane over the rest, and its save format.
 //! - [`building_fade`]: vertex-coloured city meshes whose buildings fade
 //!   smoothly out of the way of a route.
 //! - [`water`]: the animated water material.
@@ -17,6 +19,7 @@
 pub mod bounds;
 pub mod building_fade;
 pub mod camera;
+pub mod exploration;
 pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
@@ -26,6 +29,7 @@ pub mod water;
 pub use bounds::*;
 pub use building_fade::*;
 pub use camera::*;
+pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
 
