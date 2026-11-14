@@ -13,6 +13,13 @@ pub struct TravelMotion {
     pub reveal_due: bool,
 }
 impl TravelMotion {
+    /// Presentation position: keep the travelling piece above the fog plane.
+    /// The physical position remains available for route sampling and exploration.
+    pub fn marker_position(&self, ground_height: f32) -> Option<Vec3> {
+        self.position.map(|position| if self.busy() {
+            position.with_z(position.z.max(ground_height + 2.))
+        } else { position })
+    }
     pub fn busy(&self) -> bool {
         self.elapsed < self.duration
     }
@@ -115,9 +122,10 @@ pub fn order_travel_path(
 pub struct MovingPlayerMarker;
 pub fn position_moving_player(
     motion: Res<TravelMotion>,
+    camera: Res<crate::CameraControl>,
     mut markers: Query<&mut Transform, With<MovingPlayerMarker>>,
 ) {
-    if let Some(position) = motion.position {
+    if let Some(position) = motion.marker_position(camera.ground_height) {
         for mut transform in &mut markers {
             transform.translation = position;
         }
@@ -126,6 +134,26 @@ pub fn position_moving_player(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn moving_marker_stays_above_fog_without_changing_the_route_position() {
+        let mut app = App::new();
+        let mut motion = TravelMotion::default();
+        motion.start(vec![Vec3::ZERO, Vec3::new(100., 0., 0.)]);
+        motion.tick(0.1);
+        let position = motion.position.unwrap();
+        app.insert_resource(motion)
+            .insert_resource(crate::CameraControl { ground_height: 200., ..default() })
+            .add_systems(Update, position_moving_player);
+        let marker = app.world_mut().spawn((MovingPlayerMarker, Transform::default())).id();
+        app.update();
+        let shown = app.world().get::<Transform>(marker).unwrap().translation;
+        assert_eq!(shown.truncate(), position.truncate());
+        assert!(shown.z > 200.);
+        assert_eq!(app.world().resource::<TravelMotion>().position, Some(position));
+        app.world_mut().resource_mut::<TravelMotion>().place(position);
+        app.update();
+        assert_eq!(app.world().get::<Transform>(marker).unwrap().translation, position);
+    }
     #[test]
     fn path_keeps_street_corners_and_orients_reverse_roads() {
         let path = order_travel_path(

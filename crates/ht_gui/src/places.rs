@@ -79,6 +79,7 @@ pub(crate) fn map_place_visible(state: &UiState, node: &ht_core::data::MapNode,
     } else { state.finder.filter == PlaceFilter::All }
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub(crate) struct PlaceEntry {
     pub id: String,
@@ -89,6 +90,7 @@ pub(crate) struct PlaceEntry {
     pub threat: bool,
 }
 
+#[cfg(test)]
 pub(crate) fn find_places(
     state: &UiState,
     exploration: &Exploration,
@@ -181,14 +183,7 @@ pub(crate) fn chip(
     }
 }
 
-pub(crate) fn place_finder(
-    panel: &mut ChildSpawnerCommands,
-    fonts: &Fonts,
-    state: &UiState,
-    exploration: &Exploration,
-    terrain: &TerrainCache,
-) {
-    panel.spawn(bold(fonts, msg("filter-map-title"), 16., PLAYER_COLOR));
+pub(crate) fn place_filters(panel: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState) {
     panel
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -207,14 +202,6 @@ pub(crate) fn place_finder(
                 );
             }
         });
-    let entries = find_places(state, exploration, terrain);
-    let count = entries.len();
-    let reachable = entries.iter().filter(|entry| entry.reachable).count();
-    let threats = entries.iter().filter(|entry| entry.known && entry.threat).count();
-    if matches!(state.game.phase, Phase::Move { .. }) {
-        panel.spawn(text(fonts, msg("filter-map-summary").arg("reachable", reachable).arg("threats", threats), 12., DIM));
-    }
-    panel.spawn(text(fonts, msg("filter-map-count").arg("count", count), 12., DIM));
 }
 
 #[derive(Component)]

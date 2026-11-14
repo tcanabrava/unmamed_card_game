@@ -38,18 +38,30 @@ pub struct DiceViewConfig {
 pub struct DiceRoller {
     roll: Option<(u32, u32)>,
     elapsed: f32,
+    preview: Option<(u32, u32)>,
 }
 impl DiceRoller {
     /// Shows a die with `sides` faces (6, 8, 12 or 20) landing on `value`.
     pub fn start(&mut self, sides: u32, value: u32) {
         assert!([6, 8, 12, 20].contains(&sides), "no d{sides} model");
-        assert!((1..=sides).contains(&value), "a d{sides} cannot show {value}");
+        assert!(
+            (1..=sides).contains(&value),
+            "a d{sides} cannot show {value}"
+        );
+        self.preview = None;
         self.roll = Some((sides, value));
         self.elapsed = 0.;
     }
 
+    pub fn show_preview(&mut self, sides: u32, value: u32) {
+        assert!([6, 8, 12, 20].contains(&sides));
+        self.roll = None;
+        assert!((1..=sides).contains(&value));
+        self.preview = Some((sides, value));
+    }
     pub fn stop(&mut self) {
         self.roll = None;
+        self.preview = None;
     }
 
     /// Jumps to the result, or past it if it is already shown.
@@ -269,13 +281,17 @@ pub fn animate_dice_scene(
     mut camera: Single<&mut Camera, With<DiceCamera>>,
     mut result: Single<(&mut Mesh3d, &mut Visibility), (With<DieResult>, Without<DiceBody>)>,
 ) {
-    let Some((sides, value)) = roller.roll else {
+    let Some((sides, value)) = roller.roll.or(roller.preview) else {
         if camera.is_active {
             camera.is_active = false;
         }
         return;
     };
-    roller.elapsed += time.delta_secs();
+    if roller.roll.is_some() {
+        roller.elapsed += time.delta_secs();
+    } else {
+        roller.elapsed = REVEAL;
+    }
     camera.is_active = true;
     let (mesh, material, transform) = &mut *body;
     let (rim, visibility) = &mut *result;
@@ -286,7 +302,7 @@ pub fn animate_dice_scene(
         (rim, visibility),
         (mesh, material, transform),
     );
-    if roller.elapsed >= DONE {
+    if roller.roll.is_some() && roller.elapsed >= DONE {
         roller.roll = None;
         camera.is_active = false;
     }

@@ -2,9 +2,13 @@
 
 use crate::prelude::*;
 
+#[derive(Component)]
+struct MenuPanel;
+
 #[derive(Resource, Default)]
 pub(crate) struct HistoryView {
     pub expanded: bool,
+    pub menu_open: bool,
 }
 
 pub(crate) fn rebuild_ui(
@@ -28,6 +32,7 @@ pub(crate) fn rebuild_ui(
     }
     state.dirty = false;
     state.last_size = size;
+    let menu_open = history.as_ref().is_some_and(|h| h.menu_open);
     let expanded = history.as_ref().is_some_and(|h| h.expanded);
     let travelling = motion.is_some_and(|m| m.busy());
     let g = &state.game;
@@ -55,7 +60,7 @@ pub(crate) fn rebuild_ui(
                 (&state.finder.filter, &state.finder.extra_filters),
                 state.finder.page
             ),
-            (exploration.revision, size, expanded, travelling)
+            (exploration.revision, size, expanded, travelling, menu_open)
         )
     );
     if *previous == key {
@@ -81,7 +86,17 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal, &assets);
-            side_panel(
+            root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(12.), ..default() })
+                .with_children(|button_root| button(button_root, &fonts, msg("ui-menu"), Some(UiAction::ToggleMenu)));
+            root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
+                .with_children(|filters| place_filters(filters, &fonts, state));
+            if matches!(state.game.phase, Phase::Node) {
+                if let Some(index) = state.game.node_options().iter().position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave)) {
+                    root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(62.), ..default() })
+                        .with_children(|row| chip(row, &fonts, msg("ui-end-turn"), Some(UiAction::NodeOption(index)), false));
+                }
+            }
+            if menu_open { side_panel(
                 root,
                 &fonts,
                 state,
@@ -90,7 +105,7 @@ pub(crate) fn rebuild_ui(
                 &session,
                 expanded,
                 travelling,
-            );
+            ); }
         });
 }
 
@@ -104,8 +119,8 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
             top: Val::Px(0.0),
             height: Val::Px(TOP),
             flex_direction: FlexDirection::Column,
-            justify_content: JustifyContent::Center,
-            padding: UiRect::horizontal(Val::Px(16.0)),
+            justify_content: JustifyContent::FlexStart,
+            padding: UiRect { left: Val::Px(16.), right: Val::Px(16.), top: Val::Px(8.), ..default() },
             row_gap: Val::Px(4.0),
             ..default()
         },
@@ -149,12 +164,12 @@ pub(crate) fn side_panel(
     travelling: bool,
 ) {
     let g = &state.game;
-    root.spawn((
+    root.spawn((MenuPanel,
         Node {
             position_type: PositionType::Absolute,
             right: Val::Px(0.0),
             top: Val::Px(TOP),
-            width: Val::Px(RIGHT),
+            width: Val::Px(380.),
             bottom: Val::Px(0.0),
             flex_direction: FlexDirection::Column,
             padding: UiRect::all(Val::Px(12.0)),
@@ -165,7 +180,7 @@ pub(crate) fn side_panel(
         BackgroundColor(PANEL),
     ))
     .with_children(|p| {
-        button(p, fonts, msg("ui-menu"), Some(UiAction::NewGame));
+        button(p, fonts, msg("ui-new-game"), Some(UiAction::NewGame));
         p.spawn(Node {
             column_gap: Val::Px(6.),
             ..default()
@@ -365,9 +380,11 @@ mod tests {
             .init_resource::<Exploration>()
             .init_resource::<TerrainCache>()
             .init_resource::<SaveSession>()
+            .init_resource::<HistoryView>()
             .add_systems(Update, rebuild_ui);
         app.world_mut().spawn(Window::default());
         app.update();
+        assert_eq!(app.world_mut().query_filtered::<Entity, With<MenuPanel>>().iter(app.world()).count(), 0);
         let root = app
             .world_mut()
             .query_filtered::<Entity, With<UiRoot>>()
@@ -390,5 +407,14 @@ mod tests {
             app.world().get_entity(root).is_err(),
             "A new turn phase did not refresh the HUD"
         );
+        app.world_mut().resource_mut::<HistoryView>().menu_open = true;
+        app.world_mut().resource_mut::<UiState>().dirty = true;
+        app.update();
+        assert_eq!(app.world_mut().query_filtered::<Entity, With<MenuPanel>>().iter(app.world()).count(), 1);
+        app.world_mut().resource_mut::<HistoryView>().menu_open = false;
+        app.world_mut().resource_mut::<UiState>().dirty = true;
+        app.update();
+        assert_eq!(app.world_mut().query_filtered::<Entity, With<MenuPanel>>().iter(app.world()).count(), 0);
+
     }
 }

@@ -130,6 +130,7 @@ pub(crate) fn rebuild_map(
                 let selected = state.inspected.as_deref() == Some(&n.id);
                 let reachable_stop = reachable.contains(&n.id);
                 if !known
+                    && n.id != g.position
                     && !reachable_stop
                     && n.id != map.exit
                     && g.student.home.as_deref() != Some(&n.id)
@@ -290,7 +291,6 @@ pub(crate) fn describe_label_obstacles(
             &ComputedNode,
             &UiGlobalTransform,
             &Node,
-            Has<PlayerIndicator>,
             Has<Tooltip>,
             Option<&Visibility>,
         ),
@@ -314,11 +314,11 @@ pub(crate) fn describe_label_obstacles(
         ),
     );
     let mut reserved = Vec::new();
-    for (node, global, style, player, tooltip, visibility) in &blockers {
+    for (node, global, style, tooltip, visibility) in &blockers {
         if node.is_empty() || visibility == Some(&Visibility::Hidden) {
             continue;
         }
-        let rect = if (player || tooltip)
+        let rect = if tooltip
             && let (Val::Px(x), Val::Px(y)) = (style.left, style.top)
         {
             Rect::from_corners(
@@ -470,6 +470,22 @@ mod layout_privacy_tests {
             TerrainCache::default(),
         )
     }
+    #[test]
+    fn current_player_is_described_even_before_destination_fog_is_revealed() {
+        let (mut state, _, terrain) = setup();
+        state.game.phase = Phase::Node;
+        let id = state.game.position.clone();
+        let mut app = App::new();
+        app.insert_resource(state).insert_resource(terrain)
+            .init_resource::<Exploration>().init_resource::<MapScene>()
+            .init_resource::<MapLabelTexts>().init_resource::<ClearColor>()
+            .insert_resource(Fonts { regular: default(), bold: default() })
+            .add_systems(Update, rebuild_map);
+        app.update();
+        assert!(app.world().resource::<MapScene>().places.iter()
+            .any(|place| place.id == id && place.travels && place.role == MapRole::Player));
+    }
+
     #[test]
     fn map_nodes_are_reused_and_new_markers_are_sized_before_their_first_frame() {
         use bevy::camera::CameraProjection;

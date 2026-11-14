@@ -377,3 +377,6 @@ ux-housing-after-victory = If you upgrade after victory: base rent €{ $rent } 
 ux-housing-after-action = If you upgrade: base rent €{ $rent } every { $interval } rounds. Seasonal rates apply.
 ux-dice-reveal = Reveal result [Enter]
 ux-dice-continue = Continue [Enter]
+
+ux-dice-roll-command = Roll [Enter]
+ux-dice-select-card = Select an action card

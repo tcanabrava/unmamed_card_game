@@ -60,8 +60,7 @@ impl Plugin for CityMapPlugin {
             )
             .add_systems(
                 PostUpdate,
-                (position_player_indicator, describe_label_obstacles)
-                    .chain()
+                describe_label_obstacles
                     .after(bevy::transform::TransformSystems::Propagate)
                     .after(bevy::camera::CameraUpdateSystems)
                     .before(View::Labels),

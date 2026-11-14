@@ -371,7 +371,22 @@ The ring omits Places and End turn; End turn stays in the right turn panel and
 Escape closes inspection. Node-option numbering remains unchanged.
 
 Selected routes use animated dotted arcs (`route_arcs.rs`) instead of solid street
-paint. Dots flow toward the destination using presentation time only; fog still
+paint. They sample the cached road/ride polylines, with connected road pieces merged before Ramer–Douglas–Peucker simplification
+(3 map units, including elevation). Meaningful bends remain; geometry gaps are never connected. Dots flow toward the destination using presentation time only; fog still
 hides unknown portions. Street geometry remains the source for travel and building
 fading. Radial menus have no center panel. Repeated onboarding and filter prose
 are omitted; the checklist and short phase cue remain, with travel details on hover.
+
+The map uses the whole window; the right menu is a hidden-by-default overlay,
+toggled from the header (Escape closes it). Category toggles live in the header.
+`HistoryView::menu_open` is view state, independent of game rules. `ht_dice_view`
+provides a static 3D preview as well as rolling; the game docks a d6/d20 near the
+bottom right and animates it into the center presentation. Fight presentation
+waits for an explicit Roll command before animating and revealing the result.
+Sandbox checks use `CARGO_CACHE_RUSTC_INFO=0 RUSTC_WRAPPER=` to avoid caching a
+sandbox-denied compiler probe into the user's normal Cargo build.
+
+The current-player scene entry is retained even before destination fog is revealed.
+`TravelMotion::marker_position` lifts only the travelling visual above fog; route
+sampling and exploration keep the physical position. Normal pawn placement resumes at arrival. The pawn is the sole player marker;
+the redundant YOU label has been removed.

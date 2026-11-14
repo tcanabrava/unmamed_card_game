@@ -112,9 +112,9 @@ pub(crate) enum UiStage {
     MapOverlays,
 }
 
-pub(crate) const TOP: f32 = 64.0;
+pub(crate) const TOP: f32 = 96.0;
 
-pub(crate) const RIGHT: f32 = 380.0;
+pub(crate) const RIGHT: f32 = 0.0;
 
 pub(crate) const LOG_KEEP: usize = 300;
 

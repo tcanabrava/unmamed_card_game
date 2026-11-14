@@ -11,7 +11,7 @@ impl Plugin for DicePlugin {
             )
             .add_systems(
                 Update,
-                present_dice
+                (present_dice, dice_dock).chain()
                     .in_set(UiStage::Presentation)
                     .before(ht_dice_view::DiceViewSystems),
             );

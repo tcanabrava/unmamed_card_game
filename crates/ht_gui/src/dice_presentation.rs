@@ -4,6 +4,7 @@ use crate::prelude::*;
 pub(crate) struct Presentation {
     observed: Option<(u64, u64)>,
     active: bool,
+    awaiting_command: bool,
 }
 impl Presentation {
     /// A loaded snapshot contains a completed rules result, not a pending animation.
@@ -29,6 +30,8 @@ pub(crate) struct DiceExplanation;
 pub(crate) struct DiceAdvance;
 #[derive(Component)]
 pub(crate) struct DiceAdvanceLabel;
+#[derive(Component)]
+pub(crate) struct DiceFlyIn(Vec2);
 
 pub(crate) fn present_dice(
     mut commands: Commands,
@@ -42,8 +45,15 @@ pub(crate) fn present_dice(
     roots: Query<Entity, With<DiceRoot>>,
     mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
     buttons: Query<(), With<DiceAdvance>>,
+    windows: Query<&Window>,
+    time: Res<Time>,
+    mut flights: Query<(&mut DiceFlyIn, &mut UiTransform)>,
     mut prompts: Query<&mut TranslatedText, With<DiceAdvanceLabel>>,
 ) {
+    for (mut flight, mut transform) in &mut flights {
+        flight.0 *= (-14. * time.delta_secs()).exp();
+        transform.translation = Val2::px(flight.0.x, flight.0.y);
+    }
     let advance = keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space);
     let clicked = presses
         .read()
@@ -65,7 +75,12 @@ pub(crate) fn present_dice(
         // Loaded results are already observed; only a new rules event rolls here.
         presentation.observed = Some(key);
         presentation.active = true;
-        roller.start(roll.sides, roll.value);
+        presentation.awaiting_command = roll.sides != 6;
+        if presentation.awaiting_command {
+            roller.show_preview(roll.sides, 1);
+        } else {
+            roller.start(roll.sides, roll.value);
+        }
         for e in &roots {
             commands.entity(e).despawn();
         }
@@ -109,7 +124,15 @@ pub(crate) fn present_dice(
                         22.,
                         GOLD,
                     ));
+                    let offset = windows.iter().next().map_or(Vec2::ZERO, |window| {
+                        Vec2::new(
+                            window.width() / 2. - 86.,
+                            window.height() / 2. - CARD_PEEK - 90.,
+                        )
+                    });
                     panel.spawn((
+                        DiceFlyIn(offset),
+                        UiTransform::from_translation(Val2::px(offset.x, offset.y)),
                         ImageNode::new(scene.image.clone()),
                         Node {
                             flex_shrink: 0.,
@@ -155,7 +178,10 @@ pub(crate) fn present_dice(
         return;
     }
     if advance || clicked {
-        if !roller.busy() || roller.revealed() {
+        if presentation.awaiting_command {
+            presentation.awaiting_command = false;
+            roller.start(roll.sides, roll.value);
+        } else if !roller.busy() || roller.revealed() {
             roller.stop();
             presentation.active = false;
             for e in &roots {
@@ -163,17 +189,21 @@ pub(crate) fn present_dice(
             }
             return;
         }
-        roller.skip();
+        if !presentation.awaiting_command {
+            roller.skip();
+        }
     }
     for mut prompt in &mut prompts {
-        prompt.0 = msg(if roller.revealed() || !roller.busy() {
+        prompt.0 = msg(if presentation.awaiting_command {
+            "ux-dice-roll-command"
+        } else if roller.revealed() || !roller.busy() {
             "ux-dice-continue"
         } else {
             "ux-dice-reveal"
         });
     }
     for mut visible in &mut explanations {
-        *visible = if roller.revealed() || !roller.busy() {
+        *visible = if !presentation.awaiting_command && (roller.revealed() || !roller.busy()) {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -284,7 +314,9 @@ mod tests {
             0
         );
         // A later roll can also be acknowledged through its visible button.
-        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().clear();
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
         {
             let mut state = app.world_mut().resource_mut::<UiState>();
             state.game.phase = Phase::Bus;
@@ -292,11 +324,37 @@ mod tests {
         }
         app.update();
         app.update();
-        let button = app.world_mut().query_filtered::<Entity, With<DiceAdvance>>().single(app.world()).unwrap();
+        let button = app
+            .world_mut()
+            .query_filtered::<Entity, With<DiceAdvance>>()
+            .single(app.world())
+            .unwrap();
         app.world_mut().write_message(press(button));
         app.update();
         assert!(!app.world().resource::<Presentation>().busy());
-
+        {
+            let mut state = app.world_mut().resource_mut::<UiState>();
+            let roll = state.game.dice_roll.as_mut().unwrap();
+            roll.sequence += 1;
+            roll.sides = 20;
+        }
+        app.update();
+        app.update();
+        assert!(app.world().resource::<Presentation>().awaiting_command);
+        assert!(
+            !app.world().resource::<DiceRoller>().busy(),
+            "fight dice must wait for Roll"
+        );
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_millis(100));
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .reset_all();
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::Enter);
+        app.update();
+        assert!(!app.world().resource::<Presentation>().awaiting_command);
+        assert!(app.world().resource::<DiceRoller>().busy());
     }
     fn press(entity: Entity) -> PointerPress {
         PointerPress {
@@ -321,5 +379,122 @@ mod tests {
             },
             count: 1,
         }
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct DiceDock;
+pub(crate) fn dice_dock(
+    mut commands: Commands,
+    state: Res<UiState>,
+    presentation: Res<Presentation>,
+    fonts: Option<Res<Fonts>>,
+    scene: Option<Res<DiceScene>>,
+    mut roller: ResMut<DiceRoller>,
+    roots: Query<Entity, With<DiceDock>>,
+    mut previous: Local<String>,
+) {
+    let (Some(fonts), Some(scene)) = (fonts, scene) else {
+        return;
+    };
+    let shown = !presentation.active
+        && matches!(
+            state.game.phase,
+            Phase::Bus | Phase::Move { .. } | Phase::Encounter(_)
+        );
+    let key = format!(
+        "{:?}",
+        (shown, &state.game.phase, state.picked, state.game.seed)
+    );
+    if shown {
+        let sides = if matches!(state.game.phase, Phase::Encounter(_)) {
+            20
+        } else {
+            6
+        };
+        let value = state
+            .game
+            .dice_roll
+            .as_ref()
+            .filter(|roll| roll.sides == sides)
+            .map_or(1, |roll| roll.value);
+        roller.show_preview(sides, value);
+    }
+    if *previous == key {
+        return;
+    }
+    *previous = key;
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    if !shown {
+        return;
+    }
+    let action = if matches!(state.game.phase, Phase::Bus) {
+        Some(UiAction::RollBus)
+    } else if matches!(state.game.phase, Phase::Encounter(_)) {
+        state
+            .picked
+            .filter(|index| {
+                state
+                    .game
+                    .hand
+                    .get(*index)
+                    .is_some_and(|id| state.data.cards[id].kind == CardKind::Action)
+            })
+            .map(|_| UiAction::PlayPicked)
+    } else {
+        None
+    };
+    let mut dock = commands.spawn((
+        DiceDock,
+        MapUiBlocker,
+        GlobalZIndex(20),
+        Node {
+            position_type: PositionType::Absolute,
+            right: Val::Px(16.),
+            bottom: Val::Px(CARD_PEEK + 20.),
+            width: Val::Px(140.),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            padding: UiRect::all(Val::Px(8.)),
+            border_radius: BorderRadius::all(Val::Px(14.)),
+            ..default()
+        },
+        BackgroundColor(PANEL),
+    ));
+    dock.with_children(|root| {
+        root.spawn((
+            ImageNode::new(scene.image.clone()),
+            Node {
+                width: Val::Px(110.),
+                height: Val::Px(110.),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ));
+        root.spawn(text(
+            &fonts,
+            if let Phase::Move { steps } = state.game.phase {
+                msg("movement-budget").arg("count", steps)
+            } else { msg(if matches!(state.game.phase, Phase::Bus) {
+                "movement-die-roll"
+            } else if action.is_some() {
+                "ux-dice-roll-command"
+            } else {
+                "ux-dice-select-card"
+            }) },
+            12.,
+            GOLD,
+        ));
+    });
+    if let Some(action) = action {
+        dock.insert((
+            action,
+            Hoverable {
+                base: PANEL,
+                hover: BUTTON_HOVER,
+            },
+        ));
     }
 }

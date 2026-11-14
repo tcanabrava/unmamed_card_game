@@ -42,6 +42,7 @@ pub(crate) enum UiAction {
     StoryBack,
     ReplayStory,
     RollBus,
+    ToggleMenu,
     SetTravelMode(ht_core::data::TravelMode),
     Inspect(String),
     Locate(String),
@@ -158,6 +159,7 @@ impl UiState {
                     }
                     Ok(())
                 }
+                UiAction::ToggleMenu => Ok(()),
                 UiAction::RollBus => self.game.roll_bus(),
                 UiAction::SetTravelMode(mode) => self.game.set_travel_mode(mode),
                 UiAction::Hand(i) => self.hand_click(i),

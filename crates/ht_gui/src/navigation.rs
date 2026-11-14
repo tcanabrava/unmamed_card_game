@@ -17,8 +17,6 @@ pub(crate) struct NavigationView {
 pub(crate) struct NavigationRoot;
 #[derive(Component)]
 pub(crate) struct Minimap;
-#[derive(Component)]
-pub(crate) struct PlayerIndicator;
 
 pub(crate) fn shortest_route(map: &ht_core::data::Map, from: &str, to: &str) -> Vec<String> {
     if map.node(from).is_none() || map.node(to).is_none() {
@@ -302,7 +300,6 @@ pub(crate) fn update_navigation(
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
     fonts: Option<Res<Fonts>>,
-    assets: Res<AssetServer>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     time: Res<Time>,
@@ -380,7 +377,7 @@ pub(crate) fn update_navigation(
                     left: Val::Px(16.),
                     top: Val::Px(TOP + 38.),
                     width: Val::Px(248.),
-                    height: Val::Px((window.height() - TOP - CARD_PEEK - 62.).max(180.)),
+
                     padding: UiRect::all(Val::Px(12.)),
                     row_gap: Val::Px(6.),
                     flex_direction: FlexDirection::Column,
@@ -391,10 +388,9 @@ pub(crate) fn update_navigation(
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
             .with_children(|container| {
-                container.spawn((ScrollablePanel, ScrollPosition::default(), Node {
-                    flex_grow: 1., min_height: Val::Px(0.), overflow: Overflow::scroll_y(),
+                container.spawn(Node {
                     flex_direction: FlexDirection::Column, row_gap: Val::Px(6.), ..default()
-                })).with_children(|mini| {
+                }).with_children(|mini| {
                 mini.spawn(bold(&fonts, msg("ui-map-n"), 13., TEXT));
                 mini.spawn((
                     Minimap,
@@ -429,30 +425,11 @@ pub(crate) fn update_navigation(
                     msg("ui-find-me-c"),
                     Some(UiAction::FindPlayer),
                 );
-                place_finder(mini, &fonts, &state, &exploration, &terrain);
+
                 });
-                movement_die(container, &fonts, &state, &assets);
+
             });
-            root.spawn((
-                PlayerIndicator,
-                MapUiBlocker,
-                UiAction::FindPlayer,
-                Node {
-                    position_type: PositionType::Absolute,
-                    padding: UiRect::axes(Val::Px(10.), Val::Px(6.)),
-                    border_radius: BorderRadius::all(Val::Px(18.)),
-                    ..default()
-                },
-                BackgroundColor(PLAYER_COLOR),
-                GlobalZIndex(4),
-                children![(
-                    Text::new(""),
-                    TranslatedText(msg("ui-you")),
-                    TextFont::from_font_size(15.).with_font(fonts.bold.clone()),
-                    TextColor(Color::srgb(0.02, 0.07, 0.1)),
-                    Pickable::IGNORE
-                )],
-            ));
+
         });
     view.stamp = stamp;
 }
@@ -488,59 +465,6 @@ pub(crate) fn animate_player(
     let scale = 24. * (1. + (time.elapsed_secs() * 3.).sin() * 0.12);
     for mut transform in &mut pulses {
         transform.scale = Vec3::splat(scale);
-    }
-}
-
-pub(crate) fn position_player_indicator(
-    motion: Option<Res<TravelMotion>>,
-    state: Res<UiState>,
-    terrain: Res<TerrainCache>,
-    window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
-    mut indicator: Query<(&mut Node, &Children), With<PlayerIndicator>>,
-    mut texts: Query<&mut TranslatedText>,
-) {
-    let Some(node) = state.game.map().node(&state.game.position) else {
-        return;
-    };
-    let position = motion.and_then(|m| m.position).unwrap_or_else(|| {
-        map_point(node, &terrain).extend(
-            node.building
-                .as_ref()
-                .map_or(terrain.navigation_height.max(MAP_HEIGHT) + 1., |b| {
-                    b.roof_z + 7.
-                }),
-        )
-    });
-    let projected = camera.0.world_to_viewport(camera.1, position);
-    let lo = Vec2::new(238., TOP + 52.);
-    let hi = Vec2::new(
-        (window.width() - RIGHT - 190.).max(lo.x),
-        (window.height() - CARD_PEEK - 65.).max(lo.y),
-    );
-    let p = projected.unwrap_or((lo + hi) * 0.5);
-    let clamped = p.clamp(lo, hi);
-    let offscreen = projected.is_err() || p.distance(clamped) > 20.;
-    for (mut node, children) in &mut indicator {
-        node.left = Val::Px(clamped.x + 15.);
-        node.top = Val::Px(clamped.y - 40.);
-        if let Some(child) = children.first()
-            && let Ok(mut text) = texts.get_mut(*child)
-        {
-            text.0 = if offscreen {
-                let delta = p - clamped;
-                let arrow = if delta.x.abs() > delta.y.abs() {
-                    if delta.x > 0. { "→" } else { "←" }
-                } else if delta.y > 0. {
-                    "↓"
-                } else {
-                    "↑"
-                };
-                msg("player-offscreen").arg("arrow", arrow)
-            } else {
-                msg("ui-you")
-            };
-        }
     }
 }
 
@@ -703,18 +627,4 @@ mod privacy_tests {
             assert_eq!(map_point(&legacy, &terrain), world(*p));
         }
     }
-}
-
-fn movement_die(parent: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, assets: &AssetServer) {
-    let enabled = matches!(state.game.phase, Phase::Bus);
-    let base = if enabled { Color::srgb(0.24, 0.19, 0.07) } else { PANEL };
-    let mut die = parent.spawn((Node { flex_shrink: 0., min_height: Val::Px(76.), padding: UiRect::all(Val::Px(10.)),
-        align_items: AlignItems::Center, column_gap: Val::Px(10.), border_radius: BorderRadius::all(Val::Px(14.)), ..default() }, BackgroundColor(base)));
-    die.with_children(|row| {
-        row.spawn((ImageNode::new(assets.load("ui/icons/dice.png")), Node { width: Val::Px(48.), height: Val::Px(48.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
-        row.spawn(bold(fonts, if enabled { msg("movement-die-roll") } else if let Phase::Move { steps } = state.game.phase {
-            msg("movement-budget").arg("count", steps)
-        } else { msg("movement-die-next-turn") }, 13., if enabled { GOLD } else { DIM }));
-    });
-    if enabled { die.insert((UiAction::RollBus, Hoverable { base, hover: BUTTON_HOVER })); }
 }

@@ -115,6 +115,9 @@ pub(crate) fn handle_clicks(
                 cam.last_cursor = None;
                 cam.pan = Vec2::ZERO;
                 cam.target = None;
+            } else if matches!(action, UiAction::ToggleMenu) {
+                if let Some(history) = history.as_mut() { history.menu_open = !history.menu_open; }
+                state.dirty = true;
             } else {
                 state.dispatch(action);
             }
@@ -128,6 +131,7 @@ pub(crate) fn handle_clicks(
 pub(crate) fn handle_keys(
     keys: Res<ButtonInput<KeyCode>>,
     motion: Option<Res<TravelMotion>>,
+    mut history: Option<ResMut<HistoryView>>,
     mut state: ResMut<UiState>,
     mut chooser: ResMut<RunChooser>,
     presentation: Option<Res<Presentation>>,
@@ -136,6 +140,12 @@ pub(crate) fn handle_keys(
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
+    if keys.just_pressed(KeyCode::Escape) && history.as_ref().is_some_and(|history| history.menu_open) {
+        if let Some(history) = history.as_mut() { history.menu_open = false; }
+        state.dirty = true;
+        return;
+    }
+
     if motion.as_ref().is_some_and(|m| m.busy()) || presentation.as_ref().is_some_and(|p| p.busy())
     {
         return;
