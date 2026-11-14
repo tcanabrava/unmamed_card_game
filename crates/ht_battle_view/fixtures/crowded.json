@@ -1,0 +1,92 @@
+{
+  "title": "Crowded dialog and long-label prototype",
+  "initial": "crowded",
+  "width": 680,
+  "states": {
+    "crowded": {
+      "heading": [
+        {
+          "text": "A very long opponent name to exercise wrapping and scrolling",
+          "size": 28,
+          "bold": true
+        },
+        {
+          "text": "Resolve 12 / 12 \u00b7 Patience 5 / 5"
+        }
+      ],
+      "intent": [
+        {
+          "text": "Several options, one decision",
+          "bold": true
+        },
+        {
+          "text": "This mock deliberately uses long labels and paragraphs. Resize the window to check whether each action remains usable."
+        }
+      ],
+      "details": [
+        {
+          "text": "Preview note 1: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        },
+        {
+          "text": "Preview note 2: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        },
+        {
+          "text": "Preview note 3: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        },
+        {
+          "text": "Preview note 4: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        },
+        {
+          "text": "Preview note 5: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        },
+        {
+          "text": "Preview note 6: Changing this JSON does not require recompiling Rust. Press R to load the latest valid version and Backspace to reset this scenario."
+        }
+      ],
+      "actions": [
+        {
+          "id": 101,
+          "label": "Try a lengthy negotiation proposal",
+          "next": "result"
+        },
+        {
+          "id": 102,
+          "label": "Offer evidence and ask for more time",
+          "next": "result"
+        },
+        {
+          "id": 103,
+          "label": "Pay the fee (not enough funds)",
+          "enabled": false,
+          "next": "result"
+        },
+        {
+          "id": 104,
+          "label": "Decline and leave",
+          "next": "result"
+        }
+      ]
+    },
+    "result": {
+      "heading": [
+        {
+          "text": "Action received",
+          "size": 26,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "The runner logs the selected action ID. Change each action's target to test a different branch."
+        }
+      ],
+      "actions": [
+        {
+          "id": 105,
+          "label": "Start over",
+          "next": "crowded"
+        }
+      ]
+    }
+  }
+}

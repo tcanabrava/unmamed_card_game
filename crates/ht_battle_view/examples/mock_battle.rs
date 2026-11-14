@@ -1,0 +1,123 @@
+//! Run with `cargo run --release -p ht_battle_view --example mock_battle -- FILE.json`.
+use bevy::prelude::*;
+use ht_battle_view::{
+    BattleAction, BattleDialog, BattleInputSystems, BattleViewPlugin, BattleViewSystems,
+    DialogText,
+    mock::{MockBattle, MockScenario},
+};
+use std::path::PathBuf;
+#[derive(Resource)]
+struct Source {
+    path: PathBuf,
+    error: Option<String>,
+}
+fn main() {
+    let mut path = None;
+    let mut check = false;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--check" => check = true,
+            "--help" | "-h" => {
+                println!(
+                    "mock_battle [--check] [FILE.json]\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
+                );
+                return;
+            }
+            _ if !arg.starts_with('-') && path.is_none() => path = Some(PathBuf::from(arg)),
+            _ => {
+                eprintln!("Unexpected argument: {arg}");
+                std::process::exit(2);
+            }
+        }
+    }
+    let path = path.unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/negotiation.json")
+    });
+    let scenario = match MockScenario::load(&path) {
+        Ok(scenario) => scenario,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+    };
+    if check {
+        println!(
+            "Valid mock: {} ({} states)",
+            scenario.title,
+            scenario.states.len()
+        );
+        return;
+    }
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: format!("Battle mock — {}", scenario.title),
+                resolution: (1000u32, 800u32).into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .add_plugins(BattleViewPlugin)
+        .insert_resource(ClearColor(Color::srgb(0.025, 0.03, 0.045)))
+        .insert_resource(MockBattle::new(scenario).expect("validated scenario"))
+        .insert_resource(Source { path, error: None })
+        .add_systems(Startup, |mut commands: Commands| {
+            commands.spawn((Camera2d, IsDefaultUiCamera));
+        })
+        .add_systems(
+            Update,
+            preview.after(BattleInputSystems).before(BattleViewSystems),
+        )
+        .run();
+}
+fn preview(
+    mut battle: ResMut<MockBattle>,
+    mut source: ResMut<Source>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut events: MessageReader<BattleAction>,
+    mut dialog: ResMut<BattleDialog>,
+    window: Single<&Window>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    if keys.just_pressed(KeyCode::Escape) {
+        exit.write(AppExit::Success);
+    }
+    if keys.just_pressed(KeyCode::KeyR) {
+        match MockScenario::load(&source.path).and_then(|scenario| battle.replace(scenario)) {
+            Ok(()) => source.error = None,
+            Err(error) => {
+                warn!("{error}");
+                source.error = Some(error);
+            }
+        }
+    }
+    if keys.just_pressed(KeyCode::Backspace) {
+        battle.reset();
+    }
+    for event in events.read() {
+        let previous = battle.state().to_owned();
+        if battle.act(*event) {
+            info!("Action {}: {previous} → {}", event.action, battle.state());
+        }
+    }
+    let mut next = battle.dialog(
+        Vec2::new(window.width(), window.height()),
+        default(),
+        default(),
+    );
+    next.footer.push(DialogText {
+        text: "R: reload · Backspace: reset · Escape: quit".into(),
+        size: 12.,
+        color: Color::srgb(0.7, 0.7, 0.7),
+        bold: false,
+    });
+    if let Some(error) = &source.error {
+        next.footer.push(DialogText {
+            text: format!("Reload failed (last valid mock retained): {error}"),
+            size: 12.,
+            color: Color::srgb(1., 0.35, 0.35),
+            bold: false,
+        });
+    }
+    dialog.0 = Some(next);
+}

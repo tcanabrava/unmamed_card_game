@@ -407,3 +407,19 @@ active modals/travel. Map-tooltip suppression remains in the host map system,
 which knows when a fight, exam or other modal blocks the map. Artwork remains
 retained independently of changes to fight controls. Draft/exam/end screens stay
 in the game because their flows are not part of the reusable fight dialog.
+
+## JSON battle controls and mock runner
+
+`assets/battle/actions.json` defines in-game control IDs, order, optional Fluent
+label IDs, availability and registered host command bindings. `battle_actions.rs`
+loads and validates it at startup; `battle_view.rs` uses the same definitions to
+build controls and dispatch their events. This is a UI configuration, not a new
+rule/effect interpreter.
+
+`ht_battle_view::mock` provides strict JSON mock states, styled text and action
+transitions with stale-event protection. `examples/mock_battle.rs` runs these
+through the real battle dialog; R reloads valid JSON, Backspace resets, and
+`--check` validates without creating a window. `fixtures/negotiation.json` and
+`fixtures/crowded.json` cover branching choices and layout stress. See the crate
+README for commands and schema examples. Mock scenarios have no `ht_core`
+dependency and never mutate a saved game.

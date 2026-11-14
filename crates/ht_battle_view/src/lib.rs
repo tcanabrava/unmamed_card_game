@@ -1,6 +1,7 @@
 //! Battle artwork, dialogs and controls driven by host-supplied presentation data.
 //! The host translates strings and consumes `BattleAction` messages; this crate
 //! never loads game content or applies game rules.
+pub mod mock;
 mod dialog;
 pub use dialog::*;
 use bevy::prelude::*;

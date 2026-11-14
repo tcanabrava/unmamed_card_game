@@ -11,6 +11,7 @@
 //! to be kept in sync by hand.
 
 mod battle_view;
+mod battle_actions;
 mod camera;
 mod card_animation;
 mod cards_plugin;
@@ -242,6 +243,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     }
     chooser.has_run = resumed || options.bot_steps > 0;
     let presentation = Presentation::for_game(&state.game);
+    let fight_actions = battle_actions::FightActions::load(options.assets.join("battle/actions.json"))
+        .unwrap_or_else(|error| panic!("Invalid battle actions: {error}"));
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -258,6 +261,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
                 ..default()
             }),
     )
+    .insert_resource(fight_actions)
     .insert_resource(state)
     .insert_resource(presentation)
     .insert_resource(chooser)

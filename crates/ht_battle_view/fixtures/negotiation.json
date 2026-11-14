@@ -1,0 +1,32 @@
+{
+  "title": "Negotiation prototype",
+  "initial": "opening",
+  "states": {
+    "opening": {
+      "heading": [{"text": "The gatekeeper", "size": 26, "bold": true}, {"text": "Resolve 6 / 6 · Patience 3 / 3"}],
+      "intent": [{"text": "Demand a permit", "bold": true}, {"text": "Next exchange: lose 2 patience unless you offer evidence."}],
+      "details": [{"text": "Try alternate button labels, order, colors and transitions in this file."}],
+      "actions": [
+        {"id": 10, "label": "Negotiate", "next": "counteroffer"},
+        {"id": 20, "label": "Walk away", "next": "retreat"},
+        {"id": 30, "label": "Show permit (missing)", "enabled": false, "next": "victory"}
+      ],
+      "footer": [{"text": "R: reload JSON · Backspace: reset · Escape: quit", "size": 12}]
+    },
+    "counteroffer": {
+      "heading": [{"text": "A counteroffer", "size": 26, "bold": true}, {"text": "Resolve 3 / 6 · Patience 2 / 3"}],
+      "intent": [{"text": "Offer a compromise", "bold": true}, {"text": "The next choice can finish this encounter."}],
+      "actions": [{"id": 70, "label": "Accept", "next": "victory"}, {"id": 80, "label": "Reject", "next": "retreat"}]
+    },
+    "victory": {
+      "heading": [{"text": "Agreement reached", "size": 26, "color": [0.3, 0.9, 0.5], "bold": true}],
+      "intent": [{"text": "Mock victory. No game rules or randomness were involved."}],
+      "actions": [{"id": 90, "label": "Try again", "next": "opening"}]
+    },
+    "retreat": {
+      "heading": [{"text": "You walked away", "size": 26, "bold": true}],
+      "intent": [{"text": "Try a different layout or action set, then reload."}],
+      "actions": [{"id": 90, "label": "Restart", "next": "opening"}]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 //! Game-specific opponent artwork and battle visibility.
+use crate::battle_actions::{FightActions, FightCommand};
 use crate::prelude::*;
 use bevy_fluent::Localization;
 use ht_battle_view::{
@@ -9,6 +10,7 @@ pub struct BattlePlugin;
 impl Plugin for BattlePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(BattleViewPlugin)
+            .init_resource::<FightActions>()
             .configure_sets(Update, BattleInputSystems.in_set(UiStage::Input))
             .add_systems(
                 Update,
@@ -132,6 +134,7 @@ fn apply_battle_actions(
     motion: Res<TravelMotion>,
     mut chooser: ResMut<RunChooser>,
     browser: Res<PileBrowser>,
+    actions: Res<FightActions>,
 ) {
     for event in events.read() {
         if !matches!(state.game.phase, Phase::Encounter(_))
@@ -144,11 +147,8 @@ fn apply_battle_actions(
         {
             continue;
         }
-        let action = match event.action {
-            0 => UiAction::PlayPicked,
-            1 => UiAction::Pass,
-            2 => UiAction::Flee,
-            _ => continue,
+        let Some(action) = actions.command(event.action) else {
+            continue;
         };
         state.dispatch(action);
         chooser.consume_keys = true;
@@ -162,6 +162,7 @@ fn describe_dialog(
     catalog: Option<Res<Localization>>,
     window: Single<&Window>,
     mut view: ResMut<BattleDialog>,
+    actions: Res<FightActions>,
 ) {
     view.0 = None;
     let Some(fonts) = fonts else {
@@ -308,31 +309,31 @@ fn describe_dialog(
             false,
         ));
     }
-    let mut controls = Vec::new();
-    if let Some(id) = state.picked.and_then(|index| game.hand.get(index)) {
-        let card = &state.data.cards[id];
-        let label = msg(match card.kind {
-            CardKind::Modifier => "card-remove",
-            CardKind::Help => "card-use-help",
-            CardKind::Action => "card-use-action",
+    let controls = actions
+        .0
+        .iter()
+        .filter_map(|action| {
+            let default_label = match action.command {
+                FightCommand::PlaySelected => {
+                    let id = state.picked.and_then(|index| game.hand.get(index))?;
+                    let card = &state.data.cards[id];
+                    msg(match card.kind {
+                        CardKind::Modifier => "card-remove",
+                        CardKind::Help => "card-use-help",
+                        CardKind::Action => "card-use-action",
+                    })
+                    .arg("card", content("card", id, "name", &card.name))
+                }
+                FightCommand::Pass => msg("ui-pass"),
+                FightCommand::Flee => msg("ui-flee"),
+            };
+            Some(DialogControl {
+                action: action.id,
+                label: translate(action.label.as_ref().map_or(default_label, msg)),
+                enabled: action.enabled,
+            })
         })
-        .arg("card", content("card", id, "name", &card.name));
-        controls.push(DialogControl {
-            action: 0,
-            label: translate(label),
-            enabled: true,
-        });
-    }
-    controls.push(DialogControl {
-        action: 1,
-        label: translate(msg("ui-pass")),
-        enabled: true,
-    });
-    controls.push(DialogControl {
-        action: 2,
-        label: translate(msg("ui-flee")),
-        enabled: true,
-    });
+        .collect();
     view.0 = Some(Dialog {
         revision: revision(&state),
         left: 16.,
@@ -392,6 +393,10 @@ mod dialog_tests {
             .init_resource::<Presentation>()
             .init_resource::<PileBrowser>()
             .init_resource::<BattleDialog>()
+            .insert_resource(
+                FightActions::parse(r#"[{"id":91,"command":"pass"},{"id":19,"command":"flee"}]"#)
+                    .unwrap(),
+            )
             .insert_resource(Fonts {
                 regular: default(),
                 bold: default(),
@@ -408,19 +413,19 @@ mod dialog_tests {
                 .iter()
                 .map(|control| control.action)
                 .collect::<Vec<_>>(),
-            [1, 2]
+            [91, 19]
         );
         let token = dialog.revision;
         app.world_mut().write_message(BattleAction {
             revision: token,
-            action: 1,
+            action: 91,
         });
         app.update();
         let after = revision(app.world().resource::<UiState>());
         assert_ne!(token, after);
         app.world_mut().write_message(BattleAction {
             revision: token,
-            action: 1,
+            action: 91,
         });
         app.update();
         assert_eq!(revision(app.world().resource::<UiState>()), after);

@@ -1,0 +1,5 @@
+[
+  {"id": 0, "command": "play_selected", "enabled": true},
+  {"id": 1, "command": "pass", "label": "ui-pass", "enabled": true},
+  {"id": 2, "command": "flee", "label": "ui-flee", "enabled": true}
+]
