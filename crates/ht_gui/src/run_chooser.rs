@@ -307,6 +307,7 @@ mod tests {
             inspected: Some("place_paris".into()),
             finder: PlaceFinder {
                 filter: PlaceFilter::Housing,
+                extra_filters: default(),
                 page: 2,
                 focus: Some("place_paris".into()),
             },

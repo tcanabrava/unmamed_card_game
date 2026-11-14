@@ -26,7 +26,9 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         Tooltip,
         Node {
             position_type: PositionType::Absolute,
-            padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
+            width: Val::Px(240.),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(Val::Px(8.)),
             border_radius: BorderRadius::all(Val::Px(6.0)),
             ..default()
         },
@@ -37,7 +39,9 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         children![(
             Text::new(""),
             TranslatedText(UiText::default()),
-            TextFont::from_font_size(14.0).with_font(fonts.bold.clone()),
+            Node { width: Val::Percent(100.), min_width: Val::Px(0.), ..default() },
+            TextLayout::linebreak(bevy::text::LineBreak::WordBoundary),
+            TextFont::from_font_size(12.0).with_font(fonts.regular.clone()),
             TextColor(TEXT),
             Pickable::IGNORE,
         )],

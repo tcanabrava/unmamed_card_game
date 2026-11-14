@@ -1,7 +1,7 @@
 //! A fog-aware destination finder, sorted by gameplay stop distance.
 use crate::prelude::*;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub(crate) enum PlaceFilter {
     #[default]
     All,
@@ -30,7 +30,7 @@ impl PlaceFilter {
             Self::Transport => msg("ui-transport"),
         }
     }
-    fn matches(self, kind: &str) -> bool {
+    pub(crate) fn matches(self, kind: &str) -> bool {
         match self {
             Self::All => kind != "street",
             Self::Housing => matches!(
@@ -47,8 +47,36 @@ impl PlaceFilter {
 #[derive(Debug, Default)]
 pub(crate) struct PlaceFinder {
     pub filter: PlaceFilter,
+    pub extra_filters: BTreeSet<PlaceFilter>,
     pub page: usize,
     pub focus: Option<String>,
+}
+
+impl PlaceFinder {
+    pub fn active(&self, filter: PlaceFilter) -> bool {
+        self.filter == filter || self.extra_filters.contains(&filter)
+    }
+    pub fn matches(&self, kind: &str) -> bool {
+        self.filter.matches(kind) || self.extra_filters.iter().any(|filter| filter.matches(kind))
+    }
+    pub fn toggle(&mut self, filter: PlaceFilter) {
+        if filter == PlaceFilter::All {
+            self.filter = PlaceFilter::All;
+            self.extra_filters.clear();
+        } else if self.filter == filter {
+            self.filter = self.extra_filters.pop_first().unwrap_or(PlaceFilter::All);
+        } else if !self.extra_filters.remove(&filter) {
+            if self.filter == PlaceFilter::All { self.filter = filter; }
+            else { self.extra_filters.insert(filter); }
+        }
+    }
+}
+/// Current position remains visible; filters never disclose categories in fog.
+pub(crate) fn map_place_visible(state: &UiState, node: &ht_core::data::MapNode,
+    exploration: &Exploration, terrain: &TerrainCache) -> bool {
+    node.id == state.game.position || state.inspected.as_deref() == Some(&node.id) || state.finder.filter == PlaceFilter::All || if exploration.known(map_point(node, terrain)) {
+        state.finder.matches(&node.kind)
+    } else { state.finder.filter == PlaceFilter::All }
 }
 
 #[derive(Debug)]
@@ -82,7 +110,7 @@ pub(crate) fn find_places(
         let known = exploration.known(p);
         let reachable = allowance.is_some_and(|steps| stops <= steps);
         if known {
-            if !state.finder.filter.matches(&node.kind) {
+            if !state.finder.matches(&node.kind) {
                 continue;
             }
         } else if state.finder.filter != PlaceFilter::All || !reachable {
@@ -160,7 +188,7 @@ pub(crate) fn place_finder(
     exploration: &Exploration,
     terrain: &TerrainCache,
 ) {
-    panel.spawn(bold(fonts, msg("ui-find-a-place"), 18., PLAYER_COLOR));
+    panel.spawn(bold(fonts, msg("filter-map-title"), 16., PLAYER_COLOR));
     panel
         .spawn(Node {
             flex_wrap: FlexWrap::Wrap,
@@ -173,114 +201,20 @@ pub(crate) fn place_finder(
                 chip(
                     filters,
                     fonts,
-                    filter.label(),
+                    msg(if state.finder.active(filter) { "filter-on" } else { "filter-off" }).arg("category", filter.label()),
                     Some(UiAction::FilterPlaces(filter)),
-                    state.finder.filter == filter,
+                    state.finder.active(filter),
                 );
             }
         });
     let entries = find_places(state, exploration, terrain);
-    if entries.is_empty() {
-        panel.spawn(text(
-            fonts,
-            msg("places-empty").arg("purpose", state.finder.filter.label()),
-            13.,
-            TEXT,
-        ));
-        return;
+    let count = entries.len();
+    let reachable = entries.iter().filter(|entry| entry.reachable).count();
+    let threats = entries.iter().filter(|entry| entry.known && entry.threat).count();
+    if matches!(state.game.phase, Phase::Move { .. }) {
+        panel.spawn(text(fonts, msg("filter-map-summary").arg("reachable", reachable).arg("threats", threats), 12., DIM));
     }
-    let page_size = 3;
-    let pages = entries.len().div_ceil(page_size);
-    let page = state.finder.page.min(pages - 1);
-    for entry in entries.iter().skip(page * page_size).take(page_size) {
-        let name = entry.label.clone();
-        let distance = if entry.stops == 0 {
-            msg("ui-you-are-here-alternate")
-        } else {
-            msg("place-distance").arg("count", entry.stops).arg(
-                "reachable",
-                if entry.reachable {
-                    msg("ui-reachable")
-                } else {
-                    UiText::Raw(String::new())
-                },
-            )
-        };
-        let base = if entry.reachable {
-            Color::srgb(0.08, 0.22, 0.25)
-        } else {
-            BUTTON
-        };
-        panel
-            .spawn((
-                UiAction::Locate(entry.id.clone()),
-                Hoverable {
-                    base,
-                    hover: BUTTON_HOVER,
-                },
-                Node {
-                    padding: UiRect::axes(Val::Px(8.), Val::Px(5.)),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: Val::Px(2.),
-                    border_radius: BorderRadius::all(Val::Px(5.)),
-                    ..default()
-                },
-                BackgroundColor(base),
-            ))
-            .with_children(|row| {
-                row.spawn(text(
-                    fonts,
-                    msg("place-threat-label")
-                        .arg("threat", if entry.threat { "▲ " } else { "" })
-                        .arg("place", name),
-                    12.,
-                    if entry.threat {
-                        BAD
-                    } else if entry.known {
-                        TEXT
-                    } else {
-                        DIM
-                    },
-                ));
-                row.spawn(text(
-                    fonts,
-                    distance,
-                    11.,
-                    if entry.reachable { PLAYER_COLOR } else { DIM },
-                ));
-            });
-    }
-    panel
-        .spawn(Node {
-            align_items: AlignItems::Center,
-            column_gap: Val::Px(8.),
-            ..default()
-        })
-        .with_children(|footer| {
-            chip(
-                footer,
-                fonts,
-                "‹",
-                (page > 0).then(|| UiAction::PlacePage(page - 1)),
-                false,
-            );
-            footer.spawn(text(
-                fonts,
-                msg("places-page")
-                    .arg("page", page + 1)
-                    .arg("pages", pages)
-                    .arg("count", entries.len()),
-                11.,
-                DIM,
-            ));
-            chip(
-                footer,
-                fonts,
-                "›",
-                (page + 1 < pages).then(|| UiAction::PlacePage(page + 1)),
-                false,
-            );
-        });
+    panel.spawn(text(fonts, msg("filter-map-count").arg("count", count), 12., DIM));
 }
 
 #[derive(Component)]
@@ -492,7 +426,7 @@ mod tests {
         assert_eq!(state.game.position, origin);
         assert_eq!(state.game.round, round);
         assert_eq!(exploration.fraction(), charted);
-        state.dispatch(UiAction::PlacePage(3));
+        state.finder.page = 3;
         state.dispatch(UiAction::FilterPlaces(PlaceFilter::Housing));
         assert_eq!(state.finder.page, 0);
         assert_eq!(state.finder.filter, PlaceFilter::Housing);
@@ -503,4 +437,30 @@ mod tests {
         assert_eq!(state.finder.filter, PlaceFilter::All);
         assert!(state.finder.focus.is_none());
     }
+    #[test]
+    fn toggles_combine_categories_and_change_map_visibility_without_playing_a_turn() {
+        let (mut state, mut exploration, terrain) = setup();
+        explore_all(&state, &mut exploration);
+        let origin = state.game.position.clone();
+        let round = state.game.round;
+        state.dispatch(UiAction::FilterPlaces(PlaceFilter::Housing));
+        assert!(state.map_dirty);
+        assert!(state.finder.matches("residence"));
+        assert!(!state.finder.matches("university"));
+        let university = state.game.map().nodes.iter().find(|node| node.kind == "university" && node.id != origin).unwrap();
+        assert!(!map_place_visible(&state, university, &exploration, &terrain));
+        state.dispatch(UiAction::FilterPlaces(PlaceFilter::Study));
+        assert!(state.finder.active(PlaceFilter::Housing));
+        assert!(state.finder.active(PlaceFilter::Study));
+        let university = state.game.map().nodes.iter().find(|node| node.kind == "university" && node.id != origin).unwrap();
+        assert!(map_place_visible(&state, university, &exploration, &terrain));
+        state.dispatch(UiAction::FilterPlaces(PlaceFilter::Housing));
+        assert!(!state.finder.active(PlaceFilter::Housing));
+        assert!(state.finder.active(PlaceFilter::Study));
+        state.dispatch(UiAction::FilterPlaces(PlaceFilter::Study));
+        assert!(state.finder.active(PlaceFilter::All));
+        assert_eq!(state.game.position, origin);
+        assert_eq!(state.game.round, round);
+    }
+
 }

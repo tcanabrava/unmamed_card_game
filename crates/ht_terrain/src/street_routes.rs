@@ -108,8 +108,8 @@ pub fn bake_with_positions(
                 let a = at(i);
                 let b = at(i + 1);
                 geometry.segments.push([
-                    [a[0], -a[1], elevation(a) + 0.8],
-                    [b[0], -b[1], elevation(b) + 0.8],
+                    [a[0], -a[1], elevation(a) + crate::roads::SURFACE_HEIGHT + 0.6],
+                    [b[0], -b[1], elevation(b) + crate::roads::SURFACE_HEIGHT + 0.6],
                 ]);
                 for mut triangle in crate::roads::road_triangles_with_caps(
                     &RoadSegment {
@@ -120,7 +120,7 @@ pub fn bake_with_positions(
                     4,
                 ) {
                     for p in &mut triangle {
-                        p[2] = elevation([p[0], -p[1]]) + 0.8;
+                        p[2] = elevation([p[0], -p[1]]) + crate::roads::SURFACE_HEIGHT + 0.6;
                     }
                     geometry.triangles.push(triangle);
                 }
@@ -146,7 +146,7 @@ pub fn bake_with_positions(
                     triangles: Vec::new(),
                     stops: [ride.from_access, ride.to_access]
                         .into_iter()
-                        .map(|p| [p[0], -p[1], elevation(p) + 1.])
+                        .map(|p| [p[0], -p[1], elevation(p) + crate::roads::SURFACE_HEIGHT + 0.8])
                         .collect(),
                 };
                 for pair in ride.points.windows(2) {
@@ -162,15 +162,15 @@ pub fn bake_with_positions(
                         let a = at(i);
                         let b = at(i + 1);
                         geometry.segments.push([
-                            [a[0], -a[1], elevation(a) + 1.],
-                            [b[0], -b[1], elevation(b) + 1.],
+                            [a[0], -a[1], elevation(a) + crate::roads::SURFACE_HEIGHT + 0.8],
+                            [b[0], -b[1], elevation(b) + crate::roads::SURFACE_HEIGHT + 0.8],
                         ]);
                         for mut triangle in crate::roads::road_triangles_with_caps(
                             &RoadSegment { a, b, width: 3. },
                             4,
                         ) {
                             for p in &mut triangle {
-                                p[2] = elevation([p[0], -p[1]]) + 1.;
+                                p[2] = elevation([p[0], -p[1]]) + crate::roads::SURFACE_HEIGHT + 0.8;
                             }
                             geometry.triangles.push(triangle);
                         }
@@ -232,8 +232,8 @@ pub fn bake_with_positions(
         for index in route {
             let road = &roads[index];
             link.segments.push([
-                [road.a[0], -road.a[1], elevation(road.a) + 0.8],
-                [road.b[0], -road.b[1], elevation(road.b) + 0.8],
+                [road.a[0], -road.a[1], elevation(road.a) + crate::roads::SURFACE_HEIGHT + 0.6],
+                [road.b[0], -road.b[1], elevation(road.b) + crate::roads::SURFACE_HEIGHT + 0.6],
             ]);
             let ribbon = RoadSegment {
                 a: road.a,
@@ -242,7 +242,7 @@ pub fn bake_with_positions(
             };
             for mut triangle in crate::roads::road_triangles_with_caps(&ribbon, 4) {
                 for p in &mut triangle {
-                    p[2] = elevation([p[0], -p[1]]) + 0.8;
+                    p[2] = elevation([p[0], -p[1]]) + crate::roads::SURFACE_HEIGHT + 0.6;
                 }
                 link.triangles.push(triangle);
             }
@@ -283,8 +283,8 @@ mod tests {
         assert_eq!(
             preview.links[0].segments,
             vec![
-                [[0., 0., 0.8], [200., 0., 0.8]],
-                [[200., 0., 0.8], [200., -200., 0.8]]
+                [[0., 0., crate::roads::SURFACE_HEIGHT + 0.6], [200., 0., crate::roads::SURFACE_HEIGHT + 0.6]],
+                [[200., 0., crate::roads::SURFACE_HEIGHT + 0.6], [200., -200., crate::roads::SURFACE_HEIGHT + 0.6]]
             ]
         );
         assert!(!preview.links[0].triangles.is_empty());

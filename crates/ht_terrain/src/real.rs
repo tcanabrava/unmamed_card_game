@@ -200,6 +200,34 @@ mod tests {
         }
     }
     #[test]
+    fn road_crossing_water_stays_above_it_on_flat_and_sloped_ground() {
+        for sloped in [false, true] {
+            let mut source = fixture();
+            if !sloped { source.heights_m.fill(200.); }
+            source.buildings.clear();
+            source.land = vec![RealLand {
+                kind: "water".into(),
+                rings: vec![vec![[0., 0.], [24., 0.], [24., 24.], [0., 24.]]],
+            }];
+            for bridge in [false, true] {
+                source.roads[0].bridge = bridge;
+                let bytes = crate::baked::bake_city_with_sources(&ht_map::Map::default(), Some(&source));
+                let city = crate::baked::load_city(&bytes, crate::Season::Summer).unwrap();
+                assert!(!city.water.positions.is_empty());
+                let water_height = city.water.positions.iter().map(|p| {
+                    p[2] - source.elevation([p[0], -p[1]])
+                }).fold(f32::NEG_INFINITY, f32::max);
+                let roads: Vec<_> = city.meshes.iter().flat_map(|mesh| &mesh.positions).collect();
+                assert!(!roads.is_empty());
+                for p in roads {
+                    let deck_height = p[2] - source.elevation([p[0], -p[1]]);
+                    assert!(deck_height > water_height + 0.1,
+                        "road deck {deck_height} must clear water {water_height}");
+                }
+            }
+        }
+    }
+    #[test]
     fn elevation_registration_and_interpolation() {
         let city = fixture();
         assert_eq!(city.elevation([0., 0.]), 0.);
@@ -242,7 +270,7 @@ mod tests {
             .collect();
         assert!(!roads.is_empty());
         for (p, _) in roads {
-            assert!((p[2] - (source.elevation([p[0], -p[1]]) + 0.2)).abs() < 0.001);
+            assert!((p[2] - (source.elevation([p[0], -p[1]]) + crate::roads::SURFACE_HEIGHT)).abs() < 0.001);
         }
         assert!(city.navigation_height > 24.);
     }

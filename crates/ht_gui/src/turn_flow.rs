@@ -100,6 +100,7 @@ pub(crate) fn turn_compass(parent: &mut ChildSpawnerCommands, fonts: &Fonts, gam
             } else {
                 panel.spawn(bold(fonts, cue.title, 15., GOLD));
             }
+            panel.spawn(text(fonts, cue.instruction, 13., TEXT));
         });
 }
 #[cfg(test)]

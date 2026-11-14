@@ -12,7 +12,7 @@ pub(crate) struct NextChoice {
     metres: u32,
 }
 
-fn value(game: &Game, effect: &Effect) -> i32 {
+pub(crate) fn value(game: &Game, effect: &Effect) -> i32 {
     let mut score = 0;
     for objective in &game.map().objective {
         score = score.max(match (objective, effect) {
@@ -261,11 +261,11 @@ pub(crate) fn movement_guidance(
     terrain: &TerrainCache,
 ) {
     let choices = next_choices(&state.game, exploration, terrain);
-    panel.spawn(bold(fonts, msg("ui-what-next"), 14., TEXT));
+    panel.spawn(bold(fonts, msg("ux-recommended"), 14., TEXT));
     if choices.is_empty() {
         panel.spawn(text(fonts,msg("ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions"),12.,DIM));
     }
-    for choice in choices {
+    for choice in choices.into_iter().take(1) {
         let distance = if choice.cost == 0 {
             msg("ui-here")
         } else {
@@ -289,7 +289,6 @@ pub(crate) fn movement_guidance(
             ));
         }
     }
-    panel.spawn(text(fonts,msg("ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk"),11.,DIM));
 }
 
 #[cfg(test)]

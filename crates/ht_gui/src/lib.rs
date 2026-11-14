@@ -37,6 +37,9 @@ mod navigation;
 mod overlay;
 mod palette;
 mod panels;
+mod radial_menu;
+mod route_arcs;
+mod next_steps;
 mod persistence;
 mod playtest;
 mod story;
@@ -99,7 +102,7 @@ mod prelude {
     pub(crate) use bevy::picking::pointer::PointerId;
     pub(crate) use bevy::picking::prelude::{PointerButton, PointerOut, PointerOver, PointerPress};
     pub(crate) use bevy::prelude::*;
-    pub(crate) use ht_core::data::{CardKind, EdgeKind, Effect, GameData};
+    pub(crate) use ht_core::data::{CardKind, Effect, GameData};
     pub(crate) use ht_core::game::{Game, Phase};
     pub(crate) use std::collections::{BTreeSet, VecDeque};
     pub(crate) use std::sync::Arc;
@@ -290,6 +293,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .add_plugins((
         GameLocalizationPlugin,
         CityMapPlugin,
+        radial_menu::PlaceMenuPlugin,
         battle_view::BattlePlugin,
         DicePlugin,
         CardsPlugin,

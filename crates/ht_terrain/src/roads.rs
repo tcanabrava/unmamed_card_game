@@ -1,4 +1,8 @@
 //! Straight road ribbons, baked from graph edges and district street grids.
+/// Road decks sit above the water overlay (terrain + 0.8).
+/// Route highlights must in turn sit above this surface.
+pub const SURFACE_HEIGHT: f32 = 1.2;
+
 use crate::{Cell, Terrain};
 use ht_map::{EdgeKind, Map};
 use std::collections::BTreeSet;
@@ -155,7 +159,7 @@ pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3
     }
     let radius = road.width * 0.5;
     let n = [-dy / length * radius, dx / length * radius];
-    let p = |c: [f32; 2], side: f32| [c[0] + n[0] * side, c[1] + n[1] * side, 0.2];
+    let p = |c: [f32; 2], side: f32| [c[0] + n[0] * side, c[1] + n[1] * side, SURFACE_HEIGHT];
     let mut triangles = vec![
         [p(a, -1.), p(b, -1.), p(b, 1.)],
         [p(a, -1.), p(b, 1.), p(a, 1.)],
@@ -171,10 +175,10 @@ pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3
                 [
                     center[0] + angle.cos() * radius,
                     center[1] + angle.sin() * radius,
-                    0.2,
+                    SURFACE_HEIGHT,
                 ]
             };
-            triangles.push([[center[0], center[1], 0.2], rim(i), rim(i + 1)]);
+            triangles.push([[center[0], center[1], SURFACE_HEIGHT], rim(i), rim(i + 1)]);
         }
     }
     triangles
@@ -206,7 +210,7 @@ mod tests {
         }
         for [a, b, c] in triangles {
             assert!((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.0);
-            assert_eq!(a[2], 0.2);
+            assert_eq!(a[2], SURFACE_HEIGHT);
         }
     }
 

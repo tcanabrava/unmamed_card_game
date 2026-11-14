@@ -1,0 +1,469 @@
+//! Place actions anchored to map geometry, with the same legality as keyboard actions.
+use crate::prelude::*;
+
+pub(crate) struct PlaceMenuPlugin;
+impl Plugin for PlaceMenuPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, (rebuild, header_hints).in_set(UiStage::MapOverlays))
+            .add_systems(
+                PostUpdate,
+                position
+                    .after(bevy::transform::TransformSystems::Propagate)
+                    .after(bevy::camera::CameraUpdateSystems)
+                    .before(bevy::ui::UiSystems::Layout),
+            );
+    }
+}
+#[derive(Component)]
+struct PlaceMenu {
+    point: Vec3,
+}
+#[derive(Component)]
+pub(crate) struct HeaderHint(pub UiText);
+#[derive(Component)]
+struct ActionHint(UiText);
+
+fn rebuild(
+    mut commands: Commands,
+    state: Res<UiState>,
+    terrain: Res<TerrainCache>,
+    exploration: Res<Exploration>,
+    motion: Res<TravelMotion>,
+    fonts: Option<Res<Fonts>>,
+    roots: Query<Entity, With<PlaceMenu>>,
+    mut previous: Local<String>,
+) {
+    let Some(fonts) = fonts else {
+        return;
+    };
+    let game = &state.game;
+    let id = if matches!(game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node) {
+        state
+            .inspected
+            .as_deref()
+            .or_else(|| matches!(game.phase, Phase::Node).then_some(game.position.as_str()))
+    } else {
+        None
+    };
+    let key = format!(
+        "{:?}",
+        (
+            id,
+            &game.phase,
+            &game.student,
+            game.round,
+            game.seed,
+            game.map_index,
+            exploration.revision,
+            motion.busy(),
+            terrain.navigation_height
+        )
+    );
+    if *previous == key {
+        return;
+    }
+    *previous = key;
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    if motion.busy() {
+        return;
+    }
+    let Some(node) = id.and_then(|id| game.map().node(id)) else {
+        return;
+    };
+    let choices: Vec<(UiText, Option<UiAction>)> =
+        if matches!(game.phase, Phase::Node) && node.id == game.position {
+            game.node_options()
+                .iter()
+                .enumerate()
+                .filter(|(_, option)| !matches!(option.kind, ht_core::game::NodeOptionKind::Leave))
+                .map(|(i, option)| {
+                    (
+                        msg("numbered-choice")
+                            .arg("number", i + 1)
+                            .arg("choice", if matches!(option.kind, ht_core::game::NodeOptionKind::Exit) {
+                                msg("action-next-chapter")
+                            } else { node_option_text(game, option) }),
+                        option.available.then_some(UiAction::NodeOption(i)),
+                    )
+                })
+                .collect()
+        } else {
+            vec![
+                (
+                    msg("ui-travel-here"),
+                    game.destinations()
+                        .iter()
+                        .any(|(id, _)| id == &node.id)
+                        .then(|| UiAction::Travel(node.id.clone())),
+                ),
+
+            ]
+        };
+    let point = map_point(node, &terrain).extend(
+        node.building
+            .as_ref()
+            .map_or(terrain.navigation_height.max(MAP_HEIGHT) + 1., |b| {
+                b.roof_z + 7.
+            }),
+    );
+    commands
+        .spawn((
+            PlaceMenu { point },
+            UiTransform::IDENTITY,
+            GlobalZIndex(18),
+            Pickable::IGNORE,
+            Node {
+                position_type: PositionType::Absolute,
+                width: Val::Px(432.),
+                height: Val::Px(400.),
+                ..default()
+            },
+        ))
+        .with_children(|root| {
+            let recommended = recommended_option(game);
+            for (i, (label, action)) in choices.iter().enumerate() {
+                let offset = choice_offset(i, choices.len());
+                root.spawn((
+                    MapUiBlocker,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: Val::Px(216. + offset.x - 64.),
+                        top: Val::Px(200. + offset.y - 28.),
+                        width: Val::Px(128.),
+                        height: Val::Px(56.),
+                        ..default()
+                    },
+                ))
+                .with_children(|slot| {
+                    let enabled = action.is_some();
+                    let mut choice = slot.spawn((
+                        Node {
+                            width: Val::Percent(100.),
+                            height: Val::Px(56.),
+                            flex_direction: FlexDirection::Column,
+                            row_gap: Val::Px(4.),
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            padding: UiRect::all(Val::Px(8.)),
+                            border: UiRect::all(Val::Px(1.)),
+                            border_radius: BorderRadius::all(Val::Px(32.)),
+                            ..default()
+                        },
+                        BackgroundColor(if enabled { BUTTON } else { PANEL }),
+                        BorderColor::all(if recommended == Some(i) { GOLD } else { DIM }),
+                    ));
+                    choice.with_child(text(
+                        &fonts,
+                        label.clone(),
+                        12.,
+                        if enabled { TEXT } else { DIM },
+                    ));
+                    if matches!(game.phase, Phase::Node) && node.id == game.position {
+                        choice.insert((
+                            ActionHint(option_details(game, i)),
+                            bevy::picking::hover::Hovered::default(),
+                        ));
+                    } else {
+                        let mut details = vec![travel_status(&game.phase, node.id == game.position,
+                            game.travel_distances().contains_key(&node.id))];
+                        if game.travel_distances().contains_key(&node.id) {
+                            details.push(journey_text(game, &node.id));
+                        }
+                        choice.insert((ActionHint(text_list(details)), bevy::picking::hover::Hovered::default()));
+                    }
+
+                    if let Some(action) = action {
+                        choice.insert((
+                            action.clone(),
+                            Hoverable {
+                                base: BUTTON,
+                                hover: BUTTON_HOVER,
+                            },
+                        ));
+                    }
+                });
+            }
+        });
+}
+
+fn choice_offset(index: usize, count: usize) -> Vec2 {
+    let angle =
+        -std::f32::consts::FRAC_PI_2 + index as f32 * std::f32::consts::TAU / count.max(1) as f32;
+    Vec2::new(angle.cos() * 144., angle.sin() * 144.)
+}
+fn position(
+    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
+    window: Single<&Window>,
+    mut menus: Query<(&PlaceMenu, &mut Node, &mut Visibility, &mut UiTransform)>,
+) {
+    for (menu, mut node, mut visibility, mut transform) in &mut menus {
+        let Ok(point) = camera.0.world_to_viewport(camera.1, menu.point) else {
+            *visibility = Visibility::Hidden;
+            continue;
+        };
+        *visibility = Visibility::Inherited;
+        // Keep choices inside the map on small windows and near the viewport edges.
+        let left = 280_f32.min((window.width() - RIGHT).max(1.) * 0.35);
+        let width = (window.width() - RIGHT - left).max(1.);
+        let height = (window.height() - TOP - CARD_PEEK).max(1.);
+        let scale = (width / 432.).min(height / 400.).min(1.);
+        let center = Vec2::new(
+            point.x.clamp(
+                left + 216. * scale,
+                (left + width - 216. * scale).max(left + 216. * scale),
+            ),
+            point.y.clamp(
+                TOP + 200. * scale,
+                (TOP + height - 200. * scale).max(TOP + 200. * scale),
+            ),
+        );
+        node.left = Val::Px(center.x - 216.);
+        node.top = Val::Px(center.y - 200.);
+        // Scale around the center; the menu still tracks the selected building while panning.
+        transform.scale = Vec2::splat(scale);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn housing_preview_discloses_encounter_and_conditional_rewards() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        game.position = game
+            .map()
+            .nodes
+            .iter()
+            .find(|node| node.kind == "residence")
+            .unwrap()
+            .id
+            .clone();
+        game.phase = Phase::Node;
+        let preview = option_preview(&game, 0).english();
+        assert!(preview.contains("Encounter"));
+        assert!(preview.contains("On victory"));
+        game.student.money = 0;
+        assert_eq!(
+            recommended_option(&game),
+            None,
+            "cannot recommend an unaffordable victory cost"
+        );
+    }
+
+    #[test]
+    fn housing_details_keep_override_rents_and_next_due_round_explicit() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        game.position = game
+            .map()
+            .nodes
+            .iter()
+            .find(|node| node.kind == "cheap_residence")
+            .unwrap()
+            .id
+            .clone();
+        game.phase = Phase::Node;
+        assert!(option_details(&game, 0).english().contains("€300"));
+        assert!(option_details(&game, 0).english().contains("after victory"));
+        let interval = game.data.config.rent_interval;
+        game.round = interval;
+        assert!(
+            housing_details(&game)
+                .english()
+                .contains(&format!("in {interval} rounds"))
+        );
+        game.round = interval - 1;
+        assert!(housing_details(&game).english().contains("in 1 round."));
+    }
+
+    #[test]
+    fn choices_are_spaced_evenly_around_the_place() {
+        for count in 1..=6 {
+            for i in 0..count {
+                assert!((choice_offset(i, count).length() - 144.).abs() < 0.001);
+                for j in i + 1..count {
+                    assert!(choice_offset(i, count).distance(choice_offset(j, count)) > 140.);
+                }
+            }
+        }
+    }
+}
+
+#[derive(Component)]
+struct HeaderHintRoot;
+fn header_hints(
+    mut commands: Commands,
+    hints: Query<(&bevy::picking::hover::Hovered, &HeaderHint)>,
+    actions: Query<(&bevy::picking::hover::Hovered, &ActionHint)>,
+    roots: Query<Entity, With<HeaderHintRoot>>,
+    fonts: Option<Res<Fonts>>,
+    window: Single<&Window>,
+) {
+    for root in &roots {
+        commands.entity(root).despawn();
+    }
+    let Some(fonts) = fonts else {
+        return;
+    };
+    let action = actions
+        .iter()
+        .find(|(hover, _)| hover.get())
+        .map(|(_, hint)| hint.0.clone());
+    let hint = action.clone().or_else(|| {
+        hints
+            .iter()
+            .find(|(hover, _)| hover.get())
+            .map(|(_, hint)| hint.0.clone())
+    });
+    let Some(hint) = hint else {
+        return;
+    };
+    let Some(cursor) = window.cursor_position() else {
+        return;
+    };
+    commands
+        .spawn((
+            HeaderHintRoot,
+            Pickable::IGNORE,
+            GlobalZIndex(1000),
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(cursor.x.min((window.width() - 248.).max(0.))),
+                top: Val::Px(if action.is_some() {
+                    (cursor.y + 18.).min((window.height() - 240.).max(TOP))
+                } else {
+                    TOP + 4.
+                }),
+                width: Val::Px(240_f32.min((window.width() - 16.).max(1.))),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::all(Val::Px(8.)),
+                border_radius: BorderRadius::all(Val::Px(6.)),
+                ..default()
+            },
+            BackgroundColor(PANEL),
+        ))
+        .with_child((text(&fonts, hint, 12., TEXT),
+            Node { width: Val::Percent(100.), min_width: Val::Px(0.), ..default() },
+            TextLayout::linebreak(bevy::text::LineBreak::WordBoundary)));
+}
+
+fn recommended_option(game: &Game) -> Option<usize> {
+    use ht_core::game::NodeOptionKind;
+    let node = game.map().node(&game.position)?;
+    let kind = game.data.node_types.get(&node.kind)?;
+    game.node_options().iter().enumerate().filter_map(|(index, option)| {
+        let NodeOptionKind::Action(action) = option.kind else { return None; };
+        if !option.available { return None; }
+        let action = &kind.actions[action];
+        if action.on_win.iter().any(|effect| matches!(effect, Effect::Money { amount } if *amount < -game.student.money)) { return None; }
+        let score = action.effects.iter().chain(&action.on_win)
+            .map(|effect| crate::guidance::value(game, effect)).max().unwrap_or(0);
+        (score > 0).then_some((index, score))
+    }).max_by_key(|(_, score)| *score).map(|(index, _)| index)
+}
+fn option_preview(game: &Game, index: usize) -> UiText {
+    use ht_core::game::NodeOptionKind;
+    let Some(option) = game.node_options().get(index).cloned() else {
+        return UiText::default();
+    };
+    match option.kind {
+        NodeOptionKind::Action(index) => {
+            let node = game.map().node(&game.position).unwrap();
+            let action = &game.data.node_types[&node.kind].actions[index];
+            let mut parts = Vec::new();
+            if !action.effects.is_empty() {
+                parts.push(effects_text(&action.effects));
+            }
+            if let Some(enemy) = &action.encounter {
+                parts.push(msg("ux-action-encounter").arg(
+                    "enemy",
+                    content("enemy", enemy, "name", &game.data.enemies[enemy].name),
+                ));
+                if !action.on_win.is_empty() {
+                    parts
+                        .push(msg("ux-action-on-win").arg("effects", effects_text(&action.on_win)));
+                }
+            }
+            if !option.available {
+                parts.push(msg("ux-action-unaffordable"));
+            }
+            if parts.is_empty() {
+                UiText::default()
+            } else {
+                text_list(parts)
+            }
+        }
+        NodeOptionKind::Leave => msg("ux-action-end-turn"),
+        NodeOptionKind::Rest => effects_text(&[
+            Effect::Draw {
+                amount: game.data.config.rest_draw,
+            },
+            Effect::Social {
+                amount: game.data.config.rest_social,
+            },
+        ]),
+        NodeOptionKind::Exit => {
+            if game.objective_met() {
+                msg("ux-exit-ready-action")
+            } else {
+                msg("ux-action-exit-locked")
+            }
+        }
+    }
+}
+
+/// Base rent is explicit: future seasonal multipliers can change the amount paid.
+pub(crate) fn housing_details(game: &Game) -> UiText {
+    let interval = game.data.config.rent_interval.max(1);
+    msg("ux-housing-details")
+        .arg(
+            "housing",
+            content("housing", &game.housing().id, "name", &game.housing().name),
+        )
+        .arg("rent", game.student.rent)
+        .arg("interval", interval)
+        .arg("rounds", interval - game.round % interval)
+}
+fn option_details(game: &Game, index: usize) -> UiText {
+    use ht_core::game::NodeOptionKind;
+    let mut parts = vec![option_preview(game, index)];
+    if let Some(option) = game.node_options().get(index)
+        && let NodeOptionKind::Action(action) = option.kind
+        && let Some(node) = game.map().node(&game.position)
+    {
+        let action = &game.data.node_types[&node.kind].actions[action];
+        let effects = if action.encounter.is_some() {
+            &action.on_win
+        } else {
+            &action.effects
+        };
+        for effect in effects {
+            if let Effect::SetHousing { tier, rent } = effect {
+                let Some(housing) = game
+                    .data
+                    .housing_index(tier)
+                    .map(|index| &game.data.config.housing[index])
+                else {
+                    continue;
+                };
+                let label = if action.encounter.is_some() {
+                    "ux-housing-after-victory"
+                } else {
+                    "ux-housing-after-action"
+                };
+                parts.push(
+                    msg(label)
+                        .arg("rent", rent.unwrap_or(housing.rent))
+                        .arg("interval", game.data.config.rent_interval),
+                );
+            }
+        }
+    }
+    text_list(parts)
+}

@@ -49,7 +49,6 @@ pub(crate) enum UiAction {
     Inspect(String),
     Locate(String),
     FilterPlaces(PlaceFilter),
-    PlacePage(usize),
     CloseInspection,
     FindPlayer,
     Hand(usize),
@@ -114,8 +113,7 @@ impl UiState {
                 | UiAction::StoryBack
                 | UiAction::ReplayStory
         ) || matches!(action,UiAction::Hand(i) if self.picked!=Some(i) || matches!(self.game.phase,Phase::Encounter(_)) && self.game.hand.get(i).is_some_and(|id|self.data.cards[id].kind==CardKind::Modifier));
-        let filter_only = matches!(action, UiAction::PlacePage(_))
-            || matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
+        let filter_only = matches!(action, UiAction::FilterPlaces(_)) && self.inspected.is_none();
         let hand_before = self.game.hand.clone();
         let map_before = self.game.map_index;
         let was_encounter = matches!(self.game.phase, Phase::Encounter(_));
@@ -129,14 +127,11 @@ impl UiState {
                     Ok(())
                 }
                 UiAction::FilterPlaces(filter) => {
-                    self.finder.filter = filter;
+                    self.finder.toggle(filter);
+                    self.map_dirty = true;
                     self.finder.page = 0;
                     self.finder.focus = None;
                     self.inspected = None;
-                    Ok(())
-                }
-                UiAction::PlacePage(page) => {
-                    self.finder.page = page;
                     Ok(())
                 }
                 UiAction::Inspect(node) => {
@@ -148,6 +143,9 @@ impl UiState {
                     Ok(())
                 }
                 UiAction::FindPlayer => {
+                    self.inspected = None;
+                    self.finder.focus = None;
+                    self.map_dirty = true;
                     self.recenter = true;
                     Ok(())
                 }
@@ -339,6 +337,7 @@ mod navigation_tests {
         state.dispatch(UiAction::FindPlayer);
         assert_eq!(state.game.position, start);
         assert!(state.recenter);
+        assert!(state.inspected.is_none(), "Find me returns from a remote preview");
         state.dispatch(UiAction::Travel(destination.clone()));
         assert_eq!(state.game.position, destination);
         assert!(state.inspected.is_none());

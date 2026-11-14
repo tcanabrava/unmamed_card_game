@@ -202,8 +202,7 @@ pub(crate) fn handle_keys(
         KeyCode::Digit9,
     ];
     if keys.just_pressed(KeyCode::Escape) && state.inspected.is_some() {
-        state.inspected = None;
-        state.touch();
+        state.dispatch(UiAction::CloseInspection);
     }
     if keys.just_pressed(KeyCode::KeyC) {
         state.recenter = true;
@@ -226,7 +225,7 @@ pub(crate) fn handle_keys(
         Phase::Bus if keys.just_pressed(KeyCode::Space) => Some(UiAction::RollBus),
         Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyP) => Some(UiAction::Pass),
         Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyF) => Some(UiAction::Flee),
-        Phase::Node => digit.map(UiAction::NodeOption),
+        Phase::Node if state.inspected.as_deref().is_none_or(|id| id == state.game.position) => digit.map(UiAction::NodeOption),
         Phase::Draft { .. } => digit.map(UiAction::Draft),
         Phase::FinalExam(_) => digit.map(UiAction::Answer),
         Phase::GameOver { .. } if keys.just_pressed(KeyCode::KeyN) => Some(UiAction::NewGame),
@@ -265,6 +264,7 @@ pub(crate) fn node_at(
         .map()
         .nodes
         .iter()
+        .filter(|n| map_place_visible(state, n, exploration, terrain))
         .filter(|n| {
             exploration.known(map_point(n, &terrain))
                 || n.id == state.game.map().exit
@@ -410,6 +410,7 @@ pub(crate) fn node_at_screen(
         .map()
         .nodes
         .iter()
+        .filter(|n| map_place_visible(state, n, exploration, terrain))
         .filter(|n| {
             exploration.known(map_point(n, terrain))
                 || n.id == state.game.map().exit

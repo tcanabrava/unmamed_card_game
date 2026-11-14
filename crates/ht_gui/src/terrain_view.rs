@@ -26,7 +26,6 @@ pub(crate) struct TerrainCache {
     pub(crate) route_notice: UiText,
     pub(crate) building_sites: std::collections::BTreeMap<String, (String, bool, u32, String)>,
     route_key: Option<(String, Option<String>, u64, ht_core::data::TravelMode)>,
-    route_mesh: Option<Handle<Mesh>>,
     pub(crate) navigation_height: f32,
     pub(crate) bounds: Option<MapBounds>,
     pub(crate) map_units_per_metre: Option<f32>,
@@ -227,22 +226,7 @@ pub(crate) fn update_terrain(
         perceptual_roughness: 0.9,
         ..default()
     });
-    let route_material = materials.add(StandardMaterial {
-        base_color: Color::WHITE,
-        unlit: true,
-        ..default()
-    });
-    let route_handle = meshes.add(empty_city_mesh());
-    commands.spawn((
-        CityTerrain,
-        NoFrustumCulling,
-        Mesh3d(route_handle.clone()),
-        MeshMaterial3d(route_material.clone()),
-        Transform::default(),
-        Pickable::IGNORE,
-    ));
-    cache.route_mesh = Some(route_handle.clone());
-    let mut handles = vec![ground_mesh, route_handle];
+    let mut handles = vec![ground_mesh];
     if !city.water.positions.is_empty() {
         let mut water = Mesh::new(
             bevy::mesh::PrimitiveTopology::TriangleList,
@@ -303,7 +287,6 @@ pub(crate) fn update_terrain(
         ground_material,
         building_material,
         faded_material,
-        route_material,
     ];
     cache.image = Some(image);
     cache.key = Some(key);
@@ -474,7 +457,6 @@ pub(crate) fn update_street_preview(
     mut terrain: ResMut<TerrainCache>,
     mut buildings: Query<&mut RouteBuildings>,
     motion: Option<Res<TravelMotion>>,
-    mut meshes: ResMut<Assets<Mesh>>,
 ) {
     if motion.as_ref().is_some_and(|m| m.busy()) {
         return;
@@ -494,7 +476,6 @@ pub(crate) fn update_street_preview(
         .as_deref()
         .map(|s| shortest_route(state.game.map(), &state.game.position, s))
         .unwrap_or_default();
-    let mut triangles = Vec::new();
     let mut segments = Vec::new();
     let mut missing = 0;
     let journey = if state.game.travel_mode == ht_core::data::TravelMode::Transit {
@@ -512,7 +493,6 @@ pub(crate) fn update_street_preview(
     } else {
         None
     };
-    let mut ride_triangles = Vec::new();
     let mut ride_segments = Vec::new();
     let mut boarding_markers = Vec::new();
     if let Some(journey) = &journey {
@@ -521,14 +501,12 @@ pub(crate) fn update_street_preview(
                 ht_core::data::TransitLeg::Walk { roads } => {
                     for &i in roads {
                         let g = &terrain.streets.shared[i];
-                        triangles.extend_from_slice(&g.triangles);
                         segments.extend_from_slice(&g.segments);
                     }
                 }
                 ht_core::data::TransitLeg::Ride { rides } => {
                     for &i in rides {
                         let g = &terrain.streets.transit_rides[i];
-                        ride_triangles.extend_from_slice(&g.triangles);
                         ride_segments.extend_from_slice(&g.segments);
                         boarding_markers.extend_from_slice(&g.stops);
                     }
@@ -543,11 +521,9 @@ pub(crate) fn update_street_preview(
             .iter()
             .find(|l| (l.a == pair[0] && l.b == pair[1]) || (l.b == pair[0] && l.a == pair[1]))
         {
-            triangles.extend_from_slice(&link.triangles);
             segments.extend_from_slice(&link.segments);
             for &index in &link.indices {
                 let road = &terrain.streets.shared[index];
-                triangles.extend_from_slice(&road.triangles);
                 segments.extend_from_slice(&road.segments);
             }
         } else {
@@ -583,27 +559,6 @@ pub(crate) fn update_street_preview(
     terrain.route_segments = segments;
     terrain.ride_segments = ride_segments;
     terrain.boarding_markers = boarding_markers;
-    if let Some(handle) = &terrain.route_mesh {
-        let walk_count = triangles.len() * 3;
-        let positions: Vec<_> = triangles
-            .into_iter()
-            .chain(ride_triangles)
-            .flatten()
-            .collect();
-        let normals = vec![[0., 0., 1.]; positions.len()];
-        let colors: Vec<_> = (0..positions.len())
-            .map(|i| {
-                if i < walk_count {
-                    GOLD.to_linear().to_f32_array()
-                } else {
-                    PLAYER_COLOR.to_linear().to_f32_array()
-                }
-            })
-            .collect();
-        if let Some(mut mesh) = meshes.get_mut(handle) {
-            *mesh = city_mesh(&positions, &normals, &colors);
-        }
-    }
     for mut batch in &mut buildings {
         let mask: Vec<_> = batch
             .baked

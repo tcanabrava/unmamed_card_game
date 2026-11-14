@@ -75,7 +75,7 @@ pub(crate) fn place_badge(kind: &str) -> &'static str {
 }
 
 /// Inspection never moves the player; explain what currently permits travel.
-fn travel_status(phase: &Phase, current: bool, connected: bool) -> UiText {
+pub(crate) fn travel_status(phase: &Phase, current: bool, connected: bool) -> UiText {
     if current {
         return match phase {
             Phase::Move { .. } => msg("ui-stay-here-to-choose-an-action"),
@@ -98,322 +98,6 @@ fn travel_status(phase: &Phase, current: bool, connected: bool) -> UiText {
     }
 }
 
-fn inspector(
-    root: &mut ChildSpawnerCommands,
-    fonts: &Fonts,
-    state: &UiState,
-    exploration: &Exploration,
-    terrain: &TerrainCache,
-    height: f32,
-) {
-    root.spawn((
-        ScrollablePanel,
-        ScrollPosition::default(),
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Px(16.),
-            top: Val::Px(TOP + 346.),
-            width: Val::Px(282.),
-            max_height: Val::Px((height - TOP - 346. - CARD_PEEK - 24.).max(130.)),
-            overflow: Overflow::scroll_y(),
-            flex_direction: FlexDirection::Column,
-            padding: UiRect::all(Val::Px(12.)),
-            row_gap: Val::Px(7.),
-            border_radius: BorderRadius::all(Val::Px(9.)),
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.96)),
-    ))
-    .with_children(|outer| {
-        outer
-            .spawn(Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(7.),
-                flex_shrink: 0.,
-                ..default()
-            })
-            .with_children(|panel| {
-                let g = &state.game;
-                let selected = state.inspected.as_deref().and_then(|id| g.map().node(id));
-                let Some(node) = selected else {
-                    place_finder(panel, fonts, state, exploration, terrain);
-                    return;
-                };
-                let known = exploration.known(map_point(node, terrain));
-                panel.spawn(text(
-                    fonts,
-                    if node.id == g.position {
-                        msg("ui-current-place-alternate")
-                    } else {
-                        msg("ui-destination-preview")
-                    },
-                    11.,
-                    PLAYER_COLOR,
-                ));
-                panel.spawn(bold(
-                    fonts,
-                    if known {
-                        msg("place-badge")
-                            .arg("badge", place_badge(&node.kind))
-                            .arg("place", place_name(g, &node.id))
-                    } else {
-                        msg("ui-unexplored-stop")
-                    },
-                    18.,
-                    TEXT,
-                ));
-                let (location, hint) = location_description(terrain, &node.id, known);
-                panel.spawn(text(fonts, location, 11., DIM));
-                if let Some(hint) = hint {
-                    panel.spawn(text(fonts, hint, 11., DIM));
-                }
-                if exploration.visible(map_point(node, terrain)) {
-                    if let Some(enemy) = g.node_enemies.get(&node.id) {
-                        panel.spawn(bold(
-                            fonts,
-                            msg("threat-name").arg(
-                                "name",
-                                content("enemy", enemy, "name", &state.data.enemies[enemy].name),
-                            ),
-                            13.,
-                            BAD,
-                        ));
-                    }
-                    if g.police == node.id {
-                        panel.spawn(bold(fonts, msg("ui-police-present"), 13., BAD));
-                    }
-                }
-                if node.id != g.position && g.map().distance_metres(&g.position, &node.id).is_some()
-                {
-                    let points = g.travel_distances()[&node.id];
-                    panel.spawn(bold(
-                        fonts,
-                        msg("journey-cost")
-                            .arg("journey", journey_text(g, &node.id))
-                            .arg("count", points),
-                        13.,
-                        PLAYER_COLOR,
-                    ));
-                }
-                let connected = g.map().distance_metres(&g.position, &node.id).is_some();
-                panel.spawn(text(
-                    fonts,
-                    travel_status(&g.phase, node.id == g.position, connected),
-                    12.,
-                    TEXT,
-                ));
-                if g.destinations().iter().any(|(id, _)| id == &node.id) {
-                    button(
-                        panel,
-                        fonts,
-                        if node.id == g.position {
-                            msg("ui-stay-here")
-                        } else {
-                            msg("ui-travel-here")
-                        },
-                        Some(UiAction::Travel(node.id.clone())),
-                    );
-                } else if matches!(g.phase, Phase::Move { .. }) && connected {
-                    panel.spawn(text(
-                        fonts,
-                        msg("ui-beyond-this-turn-s-travel-allowance"),
-                        12.,
-                        DIM,
-                    ));
-                }
-
-                panel.spawn(text(fonts, &terrain.route_notice, 11., GOLD));
-
-                panel
-                    .spawn(Node {
-                        column_gap: Val::Px(6.),
-                        ..default()
-                    })
-                    .with_children(|controls| {
-                        chip(
-                            controls,
-                            fonts,
-                            msg("ui-places"),
-                            Some(UiAction::CloseInspection),
-                            false,
-                        );
-                        chip(
-                            controls,
-                            fonts,
-                            msg("ui-show-on-map"),
-                            Some(UiAction::Locate(node.id.clone())),
-                            false,
-                        );
-                    });
-                if known {
-                    let kind = state.data.node_types.get(&node.kind);
-                    if let Some(kind) = kind {
-                        panel.spawn(text(
-                            fonts,
-                            content("node-type", &node.kind, "name", &kind.name),
-                            14.,
-                            GOLD,
-                        ));
-                        for (index, action) in kind.actions.iter().enumerate() {
-                            let action_name = content(
-                                "action",
-                                &format!("{}-{index}", node.kind),
-                                "label",
-                                &action.label,
-                            );
-                            let label = if action.cost > 0 {
-                                msg("action-cost")
-                                    .arg("action", action_name)
-                                    .arg("cost", g.scaled_cost(action.cost))
-                            } else {
-                                action_name
-                            };
-                            panel.spawn(text(
-                                fonts,
-                                msg("place-action").arg("action", label),
-                                12.,
-                                TEXT,
-                            ));
-                            if !action.effects.is_empty() {
-                                panel.spawn(text(fonts, effects_text(&action.effects), 11., DIM));
-                            }
-                        }
-                    }
-                    if exploration.visible(map_point(node, terrain)) {
-                        if let Some(id) = g.node_enemies.get(&node.id) {
-                            let enemy = &state.data.enemies[id];
-                            panel.spawn(bold(
-                                fonts,
-                                msg("threat-name")
-                                    .arg("name", content("enemy", id, "name", &enemy.name)),
-                                14.,
-                                BAD,
-                            ));
-                            panel.spawn(text(
-                                fonts,
-                                content("enemy", id, "text", &enemy.text),
-                                12.,
-                                TEXT,
-                            ));
-                            panel.spawn(text(
-                                fonts,
-                                msg("threat-stats")
-                                    .arg("resolve", enemy.resolve)
-                                    .arg("patience", enemy.patience),
-                                12.,
-                                BAD,
-                            ));
-                        }
-                        if g.police == node.id {
-                            panel.spawn(bold(
-                                fonts,
-                                msg("ui-police-a-visit-can-trigger-an-encounter"),
-                                13.,
-                                Color::srgb(0.5, 0.7, 1.),
-                            ));
-                        }
-                    } else {
-                        panel.spawn(text(
-                            fonts,
-                            msg("ui-outside-sight-threat-positions-are-unknown"),
-                            12.,
-                            DIM,
-                        ));
-                    }
-                } else {
-                    panel.spawn(text(
-                        fonts,
-                        msg("ui-travel-here-to-discover-its-places-and-threats"),
-                        13.,
-                        DIM,
-                    ));
-                }
-                if g.travel_mode == ht_core::data::TravelMode::Transit
-                    && let Some(j) = g.map().transit_journey(&g.position, &node.id)
-                    && let Some(t) = g.map().navigation.as_ref().and_then(|n| n.transit.as_ref())
-                {
-                    for leg in &j.legs {
-                        if let ht_core::data::TransitLeg::Ride { rides } = leg
-                            && let Some((&first, &last)) = rides.first().zip(rides.last())
-                        {
-                            let a = &t.rides[first];
-                            let b = &t.rides[last];
-                            let from = if exploration.known(world(a.from_access)) {
-                                UiText::from(a.from_stop.as_str())
-                            } else {
-                                msg("ui-unexplored-stop-alternate")
-                            };
-                            let to = if exploration.known(world(b.to_access)) {
-                                UiText::from(b.to_stop.as_str())
-                            } else {
-                                msg("ui-unexplored-stop-alternate")
-                            };
-                            panel.spawn(text(
-                                fonts,
-                                msg("transit-leg")
-                                    .arg("mode", msg(format!("mode-{}", a.mode)))
-                                    .arg("line", a.line.as_str())
-                                    .arg("from", from)
-                                    .arg("to", to),
-                                12.,
-                                PLAYER_COLOR,
-                            ));
-                        }
-                    }
-                }
-                let route = shortest_route(g.map(), &g.position, &node.id);
-                let stops = g.travel_distances().get(&node.id).copied().unwrap_or(0);
-                if node.id == g.position {
-                    panel.spawn(bold(fonts, msg("ui-you-are-here"), 13., PLAYER_COLOR));
-                } else if !route.is_empty() {
-                    panel.spawn(bold(
-                        fonts,
-                        msg("distance-away")
-                            .arg("distance", msg("distance-points").arg("count", stops)),
-                        14.,
-                        PLAYER_COLOR,
-                    ));
-                    let mut modes = Vec::new();
-                    for pair in route.windows(2) {
-                        if let Some(edge) = g.map().edges.iter().find(|edge| {
-                            (edge.a == pair[0] && edge.b == pair[1])
-                                || (edge.b == pair[0] && edge.a == pair[1])
-                        }) {
-                            let mode = match edge.kind {
-                                EdgeKind::Walk => "walk",
-                                EdgeKind::Bus => "bus",
-                                EdgeKind::Tram => "tram",
-                                EdgeKind::Train => "train",
-                            };
-                            if modes.last() != Some(&mode) {
-                                modes.push(mode);
-                            }
-                        }
-                    }
-                    panel.spawn(text(
-                        fonts,
-                        if g.travel_mode == ht_core::data::TravelMode::Transit {
-                            journey_text(g, &node.id)
-                        } else if let Some(m) = g.map().distance_metres(&g.position, &node.id) {
-                            msg("journey-street-cost").arg("metres", m).arg(
-                                "unit",
-                                g.map().navigation.as_ref().unwrap().metres_per_point,
-                            )
-                        } else {
-                            msg("route-modes").arg(
-                                "modes",
-                                text_list(
-                                    modes.into_iter().map(|mode| msg(format!("mode-{mode}"))),
-                                ),
-                            )
-                        },
-                        12.,
-                        TEXT,
-                    ));
-                }
-            });
-    });
-}
 
 /// Square overview with preserved aspect ratio (letterboxed, north up).
 #[derive(Clone, Copy)]
@@ -523,6 +207,7 @@ fn minimap_pixels(
         );
     }
     for node in &g.map().nodes {
+        if !map_place_visible(state, node, exploration, terrain) { continue; }
         let p = map_point(node, terrain);
         let visible = exploration.visible(p);
         if exploration.known(p) {
@@ -620,6 +305,7 @@ pub(crate) fn update_navigation(
     exploration: Res<Exploration>,
     terrain: Res<TerrainCache>,
     fonts: Option<Res<Fonts>>,
+    assets: Res<AssetServer>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     time: Res<Time>,
@@ -644,7 +330,7 @@ pub(crate) fn update_navigation(
         state.inspected,
         exploration.revision,
         Vec2::new(window.width(), window.height()),
-        state.finder.filter,
+        (&state.finder.filter, &state.finder.extra_filters),
         state.finder.page
     );
     let stamp = format!("{stamp}:{:?}", state.game.travel_mode);
@@ -696,7 +382,8 @@ pub(crate) fn update_navigation(
                     position_type: PositionType::Absolute,
                     left: Val::Px(16.),
                     top: Val::Px(TOP + 38.),
-                    width: Val::Px(208.),
+                    width: Val::Px(248.),
+                    height: Val::Px((window.height() - TOP - CARD_PEEK - 62.).max(180.)),
                     padding: UiRect::all(Val::Px(12.)),
                     row_gap: Val::Px(6.),
                     flex_direction: FlexDirection::Column,
@@ -706,7 +393,11 @@ pub(crate) fn update_navigation(
                 MapUiBlocker,
                 BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
             ))
-            .with_children(|mini| {
+            .with_children(|container| {
+                container.spawn((ScrollablePanel, ScrollPosition::default(), Node {
+                    flex_grow: 1., min_height: Val::Px(0.), overflow: Overflow::scroll_y(),
+                    flex_direction: FlexDirection::Column, row_gap: Val::Px(6.), ..default()
+                })).with_children(|mini| {
                 mini.spawn(bold(&fonts, msg("ui-map-n"), 13., TEXT));
                 mini.spawn((
                     Minimap,
@@ -714,6 +405,8 @@ pub(crate) fn update_navigation(
                     Node {
                         width: Val::Px(MINI as f32),
                         height: Val::Px(MINI as f32),
+                        min_height: Val::Px(MINI as f32),
+                        flex_shrink: 0.,
                         ..default()
                     },
                     RelativeCursorPosition::default(),
@@ -739,15 +432,10 @@ pub(crate) fn update_navigation(
                     msg("ui-find-me-c"),
                     Some(UiAction::FindPlayer),
                 );
+                place_finder(mini, &fonts, &state, &exploration, &terrain);
+                });
+                movement_die(container, &fonts, &state, &assets);
             });
-            inspector(
-                root,
-                &fonts,
-                &state,
-                &exploration,
-                &terrain,
-                window.height(),
-            );
             root.spawn((
                 PlayerIndicator,
                 MapUiBlocker,
@@ -1018,4 +706,18 @@ mod privacy_tests {
             assert_eq!(map_point(&legacy, &terrain), world(*p));
         }
     }
+}
+
+fn movement_die(parent: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, assets: &AssetServer) {
+    let enabled = matches!(state.game.phase, Phase::Bus);
+    let base = if enabled { Color::srgb(0.24, 0.19, 0.07) } else { PANEL };
+    let mut die = parent.spawn((Node { flex_shrink: 0., min_height: Val::Px(76.), padding: UiRect::all(Val::Px(10.)),
+        align_items: AlignItems::Center, column_gap: Val::Px(10.), border_radius: BorderRadius::all(Val::Px(14.)), ..default() }, BackgroundColor(base)));
+    die.with_children(|row| {
+        row.spawn((ImageNode::new(assets.load("ui/icons/dice.png")), Node { width: Val::Px(48.), height: Val::Px(48.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
+        row.spawn(bold(fonts, if enabled { msg("movement-die-roll") } else if let Phase::Move { steps } = state.game.phase {
+            msg("movement-budget").arg("count", steps)
+        } else { msg("movement-die-next-turn") }, 13., if enabled { GOLD } else { DIM }));
+    });
+    if enabled { die.insert((UiAction::RollBus, Hoverable { base, hover: BUTTON_HOVER })); }
 }

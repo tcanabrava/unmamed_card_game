@@ -305,3 +305,44 @@ positions through `bake_city_with_positions`; the default bake uses node positio
   the game phase and travel state.
 
 These crates do not depend on `ht_core` or load game content or translations.
+
+## Place menus and HUD
+
+`ht_gui/src/radial_menu.rs` anchors place actions to the selected building through
+camera projection each frame, clamping and scaling the ring to the map viewport.
+Current-place actions use `Game::node_options()` and preserve keyboard numbering;
+travel choices use `Game::destinations()`. Unavailable choices remain visible.
+The left inspector is replaced by this ring for selected places; the place finder
+remains available when no place is selected. `panels.rs` renders stat images from
+`assets/ui/icons` with numeric values and localized hover descriptions. SVG sources
+and their PNG exports are kept together. `turn_flow.rs` shows each phase's next step.
+The dice dialog retains the rendered die and explanation until acknowledgement,
+including after its animation clock has finished.
+
+The left exploration panel combines the minimap, category toggles and a pinned
+movement-die control. Toggle selections are a union and are saved with the view;
+older saves default to no extra categories. Filters affect marker retention,
+minimap markers and both picking paths; current and explicitly selected places
+remain visible. Fog never supplies a hidden category to a filter. Persistent
+place labels are suppressed; hover tooltips retain names and location details.
+`next_steps.rs` renders objective progress and a phase-aware first-turn guide.
+Movement guidance shows one suggestion; place menus show actual effects,
+conditional victory rewards and unavailable-action explanations before choosing.
+
+The chapter checklist offers a Locate goal control without spending movement.
+Find me clears remote inspection and returns focus to the player. Number shortcuts
+for place actions are suspended while a different place is being inspected.
+Housing tooltips show base rent, its interval and when the next rent check occurs;
+action hover details include explicit rent overrides and conditional victory terms.
+Dice dialogs use a dedicated Reveal/Continue button; background clicks are ignored.
+
+Hover text uses a fixed 240-pixel column and explicit word wrapping at 12px.
+Radial buttons are compact labels; effect and rent details appear on hover.
+The ring omits Places and End turn; End turn stays in the right turn panel and
+Escape closes inspection. Node-option numbering remains unchanged.
+
+Selected routes use animated dotted arcs (`route_arcs.rs`) instead of solid street
+paint. Dots flow toward the destination using presentation time only; fog still
+hides unknown portions. Street geometry remains the source for travel and building
+fading. Radial menus have no center panel. Repeated onboarding and filter prose
+are omitted; the checklist and short phase cue remain, with travel details on hover.

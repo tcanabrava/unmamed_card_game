@@ -25,6 +25,10 @@ impl Presentation {
 pub(crate) struct DiceRoot;
 #[derive(Component)]
 pub(crate) struct DiceExplanation;
+#[derive(Component)]
+pub(crate) struct DiceAdvance;
+#[derive(Component)]
+pub(crate) struct DiceAdvanceLabel;
 
 pub(crate) fn present_dice(
     mut commands: Commands,
@@ -37,9 +41,13 @@ pub(crate) fn present_dice(
     scene: Option<Res<DiceScene>>,
     roots: Query<Entity, With<DiceRoot>>,
     mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
+    buttons: Query<(), With<DiceAdvance>>,
+    mut prompts: Query<&mut TranslatedText, With<DiceAdvanceLabel>>,
 ) {
     let advance = keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space);
-    let clicked = presses.read().any(|p| p.button == PointerButton::Primary);
+    let clicked = presses
+        .read()
+        .any(|p| p.button == PointerButton::Primary && buttons.contains(p.entity));
     let (Some(fonts), Some(scene)) = (fonts, scene) else {
         return;
     };
@@ -104,6 +112,9 @@ pub(crate) fn present_dice(
                     panel.spawn((
                         ImageNode::new(scene.image.clone()),
                         Node {
+                            flex_shrink: 0.,
+                            min_width: Val::Px(240.),
+                            min_height: Val::Px(240.),
                             width: Val::VMin(36.),
                             max_width: Val::Px(320.),
                             height: Val::VMin(36.),
@@ -113,17 +124,29 @@ pub(crate) fn present_dice(
                         },
                         Pickable::IGNORE,
                     ));
-                    panel.spawn(text(
-                        &fonts,
-                        msg("ui-click-enter-to-reveal-then-continue"),
-                        12.,
-                        DIM,
-                    ));
                     panel.spawn((
                         DiceExplanation,
                         Visibility::Hidden,
                         text(&fonts, roll.explanation.clone(), 18., TEXT),
                     ));
+                    panel
+                        .spawn((
+                            DiceAdvance,
+                            Node {
+                                padding: UiRect::axes(Val::Px(24.), Val::Px(12.)),
+                                border_radius: BorderRadius::all(Val::Px(10.)),
+                                ..default()
+                            },
+                            BackgroundColor(BUTTON),
+                            Hoverable {
+                                base: BUTTON,
+                                hover: BUTTON_HOVER,
+                            },
+                        ))
+                        .with_child((
+                            DiceAdvanceLabel,
+                            bold(&fonts, msg("ux-dice-reveal"), 16., GOLD),
+                        ));
                 });
             });
     }
@@ -132,20 +155,29 @@ pub(crate) fn present_dice(
         return;
     }
     if advance || clicked {
+        if !roller.busy() || roller.revealed() {
+            roller.stop();
+            presentation.active = false;
+            for e in &roots {
+                commands.entity(e).despawn();
+            }
+            return;
+        }
         roller.skip();
     }
+    for mut prompt in &mut prompts {
+        prompt.0 = msg(if roller.revealed() || !roller.busy() {
+            "ux-dice-continue"
+        } else {
+            "ux-dice-reveal"
+        });
+    }
     for mut visible in &mut explanations {
-        *visible = if roller.revealed() {
+        *visible = if roller.revealed() || !roller.busy() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         };
-    }
-    if !roller.busy() {
-        presentation.active = false;
-        for e in &roots {
-            commands.entity(e).despawn();
-        }
     }
 }
 
@@ -212,5 +244,82 @@ mod tests {
                 .count(),
             1
         );
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_secs(3));
+        app.update();
+        app.update();
+        assert!(
+            app.world().resource::<Presentation>().busy(),
+            "landed dice wait for acknowledgement"
+        );
+        assert!(!app.world().resource::<DiceRoller>().busy());
+        let prompt = app
+            .world_mut()
+            .query_filtered::<&TranslatedText, With<DiceAdvanceLabel>>()
+            .single(app.world())
+            .unwrap();
+        assert!(prompt.0.english().contains("Continue"));
+        let background = app
+            .world_mut()
+            .query_filtered::<Entity, With<DiceRoot>>()
+            .single(app.world())
+            .unwrap();
+        app.world_mut().write_message(press(background));
+        app.update();
+        assert!(
+            app.world().resource::<Presentation>().busy(),
+            "background clicks cannot dismiss a result"
+        );
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::Enter);
+        app.update();
+        assert!(!app.world().resource::<Presentation>().busy());
+        assert_eq!(
+            app.world_mut()
+                .query_filtered::<Entity, With<DiceRoot>>()
+                .iter(app.world())
+                .count(),
+            0
+        );
+        // A later roll can also be acknowledged through its visible button.
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().clear();
+        {
+            let mut state = app.world_mut().resource_mut::<UiState>();
+            state.game.phase = Phase::Bus;
+            state.game.roll_bus().unwrap();
+        }
+        app.update();
+        app.update();
+        let button = app.world_mut().query_filtered::<Entity, With<DiceAdvance>>().single(app.world()).unwrap();
+        app.world_mut().write_message(press(button));
+        app.update();
+        assert!(!app.world().resource::<Presentation>().busy());
+
+    }
+    fn press(entity: Entity) -> PointerPress {
+        PointerPress {
+            entity,
+            pointer: bevy::picking::events::Pointer::new(
+                PointerId::Mouse,
+                bevy::picking::pointer::Location {
+                    target: bevy::camera::NormalizedRenderTarget::None {
+                        width: 1,
+                        height: 1,
+                    },
+                    position: Vec2::ZERO,
+                },
+            ),
+            button: PointerButton::Primary,
+            hit: bevy::picking::backend::HitData {
+                camera: Entity::PLACEHOLDER,
+                depth: 0.,
+                position: None,
+                normal: None,
+                extra: None,
+            },
+            count: 1,
+        }
     }
 }

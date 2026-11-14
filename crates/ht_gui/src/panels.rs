@@ -17,6 +17,7 @@ pub(crate) fn rebuild_ui(
     motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
+    assets: Res<AssetServer>,
     roots: Query<Entity, With<UiRoot>>,
     mut previous: Local<String>,
 ) {
@@ -51,7 +52,7 @@ pub(crate) fn rebuild_ui(
             (
                 &state.log,
                 &state.inspected,
-                state.finder.filter,
+                (&state.finder.filter, &state.finder.extra_filters),
                 state.finder.page
             ),
             (exploration.revision, size, expanded, travelling)
@@ -79,7 +80,7 @@ pub(crate) fn rebuild_ui(
             Pickable::IGNORE,
         ))
         .with_children(|root| {
-            hud(root, &fonts, state, &pal);
+            hud(root, &fonts, state, &pal, &assets);
             side_panel(
                 root,
                 &fonts,
@@ -93,7 +94,7 @@ pub(crate) fn rebuild_ui(
         });
 }
 
-pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette) {
+pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette, assets: &AssetServer) {
     let g = &state.game;
     root.spawn((
         Node {
@@ -112,53 +113,28 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     ))
     .with_children(|h| {
         let s = &g.student;
-        h.spawn(bold(
-            fonts,
-            msg("hud-stats")
-                .arg("round", g.round)
-                .arg("deadline", state.data.config.deadline_rounds)
-                .arg(
-                    "season",
-                    content("season", &g.season().id, "name", &g.season().name),
-                )
-                .arg("money", s.money)
-                .arg("grades", s.grades)
-                .arg("social", s.social)
-                .arg("ects", s.ects)
-                .arg(
-                    "housing",
-                    content("housing", &g.housing().id, "name", &g.housing().name),
-                )
-                .arg(
-                    "condition",
-                    if s.depressed {
-                        msg("hud-depressed")
-                    } else {
-                        UiText::Raw(String::new())
-                    },
-                ),
-            18.,
-            pal.accent,
-        ));
-        h.spawn(text(
-            fonts,
-            msg("hud-objective")
-                .arg(
-                    "chapter",
-                    content("chapter", &g.map().id, "name", &g.map().name),
-                )
-                .arg("objective", objective_text(g))
-                .arg(
-                    "complete",
-                    if g.objective_met() {
-                        msg("hud-goal-met")
-                    } else {
-                        UiText::Raw(String::new())
-                    },
-                ),
-            13.0,
-            TEXT,
-        ));
+        h.spawn(Node { column_gap: Val::Px(18.), align_items: AlignItems::Center, ..default() })
+            .with_children(|row| {
+                for (icon, value, label) in [
+                    ("round", format!("{}/{}", g.round, state.data.config.deadline_rounds), msg("hud-round-label")),
+                    ("money", format!("€{}", s.money), msg("hud-money-label")),
+                    ("grades", format!("{}/20", s.grades), msg("hud-grades-label")),
+                    ("social", format!("{}/10", s.social), msg("hud-social-label")),
+                    ("credits", s.ects.to_string(), msg("hud-credits-label")),
+                    ("housing", String::new(), crate::radial_menu::housing_details(g)),
+                ] {
+                    row.spawn((Node { align_items: AlignItems::Center, column_gap: Val::Px(6.), ..default() },
+                        crate::radial_menu::HeaderHint(label), bevy::picking::hover::Hovered::default()))
+                        .with_children(|tile| {
+                            tile.spawn((ImageNode::new(assets.load(format!("ui/icons/{icon}.png"))),
+                                Node { width: Val::Px(28.), height: Val::Px(28.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
+                            if !value.is_empty() { tile.spawn(bold(fonts, value, 18., pal.accent)); }
+                        });
+                }
+                row.spawn(text(fonts, content("season", &g.season().id, "name", &g.season().name), 13., TEXT));
+                if s.depressed { row.spawn(bold(fonts, msg("hud-depressed"), 13., BAD)); }
+            });
+        h.spawn(text(fonts, content("chapter", &g.map().id, "name", &g.map().name), 13., TEXT));
     });
 }
 
@@ -227,6 +203,7 @@ pub(crate) fn side_panel(
             });
         }
         turn_compass(p, fonts, g);
+        crate::next_steps::objective_checklist(p, fonts, state, exploration, terrain);
         if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
             p.spawn(Node {
                 column_gap: Val::Px(6.),
@@ -265,12 +242,6 @@ pub(crate) fn side_panel(
                         DIM,
                     ));
                 }
-                button(
-                    p,
-                    fonts,
-                    msg("ui-roll-movement-space"),
-                    Some(UiAction::RollBus),
-                );
             }
             Phase::Move { steps } => {
                 p.spawn(bold(
@@ -289,17 +260,8 @@ pub(crate) fn side_panel(
                 );
             }
             Phase::Node => {
-                p.spawn(bold(fonts, msg("ui-what-will-you-do"), 18.0, TEXT));
-                for (i, o) in g.node_options().iter().enumerate() {
-                    let label = msg("numbered-choice")
-                        .arg("number", i + 1)
-                        .arg("choice", node_option_text(g, o));
-                    button(
-                        p,
-                        fonts,
-                        &label,
-                        o.available.then_some(UiAction::NodeOption(i)),
-                    );
+                if let Some(index) = g.node_options().iter().position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave)) {
+                    button(p, fonts, msg("ui-end-turn"), Some(UiAction::NodeOption(index)));
                 }
             }
             _ => {
@@ -393,7 +355,9 @@ mod tests {
         };
         state.pull_log();
         let mut app = App::new();
-        app.insert_resource(state)
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()))
+            .init_asset::<Image>()
+            .insert_resource(state)
             .insert_resource(Fonts {
                 regular: default(),
                 bold: default(),

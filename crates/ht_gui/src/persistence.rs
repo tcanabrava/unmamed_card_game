@@ -22,6 +22,8 @@ struct SavedView {
     picked: Option<usize>,
     selected: Vec<usize>,
     filter: PlaceFilter,
+    #[serde(default)]
+    extra_filters: BTreeSet<PlaceFilter>,
     page: usize,
     focus: [f32; 2],
     zoom: f32,
@@ -93,6 +95,7 @@ impl SaveSession {
                 picked: state.picked,
                 selected: state.selected.clone(),
                 filter: state.finder.filter,
+                extra_filters: state.finder.extra_filters.clone(),
                 page: state.finder.page,
                 focus: camera.focus.to_array(),
                 zoom: camera.zoom,
@@ -165,6 +168,7 @@ impl SaveSession {
         state.selected = view.selected;
         state.finder = PlaceFinder {
             filter: view.filter,
+            extra_filters: view.extra_filters,
             page: view.page,
             focus: None,
         };
@@ -206,6 +210,7 @@ mod tests {
             inspected: Some("place_paris".into()),
             finder: PlaceFinder {
                 filter: PlaceFilter::Housing,
+                extra_filters: BTreeSet::from([PlaceFilter::Study]),
                 page: 2,
                 focus: None,
             },
@@ -279,6 +284,7 @@ mod tests {
         assert_eq!(camera.zoom, 0.7);
         assert_eq!(state.inspected.as_deref(), Some("place_paris"));
         assert_eq!(state.finder.filter, PlaceFilter::Housing);
+        assert!(state.finder.active(PlaceFilter::Study));
         assert_eq!(state.finder.page, 2);
         assert_eq!(state.picked, Some(0));
         assert!(state.log.iter().any(|l| l == "Saved history"));

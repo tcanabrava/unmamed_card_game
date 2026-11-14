@@ -208,6 +208,7 @@ pub(crate) fn rebuild_map(
     commands.entity(root_entity)
         .with_children(|root| {
             for n in &map.nodes {
+                if !map_place_visible(state, n, &exploration, &terrain) { continue; }
                 let known = exploration.known(map_point(n, &terrain));
                 let visible = exploration.visible(map_point(n, &terrain));
                 let selected = state.inspected.as_deref() == Some(&n.id);
@@ -435,7 +436,8 @@ pub(crate) fn project_map_labels(
         {
             label.at = position + Vec3::Z * 2.;
         }
-        if !label.role.label_visible(cam.zoom) {
+        // Place names and tags are available in the hover tooltip, never as persistent map text.
+        if label.role != MapRole::Notice || !label.role.label_visible(cam.zoom) {
             continue;
         }
         if let Ok(point) = camera.world_to_viewport(transform, label.at) {
@@ -530,10 +532,11 @@ pub(crate) fn update_tooltip(
                         msg("map-distance").arg("count", d)
                     }),
             );
-        Some(line)
+        let (location, hint) = location_description(&terrain, &id, true);
+        Some(text_list(std::iter::once(line).chain(std::iter::once(location)).chain(hint)))
     });
     let line = game_line.or_else(|| {
-        if pointer_over_ui(&hover, &ui_nodes) || cam.zoom >= STREET_LABEL_ZOOM {
+        if state.finder.filter != PlaceFilter::All || pointer_over_ui(&hover, &ui_nodes) || cam.zoom >= STREET_LABEL_ZOOM {
             return None;
         }
         let cursor = window.cursor_position()?;
@@ -563,8 +566,9 @@ pub(crate) fn update_tooltip(
         return;
     };
     if let Some(c) = window.cursor_position() {
-        node.left = Val::Px(c.x + 16.0);
-        node.top = Val::Px(c.y + 12.0);
+        node.width = Val::Px(240_f32.min((window.width() - 16.).max(1.)));
+        node.left = Val::Px((c.x + 14.).min((window.width() - 248.).max(8.)));
+        node.top = Val::Px((c.y + 12.).min((window.height() - 180.).max(TOP)));
     }
     if let Some(&child) = children.first()
         && let Ok(mut text) = texts.get_mut(child)

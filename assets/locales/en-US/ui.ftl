@@ -325,3 +325,55 @@ location-area = Mapped area reference
 location-area-hint = The pin represents the area, not individual premises.
 location-anchor = { $label } · { $name }
 movement-travelling = Moving…
+
+ui-choose-around-place = Choose an action around your place on the map.
+hud-round-label = Round / deadline
+hud-money-label = Money — pays for rent and actions
+hud-grades-label = Grades — academic progress
+hud-social-label = Social — wellbeing
+hud-credits-label = ECTS — credits toward your objective
+radial-place-actions = Choose one action. This ends your turn.
+
+filter-on = ● { $category }
+filter-off = ○ { $category }
+filter-map-count = { $count } places match on the map
+filter-map-help = Toggle categories to combine them. Hover a marker for its name; click for actions. Your position stays visible.
+movement-die-roll = Roll movement [Space]
+movement-die-next-turn = Movement available next turn
+ux-objective-checklist = Chapter checklist
+ux-progress = { $label }: { $current } / { $target }
+ux-housing-progress = Housing: { $current } → { $target } or better
+ux-check-done = ✓ { $requirement }
+ux-check-pending = ○ { $requirement }
+ux-exit-ready = Goal ready · { $place }
+ux-exit-locked = Goal locked · { $place }
+ux-first-turn = Your first turn
+ux-guide-roll = 1. Roll the die at the bottom left.
+ux-guide-travel = 2. Click a map marker, then Travel here.
+ux-guide-act = 3. Read the outcomes; choose one place action.
+ux-recommended = Suggested next step
+ux-action-encounter = Encounter: { $enemy }
+ux-action-on-win = On victory: { $effects }
+ux-action-unaffordable = Not enough money.
+ux-action-end-turn = Skip this place. Next round brings upkeep.
+ux-action-rest = Recover at home; ends your turn.
+ux-exit-ready-action = Continue to the next chapter.
+ux-action-exit-locked = Complete the chapter checklist first.
+
+filter-map-summary = { $reachable } reachable · { $threats } visible threats
+
+ux-stat-credits = ECTS
+ux-stat-grades = Grades
+ux-stat-money = Money
+
+filter-map-title = Show on map
+
+ux-locate-goal = Locate chapter goal
+ux-housing-details = { $housing }. Base rent: €{ $rent } every { $interval } rounds, before seasonal rates. Next rent check in { $rounds ->
+    [one] 1 round.
+   *[other] { $rounds } rounds.
+    }
+ux-housing-after-victory = If you upgrade after victory: base rent €{ $rent } every { $interval } rounds. Seasonal rates apply.
+ux-housing-after-action = If you upgrade: base rent €{ $rent } every { $interval } rounds. Seasonal rates apply.
+ux-dice-reveal = Reveal result [Enter]
+ux-dice-continue = Continue [Enter]
