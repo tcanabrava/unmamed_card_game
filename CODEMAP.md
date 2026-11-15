@@ -309,6 +309,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `scene.rs` | `MapScene` (`ScenePlace`: position, `MapRole`, `MarkerPiece`, colours, `SceneLabel`s), `LabelObstacles` | Retained entity per place (respawned only when its description changes), label projection. |
 | `travel.rs` | `TravelMotion::start(path)` / `place` / `tick` | Hopping piece along the path, `order_travel_path`. |
 | `route_overlay.rs` | `RouteOverlay` (`set_route`, outlines, pins) | Dots flowing along the route over explored ground, footprint outlines, pins. |
+| `minimap.rs` | Marks on a `MinimapImage` (`dot`, `cross`, `segments`, `view_footprint`) | Overview of the explored ground, `MiniProjection`. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | — | `MapRole` zoom policy, `place_labels`, 3D pieces and sign faces. |
