@@ -33,8 +33,7 @@ impl Plugin for CityMapPlugin {
                         sync_terrain,
                         update_travel_motion,
                         handle_minimap.run_if(run_active),
-                        describe_map_pointer.run_if(run_active),
-                        disable_map_pointer.run_if(not(run_active)),
+                        describe_map_pointer,
                     )
                         .chain()
                         .after(View::LoadCity)

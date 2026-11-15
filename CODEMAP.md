@@ -448,3 +448,8 @@ serialize individual card outcomes and block further input during feedback.
 The `discourse.json` generic mock is a fixed-value UX storyboard, not a rules
 simulator. Combat no longer uses the System's d20 spoilers or specialist counters;
 world Help/movement utility and the separate memory-based Final Exam remain.
+
+While a pawn travels, the host describes `MapPointer::zoom_only` so wheel zoom
+continues without accepting map clicks or drag panning. Keyboard +/- zoom also
+runs before the travel input guard. Camera following remains active; menus,
+dice dialogs and battles block input as usual once travel finishes.

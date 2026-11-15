@@ -420,6 +420,93 @@ mod tests {
         assert_eq!(state.game.seed, 7);
     }
     #[test]
+    fn travel_allows_wheel_and_keyboard_zoom_without_accepting_gameplay_or_map_clicks() {
+        let (mut state, chooser, exploration) = setup();
+        state.game.roll_bus().unwrap();
+        state.game.travel("rue_strasbourg").unwrap();
+        assert!(matches!(&state.game.phase,Phase::Encounter(enc) if !enc.rolled));
+        let mut motion = TravelMotion::default();
+        motion.start(vec![Vec3::ZERO, Vec3::X * 100.]);
+        let target = Vec2::new(10., 20.);
+        let mut app = App::new();
+        app.insert_resource(state)
+            .insert_resource(chooser)
+            .insert_resource(exploration)
+            .insert_resource(motion)
+            .insert_resource(CameraControl {
+                target: Some(target),
+                ..default()
+            })
+            .init_resource::<MapPointer>()
+            .init_resource::<HoverMap>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<SaveSession>()
+            .add_message::<MouseWheel>()
+            .add_systems(
+                Update,
+                (
+                    handle_keys,
+                    describe_map_pointer,
+                    ht_map_view::handle_map_pointer,
+                )
+                    .chain(),
+            );
+        let mut window = Window::default();
+        window.set_cursor_position(Some(Vec2::new(100., 100.)));
+        let window = app.world_mut().spawn(window).id();
+        app.world_mut()
+            .spawn((CityCamera, Camera::default(), GlobalTransform::default()));
+        {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.press(KeyCode::Equal);
+            keys.press(KeyCode::Space);
+        }
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .press(MouseButton::Left);
+        app.update();
+        assert_eq!(app.world().resource::<CameraControl>().zoom, 0.8);
+        assert!(
+            matches!(&app.world().resource::<UiState>().game.phase,Phase::Encounter(enc) if !enc.rolled)
+        );
+        assert!(app.world().resource::<MapPointer>().enabled);
+        assert!(app.world().resource::<MapPointer>().zoom_only);
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .reset_all();
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .release(MouseButton::Left);
+        let scroll = MouseWheel {
+            unit: bevy::input::mouse::MouseScrollUnit::Line,
+            x: 0.,
+            y: 1.,
+            window,
+            phase: bevy::input::touch::TouchPhase::Moved,
+        };
+        app.world_mut().write_message(scroll.clone());
+        app.update();
+        assert!(app.world().resource::<CameraControl>().zoom_target.unwrap() < 0.8);
+        assert!(app.world().resource::<MapPointer>().clicked.is_none());
+        assert!(app.world().resource::<CameraControl>().press.is_none());
+        assert_eq!(app.world().resource::<CameraControl>().target, Some(target));
+        // Arrival ends the zoom exception: the battle now owns all input.
+        app.world_mut()
+            .resource_mut::<TravelMotion>()
+            .place(Vec3::X * 100.);
+        app.world_mut().resource_mut::<CameraControl>().zoom_target = None;
+        app.world_mut().write_message(scroll);
+        app.update();
+        assert!(!app.world().resource::<MapPointer>().enabled);
+        assert!(
+            app.world()
+                .resource::<CameraControl>()
+                .zoom_target
+                .is_none()
+        );
+    }
+    #[test]
     fn modal_keyboard_shortcuts_cannot_advance_the_game() {
         let (state, mut chooser, exploration) = setup();
         chooser.show(&state);

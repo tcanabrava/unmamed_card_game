@@ -8,6 +8,8 @@ use bevy::prelude::*;
 pub struct MapPointer {
     /// Whether the map reacts to the mouse at all right now.
     pub enabled: bool,
+    /// Accept wheel zoom while leaving clicks and camera dragging to the host.
+    pub zoom_only: bool,
     /// The pointer is over the host's UI, so the map ignores it.
     pub over_ui: bool,
     /// Screen position of a click (not a drag) on the bare map this frame.
@@ -18,6 +20,7 @@ impl Default for MapPointer {
     fn default() -> Self {
         MapPointer {
             enabled: true,
+            zoom_only: false,
             over_ui: false,
             clicked: None,
         }
@@ -51,6 +54,13 @@ pub fn handle_map_pointer(
         cam.zoom_target = Some(
             (cam.zoom_target.unwrap_or(cam.zoom) * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM),
         );
+    }
+
+    if pointer.zoom_only {
+        cam.press = None;
+        cam.last_cursor = None;
+        cam.pan = Vec2::ZERO;
+        return;
     }
 
     let any = [MouseButton::Left, MouseButton::Right, MouseButton::Middle];

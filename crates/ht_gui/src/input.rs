@@ -157,7 +157,6 @@ pub(crate) fn handle_keys(
     }
 
     if playback.as_ref().is_some_and(|p| p.busy())
-        || motion.as_ref().is_some_and(|m| m.busy())
         || presentation.as_ref().is_some_and(|p| p.busy())
     {
         return;
@@ -182,6 +181,20 @@ pub(crate) fn handle_keys(
         if keys.just_pressed(KeyCode::Escape) {
             chooser.back();
         }
+        return;
+    }
+    let travelling = motion.as_ref().is_some_and(|m| m.busy());
+    if travelling || !story_active(&state.game) {
+        if keys.just_pressed(KeyCode::Equal) || keys.just_pressed(KeyCode::NumpadAdd) {
+            cam.zoom_target = None;
+            cam.zoom = (cam.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+        }
+        if keys.just_pressed(KeyCode::Minus) || keys.just_pressed(KeyCode::NumpadSubtract) {
+            cam.zoom_target = None;
+            cam.zoom = (cam.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
+        }
+    }
+    if travelling {
         return;
     }
     if keys.just_pressed(KeyCode::F5) {
@@ -233,12 +246,6 @@ pub(crate) fn handle_keys(
         state.picked = None;
         state.dirty = true;
         return;
-    }
-    if keys.just_pressed(KeyCode::Equal) || keys.just_pressed(KeyCode::NumpadAdd) {
-        cam.zoom = (cam.zoom / 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
-    }
-    if keys.just_pressed(KeyCode::Minus) || keys.just_pressed(KeyCode::NumpadSubtract) {
-        cam.zoom = (cam.zoom * 1.25).clamp(MIN_ZOOM, MAX_ZOOM);
     }
     let digit = digits.iter().position(|k| keys.just_pressed(*k));
     let enter = keys.just_pressed(KeyCode::Enter) && state.picked.is_some();
@@ -321,18 +328,24 @@ pub(crate) fn node_at(
 pub(crate) fn describe_map_pointer(
     state: Res<UiState>,
     playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
+    motion: Res<TravelMotion>,
+    chooser: Res<RunChooser>,
+    presentation: Option<Res<Presentation>>,
+    browser: Option<Res<PileBrowser>>,
     hover: Res<HoverMap>,
     ui_nodes: Query<(), With<Node>>,
     mut pointer: ResMut<MapPointer>,
 ) {
-    pointer.enabled = !playback.as_ref().is_some_and(|p| p.busy())
-        && !matches!(state.game.phase, Phase::Encounter(_));
+    let travelling = motion.busy();
+    pointer.enabled = !chooser.open
+        && !playback.as_ref().is_some_and(|p| p.busy())
+        && !presentation.as_ref().is_some_and(|p| p.busy())
+        && !browser.as_ref().is_some_and(|p| p.open.is_some())
+        && (travelling
+            || (!story_active(&state.game)
+                && !matches!(state.game.phase, Phase::Encounter(_) | Phase::FinalExam(_))));
+    pointer.zoom_only = travelling;
     pointer.over_ui = pointer_over_ui(&hover, &ui_nodes);
-}
-
-/// Menus, dialogs and journeys take the mouse away from the map.
-pub(crate) fn disable_map_pointer(mut pointer: ResMut<MapPointer>) {
-    pointer.enabled = false;
 }
 
 /// A click (not a drag) on the bare map inspects the place under it.
