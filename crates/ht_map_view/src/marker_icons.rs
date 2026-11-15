@@ -5,6 +5,7 @@ use bevy::{
     asset::RenderAssetUsages,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
 };
+/// The default sign symbols (see `MarkerSymbols`).
 pub const SYMBOLS: [&str; 10] = ["?", "⌂", "U", "€", "F", "B", "T", "•", "★", "!"];
 pub fn icon(symbol: &str) -> Image {
     const SIZE: u32 = 128;

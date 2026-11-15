@@ -1,6 +1,7 @@
 //! Raised board-game pawns and stop-sign totems. Dimensions are in screen pixels.
 //!
-//! `Sign` symbols must be one of [`crate::marker_icons::SYMBOLS`].
+//! `Sign` symbols come from [`MarkerSymbols`], which the host may replace
+//! before the plugin's startup; an unlisted symbol shows as `?`.
 use crate::{MapRole, marker_icons, marker_mesh};
 use bevy::prelude::*;
 use std::collections::BTreeMap;
@@ -10,6 +11,17 @@ pub const PLAYER_COLOR: Color = Color::srgb(0.2, 0.95, 0.95);
 /// The ring under the player's piece, for the host to animate.
 #[derive(Component)]
 pub struct PlayerPulse;
+
+/// The symbols signs can carry. Each is one or two characters of the bundled
+/// font (DejaVu Sans Bold), drawn once into a texture at startup.
+#[derive(Resource, Clone)]
+pub struct MarkerSymbols(pub Vec<&'static str>);
+
+impl Default for MarkerSymbols {
+    fn default() -> Self {
+        MarkerSymbols(marker_icons::SYMBOLS.to_vec())
+    }
+}
 
 #[derive(Resource)]
 pub struct MarkerAssets {
@@ -52,10 +64,14 @@ pub fn marker_size(role: MapRole) -> f32 {
 pub fn setup_markers(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
+    symbols: Option<Res<MarkerSymbols>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
 ) {
-    let icons = marker_icons::SYMBOLS
+    // The house door and the unknown sign are always available.
+    let mut symbols = symbols.map(|s| s.0.clone()).unwrap_or_default();
+    symbols.extend(["?", "⌂"]);
+    let icons = symbols
         .into_iter()
         .map(|s| {
             let image = images.add(marker_icons::icon(s));
@@ -286,7 +302,7 @@ impl MarkerAssets {
                         part(
                             p,
                             self.cube.clone(),
-                            self.icons[symbol].clone(),
+                            self.icons.get(symbol).unwrap_or(&self.icons["?"]).clone(),
                             Vec3::Z * 32.,
                             Vec3::splat(32.),
                             stand,
@@ -390,5 +406,27 @@ mod tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod symbol_tests {
+    use super::*;
+
+    #[test]
+    fn hosts_choose_the_sign_symbols_and_unlisted_ones_fall_back() {
+        let mut app = App::new();
+        app.init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .insert_resource(MarkerSymbols(vec!["A", "Z"]))
+            .add_systems(Startup, setup_markers);
+        app.update();
+        let assets = app.world().resource::<MarkerAssets>();
+        let mut symbols: Vec<_> = assets.icons.keys().copied().collect();
+        symbols.sort();
+        assert_eq!(symbols, ["?", "A", "Z", "⌂"]);
+        let unknown = assets.icons.get("€").unwrap_or(&assets.icons["?"]);
+        assert_eq!(unknown, &assets.icons["?"]);
     }
 }

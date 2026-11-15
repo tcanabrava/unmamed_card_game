@@ -115,6 +115,7 @@ impl Plugin for MapViewPlugin {
             .init_resource::<Exploration>()
             .init_resource::<FogView>()
             .init_resource::<MapEntityCache>()
+            .init_resource::<MarkerSymbols>()
             .init_resource::<MapScene>()
             .init_resource::<MapPointer>()
             .init_resource::<RouteOverlay>()
