@@ -23,6 +23,7 @@ pub(crate) fn handle_clicks(
     run_actions: Query<&RunAction>,
     parents: Query<&ChildOf>,
     mut state: ResMut<UiState>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     mut chooser: ResMut<RunChooser>,
     mut exploration: ResMut<Exploration>,
     mut presentation: Option<ResMut<Presentation>>,
@@ -32,7 +33,9 @@ pub(crate) fn handle_clicks(
     mut history: Option<ResMut<HistoryView>>,
     motion: Option<Res<TravelMotion>>,
 ) {
-    if motion.as_ref().is_some_and(|m| m.busy()) || presentation.as_ref().is_some_and(|p| p.busy())
+    if playback.as_ref().is_some_and(|p| p.busy())
+        || motion.as_ref().is_some_and(|m| m.busy())
+        || presentation.as_ref().is_some_and(|p| p.busy())
     {
         return;
     }
@@ -116,7 +119,9 @@ pub(crate) fn handle_clicks(
                 cam.pan = Vec2::ZERO;
                 cam.target = None;
             } else if matches!(action, UiAction::ToggleMenu) {
-                if let Some(history) = history.as_mut() { history.menu_open = !history.menu_open; }
+                if let Some(history) = history.as_mut() {
+                    history.menu_open = !history.menu_open;
+                }
                 state.dirty = true;
             } else {
                 state.dispatch(action);
@@ -133,6 +138,7 @@ pub(crate) fn handle_keys(
     motion: Option<Res<TravelMotion>>,
     mut history: Option<ResMut<HistoryView>>,
     mut state: ResMut<UiState>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     mut chooser: ResMut<RunChooser>,
     presentation: Option<Res<Presentation>>,
     session: Res<SaveSession>,
@@ -140,13 +146,19 @@ pub(crate) fn handle_keys(
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
-    if keys.just_pressed(KeyCode::Escape) && history.as_ref().is_some_and(|history| history.menu_open) {
-        if let Some(history) = history.as_mut() { history.menu_open = false; }
+    if keys.just_pressed(KeyCode::Escape)
+        && history.as_ref().is_some_and(|history| history.menu_open)
+    {
+        if let Some(history) = history.as_mut() {
+            history.menu_open = false;
+        }
         state.dirty = true;
         return;
     }
 
-    if motion.as_ref().is_some_and(|m| m.busy()) || presentation.as_ref().is_some_and(|p| p.busy())
+    if playback.as_ref().is_some_and(|p| p.busy())
+        || motion.as_ref().is_some_and(|m| m.busy())
+        || presentation.as_ref().is_some_and(|p| p.busy())
     {
         return;
     }
@@ -231,11 +243,24 @@ pub(crate) fn handle_keys(
     let digit = digits.iter().position(|k| keys.just_pressed(*k));
     let enter = keys.just_pressed(KeyCode::Enter) && state.picked.is_some();
     let action = match &state.game.phase {
+        Phase::Encounter(enc)
+            if !enc.rolled
+                && (keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space)) =>
+        {
+            Some(UiAction::RollBattle)
+        }
         _ if enter => Some(UiAction::PlayPicked),
         Phase::Bus if keys.just_pressed(KeyCode::Space) => Some(UiAction::RollBus),
         Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyP) => Some(UiAction::Pass),
         Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyF) => Some(UiAction::Flee),
-        Phase::Node if state.inspected.as_deref().is_none_or(|id| id == state.game.position) => digit.map(UiAction::NodeOption),
+        Phase::Node
+            if state
+                .inspected
+                .as_deref()
+                .is_none_or(|id| id == state.game.position) =>
+        {
+            digit.map(UiAction::NodeOption)
+        }
         Phase::Draft { .. } => digit.map(UiAction::Draft),
         Phase::FinalExam(_) => digit.map(UiAction::Answer),
         Phase::GameOver { .. } if keys.just_pressed(KeyCode::KeyN) => Some(UiAction::NewGame),
@@ -296,6 +321,7 @@ pub(crate) fn node_at(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_map_mouse(
     mut state: ResMut<UiState>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     terrain: Res<TerrainCache>,
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
@@ -306,6 +332,11 @@ pub(crate) fn handle_map_mouse(
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
 ) {
+    if playback.as_ref().is_some_and(|p| p.busy())
+        || matches!(state.game.phase, Phase::Encounter(_))
+    {
+        return;
+    }
     let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
     let over_ui = pointer_over_ui(&hover, &ui_nodes);
     let cursor = window.cursor_position();

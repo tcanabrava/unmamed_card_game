@@ -19,11 +19,16 @@ fn run(data: &Arc<GameData>, seed: u64) -> (EndingCause, Vec<String>) {
     for _ in 0..20_000 {
         log.extend(game.drain_log());
         if !bot::step(&mut game, &mut rng) {
-            let Phase::GameOver { cause, .. } = game.phase else { unreachable!() };
+            let Phase::GameOver { cause, .. } = game.phase else {
+                unreachable!()
+            };
             return (cause, log);
         }
     }
-    panic!("seed {seed}: game did not finish (stuck in {:?})", game.phase);
+    panic!(
+        "seed {seed}: game did not finish (stuck in {:?})",
+        game.phase
+    );
 }
 
 #[test]
@@ -53,12 +58,14 @@ fn broken_data_reports_errors() {
     let dir = std::env::temp_dir().join(format!("ht_bad_data_{}", std::process::id()));
     let src = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data");
     copy_dir(std::path::Path::new(src), &dir);
-    let cards = std::fs::read_to_string(dir.join("cards.json")).unwrap();
-    std::fs::write(dir.join("cards.json"), cards.replace("\"you_are_late\", \"skip_meeting\"", "\"you_are_lat\"")).unwrap();
+    let mut cards: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("cards.json")).unwrap()).unwrap();
+    cards[0]["battle"]["power"] = 0.into();
+    std::fs::write(dir.join("cards.json"), cards.to_string()).unwrap();
 
     let errs = GameData::load(&dir).unwrap_err();
     std::fs::remove_dir_all(&dir).ok();
-    assert!(errs.iter().any(|e| e.contains("you_are_lat")), "{errs:?}");
+    assert!(errs.iter().any(|e| e.contains("battle power")), "{errs:?}");
 }
 
 /// A cheating student (money, morale and grades topped up every step),
@@ -82,12 +89,18 @@ fn rich_student_reaches_the_exam() {
             steps += 1;
             assert!(steps < 100_000, "seed {seed} stuck");
         }
-        let Phase::GameOver { cause, .. } = game.phase else { unreachable!() };
+        let Phase::GameOver { cause, .. } = game.phase else {
+            unreachable!()
+        };
         *endings.entry(cause).or_default() += 1;
     }
     println!("Rich-student endings: {endings:?}");
-    let exams = endings.get(&EndingCause::Graduated).unwrap_or(&0) + endings.get(&EndingCause::FailedExam).unwrap_or(&0);
-    assert!(exams > 50, "most rich students should reach the exam: {endings:?}");
+    let exams = endings.get(&EndingCause::Graduated).unwrap_or(&0)
+        + endings.get(&EndingCause::FailedExam).unwrap_or(&0);
+    assert!(
+        exams > 50,
+        "most rich students should reach the exam: {endings:?}"
+    );
 }
 
 /// Balance guard: with sensible play the game must be winnable but hard.
@@ -107,10 +120,17 @@ fn smart_bot_balance() {
         past_summer += (game.map_index > 0 || end == Some(EndingCause::Graduated)) as u32;
     }
     let rate = graduated as f64 / games as f64;
-    println!("smart bot: {:.1}% graduated, {:.1}% past summer", rate * 100.0, past_summer as f64 * 100.0 / games as f64);
+    println!(
+        "smart bot: {:.1}% graduated, {:.1}% past summer",
+        rate * 100.0,
+        past_summer as f64 * 100.0 / games as f64
+    );
     assert!(rate > 0.01, "nobody can win any more: {rate}");
     assert!(rate < 0.5, "the game got too easy: {rate}");
-    assert!(past_summer as f64 / games as f64 > 0.8, "finding a room is too hard");
+    assert!(
+        past_summer as f64 / games as f64 > 0.8,
+        "finding a room is too hard"
+    );
 }
 
 fn copy_dir(from: &std::path::Path, to: &std::path::Path) {

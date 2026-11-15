@@ -1,4 +1,5 @@
-//! Cards: the student's, the enemies' and the System's.
+//! World utility and combat definitions. `battle` is the symmetric four-kind
+//! discourse rule; legacy kind/outcomes describe utility outside combat.
 
 use super::Effect;
 use super::{Memory, Outcome};
@@ -7,7 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CardKind {
-    /// Roll a d20 against `difficulty`; `good` on success, `bad` on failure.
+    /// No world utility. Combat uses `battle`, independently of this classification.
     Action,
     /// Always gives `good`. No roll.
     Help,
@@ -15,16 +16,25 @@ pub enum CardKind {
     Modifier,
 }
 
+impl Default for CardKind {
+    fn default() -> Self {
+        Self::Action
+    }
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Card {
     pub id: String,
+    #[serde(default)]
     pub kind: CardKind,
     pub name: String,
     pub text: String,
     #[serde(default)]
+    pub battle: ht_battle::Card,
+    #[serde(default)]
     pub difficulty: i32,
-    /// Enemy intents this card counters (+`counter_bonus` to the roll).
+    /// Legacy content metadata, ignored by discourse combat.
     #[serde(default)]
     pub counters: Vec<String>,
     #[serde(default)]
@@ -44,6 +54,8 @@ pub struct EnemyCard {
     pub id: String,
     pub name: String,
     pub text: String,
+    #[serde(default)]
+    pub battle: ht_battle::Card,
     #[serde(default)]
     pub effects: Vec<Effect>,
 }

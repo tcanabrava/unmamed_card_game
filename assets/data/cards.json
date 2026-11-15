@@ -1,1131 +1,705 @@
 [
   {
     "id": "polite_excuse",
+    "battle": {
+      "kind": "defense",
+      "power": 3
+    },
     "kind": "action",
     "name": "Polite Excuse",
-    "text": "\"I'm so sorry, it won't happen again.\" It will.",
-    "difficulty": 10,
-    "counters": ["you_are_late", "skip_meeting"],
-    "good": { "text": "They accept it. For now.", "effects": [{ "type": "resolve", "amount": -1 }] },
-    "bad": { "text": "\"That's what you said last time.\"", "effects": [{ "type": "social", "amount": -1 }] }
+    "text": "Acknowledge the complaint and ask for another chance."
   },
   {
     "id": "pretend_no_french",
+    "battle": {
+      "kind": "attack",
+      "power": 1
+    },
     "kind": "action",
-    "name": "Pretend Not to Speak French",
-    "text": "Smile. Nod. Say 'sorry?' in a vague accent.",
-    "difficulty": 9,
-    "counters": ["only_luxembourgish", "bread_is_extra"],
-    "good": { "text": "They give up and walk away, muttering.", "effects": [{ "type": "resolve", "amount": -1 }] },
-    "bad": { "text": "They switch to perfect English. Then German. Then Portuguese.", "effects": [{ "type": "social", "amount": -1 }] }
+    "name": "Play Confused",
+    "text": "Make the demand harder to pursue by asking them to explain it again."
   },
   {
     "id": "show_student_card",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Show Student Card",
-    "text": "The magic plastic rectangle.",
-    "difficulty": 8,
-    "counters": ["papers_please"],
-    "good": { "text": "Student discount! Society briefly remembers you exist.", "effects": [{ "type": "resolve", "amount": -1 }] },
-    "bad": { "text": "It expired last week. The renewal form needs your student card.", "effects": [{ "type": "money", "amount": -10 }] }
+    "name": "Show Your Credentials",
+    "text": "Use proof of your status to challenge a demand."
   },
   {
     "id": "ask_nicely",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Ask Nicely",
-    "text": "It has worked before. Once. In 2019.",
-    "difficulty": 11,
-    "good": { "text": "Against all odds, kindness.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "\"No.\"", "effects": [{ "type": "social", "amount": -1 }] }
+    "name": "Calm Appeal",
+    "text": "Ask them to reconsider without escalating the dispute."
   },
   {
     "id": "bureaucratic_form",
+    "battle": {
+      "kind": "defense",
+      "power": 4
+    },
     "kind": "action",
-    "name": "Bureaucratic Form",
-    "text": "Fight paper with paper.",
-    "difficulty": 12,
-    "counters": ["missing_document", "come_back_monday"],
-    "good": { "text": "Stamped. Signed. Accepted. You almost cry.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "Form 4B requires Form 4A, which requires Form 4B.", "effects": [{ "type": "money", "amount": -10 }] }
+    "name": "Submit the Evidence",
+    "text": "Support your position with the right paperwork."
   },
   {
     "id": "cry_a_little",
+    "battle": {
+      "kind": "defense",
+      "power": 3
+    },
     "kind": "action",
-    "name": "Cry a Little",
-    "text": "Not even acting.",
-    "difficulty": 10,
-    "good": { "text": "They feel awkward enough to let it go.", "effects": [{ "type": "resolve", "amount": -1 }, { "type": "social", "amount": 1 }] },
-    "bad": { "text": "Someone films it. It's on the Uni group chat by dinner.", "effects": [{ "type": "social", "amount": -2 }] }
+    "name": "Honest Emotion",
+    "text": "Let them see how much pressure you are under."
   },
   {
     "id": "bus_cancelled",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    },
     "kind": "action",
-    "name": "The Bus Was Cancelled",
-    "text": "It was free. It was also imaginary.",
-    "difficulty": 7,
-    "counters": ["you_are_late", "skip_meeting"],
-    "good": { "text": "The professor sighs. They took the 16 too.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "\"Then take the earlier one.\"", "effects": [{ "type": "grades", "amount": -1 }] }
+    "name": "Explain the Delay",
+    "text": "Give a reasonable explanation for missing an obligation."
   },
   {
     "id": "third_coffee",
+    "battle": {
+      "kind": "web_search",
+      "power": 2
+    },
     "kind": "modifier",
-    "name": "Third Coffee",
-    "text": "Your hands shake, but your arguments are sharp.",
+    "name": "Fact Check",
+    "text": "Find a reliable fact that strengthens your next arguments.",
     "roll_bonus": 2
   },
   {
     "id": "deep_breath",
+    "battle": {
+      "kind": "web_search",
+      "power": 2
+    },
     "kind": "modifier",
-    "name": "Deep Breath",
-    "text": "In for four. Out for four. Rent is due in three.",
+    "name": "Find a Source",
+    "text": "Look up a source you can use in this exchange.",
     "roll_bonus": 2
   },
   {
     "id": "mothers_sacrifice",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "Remember Your Mother's Sacrifice",
-    "text": "She sold the car for this. You can do this.",
+    "name": "Conviction",
+    "text": "Build the confidence to press your case more strongly each round.",
     "roll_bonus": 3
   },
   {
     "id": "mom_sent_money",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Mom Sent Money",
-    "text": "A Western Union transfer and a voice message you can't listen to without crying.",
-    "good": { "text": "€100. Converted from home, it was a fortune. Here, it's two pizzas.", "effects": [{ "type": "money", "amount": 100 }] }
+    "name": "Reassurance",
+    "text": "Support gives you room to withstand the pressure.",
+    "good": {
+      "text": "€100. Converted from home, it was a fortune. Here, it's two pizzas.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 100
+        }
+      ]
+    }
   },
   {
     "id": "portuguese_cafe",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "help",
-    "name": "The Portuguese Café Owner Likes You",
-    "text": "A galão, a pastel de nata, and someone asking how you are. Really asking.",
-    "good": { "text": "You feel human for ten minutes.", "effects": [{ "type": "social", "amount": 2 }, { "type": "resolve", "amount": -1 }] }
+    "name": "Friendly Conversation",
+    "text": "Make a personal connection to soften their position.",
+    "good": {
+      "text": "You feel human for ten minutes.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 2
+        },
+        {
+          "type": "resolve",
+          "amount": -1
+        }
+      ]
+    }
   },
   {
     "id": "luxembourgish_phrase",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    },
     "kind": "action",
-    "name": "Moien! Wéi geet et?",
-    "text": "You learned one sentence of Luxembourgish. Deploy it.",
-    "difficulty": 13,
-    "counters": ["only_luxembourgish"],
-    "good": { "text": "Shock. Respect. A local smiles at a foreigner.", "effects": [{ "type": "resolve", "amount": -3 }] },
-    "bad": { "text": "They answer with a long sentence. You nod at the wrong moment.", "effects": [{ "type": "social", "amount": -1 }] }
+    "name": "Find Common Ground",
+    "text": "Use a shared language or familiar greeting to win goodwill."
   },
   {
     "id": "office_hours",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Show Up at Office Hours",
-    "text": "Tuesdays, 7:30 to 7:45, Belval, building with no signs.",
-    "difficulty": 9,
-    "counters": ["read_my_book", "attendance_mandatory"],
-    "good": { "text": "The professor is surprised anyone came. You're now their favourite.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "grades", "amount": 1 }] },
-    "bad": { "text": "Office hours were moved. The email was in German.", "effects": [{ "type": "grades", "amount": -1 }] }
+    "name": "Talk It Through",
+    "text": "Ask for a direct conversation to work through the disagreement."
   },
   {
     "id": "cite_the_law",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    },
     "kind": "action",
-    "name": "Actually, Article 14…",
-    "text": "You read the whole Code civil on your phone at 3 a.m.",
-    "difficulty": 14,
-    "counters": ["fine_for_loitering", "papers_please", "three_months_deposit"],
-    "good": { "text": "Nobody expected a student to know the law. Least of all you.", "effects": [{ "type": "resolve", "amount": -3 }] },
-    "bad": { "text": "Article 14 was repealed in 2003. Lawyers are expensive.", "effects": [{ "type": "money", "amount": -40 }] }
+    "name": "Know Your Rights",
+    "text": "Challenge an unfair demand with the rules that protect you."
   },
   {
     "id": "pretend_tourist",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Pretend to Be a Tourist",
-    "text": "Camera out. Confused face. Ask for the Grand Duke's palace.",
-    "difficulty": 10,
-    "counters": ["papers_please", "you_match_a_description"],
-    "good": { "text": "Tourists spend money. They are protected here.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "Tourists also pay for things. You now owe for a guided tour.", "effects": [{ "type": "money", "amount": -30 }] }
+    "name": "Play the Outsider",
+    "text": "Present yourself as unfamiliar with the rules and ask for leniency."
   },
   {
     "id": "quote_the_syllabus",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Quote the Syllabus",
-    "text": "Page 4, paragraph 2. You highlighted it.",
-    "difficulty": 11,
-    "counters": ["attendance_mandatory", "steal_credit"],
-    "good": { "text": "Hoisted by their own PDF.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "\"That's last year's syllabus.\"", "effects": [{ "type": "grades", "amount": -1 }] }
+    "name": "Quote the Agreement",
+    "text": "Point to the written terms instead of arguing from memory."
   },
   {
     "id": "cheap_compliment",
+    "battle": {
+      "kind": "attack",
+      "power": 1
+    },
     "kind": "action",
-    "name": "Cheap Compliment",
-    "text": "\"Nice... shoes?\"",
-    "difficulty": 9,
-    "counters": ["wants_to_fight", "call_the_manager", "group_ignores_you"],
-    "good": { "text": "It works. People are starving for compliments here too.", "effects": [{ "type": "resolve", "amount": -1 }, { "type": "social", "amount": 1 }] },
-    "bad": { "text": "They're not shoes. You don't want to know what they are.", "effects": [{ "type": "social", "amount": -1 }] }
+    "name": "Disarm with Kindness",
+    "text": "Use a sincere compliment to lower the tension."
   },
   {
     "id": "group_chat_support",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Group Chat Support",
-    "text": "\"same\" \"literally same\" \"we're all dying lol\"",
-    "good": { "text": "Shared misery is half the misery.", "effects": [{ "type": "social", "amount": 2 }] }
+    "name": "Moral Support",
+    "text": "Let trusted voices help you hold your ground.",
+    "good": {
+      "text": "Shared misery is half the misery.",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 2
+        }
+      ]
+    }
   },
   {
     "id": "found_money",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Found €20 on the Tram",
-    "text": "Kirchberg line. Probably a banker's. They won't notice.",
-    "good": { "text": "Lunch is solved. Dinner remains a mystery.", "effects": [{ "type": "money", "amount": 20 }, { "type": "resolve", "amount": -1 }] }
+    "name": "Small Advantage",
+    "text": "Use a little breathing room to protect your position.",
+    "good": {
+      "text": "Lunch is solved. Dinner remains a mystery.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 20
+        },
+        {
+          "type": "resolve",
+          "amount": -1
+        }
+      ]
+    }
   },
   {
     "id": "free_transport",
+    "battle": {
+      "kind": "web_search",
+      "power": 3
+    },
     "kind": "modifier",
-    "name": "Free Public Transport",
-    "text": "The one thing in this country that costs nothing.",
+    "name": "Find the Exception",
+    "text": "Search the rules for an exception that helps your case.",
     "bus_bonus": 3
   },
   {
     "id": "velo_h",
+    "battle": {
+      "kind": "web_search",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "Borrowed a Vel'OH!",
-    "text": "Uphill to Kirchberg. Your legs file a complaint.",
+    "name": "Quick Lookup",
+    "text": "Find one useful detail before responding.",
     "bus_bonus": 2,
     "roll_bonus": 1
   },
   {
     "id": "energy_drink",
+    "battle": {
+      "kind": "web_search",
+      "power": 3
+    },
     "kind": "modifier",
-    "name": "Energy Drink at 2 a.m.",
-    "text": "Your heart is doing something interesting.",
+    "name": "Focused Search",
+    "text": "Gather strong supporting evidence for this exchange.",
     "roll_bonus": 4
   },
   {
     "id": "study_group",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Study Group",
-    "text": "Five people, one laptop, zero sleep.",
-    "good": { "text": "Somehow, you learned something.", "effects": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": 1 }] }
+    "name": "Shared Preparation",
+    "text": "Go over the difficult points with people you trust.",
+    "good": {
+      "text": "Somehow, you learned something.",
+      "effects": [
+        {
+          "type": "grades",
+          "amount": 1
+        },
+        {
+          "type": "social",
+          "amount": 1
+        }
+      ]
+    }
   },
   {
     "id": "gluhwein_courage",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "Glühwein Courage",
-    "text": "€6 a cup at the Christmas market. The cup is extra. The courage is free.",
+    "name": "Growing Confidence",
+    "text": "Each round, become more certain of your position.",
     "roll_bonus": 3
   },
   {
     "id": "erasmus_friend",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Erasmus Friend",
-    "text": "They have been here three months and know everyone. You have been here a year and know the bus driver.",
-    "good": { "text": "They drag you to a party. You meet people. Humans!", "effects": [{ "type": "social", "amount": 2 }, { "type": "draw", "amount": 1 }] }
+    "name": "An Ally's Support",
+    "text": "Someone stands by you while the pressure builds.",
+    "good": {
+      "text": "They drag you to a party. You meet people. Humans!",
+      "effects": [
+        {
+          "type": "social",
+          "amount": 2
+        },
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
+    }
   },
   {
     "id": "highlighted_notes",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
     "kind": "action",
-    "name": "Highlighted Notes",
-    "text": "Four colours. A system. You understand none of it, but it looks serious.",
-    "difficulty": 10,
-    "counters": ["phones_in_the_box", "rewrite_chapter"],
-    "good": { "text": "The proctor nods at your colour coding. Respect.", "effects": [{ "type": "resolve", "amount": -2 }] },
-    "bad": { "text": "The orange was the important one. You highlighted everything orange.", "effects": [{ "type": "grades", "amount": -1 }] }
+    "name": "Prepared Notes",
+    "text": "Use organised notes to answer a challenge clearly."
   },
   {
     "id": "doctors_note",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Doctor's Note",
-    "text": "The doctor in Esch saw you for four minutes and charged €52. Worth it.",
-    "good": { "text": "Officially sick. Officially excused.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "money", "amount": -10 }] }
+    "name": "Valid Explanation",
+    "text": "Give a credible reason for needing some breathing room.",
+    "good": {
+      "text": "Officially sick. Officially excused.",
+      "effects": [
+        {
+          "type": "resolve",
+          "amount": -2
+        },
+        {
+          "type": "money",
+          "amount": -10
+        }
+      ]
+    }
   },
   {
     "id": "pretend_you_read_it",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    },
     "kind": "action",
-    "name": "Pretend You Read It",
-    "text": "\"Yes, the methodology in chapter four was... bold.\"",
-    "difficulty": 13,
-    "counters": ["cite_my_paper", "read_my_book"],
-    "good": { "text": "They are flattered. Nobody else read it either.", "effects": [{ "type": "resolve", "amount": -3 }] },
-    "bad": { "text": "There is no chapter four.", "effects": [{ "type": "grades", "amount": -2 }] }
+    "name": "Confident Bluff",
+    "text": "Sound well informed without having checked every detail."
   },
   {
     "id": "ask_a_chatbot",
+    "battle": {
+      "kind": "attack",
+      "power": 1
+    },
     "kind": "action",
-    "name": "Ask a Chatbot",
-    "text": "It answers with confidence. That is not the same as being right.",
-    "difficulty": 8,
-    "good": { "text": "It worked. You feel slightly dirty.", "effects": [{ "type": "resolve", "amount": -1 }] },
-    "bad": { "text": "It invented three sources and a professor. The professor is not amused.", "effects": [{ "type": "grades", "amount": -2 }] }
+    "name": "Quick Research",
+    "text": "Look up an answer before responding. Check it if you can."
   },
   {
     "id": "thermal_underwear",
+    "battle": {
+      "kind": "web_search",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "Thermal Underwear",
-    "text": "Bought at Cactus, on sale. You can wait for any bus now.",
+    "name": "Check the Details",
+    "text": "Look up the small detail that makes your argument stronger.",
     "roll_bonus": 1,
     "bus_bonus": 2
   },
   {
     "id": "silent_library",
-    "kind": "action",
-    "name": "The Silent Room",
-    "text": "Learning Centre, Belval, third floor. Heated. Wi-Fi. Nobody talks. Paradise.",
-    "difficulty": 9,
-    "counters": ["silence_please", "im_on_sabbatical"],
-    "good": { "text": "Four hours of real work. You don't recognise yourself.", "effects": [{ "type": "resolve", "amount": -2 }, { "type": "grades", "amount": 1 }] },
-    "bad": { "text": "Someone eats crisps for four hours.", "effects": [{ "type": "social", "amount": -1 }] }
-  },
-{
-  "id": "been_there_before",
-  "kind": "help",
-  "name": "Been There Before",
-  "text": "A friend has done this bit before. Listen carefully.",
-  "good": {
-    "text": "You know what is coming. Look at the next three cards.",
-    "effects": [
-      {
-        "type": "peek",
-        "amount": 3
-      }
-    ]
-  }
-},
-  {
-    "id": "paper_trail",
-    "kind": "action",
-    "name": "The Entire Email Chain",
-    "text": "You scroll back to September. There it is: their own attachment.",
-    "difficulty": 10,
-    "counters": ["missing_document", "wrong_form", "waiting_list"],
-    "good": {
-      "text": "They read the date twice. You keep the email open.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "The attachment is there. The signature is on the other copy.",
+    "kind": "action",
+    "name": "Take a Quiet Moment",
+    "text": "Step back, collect your thoughts and return with a clearer argument."
+  },
+  {
+    "id": "been_there_before",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
+    "kind": "help",
+    "name": "Experience",
+    "text": "Draw on past experience to build a stronger case over time.",
+    "good": {
+      "text": "You know what is coming. Look at the next three cards.",
       "effects": [
         {
-          "type": "social",
-          "amount": -1
+          "type": "peek",
+          "amount": 3
         }
       ]
     }
+  },
+  {
+    "id": "paper_trail",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    },
+    "kind": "action",
+    "name": "Written Record",
+    "text": "Use saved correspondence to show what was already agreed."
   },
   {
     "id": "ask_in_writing",
-    "kind": "action",
-    "name": "Put That in Writing",
-    "text": "You take out a pen. Suddenly everyone is very careful.",
-    "difficulty": 9,
-    "counters": [
-      "renewal_pending",
-      "three_months_deposit"
-    ],
-    "good": {
-      "text": "You leave with a name, a date, and something you can point to.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "social",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "defense",
+      "power": 3
     },
-    "bad": {
-      "text": "They send you to an office across town.",
-      "effects": [
-        {
-          "type": "bus",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Put It in Writing",
+    "text": "Ask for a written explanation of the demand."
   },
   {
     "id": "renters_meeting",
-    "kind": "action",
-    "name": "Bring the Other Tenants",
-    "text": "Three students turn up with the same complaint and different photographs.",
-    "difficulty": 11,
-    "counters": [
-      "bank_guarantor",
-      "three_months_deposit"
-    ],
-    "good": {
-      "text": "The conversation gets much more polite when there are witnesses.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "money",
-          "amount": -10
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "Nobody else could get the afternoon off.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Bring Allies",
+    "text": "Have people with the same concern support your argument."
   },
   {
     "id": "dated_photos",
-    "kind": "action",
-    "name": "Photos from Moving Day",
-    "text": "The stain is visible behind your suitcase. So is the date.",
-    "difficulty": 8,
-    "counters": [
-      "damp_is_normal",
-      "three_months_deposit"
-    ],
-    "good": {
-      "text": "That particular deduction quietly disappears.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "money",
-          "amount": 20
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "Your phone offers you seventeen pictures of the tram instead.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Dated Evidence",
+    "text": "Use a dated record to challenge a disputed claim."
   },
   {
     "id": "shared_flat_viewing",
-    "kind": "action",
-    "name": "Apply Together",
-    "text": "Your friend handles the questions. You check whether the window opens.",
-    "difficulty": 10,
-    "counters": [
-      "forty_in_the_queue",
-      "bank_guarantor"
-    ],
-    "good": {
-      "text": "Two signatures seem less alarming than one unfamiliar name.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "social",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "Two applicants. Two administration fees.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -20
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Make a Joint Case",
+    "text": "Share the task of presenting your case with someone you trust."
   },
   {
     "id": "compare_receipts",
-    "kind": "action",
-    "name": "Keep the Receipt",
-    "text": "The receipt has a price. The card machine has a different opinion.",
-    "difficulty": 8,
-    "counters": [
-      "menu_mismatch",
-      "mandatory_tip"
-    ],
-    "good": {
-      "text": "They correct the total without meeting your eyes.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "money",
-          "amount": 10
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "Wrong receipt. This one is for laundry.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -10
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Check the Figures",
+    "text": "Compare the demand with the amount already recorded."
   },
   {
     "id": "ask_for_tap_water",
-    "kind": "action",
-    "name": "Just Tap Water",
-    "text": "You say it before anyone opens the bottle.",
-    "difficulty": 7,
-    "counters": [
-      "bread_is_extra",
-      "mandatory_tip"
-    ],
-    "good": {
-      "text": "A jug arrives. No ceremony, no charge.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        }
-      ]
+    "battle": {
+      "kind": "defense",
+      "power": 2
     },
-    "bad": {
-      "text": "They bring the smallest glass you have ever seen.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Decline the Extras",
+    "text": "State what you actually need and refuse unnecessary additions."
   },
   {
     "id": "separate_the_bill",
-    "kind": "action",
-    "name": "Separate Bills, Please",
-    "text": "You did not order the second bottle. Or the first.",
-    "difficulty": 11,
-    "counters": [
-      "menu_mismatch",
-      "call_the_manager"
-    ],
-    "good": {
-      "text": "Someone finds a calculator. Your share becomes considerably smaller.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "money",
-          "amount": 15
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "The payment goes through before anyone understands your question.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -20
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Challenge Your Share",
+    "text": "Ask them to separate your responsibility from somebody else's."
   },
   {
     "id": "bring_a_witness",
-    "kind": "action",
-    "name": "Stay on the Line",
-    "text": "Your friend stops talking and starts listening very carefully.",
-    "difficulty": 10,
-    "counters": [
-      "you_match_a_description",
-      "fine_for_loitering"
-    ],
-    "good": {
-      "text": "The questions become shorter. So does the stop.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "The call drops halfway through your explanation.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -2
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Bring a Witness",
+    "text": "Have someone else hear the exchange and confirm what happened."
   },
   {
     "id": "appointment_receipt",
-    "kind": "action",
-    "name": "Appointment Confirmation",
-    "text": "Tuesday, 10:15. Your name. Their logo. Printed and saved offline.",
-    "difficulty": 8,
-    "counters": ["papers_please", "renewal_pending", "expired_student_card"],
-    "good": {
-      "text": "You are finally directed to the right desk.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "Correct office. Next Tuesday.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -10
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Show Confirmation",
+    "text": "Produce written proof that your arrangements were accepted."
   },
   {
     "id": "version_history",
-    "kind": "action",
-    "name": "Open Version History",
-    "text": "The little coloured squares remember who did the work.",
-    "difficulty": 9,
-    "counters": [
-      "steal_credit",
-      "deadline_changed"
-    ],
-    "good": {
-      "text": "Your name goes back on the slide where it belongs.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "grades",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "Everyone suddenly agrees that discussing credit is unhelpful.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Show the Record",
+    "text": "Use a dated history to prove who did what and when."
   },
   {
     "id": "meeting_minutes",
-    "kind": "action",
-    "name": "Send the Minutes",
-    "text": "You sent them to everyone. Including the person who changed the meeting.",
-    "difficulty": 10,
-    "counters": [
-      "skip_meeting",
-      "deadline_changed"
-    ],
-    "good": {
-      "text": "The old agreement is still in the thread. You read it aloud.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "You attached your shopping list. It mostly says pasta.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Confirm the Details",
+    "text": "Read back the agreed details so they cannot quietly change them."
   },
   {
     "id": "test_run",
-    "kind": "action",
-    "name": "Rehearse in the Empty Room",
-    "text": "You check the cable, the slides, and where to put your hands.",
-    "difficulty": 12,
-    "counters": [
-      "broken_projector",
-      "phones_in_the_box"
-    ],
-    "good": {
-      "text": "When the screen goes black, you carry on without it.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "grades",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "You rehearsed the wrong presentation.",
-      "effects": [
-        {
-          "type": "grades",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Rehearse Your Case",
+    "text": "Practise your explanation before delivering it under pressure."
   },
   {
     "id": "worked_example",
-    "kind": "action",
-    "name": "Show Your Working",
-    "text": "Three pages of crossed-out sums. The last line is right.",
-    "difficulty": 11,
-    "counters": [
-      "unannounced_quiz",
-      "cite_my_paper"
-    ],
-    "good": {
-      "text": "They follow the argument instead of the citation count.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "ects",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "The missing minus sign has been missing since page one.",
-      "effects": [
-        {
-          "type": "grades",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Show Your Reasoning",
+    "text": "Walk through the evidence step by step instead of trading claims."
   },
   {
     "id": "print_it_twice",
-    "kind": "action",
-    "name": "A Second Printed Copy",
-    "text": "The extra copy has lived in your bag long enough to learn the route.",
-    "difficulty": 8,
-    "counters": ["printer_jam", "phones_in_the_box"],
-    "good": {
-      "text": "You hand it over before they finish asking.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        }
-      ]
+    "battle": {
+      "kind": "defense",
+      "power": 3
     },
-    "bad": {
-      "text": "You printed both sides upside down.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -5
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Keep a Backup",
+    "text": "Produce a spare copy when the original is missing or unavailable."
   },
   {
     "id": "revision_plan",
-    "kind": "action",
-    "name": "Agree on the Next Revision",
-    "text": "Three changes. Written down. You ask which one matters most.",
-    "difficulty": 10,
-    "counters": [
-      "rewrite_chapter",
-      "attachment_missing"
-    ],
-    "good": {
-      "text": "For once, you know what a finished chapter would look like.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "social",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "The reply adds a fourth change and no deadline.",
-      "effects": [
-        {
-          "type": "grades",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Agree on Next Steps",
+    "text": "Turn a vague objection into a short list of agreed changes."
   },
   {
     "id": "scope_agreement",
-    "kind": "action",
-    "name": "The Signed Proposal",
-    "text": "You bring the original research question back into the room.",
-    "difficulty": 12,
-    "counters": [
-      "scope_creep",
-      "cite_my_paper"
-    ],
-    "good": {
-      "text": "The extra experiment becomes a suggestion rather than a requirement.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -3
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 3
     },
-    "bad": {
-      "text": "They circle the word provisional.",
-      "effects": [
-        {
-          "type": "grades",
-          "amount": -1
-        },
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Hold to the Terms",
+    "text": "Bring the conversation back to the original agreement."
   },
   {
     "id": "ask_for_feedback",
-    "kind": "action",
-    "name": "One Specific Question",
-    "text": "Not whether it is good. Whether this paragraph answers the question.",
-    "difficulty": 9,
-    "counters": [
-      "rewrite_chapter",
-      "im_on_sabbatical"
-    ],
-    "good": {
-      "text": "A useful answer. You save it in three places.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "The reply is just a question mark.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Ask a Precise Question",
+    "text": "Replace a vague criticism with one question they can answer."
   },
   {
     "id": "change_the_subject",
-    "kind": "action",
-    "name": "Ask About the Dog",
-    "text": "There is a dog on their lock screen. You take your chance.",
-    "difficulty": 8,
-    "counters": [
-      "wants_to_fight",
-      "unsolicited_debate"
-    ],
-    "good": {
-      "text": "You learn its name, age, and complete medical history. The argument is forgotten.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "social",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "It is not their dog. You have opened another argument.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Lower the Tension",
+    "text": "Find a harmless shared interest to interrupt an argument."
   },
   {
     "id": "return_the_glass",
-    "kind": "action",
-    "name": "Remember the Cup Deposit",
-    "text": "You kept the little token. This time you are returning the cup.",
-    "difficulty": 7,
-    "counters": [
-      "gluhwein_price",
-      "spilled_cremant"
-    ],
-    "good": {
-      "text": "The coins land in your hand. Enough for the next small thing.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "money",
-          "amount": 9
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "The token belongs to the stall on the other square.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Claim What Is Owed",
+    "text": "Ask for a small refundable charge or overpayment to be returned."
   },
   {
     "id": "queue_together",
-    "kind": "action",
-    "name": "Save a Place in the Queue",
-    "text": "Your friend keeps your place while you find the right entrance.",
-    "difficulty": 10,
-    "counters": [
-      "tourist_crowd",
-      "forty_in_the_queue"
-    ],
-    "good": {
-      "text": "You get back before the line moves. They brought you a coffee.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "There were two queues. You both chose the decorative one.",
-      "effects": [
-        {
-          "type": "bus",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Share the Wait",
+    "text": "Ask someone to help you keep your place and prepare your response."
   },
   {
     "id": "ask_for_a_translation",
-    "kind": "action",
-    "name": "Could You Translate That?",
-    "text": "You ask the student beside you, not the person holding up the queue.",
-    "difficulty": 9,
-    "counters": [
-      "only_luxembourgish",
-      "wrong_form"
-    ],
-    "good": {
-      "text": "One sentence clears up twenty minutes of nodding.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "social",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "They are learning too. You make the same mistake together.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Ask for Clarity",
+    "text": "Get help understanding the words before accepting the demand."
   },
   {
     "id": "show_the_budget",
-    "kind": "action",
-    "name": "Here Is What I Can Pay",
-    "text": "Rent, food, transport, and a very optimistic column called everything else.",
-    "difficulty": 10,
-    "counters": [
-      "bank_guarantor",
-      "three_months_deposit"
-    ],
-    "good": {
-      "text": "You agree on a smaller immediate payment. It still hurts.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -2
-        },
-        {
-          "type": "money",
-          "amount": -15
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 2
     },
-    "bad": {
-      "text": "They suggest asking your parents again.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "State Your Limits",
+    "text": "Explain what you can afford and offer a realistic compromise."
   },
   {
     "id": "offer_a_swap",
-    "kind": "action",
-    "name": "Trade, Do Not Buy",
-    "text": "A used textbook for your old calculator. You both check the edition.",
-    "difficulty": 9,
-    "counters": [
-      "read_my_book",
-      "menu_mismatch"
-    ],
-    "good": {
-      "text": "You leave with what you needed and money still in your pocket.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "draw",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "attack",
+      "power": 1
     },
-    "bad": {
-      "text": "The batteries were not included in the agreement.",
-      "effects": [
-        {
-          "type": "money",
-          "amount": -10
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Offer an Alternative",
+    "text": "Propose an exchange instead of accepting the original demand."
   },
   {
     "id": "hold_the_boundary",
-    "kind": "action",
-    "name": "That Was Not the Agreement",
-    "text": "Your voice shakes. You finish the sentence anyway.",
-    "difficulty": 13,
-    "counters": [
-      "scope_creep",
-      "wants_to_fight"
-    ],
-    "good": {
-      "text": "They look away first. You keep both feet on the floor.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -3
-        }
-      ]
+    "battle": {
+      "kind": "defense",
+      "power": 4
     },
-    "bad": {
-      "text": "The room goes quiet in the wrong way.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -2
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Set a Firm Boundary",
+    "text": "State clearly which demand you will not accept."
   },
   {
     "id": "check_the_office_door",
-    "kind": "action",
-    "name": "Read the Notice on the Door",
-    "text": "Under the opening hours is another sheet of paper. Naturally.",
-    "difficulty": 8,
-    "counters": [
-      "come_back_monday",
-      "renewal_pending"
-    ],
-    "good": {
-      "text": "There is a temporary desk around the corner. It is actually open.",
-      "effects": [
-        {
-          "type": "resolve",
-          "amount": -1
-        },
-        {
-          "type": "bus",
-          "amount": 1
-        }
-      ]
+    "battle": {
+      "kind": "defense",
+      "power": 2
     },
-    "bad": {
-      "text": "The notice is from last term.",
-      "effects": [
-        {
-          "type": "social",
-          "amount": -1
-        }
-      ]
-    }
+    "kind": "action",
+    "name": "Check the Procedure",
+    "text": "Find the current instructions before challenging a delay."
   },
   {
     "id": "shared_soup",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "There Is Enough Soup",
-    "text": "Your flatmate gets another bowl out before you can say you have eaten.",
+    "name": "A Moment to Recover",
+    "text": "Accept support and steady yourself for the next argument.",
     "good": {
       "text": "You help with the groceries and stay at the table.",
       "effects": [
@@ -1142,9 +716,13 @@
   },
   {
     "id": "emergency_microgrant",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "The Small Emergency Grant",
-    "text": "Someone at the student desk kept your application on top of the pile.",
+    "name": "Emergency Support",
+    "text": "Call on help when the pressure is becoming too much.",
     "good": {
       "text": "Sixty euros arrive without another appointment.",
       "effects": [
@@ -1161,9 +739,13 @@
   },
   {
     "id": "book_exchange",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "The Book Exchange Shelf",
-    "text": "Your course book has three names crossed out inside the cover.",
+    "name": "Borrowed Expertise",
+    "text": "Use someone else's knowledge to protect your position.",
     "good": {
       "text": "You sell the old edition and borrow the right one.",
       "effects": [
@@ -1180,9 +762,13 @@
   },
   {
     "id": "peer_mentor",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
     "kind": "help",
-    "name": "A Student One Year Ahead",
-    "text": "They know the office, the form, and which question to ask first.",
+    "name": "Lasting Advice",
+    "text": "Put good advice into practice with increasing confidence.",
     "good": {
       "text": "You go over the next step together.",
       "effects": [
@@ -1199,9 +785,13 @@
   },
   {
     "id": "student_union_appointment",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Someone Comes With You",
-    "text": "The student representative brings a notebook and lets you speak first.",
+    "name": "Trusted Advocate",
+    "text": "Bring someone who can help you stand your ground.",
     "good": {
       "text": "Having another person in the room changes the conversation.",
       "effects": [
@@ -1218,9 +808,13 @@
   },
   {
     "id": "quiet_corner",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "A Table by the Window",
-    "text": "One tea. A socket. Nobody needs the table back for a while.",
+    "name": "Pause and Regroup",
+    "text": "Take a moment to organise your response instead of reacting.",
     "good": {
       "text": "You read the message again. It seems smaller now.",
       "effects": [
@@ -1241,9 +835,13 @@
   },
   {
     "id": "spare_charger",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "The Spare Charger",
-    "text": "Someone reaches across the library desk without you having to ask.",
+    "name": "Keep Your Options",
+    "text": "Stay prepared when the conversation takes an unexpected turn.",
     "good": {
       "text": "Your phone comes back. So do your options.",
       "effects": [
@@ -1256,9 +854,13 @@
   },
   {
     "id": "couch_and_breakfast",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "Stay for Breakfast",
-    "text": "Your friend has already put another plate on the table.",
+    "name": "Steady Support",
+    "text": "Rely on a little practical support to stay composed.",
     "good": {
       "text": "You leave with a packed sandwich and the money you would have spent.",
       "effects": [
@@ -1275,9 +877,13 @@
   },
   {
     "id": "secondhand_bike",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "A Bike from the Noticeboard",
-    "text": "The brakes squeak. The seller helps you tighten them.",
+    "name": "A Backup Plan",
+    "text": "Have another way forward if the discussion goes badly.",
     "good": {
       "text": "Twenty euros, then you ride past the queue at the stop.",
       "effects": [
@@ -1294,9 +900,13 @@
   },
   {
     "id": "open_study_room",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    },
     "kind": "help",
-    "name": "They Left the Study Room Open",
-    "text": "The lights are on. A classmate waves you in.",
+    "name": "Prepare Together",
+    "text": "Work through the objections together before you face them.",
     "good": {
       "text": "You split the cost of dinner and finally understand the exercise.",
       "effects": [
@@ -1321,24 +931,36 @@
   },
   {
     "id": "walked_route",
+    "battle": {
+      "kind": "web_search",
+      "power": 3
+    },
     "kind": "modifier",
-    "name": "You Know the Way on Foot",
-    "text": "Past the bakery, through the passage, left at the stairs.",
+    "name": "Search the Archive",
+    "text": "Find previous decisions that strengthen your arguments.",
     "bus_bonus": 4
   },
   {
     "id": "rehearsed_commute",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "A Practised Commute",
-    "text": "You know which entrance is open and what you will say when you arrive.",
+    "name": "Build Momentum",
+    "text": "Turn preparation into an advantage that grows each round.",
     "roll_bonus": 2,
     "bus_bonus": 2
   },
   {
     "id": "annotated_folder",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    },
     "kind": "modifier",
-    "name": "The Folder with the Coloured Tabs",
-    "text": "Your papers are in order. Your life is making no promises.",
+    "name": "Organized Case",
+    "text": "Keep your evidence in order and build on it round after round.",
     "roll_bonus": 3,
     "bus_bonus": 1
   }

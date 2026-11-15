@@ -2,55 +2,38 @@
 
 use crate::prelude::*;
 
-/// Suit, corner index and suit colour of a card.
-pub(crate) fn card_index(card: &ht_core::data::Card) -> (&'static str, String, Color) {
-    match card.kind {
-        CardKind::Action => ("♠", card.difficulty.to_string(), INK),
-        CardKind::Help => ("♥", "♥".into(), Color::srgb(0.80, 0.12, 0.15)),
-        CardKind::Modifier => {
-            let n = if card.roll_bonus != 0 {
-                card.roll_bonus
-            } else {
-                card.bus_bonus
-            };
-            ("♦", format!("{n:+}"), Color::srgb(0.75, 0.15, 0.30))
-        }
-    }
-}
-
-/// The face of one playing card, filling its parent node.
+/// Combat role and strength stay visible in the hand and reward browser.
 pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, id: &str) {
     let card = &state.data.cards[id];
-    let (suit, index, suit_color) = card_index(card);
-    let kind_line = match card.kind {
-        CardKind::Action => msg("card-kind-action").arg("difficulty", card.difficulty),
-        CardKind::Help => msg("card-kind-help"),
-        CardKind::Modifier => msg(match (card.roll_bonus, card.bus_bonus) {
-            (_, 0) => "card-kind-modifier-roll",
-            (0, _) => "card-kind-modifier-movement",
-            _ => "card-kind-modifier",
-        })
-        .arg("roll", signed(card.roll_bonus))
-        .arg("movement", signed(card.bus_bonus)),
+    use ht_battle::CardKind::*;
+    let marker = match card.battle.kind {
+        Attack => "A",
+        Defense => "D",
+        PowerTrip => "P",
+        WebSearch => "W",
     };
     ht_cards_view::card_face(
         c,
-        suit,
-        &index,
-        suit_color,
+        marker,
+        &card.battle.power.to_string(),
+        INK,
         |k, value, size, color| {
             k.spawn(bold(fonts, value.to_owned(), size, color));
         },
-        |b| {
-            b.spawn(bold(
+        |body| {
+            body.spawn(bold(
                 fonts,
-                content("card", id, "name", card.name.clone()),
-                18.0,
+                content("card", id, "name", &card.name),
+                18.,
                 INK,
             ));
-            b.spawn(bold(fonts, kind_line, 11.0, Color::srgb(0.45, 0.40, 0.30)));
-            // Keep the title/type visible; long prose and counter lists stay readable inside the card.
-            b.spawn((
+            body.spawn(bold(
+                fonts,
+                msg("battle-card-cost"),
+                11.,
+                Color::srgb(0.45, 0.4, 0.3),
+            ));
+            body.spawn((
                 ScrollablePanel,
                 ScrollPosition::default(),
                 Node {
@@ -67,60 +50,53 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
                         Node {
                             width: Val::Percent(100.),
                             flex_direction: FlexDirection::Column,
-                            row_gap: Val::Px(6.),
+                            row_gap: Val::Px(8.),
                             flex_shrink: 0.,
                             ..default()
                         },
                         Pickable::IGNORE,
                     ))
-                    .with_children(|b| {
-                        b.spawn(text(
+                    .with_children(|body| {
+                        body.spawn(bold(
                             fonts,
-                            content("card", id, "text", card.text.clone()),
-                            13.0,
-                            Color::srgb(0.25, 0.25, 0.28),
+                            battle_card_text(card.battle),
+                            15.,
+                            Color::srgb(0.1, 0.3, 0.4),
                         ));
-                        let green = Color::srgb(0.10, 0.45, 0.15);
-                        let red = Color::srgb(0.65, 0.12, 0.10);
-                        if let Some(g) = &card.good {
-                            b.spawn(text(
-                                fonts,
-                                msg(if card.kind == CardKind::Help {
-                                    "card-help-outcome"
-                                } else {
-                                    "card-success-outcome"
+                        if matches!(state.game.phase, Phase::Encounter(_)) {
+                            body.spawn(text(fonts, card_hint(state, card), 12., INK));
+                        } else {
+                            let utility = if card.kind == CardKind::Help {
+                                card.good.as_ref().map(|outcome| {
+                                    effects_text(
+                                        &outcome
+                                            .effects
+                                            .iter()
+                                            .filter(|effect| {
+                                                !matches!(effect, Effect::Resolve { .. })
+                                            })
+                                            .cloned()
+                                            .collect::<Vec<_>>(),
+                                    )
                                 })
-                                .arg("text", content("card", id, "good", g.text.clone())),
-                                12.,
-                                green,
-                            ));
-                            b.spawn(bold(fonts, effects_text(&g.effects), 12., green));
-                        }
-                        if let Some(bad) = &card.bad {
-                            b.spawn(text(
+                            } else if card.bus_bonus != 0 {
+                                Some(msg("effect-bus").arg("amount", signed(card.bus_bonus)))
+                            } else {
+                                None
+                            };
+                            if let Some(utility) = utility {
+                                body.spawn(text(
+                                    fonts,
+                                    msg("battle-world-utility").arg("effects", utility),
+                                    12.,
+                                    INK,
+                                ));
+                            }
+                            body.spawn(text(
                                 fonts,
-                                msg("card-failure-outcome")
-                                    .arg("text", content("card", id, "bad", bad.text.clone())),
+                                content("card", id, "text", &card.text),
                                 12.,
-                                red,
-                            ));
-                            b.spawn(bold(fonts, effects_text(&bad.effects), 12., red));
-                        }
-                        if !card.counters.is_empty() {
-                            let names = text_list(card.counters.iter().filter_map(|key| {
-                                state
-                                    .data
-                                    .enemy_cards
-                                    .get(key)
-                                    .map(|c| content("intent", key, "name", c.name.clone()))
-                            }));
-                            b.spawn(bold(
-                                fonts,
-                                msg("card-counters")
-                                    .arg("intents", names)
-                                    .arg("bonus", signed(state.data.config.counter_bonus)),
-                                12.,
-                                Color::srgb(0.65, 0.45, 0.),
+                                Color::srgb(0.25, 0.25, 0.28),
                             ));
                         }
                     });
@@ -176,10 +152,6 @@ pub(crate) fn hand_fan(
     {
         return;
     }
-    let intent = match &g.phase {
-        Phase::Encounter(enc) => Some(enc.intent.clone()),
-        _ => None,
-    };
     let layout = ht_cards_view::FanLayout {
         viewport: Vec2::new(size.x - RIGHT, size.y),
         card_width: CARD_W,
@@ -195,7 +167,7 @@ pub(crate) fn hand_fan(
 
         let picked = state.picked == Some(i);
         let selected = state.selected.contains(&i);
-        let counters = intent.as_ref().is_some_and(|it| card.counters.contains(it));
+        let counters = false;
         let playable = card_unavailable(&g.phase, card).is_none();
 
         let rest = if picked {

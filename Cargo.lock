@@ -3228,6 +3228,7 @@ dependencies = [
  "bevy_fluent",
  "fluent",
  "fluent_content",
+ "ht_battle",
  "ht_battle_view",
  "ht_cards_view",
  "ht_core",

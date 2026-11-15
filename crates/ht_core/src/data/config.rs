@@ -52,6 +52,8 @@ pub struct Config {
     pub hand_max: usize,
     /// At the start of an encounter, draw until the hand has this many cards.
     pub encounter_refill: usize,
+    #[serde(default = "battle_composure")]
+    pub battle_composure: i32,
     pub rent_interval: u32,
     /// Money from home, arriving every `rent_interval` rounds (before rent).
     #[serde(default)]
@@ -122,4 +124,8 @@ pub struct Ending {
     pub id: String,
     pub cause: EndingCause,
     pub text: String,
+}
+
+fn battle_composure() -> i32 {
+    12
 }

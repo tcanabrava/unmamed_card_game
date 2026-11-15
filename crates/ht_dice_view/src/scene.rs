@@ -41,9 +41,9 @@ pub struct DiceRoller {
     preview: Option<(u32, u32)>,
 }
 impl DiceRoller {
-    /// Shows a die with `sides` faces (6, 8, 12 or 20) landing on `value`.
+    /// Shows a die with `sides` faces (4, 6, 8, 12 or 20) landing on `value`.
     pub fn start(&mut self, sides: u32, value: u32) {
-        assert!([6, 8, 12, 20].contains(&sides), "no d{sides} model");
+        assert!([4, 6, 8, 12, 20].contains(&sides), "no d{sides} model");
         assert!(
             (1..=sides).contains(&value),
             "a d{sides} cannot show {value}"
@@ -54,7 +54,7 @@ impl DiceRoller {
     }
 
     pub fn show_preview(&mut self, sides: u32, value: u32) {
-        assert!([6, 8, 12, 20].contains(&sides));
+        assert!([4, 6, 8, 12, 20].contains(&sides));
         self.roll = None;
         assert!((1..=sides).contains(&value));
         self.preview = Some((sides, value));
@@ -103,7 +103,7 @@ pub fn setup_dice_scene(
         None,
     ));
     let mut models = BTreeMap::new();
-    for sides in [6, 8, 12, 20] {
+    for sides in [4, 6, 8, 12, 20] {
         let geometry = dice_mesh::generate(sides);
         let points = geometry
             .mesh

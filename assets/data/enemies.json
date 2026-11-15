@@ -3,12 +3,44 @@
     "id": "bad_professor",
     "name": "Prof. Dr. Dr. Schmit",
     "text": "Has two doctorates and no patience. Thinks the bus timetable is a moral failing.",
-    "resolve": 3,
+    "resolve": 12,
     "patience": 5,
-    "deck": ["you_are_late", "attendance_mandatory", "read_my_book", "unannounced_quiz", "broken_projector"],
-    "win": [{ "type": "ects", "amount": 8 }, { "type": "grades", "amount": 2 }],
-    "lose": [{ "type": "social", "amount": -1 }],
-    "rewards": ["office_hours", "quote_the_syllabus", "study_group", "worked_example", "test_run", "offer_a_swap", "annotated_folder", "open_study_room", "book_exchange"],
+    "deck": [
+      "you_are_late",
+      "attendance_mandatory",
+      "read_my_book",
+      "unannounced_quiz",
+      "broken_projector",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "win": [
+      {
+        "type": "ects",
+        "amount": 8
+      },
+      {
+        "type": "grades",
+        "amount": 2
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "office_hours",
+      "quote_the_syllabus",
+      "study_group",
+      "worked_example",
+      "test_run",
+      "offer_a_swap",
+      "annotated_folder",
+      "open_study_room",
+      "book_exchange"
+    ],
     "memory": {
       "question": "What did Prof. Schmit care about most in class?",
       "answer": "Whether you arrived before 8:00, not what you learned."
@@ -18,12 +50,46 @@
     "id": "sabotaging_colleague",
     "name": "Sabotaging Colleague",
     "text": "Group project partner. Has a trust fund and your slides.",
-    "resolve": 3,
+    "resolve": 10,
     "patience": 6,
-    "deck": ["steal_credit", "skip_meeting", "group_ignores_you", "deadline_changed"],
-    "win": [{ "type": "ects", "amount": 3 }, { "type": "social", "amount": 1 }],
-    "lose": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }],
-    "rewards": ["quote_the_syllabus", "group_chat_support", "version_history", "meeting_minutes", "peer_mentor", "spare_charger", "rehearsed_commute", "velo_h"],
+    "deck": [
+      "steal_credit",
+      "skip_meeting",
+      "group_ignores_you",
+      "deadline_changed",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "win": [
+      {
+        "type": "ects",
+        "amount": 3
+      },
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "grades",
+        "amount": -1
+      },
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "quote_the_syllabus",
+      "group_chat_support",
+      "version_history",
+      "meeting_minutes",
+      "peer_mentor",
+      "spare_charger",
+      "rehearsed_commute",
+      "velo_h"
+    ],
     "memory": {
       "question": "What happened in your group project?",
       "answer": "A colleague presented your slides as theirs."
@@ -33,11 +99,32 @@
     "id": "landlord",
     "name": "The Landlord",
     "text": "Owns six flats. Lives in none of them. 'Investor'.",
-    "resolve": 3,
+    "resolve": 14,
     "patience": 7,
-    "deck": ["three_months_deposit", "only_luxembourgish", "forty_in_the_queue", "bank_guarantor", "damp_is_normal"],
-    "lose": [{ "type": "social", "amount": -1 }],
-    "rewards": ["cite_the_law", "luxembourgish_phrase", "renters_meeting", "dated_photos", "shared_flat_viewing", "show_the_budget", "couch_and_breakfast"],
+    "deck": [
+      "three_months_deposit",
+      "only_luxembourgish",
+      "forty_in_the_queue",
+      "bank_guarantor",
+      "damp_is_normal",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "cite_the_law",
+      "luxembourgish_phrase",
+      "renters_meeting",
+      "dated_photos",
+      "shared_flat_viewing",
+      "show_the_budget",
+      "couch_and_breakfast"
+    ],
     "memory": {
       "question": "What did the landlord ask for at the viewing?",
       "answer": "Three months' deposit, an agency fee, and a 'preferably Luxembourgish' tenant."
@@ -47,11 +134,32 @@
     "id": "housing_office",
     "name": "University Housing Office",
     "text": "Open Tuesdays and Thursdays, 10:00 to 11:30, except when closed.",
-    "resolve": 5,
+    "resolve": 15,
     "patience": 8,
-    "deck": ["missing_document", "come_back_monday", "waiting_list", "renewal_pending", "wrong_form"],
-    "lose": [{ "type": "social", "amount": -1 }],
-    "rewards": ["bureaucratic_form", "paper_trail", "ask_in_writing", "check_the_office_door", "student_union_appointment", "emergency_microgrant", "free_transport"],
+    "deck": [
+      "missing_document",
+      "come_back_monday",
+      "waiting_list",
+      "renewal_pending",
+      "wrong_form",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "bureaucratic_form",
+      "paper_trail",
+      "ask_in_writing",
+      "check_the_office_door",
+      "student_union_appointment",
+      "emergency_microgrant",
+      "free_transport"
+    ],
     "memory": {
       "question": "What was your number on the student residence waiting list?",
       "answer": "Number 412."
@@ -61,12 +169,39 @@
     "id": "police",
     "name": "Police Patrol",
     "text": "Two officers with a lot of time and a lot of questions.",
-    "resolve": 3,
+    "resolve": 14,
     "patience": 5,
-    "deck": ["papers_please", "fine_for_loitering", "you_match_a_description"],
-    "win": [{ "type": "social", "amount": 1 }],
-    "lose": [{ "type": "money", "amount": -40 }, { "type": "social", "amount": -1 }],
-    "rewards": ["pretend_tourist", "cite_the_law", "bring_a_witness", "appointment_receipt", "ask_for_a_translation", "annotated_folder"],
+    "deck": [
+      "papers_please",
+      "fine_for_loitering",
+      "you_match_a_description",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -40
+      },
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "pretend_tourist",
+      "cite_the_law",
+      "bring_a_witness",
+      "appointment_receipt",
+      "ask_for_a_translation",
+      "annotated_folder"
+    ],
     "memory": {
       "question": "Why did the police stop you?",
       "answer": "You matched a description: young, foreign, tired."
@@ -76,12 +211,40 @@
     "id": "aggressive_drunk",
     "name": "Aggressive Drunk",
     "text": "Fourth glass of Crémant. Fifth opinion about immigrants.",
-    "resolve": 2,
+    "resolve": 10,
     "patience": 4,
-    "deck": ["spilled_cremant", "wants_to_fight", "unsolicited_debate"],
-    "win": [{ "type": "social", "amount": 3 }],
-    "lose": [{ "type": "social", "amount": -1 }, { "type": "money", "amount": -15 }],
-    "rewards": ["cheap_compliment", "group_chat_support", "change_the_subject", "hold_the_boundary", "shared_soup", "quiet_corner"],
+    "deck": [
+      "spilled_cremant",
+      "wants_to_fight",
+      "unsolicited_debate",
+      "measured_reply",
+      "measured_reply",
+      "measured_reply"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 3
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      },
+      {
+        "type": "money",
+        "amount": -15
+      }
+    ],
+    "rewards": [
+      "cheap_compliment",
+      "group_chat_support",
+      "change_the_subject",
+      "hold_the_boundary",
+      "shared_soup",
+      "quiet_corner"
+    ],
     "memory": {
       "question": "What happened on your night out in Grund?",
       "answer": "A drunk spilled Crémant on your only nice shirt."
@@ -91,12 +254,40 @@
     "id": "expensive_waiter",
     "name": "Ville Haute Waiter",
     "text": "Has seen your shoes. Has judged your shoes.",
-    "resolve": 2,
+    "resolve": 10,
     "patience": 4,
-    "deck": ["bread_is_extra", "mandatory_tip", "call_the_manager", "menu_mismatch"],
-    "win": [{ "type": "money", "amount": 25 }, { "type": "social", "amount": 1 }],
-    "lose": [{ "type": "money", "amount": -40 }],
-    "rewards": ["found_money", "pretend_no_french", "compare_receipts", "ask_for_tap_water", "separate_the_bill", "shared_soup"],
+    "deck": [
+      "bread_is_extra",
+      "mandatory_tip",
+      "call_the_manager",
+      "menu_mismatch",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "win": [
+      {
+        "type": "money",
+        "amount": 25
+      },
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -40
+      }
+    ],
+    "rewards": [
+      "found_money",
+      "pretend_no_french",
+      "compare_receipts",
+      "ask_for_tap_water",
+      "separate_the_bill",
+      "shared_soup"
+    ],
     "memory": {
       "question": "What did you get at the restaurant in the Ville Haute?",
       "answer": "A bill with 'bread', 'water' and 'chair' on it."
@@ -106,12 +297,42 @@
     "id": "exam_proctor",
     "name": "Exam Proctor",
     "text": "Walks between the rows like a prison guard who loves the job.",
-    "resolve": 3,
+    "resolve": 13,
     "patience": 6,
-    "deck": ["phones_in_the_box", "silence_please", "expired_student_card", "printer_jam"],
-    "win": [{ "type": "ects", "amount": 10 }, { "type": "grades", "amount": 2 }],
-    "lose": [{ "type": "grades", "amount": -2 }],
-    "rewards": ["highlighted_notes", "silent_library", "doctors_note", "print_it_twice", "test_run", "worked_example", "spare_charger", "energy_drink"],
+    "deck": [
+      "phones_in_the_box",
+      "silence_please",
+      "expired_student_card",
+      "printer_jam",
+      "firm_reply",
+      "firm_reply"
+    ],
+    "win": [
+      {
+        "type": "ects",
+        "amount": 10
+      },
+      {
+        "type": "grades",
+        "amount": 2
+      }
+    ],
+    "lose": [
+      {
+        "type": "grades",
+        "amount": -2
+      }
+    ],
+    "rewards": [
+      "highlighted_notes",
+      "silent_library",
+      "doctors_note",
+      "print_it_twice",
+      "test_run",
+      "worked_example",
+      "spare_charger",
+      "energy_drink"
+    ],
     "memory": {
       "question": "What did the proctor take from you before the winter exam?",
       "answer": "Your phone, your calculator, and your dignity. In a box."
@@ -121,12 +342,36 @@
     "id": "christmas_vendor",
     "name": "Christmas Market Vendor",
     "text": "Sells Glühwein, Gromperekichelcher and your last €20.",
-    "resolve": 2,
+    "resolve": 9,
     "patience": 4,
-    "deck": ["gluhwein_price", "tourist_crowd"],
-    "win": [{ "type": "social", "amount": 3 }],
-    "lose": [{ "type": "money", "amount": -20 }],
-    "rewards": ["gluhwein_courage", "erasmus_friend", "return_the_glass", "queue_together", "walked_route", "secondhand_bike", "thermal_underwear"],
+    "deck": [
+      "gluhwein_price",
+      "tourist_crowd",
+      "measured_reply",
+      "measured_reply",
+      "measured_reply"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 3
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -20
+      }
+    ],
+    "rewards": [
+      "gluhwein_courage",
+      "erasmus_friend",
+      "return_the_glass",
+      "queue_together",
+      "walked_route",
+      "secondhand_bike",
+      "thermal_underwear"
+    ],
     "memory": {
       "question": "What did you bring home from the Christmas market?",
       "answer": "A Glühwein cup with a reindeer on it. It cost €3. You still have it."
@@ -136,12 +381,47 @@
     "id": "thesis_supervisor",
     "name": "Thesis Supervisor",
     "text": "Answers emails every three weeks, always with one line and no capital letters.",
-    "resolve": 4,
+    "resolve": 18,
     "patience": 7,
-    "deck": ["rewrite_chapter", "im_on_sabbatical", "cite_my_paper", "attachment_missing", "scope_creep"],
-    "win": [{ "type": "ects", "amount": 12 }, { "type": "grades", "amount": 1 }],
-    "lose": [{ "type": "grades", "amount": -1 }, { "type": "social", "amount": -1 }],
-    "rewards": ["pretend_you_read_it", "silent_library", "ask_a_chatbot", "revision_plan", "scope_agreement", "ask_for_feedback", "hold_the_boundary", "open_study_room"],
+    "deck": [
+      "rewrite_chapter",
+      "im_on_sabbatical",
+      "cite_my_paper",
+      "attachment_missing",
+      "scope_creep",
+      "overwhelming_case",
+      "overwhelming_case"
+    ],
+    "win": [
+      {
+        "type": "ects",
+        "amount": 12
+      },
+      {
+        "type": "grades",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "grades",
+        "amount": -1
+      },
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "pretend_you_read_it",
+      "silent_library",
+      "ask_a_chatbot",
+      "revision_plan",
+      "scope_agreement",
+      "ask_for_feedback",
+      "hold_the_boundary",
+      "open_study_room"
+    ],
     "memory": {
       "question": "What did your thesis supervisor ask you to do with chapter two?",
       "answer": "Rewrite it, but as a different chapter."

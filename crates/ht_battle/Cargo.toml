@@ -1,6 +1,6 @@
 [package]
 name = "ht_battle"
-description = "Card-versus-intent battles: an enemy that telegraphs its next move, d20 attacks and spoilers. No Bevy."
+description = "Symmetric discourse card battles with composure, defense, modifiers and D4 allowances. No Bevy."
 version.workspace = true
 edition.workspace = true
 

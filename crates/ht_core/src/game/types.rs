@@ -41,27 +41,16 @@ pub enum Source {
     Action(Vec<Effect>),
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RollInfo {
-    pub card: String,
-    pub roll: u32,
-    pub modifiers: i32,
-    pub counter: bool,
-    pub system_modifier: Option<String>,
-    pub total: i32,
-    pub difficulty: i32,
-    pub success: bool,
-}
-
-/// A fight in this game: the `ht_battle` numbers (`enemy`, `resolve`,
-/// `patience`, `intent`, reachable directly through deref) plus where it
-/// came from and what happens afterwards.
+/// Shared battle arithmetic plus host-owned enemy deck, hand, visible plan and rewards.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Encounter {
     pub fight: ht_battle::Fight,
     pub context: Context,
     pub source: Source,
-    pub last_roll: Option<RollInfo>,
+    pub enemy_hand: Vec<String>,
+    pub enemy_pile: Pile,
+    /// The enemy's ordered, visible response for this round.
+    pub enemy_plan: Vec<String>,
 }
 
 impl std::ops::Deref for Encounter {
@@ -152,6 +141,13 @@ pub struct DiceRoll {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BattleStat {
     Resolve,
+    Composure,
+    Shield,
+    EnemyShield,
+    Growth,
+    EnemyGrowth,
+    Power,
+    EnemyPower,
     Money,
     Grades,
     Social,
@@ -172,4 +168,7 @@ pub struct BattleExchange {
     pub roll_sequence: Option<u64>,
     pub result: Option<EncounterResult>,
     pub changes: Vec<BattleChange>,
+    pub opponent: bool,
+    pub detail: crate::message::Message,
+    pub kind: Option<ht_battle::CardKind>,
 }

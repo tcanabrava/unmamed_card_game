@@ -108,3 +108,21 @@ core-status = Round { $round }/{ $deadline } · { $season } · €{ $money } · 
 core-status-home = { " @ " }{ $place }
 core-travel-mode-error-before-travelling = Choose travel mode before travelling.
 core-travel-mode-error-no-transit = No cached transit connections for this map.
+
+discourse-hit = { $damage } composure lost · { $blocked } blocked
+discourse-shield = Defense +{ $power } · lasts through the next opposing turn
+discourse-growth = Power-Trip +{ $power } attack power each round, starting next round
+discourse-search = Web Search +{ $power } attack power this turn
+discourse-roll = D4: you may play { $count } cards this turn
+discourse-separate-cards = Play each card separately. Each costs one of your D4 allowance.
+discourse-roll-first = Roll your D4 first. If you have used your allowance, end your turn.
+discourse-enemy-plan = The opponent is preparing { $count } cards. Defend before ending your turn.
+
+discourse-card-label = { $name } · { $kind } { $power }
+discourse-kind-attack = Attack
+discourse-kind-defense = Defense
+discourse-kind-power-trip = Power-Trip
+discourse-kind-web-search = Web Search
+
+discourse-you = You
+discourse-play = { $actor }: { $card } · { $effect }

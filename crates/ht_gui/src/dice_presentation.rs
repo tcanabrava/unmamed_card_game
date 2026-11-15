@@ -81,7 +81,7 @@ pub(crate) fn present_dice(
         // Loaded results are already observed; only a new rules event rolls here.
         presentation.observed = Some(key);
         presentation.active = true;
-        presentation.awaiting_command = roll.sides != 6;
+        presentation.awaiting_command = roll.sides == 20;
         if presentation.awaiting_command {
             roller.show_preview(roll.sides, 1);
         } else {
@@ -107,7 +107,7 @@ pub(crate) fn present_dice(
                     0.015,
                     0.02,
                     0.03,
-                    if roll.sides == 20 { 0.08 } else { 0.82 },
+                    if roll.sides != 6 { 0.08 } else { 0.82 },
                 )),
             ))
             .with_children(|root| {
@@ -122,7 +122,7 @@ pub(crate) fn present_dice(
                         border_radius: BorderRadius::all(Val::Px(18.)),
                         ..default()
                     },
-                    BackgroundColor(if roll.sides == 20 {
+                    BackgroundColor(if roll.sides != 6 {
                         Color::srgba(0.03, 0.03, 0.05, 0.55)
                     } else {
                         PANEL
@@ -133,6 +133,8 @@ pub(crate) fn present_dice(
                         &fonts,
                         if roll.sides == 6 {
                             msg("ui-movement-d6")
+                        } else if roll.sides == 4 {
+                            msg("battle-d4-title")
                         } else {
                             msg("ui-make-your-case-d20")
                         },
@@ -425,7 +427,7 @@ pub(crate) fn dice_dock(
     );
     if shown {
         let sides = if matches!(state.game.phase, Phase::Encounter(_)) {
-            20
+            4
         } else {
             6
         };
@@ -449,17 +451,8 @@ pub(crate) fn dice_dock(
     }
     let action = if matches!(state.game.phase, Phase::Bus) {
         Some(UiAction::RollBus)
-    } else if matches!(state.game.phase, Phase::Encounter(_)) {
-        state
-            .picked
-            .filter(|index| {
-                state
-                    .game
-                    .hand
-                    .get(*index)
-                    .is_some_and(|id| state.data.cards[id].kind == CardKind::Action)
-            })
-            .map(|_| UiAction::PlayPicked)
+    } else if let Phase::Encounter(enc) = &state.game.phase {
+        (!enc.rolled).then_some(UiAction::RollBattle)
     } else {
         None
     };
@@ -500,7 +493,7 @@ pub(crate) fn dice_dock(
                 } else if action.is_some() {
                     "ux-dice-roll-command"
                 } else {
-                    "ux-dice-select-card"
+                    "battle-d4-spent"
                 })
             },
             12.,

@@ -5,6 +5,7 @@ use serde::Deserialize;
 #[serde(rename_all = "snake_case")]
 pub(crate) enum FightCommand {
     PlaySelected,
+    Roll,
     Pass,
     Flee,
 }
@@ -61,6 +62,7 @@ impl FightActions {
             .find(|action| action.id == id && action.enabled)
             .map(|action| match action.command {
                 FightCommand::PlaySelected => UiAction::PlayPicked,
+                FightCommand::Roll => UiAction::RollBattle,
                 FightCommand::Pass => UiAction::Pass,
                 FightCommand::Flee => UiAction::Flee,
             })

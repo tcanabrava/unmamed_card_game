@@ -147,6 +147,7 @@ fn revision(state: &UiState) -> u64 {
 fn apply_battle_actions(
     mut events: MessageReader<BattleAction>,
     mut state: ResMut<UiState>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     presentation: Res<Presentation>,
     motion: Res<TravelMotion>,
     mut chooser: ResMut<RunChooser>,
@@ -156,6 +157,7 @@ fn apply_battle_actions(
     for event in events.read() {
         if !matches!(state.game.phase, Phase::Encounter(_))
             || event.revision != revision(&state)
+            || playback.as_ref().is_some_and(|p| p.busy())
             || presentation.busy()
             || motion.busy()
             || chooser.open
@@ -201,7 +203,6 @@ fn describe_dialog(
     }
     let game = &state.game;
     let enemy = &state.data.enemies[&enc.enemy];
-    let intent = &state.data.enemy_cards[&enc.intent];
     let translate = |message: UiText| {
         catalog
             .as_ref()
@@ -223,94 +224,100 @@ fn describe_dialog(
     };
     let heading = vec![
         line(
-            msg("encounter-enemy").arg("name", content("enemy", &enc.enemy, "name", &enemy.name)),
+            content("enemy", &enc.enemy, "name", &enemy.name),
             24.,
             BAD,
             true,
         ),
         line(
-            content("enemy", &enc.enemy, "text", &enemy.text),
-            13.,
-            DIM,
-            false,
-        ),
-        line(
-            msg("encounter-stats")
-                .arg("resolve", enc.resolve.max(0))
-                .arg("max-resolve", enemy.resolve)
-                .arg(
-                    "resolve-pips",
-                    pips(enc.resolve.max(0), enemy.resolve, '■', '□'),
-                )
-                .arg("patience", enc.patience.max(0))
-                .arg("max-patience", enemy.patience)
-                .arg(
-                    "patience-pips",
-                    pips(enc.patience.max(0), enemy.patience, '●', '○'),
-                ),
-            16.,
+            msg("battle-enemy-status")
+                .arg("health", enc.resolve)
+                .arg("max", enemy.resolve)
+                .arg("shield", enc.enemy_state.shield)
+                .arg("power", enc.enemy_state.power)
+                .arg("growth", enc.enemy_state.growth),
+            15.,
             TEXT,
             true,
         ),
     ];
-    let intent_lines = vec![
-        line(
-            msg("encounter-intent").arg(
-                "intent",
-                content("intent", &enc.intent, "name", &intent.name),
-            ),
-            16.,
-            TEXT,
-            true,
-        ),
-        line(
-            content("intent", &enc.intent, "text", &intent.text),
+    let mut intent_lines = vec![line(
+        msg("battle-enemy-response").arg("count", enc.enemy_plan.len()),
+        16.,
+        TEXT,
+        true,
+    )];
+    let mut temporary = 0;
+    for id in &enc.enemy_plan {
+        let card = &state.data.enemy_cards[id];
+        let effect = if card.battle.kind == ht_battle::CardKind::Attack {
+            msg("battle-plan-attack").arg(
+                "power",
+                card.battle.power + enc.enemy_state.power + temporary,
+            )
+        } else {
+            battle_card_text(card.battle)
+        };
+        if card.battle.kind == ht_battle::CardKind::WebSearch {
+            temporary += card.battle.power;
+        }
+        intent_lines.push(line(
+            msg("battle-plan-card")
+                .arg("card", content("intent", id, "name", &card.name))
+                .arg("effect", effect),
             13.,
             TEXT,
-            false,
-        ),
-        line(
-            msg("encounter-hit").arg("effects", effects_text(&intent.effects)),
-            13.,
-            BAD,
-            true,
-        ),
-    ];
-    let mut details = Vec::new();
-    if !state.selected.is_empty() {
-        let names = text_list(
-            state
-                .selected
-                .iter()
-                .filter_map(|index| game.hand.get(*index))
-                .map(|id| content("card", id, "name", &state.data.cards[id].name)),
-        );
-        details.push(line(
-            msg("encounter-selected-modifiers")
-                .arg("count", state.selected.len())
-                .arg("limit", state.data.config.max_modifiers)
-                .arg("names", names),
-            13.,
-            GOLD,
             false,
         ));
     }
+    let details = vec![
+        line(
+            msg("battle-player-status")
+                .arg("health", enc.patience)
+                .arg("max", state.data.config.battle_composure)
+                .arg("shield", enc.player_state.shield)
+                .arg("power", enc.player_state.power)
+                .arg("growth", enc.player_state.growth)
+                .arg("temporary", enc.player_state.temporary),
+            15.,
+            TEXT,
+            true,
+        ),
+        line(
+            if enc.rolled {
+                msg("battle-turn-budget")
+                    .arg("round", enc.round)
+                    .arg("count", enc.cards_left)
+            } else {
+                msg("battle-turn-roll").arg("round", enc.round)
+            },
+            14.,
+            GOLD,
+            true,
+        ),
+    ];
     let controls = actions
         .0
         .iter()
         .filter_map(|action| {
             let default_label = match action.command {
-                FightCommand::PlaySelected => {
-                    let id = state.picked.and_then(|index| game.hand.get(index))?;
-                    let card = &state.data.cards[id];
-                    msg(match card.kind {
-                        CardKind::Modifier => "card-remove",
-                        CardKind::Help => "card-use-help",
-                        CardKind::Action => "card-use-action",
-                    })
-                    .arg("card", content("card", id, "name", &card.name))
+                FightCommand::Roll => {
+                    if enc.rolled {
+                        return None;
+                    }
+                    msg("battle-roll-d4")
                 }
-                FightCommand::Pass => msg("ui-pass"),
+                FightCommand::PlaySelected => {
+                    if enc.cards_left == 0 {
+                        return None;
+                    }
+                    let id = state.picked.and_then(|index| game.hand.get(index))?;
+                    msg("battle-play-selected").arg(
+                        "card",
+                        content("card", id, "name", &state.data.cards[id].name),
+                    )
+                }
+                FightCommand::Pass => msg("battle-end-turn"),
                 FightCommand::Flee => msg("ui-flee"),
             };
             Some(DialogControl {

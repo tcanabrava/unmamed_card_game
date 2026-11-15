@@ -53,22 +53,18 @@ impl Game {
     }
 
     pub fn objective_message(&self) -> Message {
-        let parts = crate::message::text_list(self.map().objective.iter().map(|o| {
-            match o {
-                Objective::Ects { at_least } => message("objective-ects").arg("count", *at_least),
-                Objective::Grades { at_least } => {
-                    message("objective-grades").arg("count", *at_least)
-                }
-                Objective::Money { at_least } => message("objective-money").arg("count", *at_least),
-                Objective::Housing { at_least } => {
-                    let tiers = &self.data.config.housing;
-                    let name = tiers
-                        .iter()
-                        .find(|t| t.id == *at_least)
-                        .map_or(at_least, |t| &t.name);
-                    message("objective-housing")
-                        .arg("housing", content("housing", at_least, "name", name))
-                }
+        let parts = crate::message::text_list(self.map().objective.iter().map(|o| match o {
+            Objective::Ects { at_least } => message("objective-ects").arg("count", *at_least),
+            Objective::Grades { at_least } => message("objective-grades").arg("count", *at_least),
+            Objective::Money { at_least } => message("objective-money").arg("count", *at_least),
+            Objective::Housing { at_least } => {
+                let tiers = &self.data.config.housing;
+                let name = tiers
+                    .iter()
+                    .find(|t| t.id == *at_least)
+                    .map_or(at_least, |t| &t.name);
+                message("objective-housing")
+                    .arg("housing", content("housing", at_least, "name", name))
             }
         }));
         message("objective-go").arg("requirements", parts).arg(
@@ -210,18 +206,19 @@ impl Game {
         let Some(c) = self.data.cards.get(id) else {
             return id.to_string();
         };
-        message(match c.kind {
-            CardKind::Action => "core-card-action",
-            CardKind::Help => "core-card-help",
-            CardKind::Modifier if c.bus_bonus == 0 => "core-card-modifier-roll",
-            CardKind::Modifier if c.roll_bonus == 0 => "core-card-modifier-bus",
-            CardKind::Modifier => "core-card-modifier",
-        })
-        .arg("name", content("card", id, "name", &c.name))
-        .arg("difficulty", c.difficulty)
-        .arg("roll", signed(c.roll_bonus))
-        .arg("bus", signed(c.bus_bonus))
-        .english()
+        message("discourse-card-label")
+            .arg("name", content("card", id, "name", &c.name))
+            .arg(
+                "kind",
+                message(match c.battle.kind {
+                    ht_battle::CardKind::Attack => "discourse-kind-attack",
+                    ht_battle::CardKind::Defense => "discourse-kind-defense",
+                    ht_battle::CardKind::PowerTrip => "discourse-kind-power-trip",
+                    ht_battle::CardKind::WebSearch => "discourse-kind-web-search",
+                }),
+            )
+            .arg("power", c.battle.power)
+            .english()
     }
 
     pub fn status(&self) -> String {

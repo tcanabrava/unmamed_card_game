@@ -60,23 +60,22 @@ impl GameData {
             err("config.json: draft_choices is bigger than the number of cards".into());
         }
 
+        if c.battle_composure <= 0 {
+            err("config.json: battle_composure must be positive".into());
+        }
         // cards
         for card in self.cards.values() {
             let ctx = format!("cards.json: card '{}'", card.id);
+            if !(1..=20).contains(&card.battle.power) {
+                err(format!("{ctx}: battle power must be 1..=20"));
+            }
             for i in &card.counters {
                 if !self.enemy_cards.contains_key(i) {
                     err(format!("{ctx}: counters unknown enemy card '{i}'"));
                 }
             }
             match card.kind {
-                CardKind::Action => {
-                    if card.good.is_none() || card.bad.is_none() {
-                        err(format!("{ctx}: action cards need both 'good' and 'bad'"));
-                    }
-                    if !(1..=20).contains(&card.difficulty) {
-                        err(format!("{ctx}: difficulty must be 1..=20"));
-                    }
-                }
+                CardKind::Action => {}
                 CardKind::Help => {
                     if card.good.is_none() {
                         err(format!("{ctx}: help cards need 'good'"));
@@ -95,6 +94,12 @@ impl GameData {
 
         // enemies
         for e in self.enemy_cards.values() {
+            if !(1..=20).contains(&e.battle.power) {
+                err(format!(
+                    "enemy_cards.json: {}: battle power must be 1..=20",
+                    e.id
+                ));
+            }
             self.check_effects(
                 &e.effects,
                 &format!("enemy_cards.json: '{}'", e.id),

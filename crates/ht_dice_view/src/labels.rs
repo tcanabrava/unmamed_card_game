@@ -1,6 +1,6 @@
 //! Antialiased face numbers rasterised once from the bundled font.
-use bevy::prelude::*;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
+use bevy::prelude::*;
 use bevy::{
     asset::RenderAssetUsages,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat},
@@ -25,11 +25,10 @@ pub fn atlas(sides: u32, cols: u32) -> Image {
     for _ in 0..width * width {
         pixels.extend([background[0], background[1], background[2], 255]);
     }
-    let font = FontRef::try_from_slice(FONT)
-        .expect("bundled font");
+    let font = FontRef::try_from_slice(FONT).expect("bundled font");
     for number in 1..=sides {
         let label = number.to_string();
-        let scale = if sides == 8 || sides == 20 {
+        let scale = if sides == 4 || sides == 8 || sides == 20 {
             if number < 10 { 112. } else { 88. }
         } else if number < 10 {
             140.

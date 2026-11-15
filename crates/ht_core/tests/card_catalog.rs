@@ -1,5 +1,5 @@
-//! Content must appear in normal play, and enemy intents need discoverable counterplay.
-use ht_core::{GameData, data::CardKind, game::Nationality};
+//! Content must be obtainable and enemy decks must contain valid discourse cards.
+use ht_core::{GameData, game::Nationality};
 use std::collections::BTreeSet;
 
 fn data() -> GameData {
@@ -39,24 +39,31 @@ fn every_student_card_has_a_starting_or_encounter_reward_source() {
 }
 
 #[test]
-fn every_enemy_intent_is_used_and_has_a_specialist_action_counter() {
+fn every_enemy_card_is_used_and_decks_have_attacks() {
     let data = data();
     let used: BTreeSet<&str> = data
         .enemies
         .values()
-        .flat_map(|enemy| enemy.deck.iter().map(String::as_str))
-        .collect();
-    let countered: BTreeSet<&str> = data
-        .cards
-        .values()
-        .filter(|card| card.kind == CardKind::Action)
-        .flat_map(|card| card.counters.iter().map(String::as_str))
+        .flat_map(|e| e.deck.iter().map(String::as_str))
         .collect();
     for id in data.enemy_cards.keys() {
-        assert!(used.contains(id.as_str()), "Unused enemy intent: {id}");
+        assert!(used.contains(id.as_str()), "Unused enemy card: {id}");
+    }
+    for enemy in data.enemies.values() {
         assert!(
-            countered.contains(id.as_str()),
-            "No specialist counter for intent: {id}"
+            enemy
+                .deck
+                .iter()
+                .any(|id| data.enemy_cards[id].battle.kind == ht_battle::CardKind::Attack)
         );
     }
+    let average = |id: &str| {
+        let e = &data.enemies[id];
+        e.deck
+            .iter()
+            .map(|id| data.enemy_cards[id].battle.power as f32)
+            .sum::<f32>()
+            / e.deck.len() as f32
+    };
+    assert!(average("thesis_supervisor") > average("christmas_vendor"));
 }

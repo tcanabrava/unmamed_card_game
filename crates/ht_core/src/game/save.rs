@@ -65,7 +65,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 1,
+            version: 2,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -108,7 +108,7 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if self.version != 1 {
+        if self.version != 2 {
             return Err("Unsupported saved-game version.".into());
         }
         if self.difficulty != data.difficulty || self.signature != data_signature(&data)? {
@@ -252,11 +252,49 @@ impl GameSnapshot {
         match &self.phase {
             Phase::Encounter(e) => {
                 if !data.enemies.contains_key(&e.enemy)
-                    || !data.enemy_cards.contains_key(&e.intent)
                     || e.deck().is_empty()
                     || e.deck().iter().any(|id| !data.enemy_cards.contains_key(id))
                     || e.resolve <= 0
                     || e.patience <= 0
+                {
+                    return Err(bad());
+                }
+                if e.cards_left > 4
+                    || !(1..=4).contains(&e.enemy_cards_left)
+                    || e.round == 0
+                    || (!e.rolled && e.cards_left != 0)
+                    || e.enemy_plan.len() > e.enemy_cards_left as usize
+                    || [&e.player_state, &e.enemy_state].iter().any(|s| {
+                        [s.shield, s.power, s.growth, s.temporary]
+                            .iter()
+                            .any(|v| !(0..=10_000).contains(v))
+                    })
+                {
+                    return Err(bad());
+                }
+                let mut remaining = e.enemy_hand.clone();
+                for id in &e.enemy_plan {
+                    let Some(index) = remaining.iter().position(|held| held == id) else {
+                        return Err(bad());
+                    };
+                    remaining.remove(index);
+                }
+                let mut actual = e
+                    .enemy_hand
+                    .iter()
+                    .chain(&e.enemy_pile.draw)
+                    .chain(&e.enemy_pile.discard)
+                    .cloned()
+                    .collect::<Vec<_>>();
+                let mut expected = e.deck().to_vec();
+                actual.sort();
+                expected.sort();
+                let mut registered = data.enemies[&e.enemy].deck.clone();
+                registered.sort();
+                if actual != expected
+                    || expected != registered
+                    || e.resolve > data.enemies[&e.enemy].resolve
+                    || e.patience > data.config.battle_composure
                 {
                     return Err(bad());
                 }
@@ -284,14 +322,6 @@ impl GameSnapshot {
                         }
                     }
                     _ => {}
-                }
-                if e.last_roll.as_ref().is_some_and(|r| {
-                    !data.cards.contains_key(&r.card)
-                        || r.system_modifier
-                            .as_ref()
-                            .is_some_and(|id| !data.system_cards.contains_key(id))
-                }) {
-                    return Err(bad());
                 }
             }
             Phase::Draft { choices }
@@ -376,6 +406,28 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn battle_restore_rejects_impossible_budgets_plans_and_card_copies() {
+        let data = data();
+        let mut game = Game::new(data.clone(), 1867);
+        game.start_encounter("landlord", Context::Arrival, Source::Action(vec![]));
+        let original = game.snapshot().unwrap();
+        let mut save = original.clone();
+        if let Phase::Encounter(enc) = &mut save.state.phase {
+            enc.cards_left = 5;
+        }
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original.clone();
+        if let Phase::Encounter(enc) = &mut save.state.phase {
+            enc.enemy_plan.push("measured_reply".into());
+        }
+        assert!(save.restore(data.clone()).is_err());
+        let mut save = original;
+        if let Phase::Encounter(enc) = &mut save.state.phase {
+            enc.enemy_pile.discard.push("firm_reply".into());
+        }
+        assert!(save.restore(data).is_err());
     }
     #[test]
     fn signatures_and_saves_follow_in_place_content_edits() {

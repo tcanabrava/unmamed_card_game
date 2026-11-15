@@ -60,7 +60,7 @@ responsible for legality, effects, randomness and persistence.
 
 Hostile Takeover loads `assets/battle/actions.json` at startup. The order in the
 file determines button order. IDs are opaque to the view, and the host maps
-`command` to `play_selected`, `pass` or `flee`. A `label` is an optional Fluent
+`command` to `play_selected`, `pass`, `roll` or `flee`. A `label` is an optional Fluent
 message ID; omitting it preserves the game's dynamic/default label. `enabled`
 controls button availability; disabled button events are rejected by the host.
 The selected-card control is shown only when a card is selected.
@@ -90,3 +90,14 @@ The host emits `BattleOutcome` and `BattleImpact` messages after resolving rules
 The view does not decide whether attacks succeed or how damage is calculated.
 In-game feedback uses actual clamped resource changes and waits for the dice
 reveal; transient feedback is not saved or replayed when loading a game.
+
+## Discourse storyboard
+
+```sh
+cargo run --release -p ht_battle_view --example mock_battle -- --assets "$PWD/assets" crates/ht_battle_view/fixtures/discourse.json
+```
+
+This is a fixed-value UX storyboard: compare Attack, Defense, Power-Trip and Web
+Search, then observe a defended or undefended response. It does not simulate the
+rules or roll dice. Real battle rules are in `ht_battle`; JSON host deck powers
+and turn flow are documented in `assets/battle/README.md` at the workspace root.

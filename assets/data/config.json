@@ -7,6 +7,7 @@
   "start_housing": "couch",
   "hand_start": 5,
   "hand_max": 10,
+  "battle_composure": 12,
   "encounter_refill": 5,
   "rent_interval": 5,
   "allowance": 150,

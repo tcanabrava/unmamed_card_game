@@ -46,9 +46,9 @@ moment-3-speaker = Your first encounter
 moment-3-title = Choose your words.
 moment-3-body = { $enemy } isn’t letting this go.
     
-    Their intent is on the table. Click a card to read it, then click again to answer. Actions roll the d20. Help cards don’t roll.
+    Both sides have decks. Roll D4 to see how many cards you can play. Click a card to read it, then click again to play it.
     
-    You can add up to { $modifiers } roll modifiers before an action. Pass takes the hit. Flee takes the hit, then sends you back.
+    Attack lowers composure. Defense blocks damage. Power-Trip builds attack power each round; Web Search boosts this turn. Read their planned cards before ending your turn. Flee returns you to the previous place.
 moment-3-action = Hear them out
 moment-4-speaker = The dissertation defence
 moment-4-title = Your name is called.

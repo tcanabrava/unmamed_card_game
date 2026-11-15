@@ -10,6 +10,9 @@ pub(crate) struct BattlePlayback {
     remaining: f32,
 }
 impl BattlePlayback {
+    pub fn busy(&self) -> bool {
+        !self.pending.is_empty() || self.remaining > 0.
+    }
     pub fn waits_for_roll(&self, presentation: &Presentation, roller: &DiceRoller) -> bool {
         self.pending
             .front()
@@ -70,7 +73,10 @@ pub(crate) fn present(
                 },
             )
     };
-    while let Some(event) = playback.pending.front() {
+    while playback.remaining == 0. {
+        let Some(event) = playback.pending.front() else {
+            break;
+        };
         if event
             .roll_sequence
             .is_some_and(|sequence| !presentation.feedback_ready(sequence, &roller))
@@ -82,40 +88,70 @@ pub(crate) fn present(
             Some(EncounterResult::Won) => "battle-result-victory",
             Some(EncounterResult::Lost) => "battle-result-defeat",
             Some(EncounterResult::Fled) => "battle-result-retreat",
-            None => match event.success {
-                Some(true) => "battle-result-success",
-                Some(false) => "battle-result-failure",
-                None => "battle-result-hit",
+            None => match event.kind {
+                Some(ht_battle::CardKind::Attack) if event.changes.is_empty() => {
+                    "battle-result-blocked"
+                }
+                Some(ht_battle::CardKind::Attack) => {
+                    if event.opponent {
+                        "battle-result-hit"
+                    } else {
+                        "battle-result-attack"
+                    }
+                }
+                Some(ht_battle::CardKind::Defense) => "battle-result-defense",
+                Some(ht_battle::CardKind::PowerTrip) => "battle-result-power-trip",
+                _ => "battle-result-web-search",
             },
         };
-        let detail = event.card.as_ref().map_or_else(
-            || msg("battle-result-intent"),
-            |id| {
-                msg("battle-result-card")
-                    .arg(
-                        "card",
-                        content("card", id, "name", &state.data.cards[id].name),
-                    )
-                    .arg(
-                        "result",
-                        msg(if event.success == Some(true) {
-                            "battle-result-success"
-                        } else {
-                            "battle-result-failure"
-                        }),
-                    )
+        let name = event.card.as_ref().map(|id| {
+            if event.opponent {
+                content("intent", id, "name", &state.data.enemy_cards[id].name)
+            } else {
+                content("card", id, "name", &state.data.cards[id].name)
+            }
+        });
+        let detail = name.map_or_else(
+            || event.detail.clone(),
+            |name| {
+                msg("battle-card-result")
+                    .arg("card", name)
+                    .arg("effect", event.detail.clone())
             },
         );
         outcomes.write(BattleOutcome {
             title: translate(msg(result)),
             detail: translate(detail),
-            positive: event.result == Some(EncounterResult::Won) || event.success == Some(true),
+            positive: match event.result {
+                Some(EncounterResult::Won) => true,
+                Some(EncounterResult::Lost) => false,
+                Some(EncounterResult::Fled) => true,
+                None if event.kind == Some(ht_battle::CardKind::Attack) => {
+                    let landed = event.changes.iter().any(|change| {
+                        matches!(change.stat, BattleStat::Resolve | BattleStat::Composure)
+                            && change.amount < 0
+                    });
+                    landed != event.opponent
+                }
+                None => !event.opponent,
+            },
         });
         for change in event.changes {
             let (target, label, harmful) = match change.stat {
                 BattleStat::Resolve => (
                     Combatant::Opponent,
                     "battle-stat-resolve",
+                    change.amount < 0,
+                ),
+                BattleStat::Shield => (Combatant::Player, "battle-stat-shield", false),
+                BattleStat::EnemyShield => (Combatant::Opponent, "battle-stat-shield", false),
+                BattleStat::Growth => (Combatant::Player, "battle-stat-growth", false),
+                BattleStat::EnemyGrowth => (Combatant::Opponent, "battle-stat-growth", false),
+                BattleStat::Power => (Combatant::Player, "battle-stat-power", false),
+                BattleStat::EnemyPower => (Combatant::Opponent, "battle-stat-power", false),
+                BattleStat::Composure => (
+                    Combatant::Player,
+                    "battle-stat-composure",
                     change.amount < 0,
                 ),
                 BattleStat::Money => (Combatant::Player, "battle-stat-money", change.amount < 0),
@@ -136,7 +172,8 @@ pub(crate) fn present(
                 harmful,
             });
         }
-        playback.remaining = 3.2;
+        playback.remaining = if event.result.is_some() { 3.2 } else { 1.2 };
+        break;
     }
     if playback.remaining == 0. && playback.pending.is_empty() && !presentation.busy() {
         playback.enemy = None;

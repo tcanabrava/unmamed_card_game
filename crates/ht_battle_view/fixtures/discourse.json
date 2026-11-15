@@ -1,0 +1,545 @@
+{
+  "title": "Discourse card UX storyboard",
+  "initial": "opening",
+  "in_scene": true,
+  "stage": {
+    "background": "battle/backgrounds/housing.png",
+    "player": "battle/characters/student.png",
+    "opponent": "battle/characters/landlord.png"
+  },
+  "states": {
+    "opening": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 0 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 1,
+          "label": "D4 allowance: 3 (fixed preview)",
+          "next": "turn",
+          "feedback": {
+            "title": "YOUR TURN",
+            "detail": "You may play three cards.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "turn": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 3 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "label": "Attack \u00b7 3",
+          "next": "attack",
+          "feedback": {
+            "title": "ARGUMENT LANDED",
+            "detail": "3 composure damage",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "opponent",
+                "amount": -3,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 3,
+          "label": "Defense \u00b7 3",
+          "next": "defense",
+          "feedback": {
+            "title": "DEFENSE READY",
+            "detail": "Absorbs 3 incoming damage",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": 3,
+                "label": "Defense",
+                "harmful": false
+              }
+            ]
+          }
+        },
+        {
+          "id": 4,
+          "label": "Power-Trip \u00b7 +1/round",
+          "next": "power",
+          "feedback": {
+            "title": "POWER-TRIP ACTIVE",
+            "detail": "Gain +1 attack power every subsequent round.",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": 1,
+                "label": "Power/round",
+                "harmful": false
+              }
+            ]
+          }
+        },
+        {
+          "id": 5,
+          "label": "Web Search \u00b7 +2",
+          "next": "search",
+          "feedback": {
+            "title": "SEARCH BOOST READY",
+            "detail": "Your attacks gain +2 this turn.",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": 2,
+                "label": "Power this turn",
+                "harmful": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "attack": {
+      "heading": [
+        {
+          "text": "Opponent composure 9/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 2 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 3,
+          "label": "Defense \u00b7 3",
+          "next": "defended_attack",
+          "feedback": {
+            "title": "DEFENSE READY",
+            "detail": "Absorbs 3 incoming damage",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": 3,
+                "label": "Defense",
+                "harmful": false
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "label": "End turn",
+          "next": "hurt",
+          "feedback": {
+            "title": "ENEMY ARGUMENT LANDED",
+            "detail": "3 composure damage",
+            "positive": false,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": -3,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "defense": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 3 \u00b7 2 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "label": "Attack \u00b7 3",
+          "next": "defended_attack",
+          "feedback": {
+            "title": "ARGUMENT LANDED",
+            "detail": "3 composure damage",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "opponent",
+                "amount": -3,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 6,
+          "label": "End turn",
+          "next": "blocked_untouched",
+          "feedback": {
+            "title": "BLOCKED",
+            "detail": "Your defense absorbed the entire attack.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "defended_attack": {
+      "heading": [
+        {
+          "text": "Opponent composure 9/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 3 \u00b7 1 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "label": "End turn",
+          "next": "blocked",
+          "feedback": {
+            "title": "BLOCKED",
+            "detail": "Your defense absorbed the entire attack.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "power": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 2 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "label": "Attack \u00b7 3",
+          "next": "attack",
+          "feedback": {
+            "title": "ARGUMENT LANDED",
+            "detail": "Power-Trip begins next round. This attack deals 3.",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "opponent",
+                "amount": -3,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "search": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 2 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 2,
+          "label": "Attack \u00b7 3 + 2 search",
+          "next": "boosted",
+          "feedback": {
+            "title": "ARGUMENT LANDED",
+            "detail": "5 composure damage",
+            "positive": true,
+            "impacts": [
+              {
+                "target": "opponent",
+                "amount": -5,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "boosted": {
+      "heading": [
+        {
+          "text": "Opponent composure 7/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 1 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 6,
+          "label": "End turn",
+          "next": "hurt_boosted",
+          "feedback": {
+            "title": "ENEMY ARGUMENT LANDED",
+            "detail": "3 composure damage; your search expires.",
+            "positive": false,
+            "impacts": [
+              {
+                "target": "player",
+                "amount": -3,
+                "label": "Composure",
+                "harmful": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "blocked": {
+      "heading": [
+        {
+          "text": "Opponent composure 9/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 0 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 90,
+          "label": "Restart preview",
+          "next": "opening",
+          "feedback": {
+            "title": "RESET",
+            "detail": "Fixed storyboard values reset.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "hurt": {
+      "heading": [
+        {
+          "text": "Opponent composure 9/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 9/12 \u00b7 Defense 0 \u00b7 0 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 90,
+          "label": "Restart preview",
+          "next": "opening",
+          "feedback": {
+            "title": "RESET",
+            "detail": "Fixed storyboard values reset.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "blocked_untouched": {
+      "heading": [
+        {
+          "text": "Opponent composure 12/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 12/12 \u00b7 Defense 0 \u00b7 0 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 90,
+          "label": "Restart preview",
+          "next": "opening",
+          "feedback": {
+            "title": "RESET",
+            "detail": "Fixed storyboard values reset.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    },
+    "hurt_boosted": {
+      "heading": [
+        {
+          "text": "Opponent composure 7/12",
+          "size": 23,
+          "bold": true
+        }
+      ],
+      "intent": [
+        {
+          "text": "Enemy response: Attack 3",
+          "bold": true
+        }
+      ],
+      "details": [
+        {
+          "text": "Your composure 9/12 \u00b7 Defense 0 \u00b7 0 plays left",
+          "bold": true
+        }
+      ],
+      "actions": [
+        {
+          "id": 90,
+          "label": "Restart preview",
+          "next": "opening",
+          "feedback": {
+            "title": "RESET",
+            "detail": "Fixed storyboard values reset.",
+            "positive": true,
+            "impacts": []
+          }
+        }
+      ]
+    }
+  }
+}

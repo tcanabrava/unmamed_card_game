@@ -1,63 +1,69 @@
-//! Choosing what to play in an encounter.
-
-use crate::data::CardKind;
+//! Pick useful discourse cards, respecting the same D4 allowance as human players.
 use crate::game::{ActionResult, Game, Phase};
-use ht_dice::d20::success_chance;
-
-/// Plays the card with the best expected damage to the enemy's resolve,
-/// adding roll modifiers when the odds are poor. Passes with no cards.
+use ht_battle::CardKind;
 pub(crate) fn act(game: &mut Game) -> ActionResult {
-    let Phase::Encounter(enc) = &game.phase else { return Err("not in an encounter".into()) };
-    let data = game.data.clone();
-    let cfg = &data.config;
-
-    let mut mods: Vec<(usize, i32)> = (0..game.hand.len())
-        .filter_map(|i| {
-            let c = &data.cards[&game.hand[i]];
-            (c.kind == CardKind::Modifier && c.roll_bonus != 0).then_some((i, c.roll_bonus))
-        })
-        .collect();
-    mods.sort_by_key(|m| -m.1);
-
-    let damage = |effects: &[crate::data::Effect]| -> f32 {
-        effects
-            .iter()
-            .map(|e| match e {
-                crate::data::Effect::Resolve { amount } => -*amount as f32,
-                _ => 0.0,
-            })
-            .sum()
+    let Phase::Encounter(enc) = &game.phase else {
+        return Err("not in a battle".into());
     };
-
-    let mut best: Option<(f32, usize, bool)> = None; // (score, card, use modifiers)
-    for (i, id) in game.hand.iter().enumerate() {
-        let c = &data.cards[id];
-        let good = c.good.as_ref().map(|o| damage(&o.effects)).unwrap_or(0.0);
-        let (score, with_mods) = match c.kind {
-            CardKind::Help => (good + 0.3, false),
-            CardKind::Action => {
-                let counter = if c.counters.contains(&enc.intent) { cfg.counter_bonus } else { 0 };
-                let plain = success_chance(c.difficulty, counter);
-                let bonus: i32 = mods.iter().take(cfg.max_modifiers).map(|m| m.1).sum();
-                let boosted = success_chance(c.difficulty, counter + bonus);
-                // Spend modifiers only when they really change the odds.
-                let use_mods = bonus > 0 && plain < 0.7 && boosted - plain > 0.15;
-                let p = if use_mods { boosted } else { plain };
-                // Success also blocks the intent: worth a bit on its own.
-                (p * (good + 0.6) - if use_mods { 0.25 } else { 0.0 }, use_mods)
-            }
-            CardKind::Modifier => continue,
-        };
-        if best.is_none_or(|b| score > b.0) {
-            best = Some((score, i, with_mods));
+    if !enc.rolled {
+        return game.encounter_roll();
+    }
+    if enc.cards_left == 0 || game.hand.is_empty() {
+        return game.encounter_pass();
+    }
+    let mut temporary = 0;
+    let mut incoming = 0;
+    for id in &enc.enemy_plan {
+        let card = game.data.enemy_cards[id].battle;
+        match card.kind {
+            CardKind::WebSearch => temporary += card.power,
+            CardKind::Attack => incoming += card.power + enc.enemy_state.power + temporary,
+            _ => {}
         }
     }
-    match best {
-        Some((_, card, with_mods)) => {
-            let chosen: Vec<usize> =
-                if with_mods { mods.iter().take(cfg.max_modifiers).map(|m| m.0).collect() } else { Vec::new() };
-            game.encounter_play(card, &chosen)
-        }
-        None => game.encounter_pass(),
+    let attacks = game
+        .hand
+        .iter()
+        .filter(|id| game.data.cards[*id].battle.kind == CardKind::Attack)
+        .count();
+    let best = game
+        .hand
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let c = game.data.cards[id].battle;
+            let score = match c.kind {
+                CardKind::Attack => {
+                    (c.power + enc.player_state.power + enc.player_state.temporary
+                        - enc.enemy_state.shield)
+                        .max(0) as f32
+                        + 0.5
+                }
+                CardKind::Defense => {
+                    c.power.min((incoming - enc.player_state.shield).max(0)) as f32
+                        * if enc.patience <= incoming { 2. } else { 0.8 }
+                }
+                CardKind::PowerTrip => {
+                    if enc.round < 4 && enc.resolve > 4 {
+                        c.power as f32 * 2.2
+                    } else {
+                        0.
+                    }
+                }
+                CardKind::WebSearch => {
+                    if enc.cards_left > 1 && attacks > 0 {
+                        c.power as f32 * attacks.min(enc.cards_left as usize - 1) as f32 + 0.6
+                    } else {
+                        0.
+                    }
+                }
+            };
+            (i, score)
+        })
+        .max_by(|a, b| a.1.total_cmp(&b.1));
+    if let Some((i, _)) = best.filter(|(_, score)| *score > 0.) {
+        game.encounter_play(i, &[])
+    } else {
+        game.encounter_pass()
     }
 }

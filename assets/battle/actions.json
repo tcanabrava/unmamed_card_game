@@ -1,5 +1,23 @@
 [
-  {"id": 0, "command": "play_selected", "enabled": true},
-  {"id": 1, "command": "pass", "label": "ui-pass", "enabled": true},
-  {"id": 2, "command": "flee", "label": "ui-flee", "enabled": true}
+  {
+    "id": 4,
+    "command": "roll"
+  },
+  {
+    "id": 0,
+    "command": "play_selected",
+    "enabled": true
+  },
+  {
+    "id": 1,
+    "command": "pass",
+    "label": "battle-end-turn",
+    "enabled": true
+  },
+  {
+    "id": 2,
+    "command": "flee",
+    "label": "ui-flee",
+    "enabled": true
+  }
 ]

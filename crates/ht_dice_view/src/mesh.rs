@@ -23,6 +23,14 @@ pub struct DieGeometry {
 fn vertices(sides: u32) -> Vec<Vec3> {
     let phi = (1. + 5.0_f32.sqrt()) / 2.;
     let mut result = Vec::new();
+    if sides == 4 {
+        result = vec![
+            Vec3::new(1., 1., 1.),
+            Vec3::new(1., -1., -1.),
+            Vec3::new(-1., 1., -1.),
+            Vec3::new(-1., -1., 1.),
+        ];
+    }
     if sides == 6 || sides == 12 {
         for x in [-1., 1.] {
             for y in [-1., 1.] {
@@ -197,7 +205,7 @@ impl MeshWriter {
     }
 }
 pub fn generate(sides: u32) -> DieGeometry {
-    assert!([6, 8, 12, 20].contains(&sides));
+    assert!([4, 6, 8, 12, 20].contains(&sides));
     let v = vertices(sides);
     let faces = hull(&v);
     assert_eq!(faces.len(), sides as usize);
@@ -287,12 +295,31 @@ pub fn generate(sides: u32) -> DieGeometry {
         faces,
     }
 }
-/// Rest on the opposite face, with the result uppermost and its text facing the camera.
+/// Rest on a face, orienting the result and its text toward the camera.
 pub fn result_rotation(faces: &[DieFace], value: u32, camera_rotation: Quat) -> Quat {
     let f = faces
         .iter()
         .find(|f| f.number == value)
         .expect("valid die result");
+    if faces.len() == 4 {
+        // A tetrahedron has no opposite face. Rest it on another face rather
+        // than balancing on a vertex, with the result facing the camera.
+        let toward_camera = camera_rotation * Vec3::Z;
+        let desired_yaw = toward_camera.x.atan2(toward_camera.z);
+        return faces
+            .iter()
+            .filter(|base| base.number != value)
+            .map(|base| {
+                let rest = Quat::from_rotation_arc(base.normal, -Vec3::Y);
+                let normal = rest * f.normal;
+                let rotation = Quat::from_rotation_y(desired_yaw - normal.x.atan2(normal.z)) * rest;
+                let readability = (rotation * f.up).dot(camera_rotation * Vec3::Y);
+                (rotation, readability)
+            })
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap()
+            .0;
+    }
     let camera_up = camera_rotation * Vec3::Y;
     let projected = Vec3::new(camera_up.x, 0., camera_up.z);
     let up = if projected.length_squared() > 1e-5 {
@@ -311,8 +338,8 @@ pub fn result_rotation(faces: &[DieFace], value: u32, camera_rotation: Quat) -> 
 mod tests {
     use super::*;
     #[test]
-    fn all_four_solids_are_closed_numbered_and_orient_every_result_toward_the_viewer() {
-        for sides in [6, 8, 12, 20] {
+    fn all_five_solids_are_closed_numbered_and_orient_every_result_toward_the_viewer() {
+        for sides in [4, 6, 8, 12, 20] {
             let v = vertices(sides);
             let faces = hull(&v);
             assert_eq!(faces.len(), sides as usize);
@@ -329,14 +356,26 @@ mod tests {
                         _ => 3,
                     }
                 );
-                let opposite = faces
-                    .iter()
-                    .find(|g| g.normal.dot(f.normal) < -0.9999)
-                    .unwrap();
-                assert_eq!(f.number + opposite.number, sides + 1);
+                if sides != 4 {
+                    let opposite = faces
+                        .iter()
+                        .find(|g| g.normal.dot(f.normal) < -0.9999)
+                        .unwrap();
+                    assert_eq!(f.number + opposite.number, sides + 1);
+                }
                 let rotation = result_rotation(&faces, f.number, Quat::IDENTITY);
-                assert!((rotation * f.normal).dot(Vec3::Y) > 0.999);
-                assert!((rotation * f.up).dot(-Vec3::Z) > 0.9);
+                if sides == 4 {
+                    assert!(
+                        faces
+                            .iter()
+                            .any(|face| (rotation * face.normal).dot(-Vec3::Y) > 0.999)
+                    );
+                    assert!((rotation * f.normal).dot(Vec3::Z) > 0.9);
+                    assert!((rotation * f.up).dot(Vec3::Y) > 0.4);
+                } else {
+                    assert!((rotation * f.normal).dot(Vec3::Y) > 0.999);
+                    assert!((rotation * f.up).dot(-Vec3::Z) > 0.9);
+                }
                 for i in 0..f.corners.len() {
                     let a = f.corners[i];
                     let b = f.corners[(i + 1) % f.corners.len()];

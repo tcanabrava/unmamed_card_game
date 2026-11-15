@@ -64,15 +64,24 @@ pub(crate) fn play(game: &mut Game) {
             }
             Phase::Encounter(enc) => {
                 let enemy = &game.data.enemies[&enc.enemy];
-                let intent = &game.data.enemy_cards[&enc.intent];
                 println!(
-                    "{} — resolve {}, patience {}",
+                    "{} — enemy composure {}, your composure {}",
                     enemy.name, enc.resolve, enc.patience
                 );
-                println!("Intent: “{}” — {}", intent.name, intent.text);
+                println!(
+                    "Round {} · {} card plays left · rolled: {}",
+                    enc.round, enc.cards_left, enc.rolled
+                );
+                for id in &enc.enemy_plan {
+                    let c = &game.data.enemy_cards[id];
+                    println!(
+                        "Incoming: {} · {:?} {}",
+                        c.name, c.battle.kind, c.battle.power
+                    );
+                }
                 println!("{}", game.status());
                 show_hand(game);
-                prompt("Card number (+ modifier numbers, e.g. '2 5'), [p]ass or [f]lee")
+                prompt("[r]oll D4, card number, [p] end turn, [f]lee")
             }
             Phase::Draft { choices } => {
                 for (i, c) in choices.iter().enumerate() {
@@ -152,13 +161,16 @@ pub(crate) fn play(game: &mut Game) {
                 .ok_or_else(|| "Pick an option number.".to_string())
                 .and_then(|i| game.choose_option(i).map_err(String::from)),
             Phase::Encounter(_) => match input.as_str() {
+                "r" | "roll" => game.encounter_roll().map_err(String::from),
                 "p" | "pass" => game.encounter_pass().map_err(String::from),
                 "f" | "flee" => game.encounter_flee().map_err(String::from),
                 s => {
                     let nums: Option<Vec<usize>> = s.split_whitespace().map(number).collect();
                     match nums.as_deref() {
-                        Some([card, mods @ ..]) => game.encounter_play(*card, mods).map_err(String::from),
-                        _ => Err("Type a card number (and modifiers), 'p' or 'f'.".into()),
+                        Some([card, mods @ ..]) => {
+                            game.encounter_play(*card, mods).map_err(String::from)
+                        }
+                        _ => Err("Type 'r', a card number, 'p' or 'f'.".into()),
                     }
                 }
             },

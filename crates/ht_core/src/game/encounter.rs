@@ -1,315 +1,271 @@
-//! Encounters: the d20 exchanges between the student and an enemy.
-
+//! Symmetric discourse battles. The host owns decks and rewards; ht_battle owns card arithmetic.
 use super::*;
+use ht_battle::{CardKind as BattleKind, Side, Standing};
 
 impl Game {
-    fn record_exchange(
+    fn record_battle(
         &mut self,
-        before: &Student,
-        resolve: i32,
         enc: &Encounter,
-        card: Option<String>,
-        success: Option<bool>,
-        roll_sequence: Option<u64>,
+        id: String,
+        opponent: bool,
+        card: ht_battle::Card,
+        result: ht_battle::Resolution,
     ) {
-        let mut changes = student_changes(before, &self.student);
-        if enc.resolve != resolve {
-            changes.push(BattleChange {
-                stat: BattleStat::Resolve,
-                amount: enc.resolve - resolve,
-            });
+        let mut changes = if result.damage > 0 {
+            vec![BattleChange {
+                stat: if opponent {
+                    BattleStat::Composure
+                } else {
+                    BattleStat::Resolve
+                },
+                amount: -result.damage,
+            }]
+        } else {
+            Vec::new()
+        };
+        for (amount, stat) in [
+            (
+                result.shield,
+                if opponent {
+                    BattleStat::EnemyShield
+                } else {
+                    BattleStat::Shield
+                },
+            ),
+            (
+                result.growth,
+                if opponent {
+                    BattleStat::EnemyGrowth
+                } else {
+                    BattleStat::Growth
+                },
+            ),
+            (
+                result.temporary,
+                if opponent {
+                    BattleStat::EnemyPower
+                } else {
+                    BattleStat::Power
+                },
+            ),
+        ] {
+            if amount != 0 {
+                changes.push(BattleChange { stat, amount });
+            }
         }
+        let detail = match card.kind {
+            BattleKind::Attack => message("discourse-hit")
+                .arg("damage", result.damage)
+                .arg("blocked", result.blocked),
+            BattleKind::Defense => message("discourse-shield").arg("power", result.shield),
+            BattleKind::PowerTrip => message("discourse-growth").arg("power", result.growth),
+            BattleKind::WebSearch => message("discourse-search").arg("power", result.temporary),
+        };
+        let name = if opponent {
+            content("intent", &id, "name", &self.data.enemy_cards[&id].name)
+        } else {
+            content("card", &id, "name", &self.data.cards[&id].name)
+        };
+        let actor = if opponent {
+            content(
+                "enemy",
+                &enc.enemy,
+                "name",
+                &self.data.enemies[&enc.enemy].name,
+            )
+        } else {
+            message("discourse-you")
+        };
+        self.say(
+            message("discourse-play")
+                .arg("actor", actor)
+                .arg("card", name)
+                .arg("effect", detail.clone()),
+        );
         self.battle_feedback.push(BattleExchange {
             enemy: enc.enemy.clone(),
-            card,
-            success,
-            roll_sequence,
+            card: Some(id),
+            success: Some(true),
+            roll_sequence: None,
             result: None,
             changes,
+            opponent,
+            detail,
+            kind: Some(card.kind),
         });
     }
-    /// Encounter: play an action or help card, plus roll modifiers.
+    pub fn encounter_roll(&mut self) -> ActionResult {
+        let Phase::Encounter(enc) = &mut self.phase else {
+            return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
+        };
+        let value = enc.roll_player(&mut self.rng).map_err(Message::from)?;
+        let text = message("discourse-roll").arg("count", value);
+        self.present_roll(4, value, text.clone());
+        self.say(text);
+        Ok(())
+    }
+    /// Every discourse card is played independently and spends one D4 allowance.
     pub fn encounter_play(&mut self, card_index: usize, modifiers: &[usize]) -> ActionResult {
         let Phase::Encounter(enc) = &self.phase else {
             return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
         };
-        let data = Arc::clone(&self.data);
-        let cfg = &data.config;
-
-        let mut used: Vec<usize> = modifiers.to_vec();
-        used.push(card_index);
-        used.sort_unstable();
-        used.dedup();
-        if used.len() != modifiers.len() + 1 || used.iter().any(|i| *i >= self.hand.len()) {
+        if !modifiers.is_empty() {
+            return Err(message("discourse-separate-cards"));
+        }
+        let Some(id) = self.hand.get(card_index).cloned() else {
             return Err(message("core-encounter-error-invalid-card-choice"));
+        };
+        if enc.cards_left == 0 {
+            return Err(message("discourse-roll-first"));
         }
-        if modifiers.len() > cfg.max_modifiers {
-            return Err(
-                message("core-encounter-error-you-can-use-at-most-modifiers")
-                    .arg("v0", cfg.max_modifiers),
-            );
-        }
-        let card = &data.cards[&self.hand[card_index]];
-        if card.kind == CardKind::Modifier {
-            return Err(message(
-                "core-encounter-error-pick-an-action-or-help-card-first-modifiers-go-with-it",
-            ));
-        }
-        let mut bonus = 0;
-        for &m in modifiers {
-            let c = &data.cards[&self.hand[m]];
-            if c.kind != CardKind::Modifier || c.roll_bonus == 0 {
-                return Err(message("core-encounter-error-isn-t-a-roll-modifier")
-                    .arg("v0", content("card", &c.id, "name", &c.name)));
-            }
-            bonus += c.roll_bonus;
-        }
-        if card.kind == CardKind::Help && !modifiers.is_empty() {
-            return Err(message(
-                "core-encounter-error-help-cards-don-t-roll-so-modifiers-would-be-wasted",
-            ));
-        }
-        let counter = card.counters.contains(&enc.intent);
-
+        let card = self.data.cards[&id].battle;
         let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
             unreachable!()
         };
-        self.discard_from_hand(&used);
-        self.say(
-            message("core-encounter-you-play")
-                .arg("v0", content("card", &card.id, "name", &card.name)),
-        );
-
-        let before = self.student.clone();
-        let resolve_before = enc.resolve;
-        let success = match card.kind {
-            CardKind::Help => {
-                enc.last_roll = None;
-                true
-            }
-            _ => {
-                let roll = self.rng.die(20);
-                let counter_bonus = if counter { cfg.counter_bonus } else { 0 };
-                // The System spoils the roll with the smallest modifier that is enough.
-                let spoilers: Vec<i32> = self
-                    .system_hand
-                    .iter()
-                    .map(|id| data.system_cards[id].amount)
-                    .collect();
-                let attack =
-                    ht_battle::attack(roll, bonus + counter_bonus, card.difficulty, &spoilers);
-                let (total, success) = (attack.total, attack.success);
-                let mut system_modifier = None;
-                if let Some(i) = attack.spoiler {
-                    let id = self.system_hand.remove(i);
-                    let sc = &data.system_cards[&id];
-                    self.say(
-                        message("core-encounter-the-system-plays")
-                            .arg("v0", content("system", &sc.id, "name", &sc.name))
-                            .arg("v1", signed(sc.amount))
-                            .arg("v2", content("system", &sc.id, "text", &sc.text)),
-                    );
-                    self.system_modifiers.discard.push(id.clone());
-                    system_modifier = Some(id);
-                }
-                let optional = |id: &str, value: i32| {
-                    if value == 0 {
-                        Message::default()
-                    } else {
-                        message(id).arg("bonus", signed(value))
-                    }
-                };
-                let msg = message("core-action-roll")
-                    .arg("roll", roll)
-                    .arg("modifiers", optional("roll-modifiers", bonus))
-                    .arg("counter", optional("roll-counter", counter_bonus))
-                    .arg(
-                        "system",
-                        optional(
-                            "roll-system",
-                            system_modifier
-                                .as_ref()
-                                .map_or(0, |id| data.system_cards[id].amount),
-                        ),
-                    )
-                    .arg("total", total)
-                    .arg("difficulty", card.difficulty)
-                    .arg(
-                        "result",
-                        message(if success {
-                            "core-roll-success"
-                        } else {
-                            "core-roll-fail"
-                        }),
-                    )
-                    .arg(
-                        "natural",
-                        match roll {
-                            20 => message("core-natural-twenty"),
-                            1 => message("core-natural-one"),
-                            _ => Message::default(),
-                        },
-                    );
-                self.present_roll(20, roll, msg.clone());
-                self.say(msg);
-                enc.last_roll = Some(RollInfo {
-                    card: card.id.clone(),
-                    roll,
-                    modifiers: bonus,
-                    counter,
-                    system_modifier,
-                    total,
-                    difficulty: card.difficulty,
-                    success,
-                });
-                success
+        // Validated content guarantees this cannot fail after taking the phase.
+        let result = match enc.play(Side::Player, card) {
+            Ok(result) => result,
+            Err(error) => {
+                self.phase = Phase::Encounter(enc);
+                return Err(error.into());
             }
         };
-
-        let outcome = if success {
-            card.good.as_ref()
+        self.discard_from_hand(&[card_index]);
+        self.record_battle(&enc, id, false, card, result);
+        if enc.standing() == Standing::Won {
+            self.end_encounter(enc, EncounterResult::Won);
         } else {
-            card.bad.as_ref()
+            self.phase = Phase::Encounter(enc);
         }
-        .expect("validated");
-        self.say(content(
-            "card",
-            &card.id,
-            if success { "good" } else { "bad" },
-            &outcome.text,
-        ));
-        self.apply_effects(&outcome.effects, Some(&mut enc));
-        if success {
-            self.say(message("core-encounter-you-block").arg(
-                "v0",
-                content(
-                    "intent",
-                    &enc.intent,
-                    "name",
-                    &data.enemy_cards[&enc.intent].name,
-                ),
-            ));
-        } else {
-            self.intent_hits(&mut enc);
-        }
-        self.record_exchange(
-            &before,
-            resolve_before,
-            &enc,
-            Some(card.id.clone()),
-            Some(success),
-            if card.kind == CardKind::Action {
-                self.dice_roll.as_ref().map(|roll| roll.sequence)
-            } else {
-                None
-            },
-        );
-        self.after_exchange(enc);
         self.settle();
         Ok(())
     }
-
-    /// Encounter: take the hit without playing anything.
+    /// Finish the player's turn, then execute the already visible enemy response.
     pub fn encounter_pass(&mut self) -> ActionResult {
-        let Phase::Encounter(_) = &self.phase else {
+        if !matches!(self.phase, Phase::Encounter(_)) {
             return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
-        };
+        }
         let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
             unreachable!()
         };
-        self.say(message("core-encounter-you-say-nothing"));
-        enc.last_roll = None;
-        let before = self.student.clone();
-        let resolve = enc.resolve;
-        self.intent_hits(&mut enc);
-        self.record_exchange(&before, resolve, &enc, None, None, None);
-        self.after_exchange(enc);
+        enc.begin_enemy_turn();
+        for id in enc.enemy_plan.clone() {
+            let card = self.data.enemy_cards[&id].battle;
+            let result = enc
+                .play(Side::Enemy, card)
+                .expect("validated enemy plan and allowance");
+            let index = enc
+                .enemy_hand
+                .iter()
+                .position(|candidate| candidate == &id)
+                .expect("planned card in hand");
+            enc.enemy_hand.remove(index);
+            enc.enemy_pile.discard.push(id.clone());
+            self.record_battle(&enc, id, true, card, result);
+            if enc.standing() == Standing::Lost {
+                self.end_encounter(enc, EncounterResult::Lost);
+                self.settle();
+                return Ok(());
+            }
+        }
+        enc.prepare_round(&mut self.rng);
+        self.prepare_enemy(&mut enc);
+        while self.hand.len() < self.data.config.encounter_refill && self.draw_card() {}
+        self.phase = Phase::Encounter(enc);
         self.settle();
         Ok(())
     }
-
-    /// Encounter: take the hit and run back to the previous node.
     pub fn encounter_flee(&mut self) -> ActionResult {
-        let Phase::Encounter(_) = &self.phase else {
+        if !matches!(self.phase, Phase::Encounter(_)) {
             return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
-        };
-        let Phase::Encounter(mut enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
+        }
+        let Phase::Encounter(enc) = std::mem::replace(&mut self.phase, Phase::Node) else {
             unreachable!()
         };
-        let before = self.student.clone();
-        let resolve = enc.resolve;
-        self.intent_hits(&mut enc);
-        self.record_exchange(&before, resolve, &enc, None, None, None);
+        self.battle_feedback.push(BattleExchange {
+            enemy: enc.enemy.clone(),
+            card: None,
+            success: None,
+            roll_sequence: None,
+            result: None,
+            changes: Vec::new(),
+            opponent: false,
+            detail: message("core-encounter-you-run"),
+            kind: None,
+        });
         self.end_encounter(enc, EncounterResult::Fled);
         self.settle();
         Ok(())
     }
-
     pub(crate) fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
         let data = Arc::clone(&self.data);
         let enemy = &data.enemies[enemy_id];
-        let fight = ht_battle::Fight::start(
+        let mut fight = ht_battle::Fight::start(
             enemy_id,
             enemy.resolve,
-            enemy.patience,
+            data.config.battle_composure,
             enemy.deck.clone(),
             &mut self.rng,
         );
+        fight.prepare_round(&mut self.rng);
         self.say(
             message("core-encounter-")
                 .arg("v0", content("enemy", &enemy.id, "name", &enemy.name))
                 .arg("v1", content("enemy", &enemy.id, "text", &enemy.text)),
         );
-        let mut drawn = 0;
-        while self.hand.len() < data.config.encounter_refill && self.draw_card() {
-            drawn += 1;
-        }
-        if drawn > 0 {
-            self.say(message("core-encounter-you-gather-your-thoughts-card").arg("drawn", drawn));
-        }
-        let enc = Encounter {
+        while self.hand.len() < data.config.encounter_refill && self.draw_card() {}
+        let mut enc = Encounter {
             fight,
             context,
             source,
-            last_roll: None,
+            enemy_hand: Vec::new(),
+            enemy_plan: Vec::new(),
+            enemy_pile: Pile::new(enemy.deck.clone(), &mut self.rng),
         };
-        self.announce_intent(&enc);
+        self.prepare_enemy(&mut enc);
         self.phase = Phase::Encounter(enc);
     }
-
-    pub(crate) fn announce_intent(&mut self, enc: &Encounter) {
-        let e = &self.data.enemies[&enc.enemy];
-        let i = &self.data.enemy_cards[&enc.intent];
-        let msg = message("core-encounter-prepares")
-            .arg("v0", content("enemy", &e.id, "name", &e.name))
-            .arg("v1", content("intent", &i.id, "name", &i.name))
-            .arg("v2", content("intent", &i.id, "text", &i.text));
-        self.say(msg);
-    }
-
-    pub(crate) fn intent_hits(&mut self, enc: &mut Encounter) {
-        let data = Arc::clone(&self.data);
-        let intent = &data.enemy_cards[&enc.intent];
-        self.say(
-            message("core-encounter-hits-you")
-                .arg("v0", content("intent", &intent.id, "name", &intent.name)),
-        );
-        self.apply_effects(&intent.effects, Some(enc));
-    }
-
-    pub(crate) fn after_exchange(&mut self, mut enc: Encounter) {
-        match enc.end_exchange() {
-            ht_battle::Standing::Won => self.end_encounter(enc, EncounterResult::Won),
-            ht_battle::Standing::Lost => self.end_encounter(enc, EncounterResult::Lost),
-            ht_battle::Standing::Continues => {
-                if self.pending_end.is_none() {
-                    self.announce_intent(&enc);
-                }
-                self.phase = Phase::Encounter(enc);
-            }
+    fn prepare_enemy(&mut self, enc: &mut Encounter) {
+        while enc.enemy_hand.len() < 5 {
+            let Some(id) = enc.enemy_pile.draw(&mut self.rng) else {
+                break;
+            };
+            enc.enemy_hand.push(id);
         }
+        let attack = enc
+            .enemy_hand
+            .iter()
+            .enumerate()
+            .filter(|(_, id)| self.data.enemy_cards[*id].battle.kind == BattleKind::Attack)
+            .max_by_key(|(_, id)| self.data.enemy_cards[*id].battle.power)
+            .map(|(i, _)| i);
+        let mut others: Vec<usize> = (0..enc.enemy_hand.len())
+            .filter(|i| Some(*i) != attack)
+            .collect();
+        others.sort_by_key(|i| {
+            let c = self.data.enemy_cards[&enc.enemy_hand[*i]].battle;
+            (
+                match c.kind {
+                    BattleKind::PowerTrip => 0,
+                    BattleKind::WebSearch => 1,
+                    BattleKind::Defense => 2,
+                    BattleKind::Attack => 3,
+                },
+                -c.power,
+            )
+        });
+        let take = enc.enemy_cards_left as usize - usize::from(attack.is_some());
+        enc.enemy_plan = others
+            .into_iter()
+            .take(take)
+            .chain(attack)
+            .map(|i| enc.enemy_hand[i].clone())
+            .collect();
+        self.announce_intent(enc);
     }
-
+    pub(crate) fn announce_intent(&mut self, enc: &Encounter) {
+        self.say(message("discourse-enemy-plan").arg("count", enc.enemy_plan.len()));
+    }
     pub(crate) fn end_encounter(&mut self, enc: Encounter, result: EncounterResult) {
         let data = Arc::clone(&self.data);
         let enemy = &data.enemies[&enc.enemy];
@@ -404,84 +360,86 @@ fn student_changes(before: &Student, after: &Student) -> Vec<BattleChange> {
 }
 
 #[cfg(test)]
-mod feedback_tests {
+mod discourse_tests {
     use super::*;
     fn game() -> Game {
         let data = Arc::new(
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
         );
-        let mut game = Game::new(data, 1867);
-        let enemy = game.data.enemies.keys().next().unwrap().clone();
-        game.start_encounter(&enemy, Context::NodeAction, Source::Action(vec![]));
-        if let Phase::Encounter(enc) = &mut game.phase {
-            enc.patience = 100;
-            enc.resolve = 100;
-        }
-        game
+        let mut g = Game::new(data, 1867);
+        g.start_encounter("landlord", Context::NodeAction, Source::Action(vec![]));
+        g
     }
     #[test]
-    fn feedback_reports_clamped_losses_and_is_not_replayed_after_resume() {
-        let mut game = game();
-        let intent = game
-            .data
-            .enemy_cards
-            .values()
-            .find(|card| {
-                card.effects
-                    .iter()
-                    .any(|effect| matches!(effect, Effect::Social { amount } if *amount <= -1))
-            })
-            .unwrap()
-            .id
-            .clone();
-        if let Phase::Encounter(enc) = &mut game.phase {
-            enc.intent = intent;
+    fn play_requires_a_d4_and_each_card_spends_one_allowance() {
+        let mut g = game();
+        g.hand = vec!["ask_nicely".into(); 5];
+        assert!(g.encounter_play(0, &[]).is_err());
+        g.encounter_roll().unwrap();
+        let allowance = if let Phase::Encounter(e) = &g.phase {
+            e.cards_left
+        } else {
+            panic!()
+        };
+        assert_eq!(g.dice_roll.as_ref().unwrap().sides, 4);
+        assert!(g.encounter_roll().is_err());
+        assert!(g.encounter_play(0, &[1]).is_err());
+        for _ in 0..allowance {
+            g.encounter_play(0, &[]).unwrap();
         }
-        game.student.social = 1;
-        game.encounter_pass().unwrap();
-        let feedback = game.drain_battle_feedback();
-        assert_eq!(feedback.len(), 1);
-        assert!(feedback[0].changes.contains(&BattleChange {
-            stat: BattleStat::Social,
-            amount: -1
-        }));
-        assert!(game.drain_battle_feedback().is_empty());
-        let snapshot = game.snapshot().unwrap();
-        let mut restored = snapshot.restore(game.data.clone()).unwrap();
-        assert!(restored.drain_battle_feedback().is_empty());
+        assert!(g.encounter_play(0, &[]).is_err());
+        assert!(matches!(&g.phase,Phase::Encounter(e) if e.round==1 && e.cards_left==0));
+        g.encounter_pass().unwrap();
+        assert!(matches!(&g.phase,Phase::Encounter(e) if e.round==2 && !e.rolled));
     }
     #[test]
-    fn final_card_keeps_damage_success_and_victory_feedback() {
-        let mut game = game();
-        let id = game
-            .data
-            .cards
-            .values()
-            .find(|card| card.kind == CardKind::Help)
-            .unwrap()
-            .id
-            .clone();
-        let mut data = (*game.data).clone();
-        data.cards
-            .get_mut(&id)
-            .unwrap()
-            .good
-            .as_mut()
-            .unwrap()
-            .effects = vec![Effect::Resolve { amount: -1 }];
-        game.data = Arc::new(data);
-        game.hand = vec![id.clone()];
-        if let Phase::Encounter(enc) = &mut game.phase {
-            enc.resolve = 1;
+    fn enemy_response_uses_its_deck_and_composure_instead_of_student_resources() {
+        let mut g = game();
+        let student = g.student.clone();
+        let Phase::Encounter(e) = &g.phase else {
+            panic!()
+        };
+        let plan = e.enemy_plan.clone();
+        g.encounter_pass().unwrap();
+        let events = g.drain_battle_feedback();
+        assert_eq!(events.len(), plan.len());
+        assert!(events.iter().all(|e| e.opponent));
+        assert_eq!(g.student.money, student.money);
+        assert_eq!(g.student.social, student.social);
+        let save = g.snapshot().unwrap();
+        let mut loaded = save.restore(g.data.clone()).unwrap();
+        assert!(loaded.drain_battle_feedback().is_empty());
+        let mut a = g;
+        for _ in 0..10 {
+            crate::bot::smart_step(&mut a, &mut Rng::new(42));
+            crate::bot::smart_step(&mut loaded, &mut Rng::new(42));
         }
-        game.encounter_play(0, &[]).unwrap();
-        let feedback = game.drain_battle_feedback();
-        assert_eq!(feedback[0].success, Some(true));
-        assert_eq!(feedback[0].card, Some(id));
-        assert_eq!(feedback[0].result, Some(EncounterResult::Won));
-        assert!(feedback[0].changes.contains(&BattleChange {
+        assert_eq!(
+            serde_json::to_vec(&a.snapshot().unwrap()).unwrap(),
+            serde_json::to_vec(&loaded.snapshot().unwrap()).unwrap()
+        );
+    }
+    #[test]
+    fn a_finishing_attack_keeps_actual_damage_and_victory_feedback() {
+        let mut g = game();
+        g.hand = vec!["office_hours".into()];
+        if let Phase::Encounter(e) = &mut g.phase {
+            e.resolve = 1;
+        }
+        g.encounter_roll().unwrap();
+        g.encounter_play(0, &[]).unwrap();
+        let events = g.drain_battle_feedback();
+        assert_eq!(events[0].result, Some(EncounterResult::Won));
+        assert!(events[0].changes.contains(&BattleChange {
             stat: BattleStat::Resolve,
             amount: -1
         }));
+    }
+    #[test]
+    fn passing_outside_battle_preserves_the_current_phase() {
+        let mut g = game();
+        g.phase = Phase::Move { steps: 3 };
+        assert!(g.encounter_pass().is_err());
+        assert!(matches!(g.phase, Phase::Move { steps: 3 }));
     }
 }

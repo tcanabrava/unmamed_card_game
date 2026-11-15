@@ -28,32 +28,32 @@ pub fn step(game: &mut Game, rng: &mut Rng) -> bool {
             let target = if game.objective_met() && dests.iter().any(|(n, _)| *n == exit) {
                 exit
             } else {
-                rng.pick(&dests).expect("current node is always reachable").0.clone()
+                rng.pick(&dests)
+                    .expect("current node is always reachable")
+                    .0
+                    .clone()
             };
             game.travel(&target)
         }
         Phase::Node => {
             let opts = game.node_options();
-            let exit = opts.iter().position(|o| o.kind == NodeOptionKind::Exit && o.available);
+            let exit = opts
+                .iter()
+                .position(|o| o.kind == NodeOptionKind::Exit && o.available);
             let available: Vec<usize> = (0..opts.len()).filter(|&i| opts[i].available).collect();
-            let choice = exit.unwrap_or_else(|| *rng.pick(&available).expect("'Do nothing' is always there"));
+            let choice = exit
+                .unwrap_or_else(|| *rng.pick(&available).expect("'Do nothing' is always there"));
             game.choose_option(choice)
         }
-        Phase::Encounter(_) => {
-            let main: Vec<usize> = (0..game.hand.len())
-                .filter(|&i| data.cards[&game.hand[i]].kind != CardKind::Modifier)
-                .collect();
-            let mods: Vec<usize> = (0..game.hand.len())
-                .filter(|&i| data.cards[&game.hand[i]].roll_bonus != 0)
-                .take(data.config.max_modifiers)
-                .collect();
-            if rng.chance(5) {
+        Phase::Encounter(enc) => {
+            if !enc.rolled {
+                game.encounter_roll()
+            } else if rng.chance(5) {
                 game.encounter_flee()
-            } else if let Some(&card) = rng.pick(&main) {
-                let is_help = data.cards[&game.hand[card]].kind == CardKind::Help;
-                game.encounter_play(card, if is_help { &[] } else { &mods })
-            } else {
+            } else if enc.cards_left == 0 || game.hand.is_empty() {
                 game.encounter_pass()
+            } else {
+                game.encounter_play(rng.below(game.hand.len()), &[])
             }
         }
         Phase::Draft { choices } => {
