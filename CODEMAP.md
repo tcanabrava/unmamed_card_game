@@ -187,7 +187,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `travel_groups`, street preview and route notice. |
 | `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
 | `exploration.rs` | `update_exploration` (reveal around the student), `fog_message` (hide narration about places out of sight). |
-| `markers.rs` | `place_symbol`: which sign a place kind gets. |
+| `markers.rs` | `place_symbol`: which sign a place kind gets. Which piece stands for an enemy, the police or the politician is decided in `map_view.rs::rebuild_map`. |
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
 | `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
@@ -316,7 +316,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `pointer.rs` | `MapPointer::enabled`, `over_ui` | Wheel zoom, drag pan, `MapPointer::clicked`; `MapScene::pick` finds the piece under the cursor. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
-| `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | — | `MapRole` zoom policy, `place_labels`, 3D pieces and sign faces. |
+| `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | `MarkerSymbols` (optional, before startup) | `MapRole` zoom policy, `place_labels`, 3D pieces named by shape (`Player`, `SpikedPawn`, `DiamondPawn`, `HattedPawn`, `Flag`, `House`, `Sign`) and sign faces. |
 | `water.rs`, `water.wesl` | — | Animated water material (shader embedded in the crate). |
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
