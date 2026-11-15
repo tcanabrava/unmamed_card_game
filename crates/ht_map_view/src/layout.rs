@@ -6,10 +6,12 @@ use bevy::prelude::*;
 pub enum MapRole {
     Player,
     Selected,
+    /// Something dangerous standing on the map.
     Threat,
     Goal,
     Home,
-    Official,
+    /// A notable, non-hostile character.
+    Character,
     Reachable,
     Landmark,
     Place,
@@ -24,7 +26,7 @@ impl MapRole {
             Self::Threat => 90,
             Self::Goal => 85,
             Self::Home => 80,
-            Self::Official => 75,
+            Self::Character => 75,
             Self::Reachable => 65,
             Self::Landmark => 60,
             Self::Place => 40,
@@ -52,7 +54,7 @@ impl MapRole {
             Self::Player => 14.,
             Self::Selected => 12.,
             Self::Threat => 12.,
-            Self::Goal | Self::Home | Self::Official => 9.,
+            Self::Goal | Self::Home | Self::Character => 9.,
             Self::Landmark => 7.,
             Self::Place => 6.,
             Self::Reachable => 5.,

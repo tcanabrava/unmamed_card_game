@@ -25,12 +25,19 @@ pub struct MarkerAssets {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerPiece {
+    /// A pawn with a round head and a pulsing ring: the player's piece.
     Player,
-    Enemy,
-    Police,
-    Official,
-    Goal,
-    Home,
+    /// A pawn with a pointed head: something hostile.
+    SpikedPawn,
+    /// A pawn with a faceted head: an enforcer or guard.
+    DiamondPawn,
+    /// A pawn wearing a top hat: a dignitary.
+    HattedPawn,
+    /// A flag on a pole: where to go.
+    Flag,
+    /// A little house.
+    House,
+    /// A post carrying a square sign with one of the icon symbols.
     Sign(&'static str),
 }
 pub fn marker_size(role: MapRole) -> f32 {
@@ -154,9 +161,9 @@ impl MarkerAssets {
                 );
                 match piece {
                     MarkerPiece::Player
-                    | MarkerPiece::Enemy
-                    | MarkerPiece::Police
-                    | MarkerPiece::Official => {
+                    | MarkerPiece::SpikedPawn
+                    | MarkerPiece::DiamondPawn
+                    | MarkerPiece::HattedPawn => {
                         part(
                             p,
                             self.cone.clone(),
@@ -173,7 +180,7 @@ impl MarkerAssets {
                             Vec3::new(7., 4., 7.),
                             stand,
                         );
-                        if piece == MarkerPiece::Enemy {
+                        if piece == MarkerPiece::SpikedPawn {
                             part(
                                 p,
                                 self.cone.clone(),
@@ -185,7 +192,7 @@ impl MarkerAssets {
                         } else {
                             part(
                                 p,
-                                if piece == MarkerPiece::Police {
+                                if piece == MarkerPiece::DiamondPawn {
                                     self.diamond.clone()
                                 } else {
                                     self.sphere.clone()
@@ -196,7 +203,7 @@ impl MarkerAssets {
                                 Quat::IDENTITY,
                             );
                         }
-                        if piece == MarkerPiece::Official {
+                        if piece == MarkerPiece::HattedPawn {
                             part(
                                 p,
                                 self.cylinder.clone(),
@@ -215,7 +222,7 @@ impl MarkerAssets {
                             );
                         }
                     }
-                    MarkerPiece::Home => {
+                    MarkerPiece::House => {
                         part(
                             p,
                             self.cube.clone(),
@@ -241,7 +248,7 @@ impl MarkerAssets {
                             stand,
                         );
                     }
-                    MarkerPiece::Goal => {
+                    MarkerPiece::Flag => {
                         part(
                             p,
                             self.cylinder.clone(),

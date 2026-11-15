@@ -355,7 +355,7 @@ mod tests {
             id: id.into(),
             position: Vec3::new(x, 0., 80.),
             role,
-            piece: MarkerPiece::Goal,
+            piece: MarkerPiece::Flag,
             fill: Color::WHITE,
             accent: Color::WHITE,
             travels: false,

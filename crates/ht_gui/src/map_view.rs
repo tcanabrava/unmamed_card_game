@@ -22,7 +22,7 @@ pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(UiText
         tags.push((
             msg("map-official"),
             Color::srgb(0.95, 0.75, 0.4),
-            MapRole::Official,
+            MapRole::Character,
         ));
     }
     if let Some(e) = g.node_enemies.get(id) {
@@ -68,7 +68,7 @@ pub(crate) fn node_role(
     } else if g.student.home.as_deref() == Some(&node.id) {
         MapRole::Home
     } else if visible && g.politician == node.id {
-        MapRole::Official
+        MapRole::Character
     } else if reachable && !exploration.known(map_point(node, terrain)) {
         MapRole::Reachable
     } else if matches!(node.kind.as_str(), "hub" | "university") {
@@ -180,15 +180,15 @@ pub(crate) fn rebuild_map(
                 let piece = if here {
                     MarkerPiece::Player
                 } else if hostile {
-                    MarkerPiece::Enemy
+                    MarkerPiece::SpikedPawn
                 } else if police {
-                    MarkerPiece::Police
+                    MarkerPiece::DiamondPawn
                 } else if official {
-                    MarkerPiece::Official
+                    MarkerPiece::HattedPawn
                 } else if n.id == map.exit {
-                    MarkerPiece::Goal
+                    MarkerPiece::Flag
                 } else if g.student.home.as_deref() == Some(n.id.as_str()) {
-                    MarkerPiece::Home
+                    MarkerPiece::House
                 } else {
                     MarkerPiece::Sign(place_symbol(&n.kind, known))
                 };
@@ -219,7 +219,7 @@ pub(crate) fn rebuild_map(
                         } else {
                             TEXT
                         },
-                        if matches!(role, MapRole::Threat | MapRole::Official) {
+                        if matches!(role, MapRole::Threat | MapRole::Character) {
                             MapRole::Place
                         } else {
                             role
@@ -250,9 +250,9 @@ pub(crate) fn rebuild_map(
                     accent,
                     travels: here,
                     companion: (here && (hostile || police)).then(|| if hostile {
-                        (MarkerPiece::Enemy, BAD)
+                        (MarkerPiece::SpikedPawn, BAD)
                     } else {
-                        (MarkerPiece::Police, Color::srgb(0.4, 0.65, 1.))
+                        (MarkerPiece::DiamondPawn, Color::srgb(0.4, 0.65, 1.))
                     }),
                     labels,
                 });
