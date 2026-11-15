@@ -308,6 +308,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `exploration.rs` | `Exploration::reveal(seed, city, bounds, position)` | Sight and memory grid, fog plane, `ExplorationSave`. |
 | `scene.rs` | `MapScene` (`ScenePlace`: position, `MapRole`, `MarkerPiece`, colours, `SceneLabel`s), `LabelObstacles` | Retained entity per place (respawned only when its description changes), label projection. |
 | `travel.rs` | `TravelMotion::start(path)` / `place` / `tick` | Hopping piece along the path, `order_travel_path`. |
+| `route_overlay.rs` | `RouteOverlay` (`set_route`, outlines, pins) | Dots flowing along the route over explored ground, footprint outlines, pins. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | — | `MapRole` zoom policy, `place_labels`, 3D pieces and sign faces. |
@@ -315,8 +316,8 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
 Still in `ht_gui` because they are this game's UI: the minimap and guidance
-(`navigation.rs`), place filters (`places.rs`), the radial menu, route arcs,
-the tooltip and map mouse input.
+(`navigation.rs`), place filters (`places.rs`), the radial menu, the tooltip
+and map mouse input. `route_arcs.rs` chooses what `RouteOverlay` highlights.
 
 ## Reusable cards and battle presentation
 
