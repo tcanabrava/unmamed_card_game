@@ -24,6 +24,8 @@
 //!   smoothly out of the way of a route.
 //! - [`scene`]: the places the host describes (`MapScene`), kept as
 //!   retained entities, and their labels laid out on screen.
+//! - [`minimap`]: an overview image of the explored ground that the host
+//!   marks up (`MinimapImage`).
 //! - [`route_overlay`]: dots flowing along a route, building outlines and
 //!   pins (`RouteOverlay`).
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
@@ -39,6 +41,7 @@ pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
+pub mod minimap;
 pub mod route_overlay;
 pub mod scene;
 pub mod travel;
@@ -52,6 +55,7 @@ pub use city::*;
 pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
+pub use minimap::*;
 pub use route_overlay::*;
 pub use scene::*;
 pub use travel::*;

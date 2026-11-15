@@ -6,7 +6,6 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::ui::RelativeCursorPosition;
 use std::collections::BTreeMap;
 
-const MINI: usize = 184;
 #[derive(Resource, Default)]
 pub(crate) struct NavigationView {
     stamp: String,
@@ -94,54 +93,6 @@ pub(crate) fn travel_status(phase: &Phase, current: bool, connected: bool) -> Ui
 }
 
 
-/// Square overview with preserved aspect ratio (letterboxed, north up).
-#[derive(Clone, Copy)]
-pub(crate) struct MiniProjection {
-    bounds: MapBounds,
-    scale: f32,
-    offset: Vec2,
-}
-impl MiniProjection {
-    pub fn new(bounds: MapBounds) -> Self {
-        let scale = (MINI as f32 - 12.) / bounds.size().max_element();
-        let offset = (Vec2::splat(MINI as f32) - bounds.size() * scale) * 0.5;
-        Self {
-            bounds,
-            scale,
-            offset,
-        }
-    }
-    pub fn project(self, p: Vec2) -> Vec2 {
-        self.offset + Vec2::new(p.x - self.bounds.min.x, self.bounds.max.y - p.y) * self.scale
-    }
-    pub fn unproject(self, p: Vec2) -> Vec2 {
-        let local = (p - self.offset) / self.scale;
-        Vec2::new(self.bounds.min.x + local.x, self.bounds.max.y - local.y)
-    }
-}
-fn pixel(pixels: &mut [u8], p: Vec2, color: [u8; 4]) {
-    let x = p.x.round() as i32;
-    let y = p.y.round() as i32;
-    if x >= 0 && y >= 0 && x < MINI as i32 && y < MINI as i32 {
-        let i = (y as usize * MINI + x as usize) * 4;
-        pixels[i..i + 4].copy_from_slice(&color);
-    }
-}
-fn line(pixels: &mut [u8], a: Vec2, b: Vec2, color: [u8; 4]) {
-    let steps = a.distance(b).ceil().min(2000.) as usize;
-    for i in 0..=steps {
-        pixel(pixels, a.lerp(b, i as f32 / steps.max(1) as f32), color);
-    }
-}
-fn dot(pixels: &mut [u8], p: Vec2, r: i32, color: [u8; 4]) {
-    for y in -r..=r {
-        for x in -r..=r {
-            if x * x + y * y <= r * r {
-                pixel(pixels, p + Vec2::new(x as f32, y as f32), color);
-            }
-        }
-    }
-}
 fn minimap_pixels(
     state: &UiState,
     exploration: &Exploration,
@@ -150,68 +101,18 @@ fn minimap_pixels(
     tf: &GlobalTransform,
     window: &Window,
 ) -> Vec<u8> {
-    let bounds = exploration.bounds().unwrap();
-    let projection = MiniProjection::new(bounds);
-    let mut pixels = vec![0; MINI * MINI * 4];
-    for y in 0..MINI {
-        for x in 0..MINI {
-            let p = projection.unproject(Vec2::new(x as f32, y as f32));
-            let index = (y * MINI + x) * 4;
-            let color = if bounds.contains(p) {
-                let uv = bounds.uv(p).clamp(Vec2::ZERO, Vec2::splat(0.99999));
-                let source = (1. - uv.y).min(0.99999) * 160.;
-                let source = source as usize * 160 + (uv.x * 160.) as usize;
-                let base = terrain
-                    .minimap
-                    .get(source)
-                    .copied()
-                    .unwrap_or([60, 90, 70, 255]);
-                let brightness = if exploration.visible(p) {
-                    0.9
-                } else if exploration.known(p) {
-                    0.35
-                } else {
-                    0.04
-                };
-                [
-                    (base[0] as f32 * brightness) as u8,
-                    (base[1] as f32 * brightness) as u8,
-                    (base[2] as f32 * brightness) as u8,
-                    255,
-                ]
-            } else {
-                [8, 13, 23, 255]
-            };
-            pixels[index..index + 4].copy_from_slice(&color);
-        }
-    }
+    let mut image = MinimapImage::ground(exploration, &terrain.minimap).unwrap();
     let g = &state.game;
-    // Explicit map boundary gives a size reference even before exploration.
-    let corners = [
-        bounds.min,
-        Vec2::new(bounds.max.x, bounds.min.y),
-        bounds.max,
-        Vec2::new(bounds.min.x, bounds.max.y),
-    ];
-    for i in 0..4 {
-        line(
-            &mut pixels,
-            projection.project(corners[i]),
-            projection.project(corners[(i + 1) % 4]),
-            [88, 106, 123, 255],
-        );
-    }
     for node in &g.map().nodes {
         if !map_place_visible(state, node, exploration, terrain) { continue; }
         let p = map_point(node, terrain);
         let visible = exploration.visible(p);
         if exploration.known(p) {
-            dot(&mut pixels, projection.project(p), 1, [145, 165, 175, 255]);
+            image.dot(p, 1, [145, 165, 175, 255]);
         }
         if visible && (g.node_enemies.contains_key(&node.id) || g.police == node.id) {
-            dot(
-                &mut pixels,
-                projection.project(p),
+            image.dot(
+                p,
                 5,
                 if g.police == node.id {
                     [100, 160, 255, 255]
@@ -221,76 +122,28 @@ fn minimap_pixels(
             );
         }
         if node.id == g.map().exit {
-            let p = projection.project(p);
-            for i in -3..=3 {
-                pixel(
-                    &mut pixels,
-                    p + Vec2::new(i as f32, 0.),
-                    [255, 210, 65, 255],
-                );
-                pixel(
-                    &mut pixels,
-                    p + Vec2::new(0., i as f32),
-                    [255, 210, 65, 255],
-                );
-            }
+            image.cross(p, 3, [255, 210, 65, 255]);
         }
     }
-    for segment in &terrain.route_segments {
-        let a = Vec2::new(segment[0][0], segment[0][1]);
-        let b = Vec2::new(segment[1][0], segment[1][1]);
-        if exploration.known(a) && exploration.known(b) {
-            line(
-                &mut pixels,
-                projection.project(a),
-                projection.project(b),
-                [255, 213, 65, 255],
-            );
-        }
-    }
-    for segment in &terrain.ride_segments {
-        let a = Vec2::new(segment[0][0], segment[0][1]);
-        let b = Vec2::new(segment[1][0], segment[1][1]);
-        if exploration.known(a) && exploration.known(b) {
-            line(
-                &mut pixels,
-                projection.project(a),
-                projection.project(b),
-                [0, 235, 235, 255],
-            );
-        }
-    }
-    let height = terrain.navigation_height.max(MAP_HEIGHT);
-    let screen = [
-        Vec2::new(0., TOP),
-        Vec2::new(window.width() - RIGHT, TOP),
-        Vec2::new(window.width() - RIGHT, window.height() - CARD_PEEK),
-        Vec2::new(0., window.height() - CARD_PEEK),
-    ];
-    let footprint: Option<Vec<Vec2>> = screen
-        .into_iter()
-        .map(|screen| {
-            let ray = camera.viewport_to_world(tf, screen).ok()?;
-            let distance = ray.intersect_plane(Vec3::Z * height, InfinitePlane3d::new(Vec3::Z))?;
-            Some(projection.project(ray.get_point(distance).truncate()))
-        })
-        .collect();
-    if let Some(points) = footprint {
-        for i in 0..4 {
-            line(
-                &mut pixels,
-                points[i],
-                points[(i + 1) % 4],
-                [220, 230, 235, 255],
-            );
-        }
-    }
+    image.segments(&terrain.route_segments, exploration, [255, 213, 65, 255]);
+    image.segments(&terrain.ride_segments, exploration, [0, 235, 235, 255]);
+    image.view_footprint(
+        camera,
+        tf,
+        [
+            Vec2::new(0., TOP),
+            Vec2::new(window.width() - RIGHT, TOP),
+            Vec2::new(window.width() - RIGHT, window.height() - CARD_PEEK),
+            Vec2::new(0., window.height() - CARD_PEEK),
+        ],
+        terrain.navigation_height.max(MAP_HEIGHT),
+        [220, 230, 235, 255],
+    );
     if let Some(player) = exploration.player {
-        let p = projection.project(player);
-        dot(&mut pixels, p, 4, [5, 20, 30, 255]);
-        dot(&mut pixels, p, 2, [50, 245, 245, 255]);
+        image.dot(player, 4, [5, 20, 30, 255]);
+        image.dot(player, 2, [50, 245, 245, 255]);
     }
-    pixels
+    image.pixels
 }
 
 #[allow(clippy::too_many_arguments)]
