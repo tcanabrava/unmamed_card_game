@@ -6,7 +6,7 @@
 //!
 //! Add [`MapViewPlugin`], then each frame fill what you want shown:
 //! `CityView::source` (which baked city), `MapScene` (the places),
-//! `CameraControl` (what to look at), `Exploration::reveal` (what was seen),
+//! `CameraControl` (what to look at), `MapPointer` (may the mouse move it), `Exploration::reveal` (what was seen),
 //! `TravelMotion` (a moving piece), `RouteOverlay`, `Weather::style` and `LabelObstacles`.
 //! Order your systems around [`MapViewSystems`].
 //!
@@ -26,6 +26,7 @@
 //!   retained entities, and their labels laid out on screen.
 //! - [`minimap`]: an overview image of the explored ground that the host
 //!   marks up (`MinimapImage`).
+//! - [`pointer`]: wheel zoom, drag pan and bare-map clicks (`MapPointer`).
 //! - [`route_overlay`]: dots flowing along a route, building outlines and
 //!   pins (`RouteOverlay`).
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
@@ -42,6 +43,7 @@ pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
 pub mod minimap;
+pub mod pointer;
 pub mod route_overlay;
 pub mod scene;
 pub mod travel;
@@ -56,6 +58,7 @@ pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
 pub use minimap::*;
+pub use pointer::*;
 pub use route_overlay::*;
 pub use scene::*;
 pub use travel::*;
@@ -81,6 +84,8 @@ use bevy::prelude::*;
 pub enum MapViewSystems {
     /// `Update`: loads `CityView::source` when it changes.
     LoadCity,
+    /// `Update`: wheel zoom, drag pan, and `MapPointer::clicked`.
+    Pointer,
     /// `Update`: glides the zoom towards the wheel target.
     GlideZoom,
     /// `Update`: moves the camera to what `CameraControl` asks for.
@@ -111,6 +116,7 @@ impl Plugin for MapViewPlugin {
             .init_resource::<FogView>()
             .init_resource::<MapEntityCache>()
             .init_resource::<MapScene>()
+            .init_resource::<MapPointer>()
             .init_resource::<RouteOverlay>()
             .init_resource::<LabelObstacles>()
             .init_resource::<TravelMotion>()
@@ -118,12 +124,13 @@ impl Plugin for MapViewPlugin {
             .add_systems(Startup, (setup_city_camera, setup_markers))
             .configure_sets(
                 Update,
-                (LoadCity, GlideZoom, DriveCamera, Fog, Scene).chain(),
+                (LoadCity, Pointer, GlideZoom, DriveCamera, Fog, Scene).chain(),
             )
             .add_systems(
                 Update,
                 (
                     update_city.in_set(LoadCity),
+                    handle_map_pointer.in_set(Pointer),
                     glide_zoom.in_set(GlideZoom),
                     drive_camera.in_set(DriveCamera),
                     update_fog.in_set(Fog),

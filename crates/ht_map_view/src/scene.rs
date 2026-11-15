@@ -7,7 +7,7 @@
 
 use crate::{
     CameraControl, CityCamera, LabelCandidate, MapMarker, MapRole, MarkerAssets, MarkerPiece,
-    MovingPlayerMarker, TravelMotion, place_labels,
+    MovingPlayerMarker, TravelMotion, marker_hit_rect, place_labels,
 };
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -49,6 +49,30 @@ pub struct MapScene {
     pub places: Vec<ScenePlace>,
     /// Bump after changing `places`.
     pub revision: u64,
+}
+
+impl MapScene {
+    /// The place whose piece is under the screen position `p`, if any. Uses
+    /// the same projected volume as the marker, so what is drawn is what is
+    /// clickable; pieces hidden at this `zoom` cannot be picked.
+    pub fn pick(&self, p: Vec2, zoom: f32, camera: &Camera, tf: &GlobalTransform) -> Option<&str> {
+        self.places
+            .iter()
+            .filter(|place| place.role.marker_visible(zoom))
+            .filter_map(|place| {
+                let rect = marker_hit_rect(
+                    camera,
+                    tf,
+                    place.position,
+                    place.role,
+                    place.companion.is_some(),
+                )?;
+                rect.contains(p)
+                    .then_some((rect.center().distance(p), place.id.as_str()))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
+    }
 }
 
 /// Parent of every place on the map.
@@ -317,5 +341,63 @@ pub fn project_map_labels(
         } else {
             *visibility = Visibility::Hidden;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::MAX_ZOOM;
+    use bevy::camera::CameraProjection;
+
+    fn place(id: &str, x: f32, role: MapRole) -> ScenePlace {
+        ScenePlace {
+            id: id.into(),
+            position: Vec3::new(x, 0., 80.),
+            role,
+            piece: MarkerPiece::Goal,
+            fill: Color::WHITE,
+            accent: Color::WHITE,
+            travels: false,
+            companion: None,
+            labels: vec![],
+        }
+    }
+
+    #[test]
+    fn picking_finds_the_piece_under_the_cursor_and_ignores_hidden_ones() {
+        let mut camera = Camera::default();
+        camera.computed.target_info = Some(bevy::camera::RenderTargetInfo {
+            physical_size: UVec2::new(1600, 960),
+            scale_factor: 1.,
+        });
+        camera.computed.clip_from_view = PerspectiveProjection {
+            fov: 60.0_f32.to_radians(),
+            aspect_ratio: 1600. / 960.,
+            ..default()
+        }
+        .get_clip_from_view();
+        let focus = Vec3::new(0., 0., 80.);
+        let tf = GlobalTransform::from(
+            Transform::from_translation(focus + Vec3::Z * 800.).looking_at(focus, Vec3::Y),
+        );
+        let scene = MapScene {
+            places: vec![
+                place("goal", -200., MapRole::Goal),
+                place("shop", 200., MapRole::Place),
+            ],
+            ..default()
+        };
+        let at = |x: f32| {
+            camera
+                .world_to_viewport(&tf, Vec3::new(x, 0., 80.))
+                .unwrap()
+        };
+        assert_eq!(scene.pick(at(-200.), 1., &camera, &tf), Some("goal"));
+        assert_eq!(scene.pick(at(200.), 1., &camera, &tf), Some("shop"));
+        assert_eq!(scene.pick(at(0.), 1., &camera, &tf), None);
+        // Ordinary places are not drawn in the overview, so they cannot be clicked.
+        assert_eq!(scene.pick(at(200.), MAX_ZOOM, &camera, &tf), None);
+        assert_eq!(scene.pick(at(-200.), MAX_ZOOM, &camera, &tf), Some("goal"));
     }
 }

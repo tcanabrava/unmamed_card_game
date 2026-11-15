@@ -317,87 +317,41 @@ pub(crate) fn node_at(
         .map(|(_, n)| n.id.clone())
 }
 
-/// Mouse on the bare map: wheel zooms, dragging pans, a click travels.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn handle_map_mouse(
-    mut state: ResMut<UiState>,
+/// Tells `ht_map_view` whether the bare map may react to the mouse now.
+pub(crate) fn describe_map_pointer(
+    state: Res<UiState>,
     playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
-    terrain: Res<TerrainCache>,
-    exploration: Res<Exploration>,
-    mut cam: ResMut<CameraControl>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    mut wheel: MessageReader<MouseWheel>,
     hover: Res<HoverMap>,
     ui_nodes: Query<(), With<Node>>,
-    window: Single<&Window>,
+    mut pointer: ResMut<MapPointer>,
+) {
+    pointer.enabled = !playback.as_ref().is_some_and(|p| p.busy())
+        && !matches!(state.game.phase, Phase::Encounter(_));
+    pointer.over_ui = pointer_over_ui(&hover, &ui_nodes);
+}
+
+/// Menus, dialogs and journeys take the mouse away from the map.
+pub(crate) fn disable_map_pointer(mut pointer: ResMut<MapPointer>) {
+    pointer.enabled = false;
+}
+
+/// A click (not a drag) on the bare map inspects the place under it.
+pub(crate) fn handle_map_click(
+    mut state: ResMut<UiState>,
+    pointer: Res<MapPointer>,
+    scene: Res<MapScene>,
+    cam: Res<CameraControl>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
 ) {
-    if playback.as_ref().is_some_and(|p| p.busy())
-        || matches!(state.game.phase, Phase::Encounter(_))
-    {
+    let Some(p) = pointer.clicked else {
         return;
+    };
+    let (camera, tf) = *camera;
+    if let Some(node) = scene.pick(p, cam.zoom, camera, tf) {
+        state.dispatch(UiAction::Inspect(node.to_string()));
+    } else if state.inspected.take().is_some() {
+        state.touch();
     }
-    let navigation_height = terrain.navigation_height.max(MAP_HEIGHT);
-    let over_ui = pointer_over_ui(&hover, &ui_nodes);
-    let cursor = window.cursor_position();
-    for ev in wheel.read() {
-        if over_ui {
-            continue;
-        }
-        let lines = match ev.unit {
-            MouseScrollUnit::Line => ev.y,
-            MouseScrollUnit::Pixel => ev.y / 40.0,
-        };
-        cam.zoom_target = Some(
-            (cam.zoom_target.unwrap_or(cam.zoom) * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM),
-        );
-    }
-
-    let any = [MouseButton::Left, MouseButton::Right, MouseButton::Middle];
-    if buttons.any_just_pressed(any)
-        && !over_ui
-        && let Some(c) = cursor
-    {
-        cam.press = Some((c, false));
-    }
-    if let (Some((start, dragging)), Some(c)) = (cam.press, cursor) {
-        let dragging = dragging || start.distance(c) > 6.0;
-        cam.press = Some((start, dragging));
-        if dragging && let Some(last) = cam.last_cursor {
-            let (camera, tf) = *camera;
-            let on_plane = |cursor| {
-                let ray = camera.viewport_to_world(tf, cursor).ok()?;
-                let distance = ray
-                    .intersect_plane(Vec3::Z * navigation_height, InfinitePlane3d::new(Vec3::Z))?;
-                Some(ray.get_point(distance).truncate())
-            };
-            cam.target = None;
-            // Screen y is down, world y is up.
-            if let (Some(previous), Some(current)) = (on_plane(last), on_plane(c)) {
-                cam.pan += previous - current;
-            }
-        }
-    }
-    if !over_ui
-        && buttons.just_released(MouseButton::Left)
-        && let Some((_, false)) = cam.press
-    {
-        // A click (not a drag) on the bare map.
-        let (camera, tf) = *camera;
-        if let Some(p) = window.cursor_position() {
-            if let Some(node) =
-                node_at_screen(&state, &exploration, &terrain, p, cam.zoom, camera, tf)
-            {
-                state.dispatch(UiAction::Inspect(node));
-            } else if state.inspected.take().is_some() {
-                state.touch();
-            }
-        }
-    }
-    if !buttons.any_pressed(any) {
-        cam.press = None;
-    }
-    cam.last_cursor = cursor;
 }
 
 #[allow(clippy::type_complexity)]
@@ -428,65 +382,4 @@ pub(crate) fn handle_hover(
             z.0 = if on { 1000 } else { f.z };
         }
     }
-}
-
-/// Hit testing uses the same roof-level projection as the marker and its label.
-pub(crate) fn node_at_screen(
-    state: &UiState,
-    exploration: &Exploration,
-    terrain: &TerrainCache,
-    p: Vec2,
-    zoom: f32,
-    camera: &Camera,
-    tf: &GlobalTransform,
-) -> Option<String> {
-    let reachable: BTreeSet<_> = state
-        .game
-        .destinations()
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect();
-    state
-        .game
-        .map()
-        .nodes
-        .iter()
-        .filter(|n| map_place_visible(state, n, exploration, terrain))
-        .filter(|n| {
-            exploration.known(map_point(n, terrain))
-                || n.id == state.game.map().exit
-                || state.game.student.home.as_deref() == Some(&n.id)
-                || state.inspected.as_deref() == Some(&n.id)
-                || reachable.contains(&n.id)
-        })
-        .filter(|n| {
-            node_role(state, n, exploration, terrain, reachable.contains(&n.id))
-                .marker_visible(zoom)
-        })
-        .filter_map(|n| {
-            let height = if exploration.known(map_point(n, terrain)) {
-                n.building
-                    .as_ref()
-                    .map_or(terrain.navigation_height.max(MAP_HEIGHT), |b| b.roof_z + 6.)
-            } else {
-                terrain.navigation_height.max(MAP_HEIGHT)
-            };
-            let role = node_role(state, n, exploration, terrain, reachable.contains(&n.id));
-            let extra = n.id == state.game.position
-                && exploration.visible(map_point(n, terrain))
-                && (state.game.node_enemies.contains_key(&n.id)
-                    || state.game.police == n.id
-                    || matches!(state.game.phase, Phase::Encounter(_)));
-            let rect = marker_hit_rect(
-                camera,
-                tf,
-                map_point(n, terrain).extend(height),
-                role,
-                extra,
-            )?;
-            rect.contains(p)
-                .then_some((rect.center().distance(p), n.id.clone()))
-        })
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, id)| id)
 }

@@ -13,7 +13,14 @@ impl Plugin for CityMapPlugin {
             .configure_sets(
                 Update,
                 (
-                    (View::LoadCity, View::GlideZoom, View::DriveCamera, View::Fog, View::Scene)
+                    (
+                        View::LoadCity,
+                        View::Pointer,
+                        View::GlideZoom,
+                        View::DriveCamera,
+                        View::Fog,
+                        View::Scene,
+                    )
                         .in_set(UiStage::Map),
                     View::Overlays.in_set(UiStage::MapOverlays),
                 ),
@@ -26,11 +33,15 @@ impl Plugin for CityMapPlugin {
                         sync_terrain,
                         update_travel_motion,
                         handle_minimap.run_if(run_active),
-                        handle_map_mouse.run_if(run_active),
-                        update_exploration,
+                        describe_map_pointer.run_if(run_active),
+                        disable_map_pointer.run_if(not(run_active)),
                     )
                         .chain()
                         .after(View::LoadCity)
+                        .before(View::Pointer),
+                    (handle_map_click, update_exploration)
+                        .chain()
+                        .after(View::Pointer)
                         .before(View::GlideZoom),
                     camera_control
                         .after(View::GlideZoom)

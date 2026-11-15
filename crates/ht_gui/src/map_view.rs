@@ -338,6 +338,7 @@ pub(crate) fn describe_label_obstacles(
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn update_tooltip(
     state: Res<UiState>,
+    scene: Res<MapScene>,
     chooser: Option<Res<RunChooser>>,
     presentation: Option<Res<Presentation>>,
     browser: Option<Res<PileBrowser>>,
@@ -367,7 +368,7 @@ pub(crate) fn update_tooltip(
     } else {
         window
             .cursor_position()
-            .and_then(|p| node_at_screen(&state, &exploration, &terrain, p, cam.zoom, camera, tf))
+            .and_then(|p| scene.pick(p, cam.zoom, camera, tf).map(str::to_string))
     };
     let (node, vis, children) = &mut *tip;
     let game_line = found.and_then(|id| {
