@@ -43,13 +43,15 @@ impl Plugin for CityMapPlugin {
             .add_systems(
                 Update,
                 (
-                    (update_tooltip, update_street_preview, describe_weather)
+                    (
+                        update_tooltip,
+                        update_street_preview,
+                        crate::route_arcs::describe_route_overlay,
+                        describe_weather,
+                    )
                         .chain()
                         .before(View::Overlays),
                     (
-                        draw_destination_building,
-                        draw_boarding_stops,
-                        crate::route_arcs::draw_selected_route,
                         update_navigation,
                         animate_player,
                     )

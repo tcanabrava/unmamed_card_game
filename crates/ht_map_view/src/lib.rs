@@ -7,7 +7,7 @@
 //! Add [`MapViewPlugin`], then each frame fill what you want shown:
 //! `CityView::source` (which baked city), `MapScene` (the places),
 //! `CameraControl` (what to look at), `Exploration::reveal` (what was seen),
-//! `TravelMotion` (a moving piece), `Weather::style` and `LabelObstacles`.
+//! `TravelMotion` (a moving piece), `RouteOverlay`, `Weather::style` and `LabelObstacles`.
 //! Order your systems around [`MapViewSystems`].
 //!
 //! - [`layout`]: what each kind of map item is allowed to show at a zoom
@@ -24,6 +24,8 @@
 //!   smoothly out of the way of a route.
 //! - [`scene`]: the places the host describes (`MapScene`), kept as
 //!   retained entities, and their labels laid out on screen.
+//! - [`route_overlay`]: dots flowing along a route, building outlines and
+//!   pins (`RouteOverlay`).
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
 //! - [`weather`]: falling particles in a host-chosen style.
 //! - [`water`]: the animated water material.
@@ -37,6 +39,7 @@ pub mod layout;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
+pub mod route_overlay;
 pub mod scene;
 pub mod travel;
 pub mod water;
@@ -49,6 +52,7 @@ pub use city::*;
 pub use exploration::*;
 pub use layout::*;
 pub use markers::*;
+pub use route_overlay::*;
 pub use scene::*;
 pub use travel::*;
 pub use weather::*;
@@ -103,6 +107,7 @@ impl Plugin for MapViewPlugin {
             .init_resource::<FogView>()
             .init_resource::<MapEntityCache>()
             .init_resource::<MapScene>()
+            .init_resource::<RouteOverlay>()
             .init_resource::<LabelObstacles>()
             .init_resource::<TravelMotion>()
             .init_resource::<Weather>()
@@ -119,7 +124,7 @@ impl Plugin for MapViewPlugin {
                     drive_camera.in_set(DriveCamera),
                     update_fog.in_set(Fog),
                     sync_map_scene.in_set(Scene),
-                    (animate_route_buildings, draw_weather).in_set(Overlays),
+                    (animate_route_buildings, draw_route_overlay, draw_weather).in_set(Overlays),
                 ),
             )
             .add_systems(
