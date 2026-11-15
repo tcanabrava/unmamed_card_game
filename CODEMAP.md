@@ -300,7 +300,7 @@ positions through `bake_city_with_positions`; the default bake uses node positio
 ## `ht_map_view` — the 3D city map
 
 Add `MapViewPlugin`; every frame the host fills resources and the crate draws.
-Order host systems around `MapViewSystems` (`LoadCity → GlideZoom →
+Order host systems around `MapViewSystems` (`LoadCity → Pointer → GlideZoom →
 DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 `PostUpdate`).
 
@@ -313,6 +313,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `travel.rs` | `TravelMotion::start(path)` / `place` / `tick` | Hopping piece along the path, `order_travel_path`. |
 | `route_overlay.rs` | `RouteOverlay` (`set_route`, outlines, pins) | Dots flowing along the route over explored ground, footprint outlines, pins. |
 | `minimap.rs` | Marks on a `MinimapImage` (`dot`, `cross`, `segments`, `view_footprint`) | Overview of the explored ground, `MiniProjection`. |
+| `pointer.rs` | `MapPointer::enabled`, `over_ui` | Wheel zoom, drag pan, `MapPointer::clicked`; `MapScene::pick` finds the piece under the cursor. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | — | `MapRole` zoom policy, `place_labels`, 3D pieces and sign faces. |
@@ -320,8 +321,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
 Still in `ht_gui` because they are this game's UI: the minimap and guidance
-(`navigation.rs`), place filters (`places.rs`), the radial menu, the tooltip
-and map mouse input. `route_arcs.rs` chooses what `RouteOverlay` highlights.
+(`navigation.rs`), place filters (`places.rs`), the radial menu and the tooltip. `route_arcs.rs` chooses what `RouteOverlay` highlights.
 
 ## Reusable cards and battle presentation
 
