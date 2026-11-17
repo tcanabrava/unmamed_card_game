@@ -157,6 +157,9 @@ impl MarkerAssets {
                             .with_scale(size)
                             .with_rotation(rotation),
                         Pickable::IGNORE,
+                        // Pieces keep a constant screen size, so far away
+                        // they are huge and their shadows would cover blocks.
+                        bevy::light::NotShadowCaster,
                     ));
                 };
                 part(
@@ -318,6 +321,7 @@ impl MarkerAssets {
                             .with_rotation(stand)
                             .with_scale(Vec3::splat(24.)),
                         Pickable::IGNORE,
+                        bevy::light::NotShadowCaster,
                     ));
                 }
             });

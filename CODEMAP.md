@@ -315,6 +315,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `minimap.rs` | Marks on a `MinimapImage` (`dot`, `cross`, `segments`, `view_footprint`) | Overview of the explored ground, `MiniProjection`. |
 | `pointer.rs` | `MapPointer::enabled`, `over_ui` | Wheel zoom, drag pan, `MapPointer::clicked`; `MapScene::pick` finds the piece under the cursor. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
+| `lighting.rs` | `MapLighting` (sun elevation/azimuth/colour, sky light, shadows; `MapLighting::season` presets) | Points the `MapSun`, sets the global ambient light, fits shadow cascades to the zoom. Pieces and the fog plane cast no shadows. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | `MarkerSymbols` (optional, before startup) | `MapRole` zoom policy, `place_labels`, 3D pieces named by shape (`Player`, `SpikedPawn`, `DiamondPawn`, `HattedPawn`, `Flag`, `House`, `Sign`) and sign faces. |
 | `water.rs`, `water.wesl` | — | Animated water material (shader embedded in the crate). |

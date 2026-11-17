@@ -1,0 +1,124 @@
+//! Sun, sky light and shadows over the city.
+//!
+//! The host describes the light in [`MapLighting`] (or picks a
+//! [`MapLighting::season`] preset); [`apply_lighting`] moves the sun and
+//! keeps the shadow cascades fitted to the camera's distance.
+
+use crate::{CameraControl, CityCamera};
+use bevy::light::{CascadeShadowConfig, CascadeShadowConfigBuilder, GlobalAmbientLight};
+use bevy::prelude::*;
+use ht_terrain::Season;
+
+/// The light over the map. World +Y is north, +Z is up.
+#[derive(Resource, Clone, Debug, PartialEq)]
+pub struct MapLighting {
+    /// Degrees above the horizon.
+    pub sun_elevation: f32,
+    /// Compass degrees the sun shines *from*: 0 north, 90 east, 180 south.
+    pub sun_azimuth: f32,
+    pub sun_color: Color,
+    /// Lux.
+    pub sun_illuminance: f32,
+    /// Sky light reaching shaded sides and shadows.
+    pub sky_color: Color,
+    /// cd/m², as [`GlobalAmbientLight::brightness`].
+    pub sky_brightness: f32,
+    pub shadows: bool,
+}
+
+impl Default for MapLighting {
+    fn default() -> Self {
+        Self::season(Season::Summer)
+    }
+}
+
+impl MapLighting {
+    /// An afternoon sun from the south-west at mid-European latitudes: high
+    /// and warm in summer, low, cold and long-shadowed in winter. The camera
+    /// looks north, so the facades it sees are lit and shadows fall to the
+    /// north-east, beside the buildings rather than hidden behind them.
+    pub fn season(season: Season) -> Self {
+        let (elevation, sun, lux, sky, sky_brightness) = match season {
+            Season::Summer => (50., Color::srgb(1.0, 0.96, 0.88), 9000., Color::srgb(0.72, 0.82, 1.0), 550.),
+            Season::Spring => (40., Color::srgb(1.0, 0.98, 0.93), 9000., Color::srgb(0.76, 0.85, 1.0), 580.),
+            Season::Autumn => (30., Color::srgb(1.0, 0.88, 0.74), 9000., Color::srgb(0.80, 0.80, 0.92), 560.),
+            Season::Winter => (20., Color::srgb(0.92, 0.94, 1.0), 9000., Color::srgb(0.78, 0.84, 1.0), 600.),
+        };
+        MapLighting {
+            sun_elevation: elevation,
+            sun_azimuth: 235.,
+            sun_color: sun,
+            sun_illuminance: lux,
+            sky_color: sky,
+            sky_brightness,
+            shadows: true,
+        }
+    }
+
+    /// Unit vector pointing from the ground towards the sun.
+    pub fn towards_sun(&self) -> Vec3 {
+        let (e, a) = (self.sun_elevation.to_radians(), self.sun_azimuth.to_radians());
+        Vec3::new(e.cos() * a.sin(), e.cos() * a.cos(), e.sin())
+    }
+}
+
+/// The map's sun.
+#[derive(Component)]
+pub struct MapSun;
+
+pub fn setup_sun(mut commands: Commands) {
+    commands.spawn((MapSun, DirectionalLight::default(), Transform::default()));
+}
+
+/// Moves the sun to what [`MapLighting`] says and fits the shadow cascades
+/// to the camera: close zooms get crisp shadows, far zooms still reach the
+/// edge of the view.
+pub fn apply_lighting(
+    lighting: Res<MapLighting>,
+    cam: Res<CameraControl>,
+    window: Single<&Window>,
+    mut ambient: ResMut<GlobalAmbientLight>,
+    mut sun: Single<(&mut DirectionalLight, &mut Transform, &mut CascadeShadowConfig), With<MapSun>>,
+    camera: Query<(), With<CityCamera>>,
+    mut fitted: Local<f32>,
+) {
+    if camera.is_empty() {
+        return;
+    }
+    let (light, transform, cascades) = &mut *sun;
+    if lighting.is_changed() {
+        light.color = lighting.sun_color;
+        light.illuminance = lighting.sun_illuminance;
+        light.shadow_maps_enabled = lighting.shadows;
+        **transform = Transform::default().looking_to(-lighting.towards_sun(), Vec3::Z);
+        ambient.color = lighting.sky_color;
+        ambient.brightness = lighting.sky_brightness;
+    }
+    // Same distance formula as `drive_camera`; refit on a 10% change.
+    let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
+    if (distance - *fitted).abs() > *fitted * 0.1 {
+        *fitted = distance;
+        **cascades = CascadeShadowConfigBuilder {
+            num_cascades: 3,
+            minimum_distance: distance * 0.3,
+            first_cascade_far_bound: distance * 1.3,
+            maximum_distance: distance * 3.5,
+            overlap_proportion: 0.2,
+        }
+        .build();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sun_points_up_and_from_the_south_west() {
+        let sun = MapLighting::season(Season::Winter).towards_sun();
+        assert!((sun.length() - 1.).abs() < 1e-5);
+        assert!(sun.z > 0. && sun.y < 0. && sun.x < 0.);
+        let summer = MapLighting::season(Season::Summer).towards_sun();
+        assert!(summer.z > sun.z, "summer sun is higher");
+    }
+}

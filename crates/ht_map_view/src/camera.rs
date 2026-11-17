@@ -62,13 +62,6 @@ pub fn setup_city_camera(mut commands: Commands) {
         bevy::anti_alias::fxaa::Fxaa::default(),
         Transform::from_xyz(0.0, 0.0, 1500.0),
     ));
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 12000.0,
-            ..default()
-        },
-        Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.45, -0.35, 0.0)),
-    ));
 }
 
 /// Glides the zoom towards a wheel target without snapping.

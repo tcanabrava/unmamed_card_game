@@ -198,6 +198,8 @@ pub fn update_fog(
             MeshMaterial3d(material),
             Transform::from_translation(((bounds.min + bounds.max) * 0.5).extend(height)),
             Pickable::IGNORE,
+            bevy::light::NotShadowCaster,
+            bevy::light::NotShadowReceiver,
         ));
     }
     view.bounds = Some(bounds);

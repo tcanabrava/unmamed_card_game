@@ -76,12 +76,13 @@ impl TerrainCache {
         groups
     }
 }
-/// Tells `ht_map_view` which baked city and season to show, and looks up
-/// this game's anchors for it.
+/// Tells `ht_map_view` which baked city, season and light to show, and
+/// looks up this game's anchors for it.
 pub(crate) fn update_terrain(
     state: Res<UiState>,
     mut cache: ResMut<TerrainCache>,
     mut city: ResMut<CityView>,
+    mut lighting: ResMut<ht_map_view::MapLighting>,
 ) {
     let map = state.game.map();
     let key = (
@@ -92,6 +93,7 @@ pub(crate) fn update_terrain(
     if cache.key.as_ref() == Some(&key) {
         return;
     }
+    lighting.set_if_neq(ht_map_view::MapLighting::season(key.1));
     let fingerprint = map_fingerprint(map);
     let bytes = city_bytes(fingerprint).unwrap_or_else(|| panic!(
         "No baked city for map {}. Rebuild with HT_CITY_DATA pointing to the data directory used by --data.", map.id

@@ -7,7 +7,7 @@
 //! Add [`MapViewPlugin`], then each frame fill what you want shown:
 //! `CityView::source` (which baked city), `MapScene` (the places),
 //! `CameraControl` (what to look at), `MapPointer` (may the mouse move it), `Exploration::reveal` (what was seen),
-//! `TravelMotion` (a moving piece), `RouteOverlay`, `Weather::style` and `LabelObstacles`.
+//! `TravelMotion` (a moving piece), `RouteOverlay`, `Weather::style`, `MapLighting` and `LabelObstacles`.
 //! Order your systems around [`MapViewSystems`].
 //!
 //! - [`layout`]: what each kind of map item is allowed to show at a zoom
@@ -31,6 +31,7 @@
 //!   pins (`RouteOverlay`).
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
 //! - [`weather`]: falling particles in a host-chosen style.
+//! - [`lighting`]: the sun, sky light and shadows (`MapLighting`).
 //! - [`water`]: the animated water material.
 
 pub mod bounds;
@@ -39,6 +40,7 @@ pub mod camera;
 pub mod city;
 pub mod exploration;
 pub mod layout;
+pub mod lighting;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
@@ -56,6 +58,7 @@ pub use camera::*;
 pub use city::*;
 pub use exploration::*;
 pub use layout::*;
+pub use lighting::*;
 pub use markers::*;
 pub use minimap::*;
 pub use pointer::*;
@@ -94,7 +97,7 @@ pub enum MapViewSystems {
     Fog,
     /// `Update`: spawns and retains what `MapScene` describes.
     Scene,
-    /// `Update`: building fades and weather, not ordered against the rest.
+    /// `Update`: building fades, weather and lighting, not ordered against the rest.
     Overlays,
     /// `PostUpdate`: moves the travelling piece and sizes the markers.
     Markers,
@@ -122,7 +125,8 @@ impl Plugin for MapViewPlugin {
             .init_resource::<LabelObstacles>()
             .init_resource::<TravelMotion>()
             .init_resource::<Weather>()
-            .add_systems(Startup, (setup_city_camera, setup_markers))
+            .init_resource::<MapLighting>()
+            .add_systems(Startup, (setup_city_camera, setup_sun, setup_markers))
             .configure_sets(
                 Update,
                 (LoadCity, Pointer, GlideZoom, DriveCamera, Fog, Scene).chain(),
@@ -136,7 +140,8 @@ impl Plugin for MapViewPlugin {
                     drive_camera.in_set(DriveCamera),
                     update_fog.in_set(Fog),
                     sync_map_scene.in_set(Scene),
-                    (animate_route_buildings, draw_route_overlay, draw_weather).in_set(Overlays),
+                    (animate_route_buildings, draw_route_overlay, draw_weather, apply_lighting)
+                        .in_set(Overlays),
                 ),
             )
             .add_systems(
