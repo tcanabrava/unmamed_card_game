@@ -1,0 +1,261 @@
+//! Map viewer: the baked city alone, to judge lighting and ground detail.
+//!
+//! ```text
+//! cargo run --release -p ht_gui --example map_viewer
+//! cargo run --release -p ht_gui --example map_viewer -- --season winter --zoom 0.4
+//! cargo run --release -p ht_gui --example map_viewer -- --season autumn --screenshot /tmp/a.png
+//! ```
+//!
+//! Keys: 1-4 summer/autumn/winter/spring, Tab next season, O ambient
+//! occlusion, H shadows, F12 screenshot (`map-<season>-<n>.png` in the
+//! current folder). Move with WASD/arrows or drag, zoom with the wheel or +/-.
+//!
+//! Shows the same city the game bakes (`build.rs` writes it into this
+//! package's `OUT_DIR`), without fog, pieces or game rules.
+use bevy::prelude::*;
+use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use ht_map_view::{CameraControl, CitySource, CityView, MAX_ZOOM, MIN_ZOOM, MapLighting, MapViewPlugin};
+use ht_terrain::{Season, baked::map_fingerprint};
+
+#[allow(dead_code)]
+mod baked {
+    include!(concat!(env!("OUT_DIR"), "/city_assets.rs"));
+}
+
+const SEASONS: [(Season, &str); 4] = [
+    (Season::Summer, "summer"),
+    (Season::Autumn, "autumn"),
+    (Season::Winter, "winter"),
+    (Season::Spring, "spring"),
+];
+
+/// Frames to wait before `--screenshot`: shaders (SSAO, terrain) compile in
+/// the background for the first few seconds.
+const SCREENSHOT_FRAME: u32 = 360;
+
+#[derive(Resource)]
+struct Viewer {
+    key: String,
+    bytes: &'static [u8],
+    season: usize,
+    shots: u32,
+    fitted: u64,
+    zoom: f32,
+    screenshot: Option<String>,
+    frame: u32,
+}
+
+#[derive(Component)]
+struct HelpText;
+
+fn main() {
+    let mut season = 0;
+    let mut zoom: f32 = 1.0;
+    let mut chapter = 0;
+    let mut screenshot = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        let mut value = || args.next().unwrap_or_else(|| usage(&format!("{arg} needs a value")));
+        match arg.as_str() {
+            "--season" => {
+                let name = value();
+                season = SEASONS
+                    .iter()
+                    .position(|(_, id)| *id == name)
+                    .unwrap_or_else(|| usage(&format!("unknown season {name}")));
+            }
+            "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
+            "--chapter" => chapter = value().parse().unwrap_or_else(|_| usage("bad --chapter")),
+            "--screenshot" => screenshot = Some(value()),
+            "-h" | "--help" => usage(""),
+            other => usage(&format!("unknown argument {other}")),
+        }
+    }
+    let assets = ht_core::assets::find_assets(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path());
+    let data = ht_core::GameData::load(assets.join("data")).unwrap_or_else(|errors| {
+        eprintln!("{}", errors.join("\n"));
+        std::process::exit(1)
+    });
+    let map = data
+        .maps
+        .get(chapter)
+        .unwrap_or_else(|| usage(&format!("there are {} chapters", data.maps.len())));
+    let bytes = baked::city_bytes(map_fingerprint(map))
+        .unwrap_or_else(|| usage(&format!("no baked city for map {}", map.id)));
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Map viewer".into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .add_plugins(MapViewPlugin)
+        .insert_resource(Viewer {
+            key: map.id.clone(),
+            bytes,
+            season,
+            shots: 0,
+            fitted: 0,
+            zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            screenshot,
+            frame: 0,
+        })
+        .add_systems(Startup, spawn_help)
+        .add_systems(
+            Update,
+            (
+                keys.before(ht_map_view::MapViewSystems::LoadCity),
+                describe.before(ht_map_view::MapViewSystems::LoadCity),
+                fit_camera
+                    .after(ht_map_view::MapViewSystems::LoadCity)
+                    .before(ht_map_view::MapViewSystems::DriveCamera),
+                help,
+                timed_screenshot,
+            ),
+        )
+        .run();
+}
+
+fn usage(error: &str) -> ! {
+    if !error.is_empty() {
+        eprintln!("{error}\n");
+    }
+    eprintln!(
+        "map_viewer [--season summer|autumn|winter|spring] [--zoom Z] [--chapter N] [--screenshot FILE]"
+    );
+    std::process::exit(if error.is_empty() { 0 } else { 2 })
+}
+
+fn keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut viewer: ResMut<Viewer>,
+    mut lighting: ResMut<MapLighting>,
+    mut cam: ResMut<CameraControl>,
+    mut commands: Commands,
+) {
+    let picks = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4];
+    if let Some(i) = picks.iter().position(|k| keys.just_pressed(*k)) {
+        viewer.season = i;
+    }
+    if keys.just_pressed(KeyCode::Tab) {
+        viewer.season = (viewer.season + 1) % SEASONS.len();
+    }
+    if keys.just_pressed(KeyCode::KeyO) {
+        lighting.ambient_occlusion = !lighting.ambient_occlusion;
+    }
+    if keys.just_pressed(KeyCode::KeyH) {
+        lighting.shadows = !lighting.shadows;
+    }
+    for (key, factor) in [
+        (KeyCode::Equal, 0.8),
+        (KeyCode::NumpadAdd, 0.8),
+        (KeyCode::Minus, 1.25),
+        (KeyCode::NumpadSubtract, 1.25),
+    ] {
+        if keys.just_pressed(key) {
+            let from = cam.zoom_target.unwrap_or(cam.zoom);
+            cam.zoom_target = Some((from * factor).clamp(MIN_ZOOM, MAX_ZOOM));
+        }
+    }
+    if keys.just_pressed(KeyCode::F12) {
+        viewer.shots += 1;
+        let path = format!("map-{}-{}.png", SEASONS[viewer.season].1, viewer.shots);
+        info!("saving {path}");
+        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(path));
+    }
+}
+
+/// Tells the map which city and season to show, keeping the toggles.
+fn describe(viewer: Res<Viewer>, mut city: ResMut<CityView>, mut lighting: ResMut<MapLighting>) {
+    let season = SEASONS[viewer.season].0;
+    if city.source.as_ref().is_some_and(|s| s.season == season) {
+        return;
+    }
+    city.source = Some(CitySource {
+        key: viewer.key.clone(),
+        bytes: viewer.bytes.into(),
+        season,
+    });
+    *lighting = MapLighting {
+        ambient_occlusion: lighting.ambient_occlusion,
+        shadows: lighting.shadows,
+        ..MapLighting::season(season)
+    };
+}
+
+/// Centres the camera on a newly loaded city, once.
+fn fit_camera(city: Res<CityView>, mut viewer: ResMut<Viewer>, mut cam: ResMut<CameraControl>) {
+    if viewer.fitted != 0 || city.revision == 0 {
+        return;
+    }
+    let Some(bounds) = city.bounds else {
+        return;
+    };
+    viewer.fitted = city.revision;
+    cam.bounds = Some(bounds);
+    cam.focus = (bounds.min + bounds.max) * 0.5;
+    cam.ground_height = city.navigation_height;
+    cam.focus_height = city.navigation_height;
+    cam.zoom = viewer.zoom;
+}
+
+fn spawn_help(mut commands: Commands) {
+    commands.spawn((
+        HelpText,
+        Text::new(""),
+        TextFont {
+            font_size: FontSize::Px(15.0),
+            ..default()
+        },
+        TextShadow::default(),
+        Node {
+            position_type: PositionType::Absolute,
+            top: Val::Px(8.0),
+            left: Val::Px(8.0),
+            padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.6)),
+    ));
+}
+
+fn help(
+    viewer: Res<Viewer>,
+    lighting: Res<MapLighting>,
+    cam: Res<CameraControl>,
+    mut text: Single<&mut Text, With<HelpText>>,
+) {
+    let on = |b: bool| if b { "on" } else { "off" };
+    let line = format!(
+        "{}  |  sun {:.0} deg  |  zoom {:.2}  |  shadows {} (H)  |  occlusion {} (O)\n\
+         1-4 / Tab: season   WASD, drag: move   wheel, +/-: zoom   F12: screenshot",
+        SEASONS[viewer.season].1,
+        lighting.sun_elevation,
+        cam.zoom,
+        on(lighting.shadows),
+        on(lighting.ambient_occlusion),
+    );
+    if text.0 != line {
+        text.0 = line;
+    }
+}
+
+/// `--screenshot FILE`: waits for shaders, saves, quits.
+fn timed_screenshot(
+    mut viewer: ResMut<Viewer>,
+    mut commands: Commands,
+    mut exit: MessageWriter<AppExit>,
+) {
+    let Some(path) = viewer.screenshot.clone() else {
+        return;
+    };
+    viewer.frame += 1;
+    if viewer.frame == SCREENSHOT_FRAME {
+        let _ = std::fs::remove_file(&path);
+        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(path.clone()));
+    }
+    if viewer.frame > SCREENSHOT_FRAME + 30 && std::path::Path::new(&path).exists() {
+        exit.write(AppExit::Success);
+    }
+}
