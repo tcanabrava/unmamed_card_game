@@ -103,6 +103,12 @@ fn main() {
             ..default()
         }))
         .add_plugins(MapViewPlugin)
+        // Reactive like the game (20 fps while still), unless measuring.
+        .insert_resource(if uncapped {
+            bevy::winit::WinitSettings::continuous()
+        } else {
+            ht_map_view::pacing::reactive(20., 4.)
+        })
         .add_plugins(bevy::diagnostic::FrameTimeDiagnosticsPlugin::default())
         .insert_resource(MapLighting {
             shadows,
@@ -271,10 +277,13 @@ fn timed_screenshot(
     mut viewer: ResMut<Viewer>,
     mut commands: Commands,
     mut exit: MessageWriter<AppExit>,
+    mut redraw: MessageWriter<bevy::window::RequestRedraw>,
 ) {
     let Some(path) = viewer.screenshot.clone() else {
         return;
     };
+    // Full rate while waiting, not the idle tick.
+    redraw.write(bevy::window::RequestRedraw);
     viewer.frame += 1;
     if viewer.frame == SCREENSHOT_FRAME {
         let _ = std::fs::remove_file(&path);

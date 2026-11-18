@@ -61,7 +61,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (`ht_core` only in tests). |
 | `crates/ht_text` | Terminal UI over `ht_core::Game`. |
 | `crates/ht_map_view` | Bevy 3D city map drawn from what the host describes: camera, baked city, fog, pieces, labels, weather. |
-| `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, shows fps and frame time (`--uncapped` turns vsync off to measure frame cost), `--screenshot` waits for shaders. `frame_pacing.rs`: reactive updates, full rate only while input or animations are active, `IDLE_FPS` otherwise; 4 worker threads. |
+| `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, shows fps and frame time (`--uncapped` turns vsync off to measure frame cost), `--screenshot` waits for shaders. `frame_pacing.rs`: uses `ht_map_view::pacing` (20 fps idle, 4 unfocused) and keeps full rate during dice, battle feedback and departing cards; 4 worker threads. The viewer paces the same way unless `--uncapped`. |
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
@@ -316,6 +316,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `minimap.rs` | Marks on a `MinimapImage` (`dot`, `cross`, `segments`, `view_footprint`) | Overview of the explored ground, `MiniProjection`. |
 | `pointer.rs` | `MapPointer::enabled`, `over_ui` | Wheel zoom, drag pan, `MapPointer::clicked`; `MapScene::pick` finds the piece under the cursor. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
+| `pacing.rs` | Insert `pacing::reactive(idle_fps, unfocused_fps)` as `WinitSettings`; send `RequestRedraw` for host animations | `keep_map_awake`: full-rate frames for 1.5 s after input and while the camera glides or a piece travels; otherwise the idle tick. |
 | `lighting.rs` | `MapLighting` (sun elevation/azimuth/colour, sky light, shadows, ambient occlusion; `MapLighting::season` presets) | Points the `MapSun`, sets the global ambient light, fits shadow cascades and the SSAO radius to the zoom. The camera uses SMAA because SSAO needs MSAA off; SSAO shaders compile a few seconds after start-up, so frame-90 `--screenshot`s miss it. Pieces and the fog plane cast no shadows. |
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. Settled batches are skipped until their mask changes. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | `MarkerSymbols` (optional, before startup) | `MapRole` zoom policy, `place_labels`, 3D pieces named by shape (`Player`, `SpikedPawn`, `DiamondPawn`, `HattedPawn`, `Flag`, `House`, `Sign`) and sign faces. |

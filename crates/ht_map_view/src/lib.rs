@@ -26,6 +26,7 @@
 //!   retained entities, and their labels laid out on screen.
 //! - [`minimap`]: an overview image of the explored ground that the host
 //!   marks up (`MinimapImage`).
+//! - [`pacing`]: reactive frame rate (`reactive`, `keep_map_awake`).
 //! - [`pointer`]: wheel zoom, drag pan and bare-map clicks (`MapPointer`).
 //! - [`route_overlay`]: dots flowing along a route, building outlines and
 //!   pins (`RouteOverlay`).
@@ -46,6 +47,7 @@ pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
 pub mod minimap;
+pub mod pacing;
 pub mod pointer;
 pub mod route_overlay;
 pub mod scene;
@@ -163,6 +165,7 @@ impl Plugin for MapViewPlugin {
                     .before(bevy::transform::TransformSystems::Propagate)
                     .before(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate),
             )
+            .add_systems(Last, pacing::keep_map_awake)
             .add_systems(
                 PostUpdate,
                 project_map_labels
