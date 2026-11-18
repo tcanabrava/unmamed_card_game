@@ -61,7 +61,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (`ht_core` only in tests). |
 | `crates/ht_text` | Terminal UI over `ht_core::Game`. |
 | `crates/ht_map_view` | Bevy 3D city map drawn from what the host describes: camera, baked city, fog, pieces, labels, weather. |
-| `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, `--screenshot` waits for shaders. |
+| `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, shows fps and frame time (`--uncapped` turns vsync off to measure frame cost), `--screenshot` waits for shaders. `frame_pacing.rs`: reactive updates, full rate only while input or animations are active, `IDLE_FPS` otherwise; 4 worker threads. |
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
@@ -307,7 +307,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 
 | File | Host fills | Crate does |
 |---|---|---|
-| `city.rs` | `CityView::source` (`CitySource`: key, baked bytes, season) | Uploads ground, water and building meshes; exposes streets, bounds, places, minimap. |
+| `city.rs` | `CityView::source` (`CitySource`: key, baked bytes, season) | Uploads ground, water and building meshes; exposes streets, bounds, places, minimap. Only buildings cast shadows (ground, water and roads do not: redrawing the dense ground into every cascade cost ~7 ms a frame). |
 | `camera.rs` | `CameraControl` target, bounds, heights, `active` | `glide_zoom`, `drive_camera` (keys, pan, glide, clamp, tilt), `size_markers`. `CityCamera`. |
 | `exploration.rs` | `Exploration::reveal(seed, city, bounds, position)` | Sight and memory grid, fog plane, `ExplorationSave`. |
 | `scene.rs` | `MapScene` (`ScenePlace`: position, `MapRole`, `MarkerPiece`, colours, `SceneLabel`s), `LabelObstacles` | Retained entity per place (respawned only when its description changes), label projection. |
@@ -317,7 +317,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `pointer.rs` | `MapPointer::enabled`, `over_ui` | Wheel zoom, drag pan, `MapPointer::clicked`; `MapScene::pick` finds the piece under the cursor. |
 | `weather.rs` | `Weather::style`, `top`, `right` | Falling particles over explored ground. |
 | `lighting.rs` | `MapLighting` (sun elevation/azimuth/colour, sky light, shadows, ambient occlusion; `MapLighting::season` presets) | Points the `MapSun`, sets the global ambient light, fits shadow cascades and the SSAO radius to the zoom. The camera uses SMAA because SSAO needs MSAA off; SSAO shaders compile a few seconds after start-up, so frame-90 `--screenshot`s miss it. Pieces and the fog plane cast no shadows. |
-| `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
+| `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. Settled batches are skipped until their mask changes. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | `MarkerSymbols` (optional, before startup) | `MapRole` zoom policy, `place_labels`, 3D pieces named by shape (`Player`, `SpikedPawn`, `DiamondPawn`, `HattedPawn`, `Flag`, `House`, `Sign`) and sign faces. |
 | `water.rs`, `water.wesl` | — | Animated water material (shader embedded in the crate). |
 | `terrain.rs`, `terrain.wesl` | — | Ground material: the baked colours plus procedural, world-tiled detail per `Surface` (grass patches, tree crowns, soil grit), blended across the four nearest texels; octaves fade with pixel footprint to avoid shimmer. Winter calms the grass. |

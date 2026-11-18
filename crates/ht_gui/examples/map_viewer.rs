@@ -53,6 +53,9 @@ fn main() {
     let mut zoom: f32 = 1.0;
     let mut chapter = 0;
     let mut screenshot = None;
+    let mut shadows = true;
+    let mut occlusion = true;
+    let mut uncapped = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| usage(&format!("{arg} needs a value")));
@@ -67,6 +70,9 @@ fn main() {
             "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
             "--chapter" => chapter = value().parse().unwrap_or_else(|_| usage("bad --chapter")),
             "--screenshot" => screenshot = Some(value()),
+            "--no-shadows" => shadows = false,
+            "--no-occlusion" => occlusion = false,
+            "--uncapped" => uncapped = true,
             "-h" | "--help" => usage(""),
             other => usage(&format!("unknown argument {other}")),
         }
@@ -86,11 +92,23 @@ fn main() {
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Map viewer".into(),
+                // Without vsync the frame rate shows what a frame costs.
+                present_mode: if uncapped {
+                    bevy::window::PresentMode::AutoNoVsync
+                } else {
+                    bevy::window::PresentMode::AutoVsync
+                },
                 ..default()
             }),
             ..default()
         }))
         .add_plugins(MapViewPlugin)
+        .add_plugins(bevy::diagnostic::FrameTimeDiagnosticsPlugin::default())
+        .insert_resource(MapLighting {
+            shadows,
+            ambient_occlusion: occlusion,
+            ..default()
+        })
         .insert_resource(Viewer {
             key: map.id.clone(),
             bytes,
@@ -122,7 +140,7 @@ fn usage(error: &str) -> ! {
         eprintln!("{error}\n");
     }
     eprintln!(
-        "map_viewer [--season summer|autumn|winter|spring] [--zoom Z] [--chapter N] [--screenshot FILE]"
+        "map_viewer [--season summer|autumn|winter|spring] [--zoom Z] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
     );
     std::process::exit(if error.is_empty() { 0 } else { 2 })
 }
@@ -224,17 +242,24 @@ fn help(
     viewer: Res<Viewer>,
     lighting: Res<MapLighting>,
     cam: Res<CameraControl>,
+    diagnostics: Res<bevy::diagnostic::DiagnosticsStore>,
     mut text: Single<&mut Text, With<HelpText>>,
 ) {
     let on = |b: bool| if b { "on" } else { "off" };
+    let (fps, ms) = diagnostics
+        .get(&bevy::diagnostic::FrameTimeDiagnosticsPlugin::FPS)
+        .and_then(|d| d.smoothed())
+        .map_or((0., 0.), |fps| (fps, 1000. / fps.max(0.001)));
     let line = format!(
-        "{}  |  sun {:.0} deg  |  zoom {:.2}  |  shadows {} (H)  |  occlusion {} (O)\n\
+        "{}  |  sun {:.0} deg  |  zoom {:.2}  |  shadows {} (H)  |  occlusion {} (O)  |  {:.0} fps ({:.1} ms)\n\
          1-4 / Tab: season   WASD, drag: move   wheel, +/-: zoom   F12: screenshot",
         SEASONS[viewer.season].1,
         lighting.sun_elevation,
         cam.zoom,
         on(lighting.shadows),
         on(lighting.ambient_occlusion),
+        fps,
+        ms,
     );
     if text.0 != line {
         text.0 = line;
