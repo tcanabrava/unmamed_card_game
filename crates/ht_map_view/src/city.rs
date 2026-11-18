@@ -1,5 +1,6 @@
 //! A baked city (`ht_terrain::baked`) as Bevy meshes: ground, water and
 //! buildings in a season's colours. The host only says which city.
+use crate::terrain::{TerrainMaterial, material as terrain_material, surface_image};
 use crate::{MapBounds, RouteBuildings, city_mesh, empty_city_mesh, world};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
@@ -38,21 +39,30 @@ pub struct CityView {
     pub places: Arc<Vec<BakedPlace>>,
     meshes: Vec<Handle<Mesh>>,
     materials: Vec<Handle<StandardMaterial>>,
+    terrain_material: Option<Handle<TerrainMaterial>>,
     image: Option<Handle<Image>>,
+    surface: Option<Handle<Image>>,
 }
 
 #[derive(Component)]
 pub struct CityTerrain;
+
+/// The material stores a city is drawn with.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct CityMaterials<'w, 's> {
+    standard: ResMut<'w, Assets<StandardMaterial>>,
+    terrain: ResMut<'w, Assets<TerrainMaterial>>,
+    water: ResMut<'w, Assets<crate::water::WaterMaterial>>,
+    water_handle: Local<'s, Option<Handle<crate::water::WaterMaterial>>>,
+}
 
 pub fn update_city(
     mut commands: Commands,
     mut view: ResMut<CityView>,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
     roots: Query<Entity, With<CityTerrain>>,
-    mut water_materials: ResMut<Assets<crate::water::WaterMaterial>>,
-    mut water_material: Local<Option<Handle<crate::water::WaterMaterial>>>,
+    mut materials: CityMaterials,
 ) {
     let Some(source) = view.source.clone() else {
         return;
@@ -69,9 +79,12 @@ pub fn update_city(
         meshes.remove(handle.id());
     }
     for handle in view.materials.drain(..) {
-        materials.remove(handle.id());
+        materials.standard.remove(handle.id());
     }
-    if let Some(handle) = view.image.take() {
+    if let Some(handle) = view.terrain_material.take() {
+        materials.terrain.remove(handle.id());
+    }
+    for handle in [view.image.take(), view.surface.take()].into_iter().flatten() {
         images.remove(handle.id());
     }
     let city = load_city(&source.bytes, season).expect("baked city asset is valid");
@@ -111,11 +124,10 @@ pub fn update_city(
     );
     image.sampler = ImageSampler::linear();
     let image = images.add(image);
-    let ground_material = materials.add(StandardMaterial {
-        base_color_texture: Some(image.clone()),
-        perceptual_roughness: 1.0,
-        ..default()
-    });
+    let surface = images.add(surface_image(city.width, city.height, city.surface));
+    let ground_material = materials
+        .terrain
+        .add(terrain_material(image.clone(), surface.clone(), season));
     let mut ground = Mesh::new(
         bevy::mesh::PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD,
@@ -132,11 +144,11 @@ pub fn update_city(
         Transform::default(),
         Pickable::IGNORE,
     ));
-    let building_material = materials.add(StandardMaterial {
+    let building_material = materials.standard.add(StandardMaterial {
         perceptual_roughness: 0.9,
         ..default()
     });
-    let faded_material = materials.add(StandardMaterial {
+    let faded_material = materials.standard.add(StandardMaterial {
         base_color: Color::WHITE,
         alpha_mode: AlphaMode::Blend,
         perceptual_roughness: 0.9,
@@ -151,8 +163,11 @@ pub fn update_city(
         water.insert_attribute(Mesh::ATTRIBUTE_POSITION, city.water.positions);
         water.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.water.normals);
         let handle = meshes.add(water);
-        let material = water_material
-            .get_or_insert_with(|| water_materials.add(crate::water::material()))
+        let CityMaterials {
+            water, water_handle, ..
+        } = &mut materials;
+        let material = water_handle
+            .get_or_insert_with(|| water.add(crate::water::material()))
             .clone();
         commands.spawn((
             CityTerrain,
@@ -199,8 +214,9 @@ pub fn update_city(
         handles.push(handle);
     }
     view.meshes = handles;
+    view.terrain_material = Some(ground_material);
+    view.surface = Some(surface);
     view.materials = vec![
-        ground_material,
         building_material,
         faded_material,
     ];

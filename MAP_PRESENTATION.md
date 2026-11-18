@@ -22,7 +22,7 @@ prompts. Names and rules stay in Fluent/data rather than being painted into art.
 Water uses the source map's polygon rings, including holes, rather than a convex
 hull or raster outline. Triangulation and terrain fitting happen in the Cargo
 build script. Synthetic maps use vector ribbons along their river centerlines.
-Baked city format HTCITY06 stores the water vertices/normals and minimap mask.
+Baked city format HTCITY07 stores the water vertices/normals, minimap mask and a per-texel ground `Surface` layer.
 The ground texture underneath uses bank colors to remove blue stair-step fringes.
 The water material uses analytic moving ripples, perturbed surface normals and
 PBR lighting. It is a visual surface effect, not a fluid simulation. Bridges use

@@ -72,6 +72,8 @@ pub struct BakedCity {
     pub centre: [f32; 2],
     pub size: [f32; 2],
     pub ground: Vec<u8>,
+    /// One [`crate::Surface`] byte per ground texel.
+    pub surface: Vec<u8>,
     pub meshes: Vec<BakedMesh>,
 }
 
@@ -128,7 +130,7 @@ pub fn bake_city_with_positions(
             .fold(navigation_height, f32::max)
     });
     let ground_mesh = ground_mesh(&terrain, real);
-    let mut out = b"HTCITY06".to_vec();
+    let mut out = b"HTCITY07".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
@@ -167,6 +169,18 @@ pub fn bake_city_with_positions(
         write_u32(&mut out, runs.len() as u32);
         out.extend(runs);
     }
+    // One season-independent surface byte per texel, run-length encoded.
+    let surface = terrain.render_surface();
+    let mut runs = Vec::new();
+    let mut i = 0;
+    while i < surface.len() {
+        let end = surface[i..].iter().position(|s| *s != surface[i]).map_or(surface.len(), |n| i + n);
+        write_u32(&mut runs, (end - i) as u32);
+        runs.push(surface[i]);
+        i = end;
+    }
+    write_u32(&mut out, runs.len() as u32);
+    out.extend(runs);
     let roads = match real {
         Some(real) => real
             .roads
@@ -364,7 +378,7 @@ pub fn load_city_bounds(bytes: &[u8]) -> Result<([f32; 2], [f32; 2]), String> {
         header.copy_from_slice(bytes.get(..32).ok_or("truncated city header")?);
     }
     let mut reader = Reader(&header);
-    if reader.take(8)? != b"HTCITY06" {
+    if reader.take(8)? != b"HTCITY07" {
         return Err("invalid city header".into());
     }
     reader.u32()?;
@@ -389,7 +403,7 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         bytes
     };
     let mut reader = Reader(bytes);
-    if reader.take(8)? != b"HTCITY06" {
+    if reader.take(8)? != b"HTCITY07" {
         return Err("invalid baked city version".into());
     }
     let width = reader.u32()?;
@@ -448,6 +462,21 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         if ground.len() != expected {
             return Err("invalid ground size".into());
         }
+    }
+    let expected = width as usize * height as usize;
+    let length = reader.u32()? as usize;
+    let mut runs = Reader(reader.take(length)?);
+    let mut surface = Vec::with_capacity(expected);
+    while !runs.0.is_empty() {
+        let count = runs.u32()? as usize;
+        let value = runs.take(1)?[0];
+        if count > expected - surface.len() || value as usize >= crate::Surface::COUNT {
+            return Err("invalid surface run".into());
+        }
+        surface.resize(surface.len() + count, value);
+    }
+    if surface.len() != expected {
+        return Err("invalid surface size".into());
     }
     let count = reader.u32()?;
     let mut meshes = Vec::new();
@@ -529,6 +558,7 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         centre,
         size,
         ground,
+        surface,
         meshes,
     })
 }
@@ -603,6 +633,7 @@ mod tests {
         for season in SEASONS {
             let city = load_city(&bytes, season).unwrap();
             assert_eq!(city.ground, terrain.render_ground(season));
+            assert_eq!(city.surface, terrain.render_surface());
             assert_eq!(city.size, terrain.size());
             assert_eq!(city.centre, terrain.centre());
             assert_eq!(load_city_bounds(&bytes).unwrap(), (city.centre, city.size));

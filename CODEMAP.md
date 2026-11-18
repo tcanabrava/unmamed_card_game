@@ -161,7 +161,7 @@ puts a base city under it, `node`, `neighbours`, `hops` BFS, `distances`,
 | `cell.rs` | `Cell` (one texel: water, road, roof, field...), `Style` (old town, urban, towers, suburb, village, campus, ruin), `Shade`. |
 | `generate.rs` | `generate(map, seed) -> Terrain`. Layers: rivers → roads (graph edges rasterised) → parks → city blocks (density from nearby nodes, style from district, grid rotated per district) → wooded valleys → suburbs → fields/forests. `TEXEL` = map units per texel. |
 | `lots.rs` | How a city block is filled per style: perimeter blocks with courtyards, old-town rows, towers on plazas, houses with gardens. |
-| `render.rs` | `Terrain::render(season) -> RGBA`: palettes per season (snow, autumn leaves, blossom), roof shading. |
+| `render.rs` | `Terrain::render(season) -> RGBA`: palettes per season (snow, autumn leaves, blossom), roof shading. `Surface` (grass, trees, field, paved, soil) and `Terrain::render_surface`, baked as a per-texel layer (format `HTCITY07`) for ground detail shading. |
 | `noise.rs`, `geom.rs` | Hashing, value noise / fbm; segment distance, point grid. |
 | `examples/preview.rs` | Writes the terrain as PPM images per season. |
 
@@ -278,7 +278,7 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 | Check the balance after changing data | `cargo run --release -p ht_core --example sim -- 2000`, then `cargo test --release --workspace` (balance guard). |
 | Change the city layout | `tools/gen_luxembourg.py` (districts, links, rivers, forests), then run it. |
 | Change how the map is drawn (pieces, labels, camera, fog) | `ht_map_view`. What is shown for this game: `ht_gui/src/map_view.rs::rebuild_map`. |
-| Change how the city *looks* | `ht_terrain/src/lots.rs` (buildings), `generate.rs` (layers), `render.rs` (colours). |
+| Change how the city *looks* | `ht_terrain/src/lots.rs` (buildings), `generate.rs` (layers), `render.rs` (colours), `ht_map_view/src/terrain.wesl` (ground detail), `lighting.rs` (sun). |
 | Change the card look or fan | `ht_gui/src/cards.rs` (+ sizes in `lib.rs`). |
 | Add a button / panel | `UiAction` in `state.rs` (+ `dispatch`), draw it in `panels.rs` or `overlay.rs`. |
 | Add a GUI system | Write it in the right module, add it to the chain in `ht_gui/src/lib.rs::run`. |
@@ -319,6 +319,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `building_fade.rs` | `clear_buildings_along(segments)` | Fades buildings beside a route; `city_mesh`. |
 | `layout.rs`, `markers.rs`, `marker_icons.rs`, `marker_mesh.rs` | `MarkerSymbols` (optional, before startup) | `MapRole` zoom policy, `place_labels`, 3D pieces named by shape (`Player`, `SpikedPawn`, `DiamondPawn`, `HattedPawn`, `Flag`, `House`, `Sign`) and sign faces. |
 | `water.rs`, `water.wesl` | — | Animated water material (shader embedded in the crate). |
+| `terrain.rs`, `terrain.wesl` | — | Ground material: the baked colours plus procedural, world-tiled detail per `Surface` (grass patches, tree crowns, soil grit), blended across the four nearest texels; octaves fade with pixel footprint to avoid shimmer. Winter calms the grass. |
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
 Still in `ht_gui` because they are this game's UI: the minimap and guidance

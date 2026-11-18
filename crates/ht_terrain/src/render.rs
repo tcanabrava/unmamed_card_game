@@ -211,7 +211,49 @@ pub fn cell_color(cell: Cell, season: Season) -> Rgb {
     rgb.map(|v| ((luminance + (v as f32 - luminance) * 1.35) * 1.03).clamp(0., 255.) as u8)
 }
 
+/// What the ground is made of, for detail shading (noise, bumps). Season
+/// independent; [`Terrain::render_surface`] gives one byte per texel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum Surface {
+    /// Lawns, meadows, verges.
+    Grass = 0,
+    /// Forests, park trees, hedges.
+    Trees = 1,
+    /// Crop fields.
+    Field = 2,
+    /// Yards and plazas, and what lies under roads and buildings.
+    Paved = 3,
+    /// River banks and the bed under water.
+    Soil = 4,
+}
+
+impl Surface {
+    pub const COUNT: usize = 5;
+
+    pub fn of(cell: Cell) -> Self {
+        match cell {
+            Cell::Grass(_) | Cell::Meadow(_) | Cell::Park(9) => Surface::Grass,
+            Cell::Forest(_) | Cell::Park(_) | Cell::Hedge => Surface::Trees,
+            Cell::Field { .. } => Surface::Field,
+            Cell::Water(_) | Cell::Bank | Cell::Bridge => Surface::Soil,
+            Cell::Plaza
+            | Cell::Yard
+            | Cell::Roof { .. }
+            | Cell::Street
+            | Cell::Avenue
+            | Cell::Tram
+            | Cell::Rail { .. } => Surface::Paved,
+        }
+    }
+}
+
 impl Terrain {
+    /// One [`Surface`] byte per texel, matching [`Terrain::render_ground`].
+    pub fn render_surface(&self) -> Vec<u8> {
+        self.cells.iter().map(|cell| Surface::of(*cell) as u8).collect()
+    }
+
     /// Ground beneath vector buildings and roads. Raster roofs and streets
     /// become neutral yards; water pixels become banks beneath the vector water surface.
     pub fn render_ground(&self, season: Season) -> Vec<u8> {

@@ -32,6 +32,7 @@
 //! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
 //! - [`weather`]: falling particles in a host-chosen style.
 //! - [`lighting`]: the sun, sky light and shadows (`MapLighting`).
+//! - [`terrain`]: ground detail (noise and bumps per surface type).
 //! - [`water`]: the animated water material.
 
 pub mod bounds;
@@ -48,6 +49,7 @@ pub mod minimap;
 pub mod pointer;
 pub mod route_overlay;
 pub mod scene;
+pub mod terrain;
 pub mod travel;
 pub mod water;
 pub mod weather;
@@ -112,7 +114,9 @@ impl Plugin for MapViewPlugin {
     fn build(&self, app: &mut App) {
         use MapViewSystems::*;
         bevy::asset::embedded_asset!(app, "water.wesl");
+        bevy::asset::embedded_asset!(app, "terrain.wesl");
         app.add_plugins(MaterialPlugin::<water::WaterMaterial>::default())
+            .add_plugins(MaterialPlugin::<terrain::TerrainMaterial>::default())
             .init_resource::<CameraControl>()
             .init_resource::<CityView>()
             .init_resource::<Exploration>()
