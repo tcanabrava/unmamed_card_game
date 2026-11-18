@@ -58,8 +58,9 @@ pub fn setup_city_camera(mut commands: Commands) {
         CityCamera,
         IsDefaultUiCamera,
         Camera3d::default(),
-        Msaa::Sample4,
-        bevy::anti_alias::fxaa::Fxaa::default(),
+        // Ambient occlusion needs MSAA off; SMAA smooths the edges instead.
+        Msaa::Off,
+        bevy::anti_alias::smaa::Smaa::default(),
         Transform::from_xyz(0.0, 0.0, 1500.0),
     ));
 }

@@ -140,7 +140,13 @@ impl Plugin for MapViewPlugin {
                     drive_camera.in_set(DriveCamera),
                     update_fog.in_set(Fog),
                     sync_map_scene.in_set(Scene),
-                    (animate_route_buildings, draw_route_overlay, draw_weather, apply_lighting)
+                    (
+                        animate_route_buildings,
+                        draw_route_overlay,
+                        draw_weather,
+                        apply_lighting,
+                        fit_shadows_to_zoom,
+                    )
                         .in_set(Overlays),
                 ),
             )

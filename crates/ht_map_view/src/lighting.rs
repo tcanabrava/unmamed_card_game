@@ -1,11 +1,13 @@
-//! Sun, sky light and shadows over the city.
+//! Sun, sky light, shadows and ambient occlusion over the city.
 //!
 //! The host describes the light in [`MapLighting`] (or picks a
 //! [`MapLighting::season`] preset); [`apply_lighting`] moves the sun and
-//! keeps the shadow cascades fitted to the camera's distance.
+//! [`fit_shadows_to_zoom`] keeps the shadow cascades and occlusion radius
+//! fitted to the camera's distance.
 
 use crate::{CameraControl, CityCamera};
 use bevy::light::{CascadeShadowConfig, CascadeShadowConfigBuilder, GlobalAmbientLight};
+use bevy::pbr::ScreenSpaceAmbientOcclusion;
 use bevy::prelude::*;
 use ht_terrain::Season;
 
@@ -24,6 +26,9 @@ pub struct MapLighting {
     /// cd/m², as [`GlobalAmbientLight::brightness`].
     pub sky_brightness: f32,
     pub shadows: bool,
+    /// Darkens the sky light where buildings meet the ground and in narrow
+    /// streets (screen-space ambient occlusion). Not on WebGL2/WebGPU.
+    pub ambient_occlusion: bool,
 }
 
 impl Default for MapLighting {
@@ -52,6 +57,7 @@ impl MapLighting {
             sky_color: sky,
             sky_brightness,
             shadows: true,
+            ambient_occlusion: true,
         }
     }
 
@@ -70,33 +76,59 @@ pub fn setup_sun(mut commands: Commands) {
     commands.spawn((MapSun, DirectionalLight::default(), Transform::default()));
 }
 
-/// Moves the sun to what [`MapLighting`] says and fits the shadow cascades
-/// to the camera: close zooms get crisp shadows, far zooms still reach the
-/// edge of the view.
+/// Occlusion reaches this fraction of the camera distance, so it keeps the
+/// same size on screen at every zoom (about 30 map units at 1:1 zoom).
+const OCCLUSION_RADIUS: f32 = 0.035;
+
+/// Points the sun and sets the sky light when [`MapLighting`] changes.
 pub fn apply_lighting(
+    lighting: Res<MapLighting>,
+    mut ambient: ResMut<GlobalAmbientLight>,
+    mut sun: Single<(&mut DirectionalLight, &mut Transform), With<MapSun>>,
+) {
+    if !lighting.is_changed() {
+        return;
+    }
+    let (light, transform) = &mut *sun;
+    light.color = lighting.sun_color;
+    light.illuminance = lighting.sun_illuminance;
+    light.shadow_maps_enabled = lighting.shadows;
+    **transform = Transform::default().looking_to(-lighting.towards_sun(), Vec3::Z);
+    ambient.color = lighting.sky_color;
+    ambient.brightness = lighting.sky_brightness;
+}
+
+/// Fits the shadow cascades and the occlusion radius to the camera: close
+/// zooms get crisp shadows, far zooms still reach the edge of the view.
+pub fn fit_shadows_to_zoom(
+    mut commands: Commands,
     lighting: Res<MapLighting>,
     cam: Res<CameraControl>,
     window: Single<&Window>,
-    mut ambient: ResMut<GlobalAmbientLight>,
-    mut sun: Single<(&mut DirectionalLight, &mut Transform, &mut CascadeShadowConfig), With<MapSun>>,
-    camera: Query<(), With<CityCamera>>,
+    mut cascades: Single<&mut CascadeShadowConfig, With<MapSun>>,
+    camera: Single<(Entity, Option<&mut ScreenSpaceAmbientOcclusion>), With<CityCamera>>,
     mut fitted: Local<f32>,
 ) {
-    if camera.is_empty() {
-        return;
-    }
-    let (light, transform, cascades) = &mut *sun;
-    if lighting.is_changed() {
-        light.color = lighting.sun_color;
-        light.illuminance = lighting.sun_illuminance;
-        light.shadow_maps_enabled = lighting.shadows;
-        **transform = Transform::default().looking_to(-lighting.towards_sun(), Vec3::Z);
-        ambient.color = lighting.sky_color;
-        ambient.brightness = lighting.sky_brightness;
-    }
     // Same distance formula as `drive_camera`; refit on a 10% change.
     let distance = window.height() * cam.zoom / (2.0 * (std::f32::consts::PI / 6.0).tan());
-    if (distance - *fitted).abs() > *fitted * 0.1 {
+    let refit = (distance - *fitted).abs() > *fitted * 0.1;
+    let occlusion = ScreenSpaceAmbientOcclusion {
+        radius: distance * OCCLUSION_RADIUS,
+        constant_object_thickness: distance * OCCLUSION_RADIUS * 0.5,
+        ..default()
+    };
+    let (entity, ssao) = camera.into_inner();
+    match (lighting.ambient_occlusion, ssao) {
+        (true, Some(mut ssao)) if refit => *ssao = occlusion,
+        (true, None) => {
+            commands.entity(entity).insert(occlusion);
+        }
+        (false, Some(_)) => {
+            commands.entity(entity).remove::<ScreenSpaceAmbientOcclusion>();
+        }
+        _ => {}
+    }
+    if refit {
         *fitted = distance;
         **cascades = CascadeShadowConfigBuilder {
             num_cascades: 3,
