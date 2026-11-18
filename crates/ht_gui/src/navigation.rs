@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 pub(crate) struct NavigationView {
     stamp: String,
     image: Option<Handle<Image>>,
-    timer: f32,
+    /// Camera pose the minimap's view outline was drawn for.
+    camera: Option<bevy::math::Affine3A>,
 }
 #[derive(Component)]
 pub(crate) struct NavigationRoot;
@@ -155,7 +156,6 @@ pub(crate) fn update_navigation(
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
-    time: Res<Time>,
     mut view: ResMut<NavigationView>,
     mut images: ResMut<Assets<Image>>,
     roots: Query<Entity, With<NavigationRoot>>,
@@ -166,7 +166,6 @@ pub(crate) fn update_navigation(
     let Some(bounds) = exploration.bounds() else {
         return;
     };
-    view.timer += time.delta_secs();
     let stamp = format!(
         "{}:{}:{}:{}:{:?}:{:?}:{}:{:?}:{:?}:{}",
         state.game.seed,
@@ -182,7 +181,11 @@ pub(crate) fn update_navigation(
     );
     let stamp = format!("{stamp}:{:?}", state.game.travel_mode);
     let rebuild = view.stamp != stamp;
-    if view.timer >= 0.1 || rebuild {
+    // Redraw only when something on it changed: the view outline follows
+    // the camera, routes live in the terrain cache.
+    let camera_pose = camera.1.affine();
+    if rebuild || terrain.is_changed() || view.camera != Some(camera_pose) {
+        view.camera = Some(camera_pose);
         let pixels = minimap_pixels(&state, &exploration, &terrain, camera.0, camera.1, &window);
         if let Some(handle) = &view.image
             && let Some(mut image) = images.get_mut(handle)
@@ -203,7 +206,6 @@ pub(crate) fn update_navigation(
             image.sampler = ImageSampler::linear();
             view.image = Some(images.add(image));
         }
-        view.timer = 0.;
     }
     if !rebuild {
         return;

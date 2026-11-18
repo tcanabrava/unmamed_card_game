@@ -18,6 +18,7 @@ mod card_animation;
 mod cards_plugin;
 mod dice_plugin;
 mod dice_presentation;
+mod frame_pacing;
 mod map_plugin;
 mod piles;
 pub use cards_plugin::CardsPlugin;
@@ -253,6 +254,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
                 file_path: options.assets.to_string_lossy().into_owned(),
                 ..default()
             })
+            .set(TaskPoolPlugin {
+                task_pool_options: frame_pacing::task_pools(),
+            })
             .set(WindowPlugin {
                 primary_window: Some(Window {
                     title: "Hostile Takeover".into(),
@@ -262,6 +266,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
                 ..default()
             }),
     )
+    .insert_resource(frame_pacing::settings())
     .insert_resource(fight_actions)
     .insert_resource(state)
     .insert_resource(presentation)
@@ -311,6 +316,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     );
     app.init_resource::<HistoryView>();
     app.add_systems(Update, exit_from_menu);
+    app.add_systems(Last, frame_pacing::keep_awake);
     if options.show_run_chooser {
         app.add_systems(
             Update,
