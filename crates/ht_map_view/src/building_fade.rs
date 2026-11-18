@@ -14,6 +14,8 @@ pub struct RouteBuildings {
     faded: Handle<Mesh>,
     alpha: Vec<f32>,
     partition: Vec<bool>,
+    /// Some building is still between its current and target alpha.
+    fading: bool,
 }
 impl RouteBuildings {
     pub fn new(
@@ -31,6 +33,7 @@ impl RouteBuildings {
             mask: vec![false; count],
             alpha: vec![1.; count],
             partition: vec![false; count],
+            fading: false,
         }
     }
 }
@@ -75,6 +78,11 @@ pub fn animate_route_buildings(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     for mut batch in &mut batches {
+        // Settled batches cost nothing until the host changes their mask.
+        if !batch.is_changed() && !batch.fading {
+            continue;
+        }
+        let batch = batch.bypass_change_detection();
         let mut changed = false;
         for i in 0..batch.alpha.len() {
             let target = if batch.mask[i] { CLEAR_ALPHA } else { 1. };
@@ -82,12 +90,13 @@ pub fn animate_route_buildings(
             changed |= next != batch.alpha[i];
             batch.alpha[i] = next;
         }
+        batch.fading = changed;
         if !changed {
             continue;
         }
         let partition: Vec<_> = batch.alpha.iter().map(|a| *a < 1.).collect();
         if partition != batch.partition {
-            let parts = split(&batch, &partition);
+            let parts = split(batch, &partition);
             for (handle, part) in [&batch.opaque, &batch.faded].into_iter().zip(parts) {
                 if let Some(mut mesh) = meshes.get_mut(handle) {
                     *mesh = city_mesh(&part.positions, &part.normals, &part.colors);

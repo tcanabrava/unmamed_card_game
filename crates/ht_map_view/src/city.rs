@@ -143,6 +143,9 @@ pub fn update_city(
         MeshMaterial3d(ground_material.clone()),
         Transform::default(),
         Pickable::IGNORE,
+        // Hills barely shade each other under this sun, and the dense
+        // ground mesh would be redrawn into every shadow cascade.
+        bevy::light::NotShadowCaster,
     ));
     let building_material = materials.standard.add(StandardMaterial {
         perceptual_roughness: 0.9,
@@ -175,6 +178,7 @@ pub fn update_city(
             MeshMaterial3d(material),
             Transform::default(),
             Pickable::IGNORE,
+            bevy::light::NotShadowCaster,
         ));
         handles.push(handle);
     }
@@ -191,7 +195,10 @@ pub fn update_city(
                 Pickable::IGNORE,
             ))
             .id();
-        if !baked.buildings.is_empty() {
+        if baked.buildings.is_empty() {
+            // Roads lie on the ground; their shadows would be invisible.
+            commands.entity(entity).insert(bevy::light::NotShadowCaster);
+        } else {
             let faded = meshes.add(empty_city_mesh());
             commands.spawn((
                 CityTerrain,
@@ -202,7 +209,10 @@ pub fn update_city(
                 Pickable::IGNORE,
                 bevy::light::NotShadowCaster,
             ));
-            commands.entity(entity).insert(NoFrustumCulling);
+            // The opaque batch keeps frustum culling: fading only moves
+            // buildings out of it, so its first bounds stay valid. Culling
+            // matters most for the shadow cascades, which otherwise draw
+            // the whole city three times a frame.
             commands.entity(entity).insert(RouteBuildings::new(
                 baked,
                 colors,
