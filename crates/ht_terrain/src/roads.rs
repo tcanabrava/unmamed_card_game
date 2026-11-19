@@ -149,12 +149,22 @@ pub fn road_triangles(road: &RoadSegment) -> Vec<[[f32; 3]; 3]> {
 }
 
 pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3]; 3]> {
-    let a = [road.a[0], -road.a[1]];
-    let b = [road.b[0], -road.b[1]];
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
+    road_piece_triangles(road, [road.a, road.b], [caps; 2])
+}
+
+/// Use the original road's direction for every piece so both sides of each
+/// subdivision share exactly the same vertices after sampling elevation.
+pub(crate) fn road_piece_triangles(
+    road: &RoadSegment,
+    [start, end]: [[f32; 2]; 2],
+    caps: [usize; 2],
+) -> Vec<[[f32; 3]; 3]> {
+    let a = [start[0], -start[1]];
+    let b = [end[0], -end[1]];
+    let dx = road.b[0] - road.a[0];
+    let dy = -road.b[1] + road.a[1];
     let length = dx.hypot(dy);
-    if length < 1e-6 || road.width <= 0.0 {
+    if length < 1e-6 || road.width <= 0.0 || start == end {
         return Vec::new();
     }
     let radius = road.width * 0.5;
@@ -164,10 +174,13 @@ pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3
         [p(a, -1.), p(b, -1.), p(b, 1.)],
         [p(a, -1.), p(b, 1.), p(a, 1.)],
     ];
+    if caps == [0, 0] {
+        return triangles;
+    }
     let angle = dy.atan2(dx);
-    for (center, begin) in [
-        (a, angle + std::f32::consts::FRAC_PI_2),
-        (b, angle - std::f32::consts::FRAC_PI_2),
+    for (center, begin, caps) in [
+        (a, angle + std::f32::consts::FRAC_PI_2, caps[0]),
+        (b, angle - std::f32::consts::FRAC_PI_2, caps[1]),
     ] {
         for i in 0..caps {
             let rim = |i: usize| {
@@ -187,6 +200,21 @@ pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn road_pieces_share_an_exact_edge_without_internal_caps() {
+        let road = RoadSegment {
+            a: [1147.614, 3362.399],
+            b: [1138.659, 3349.846],
+            width: 1.664,
+        };
+        let middle = [1143.1365, 3356.1226];
+        let first = road_piece_triangles(&road, [road.a, middle], [4, 0]);
+        let second = road_piece_triangles(&road, [middle, road.b], [0, 4]);
+        assert_eq!(first.len() + second.len(), 12);
+        assert_eq!(first[0][1], second[0][0]);
+        assert_eq!(first[0][2], second[1][2]);
+    }
 
     #[test]
     fn diagonal_ribbon_is_constant_width_with_upward_faces() {

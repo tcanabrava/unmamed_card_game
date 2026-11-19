@@ -194,56 +194,83 @@ pub fn bake_city_with_positions(
     let mut runs = Vec::new();
     let mut i = 0;
     while i < surface.len() {
-        let end = surface[i..].iter().position(|s| *s != surface[i]).map_or(surface.len(), |n| i + n);
+        let end = surface[i..]
+            .iter()
+            .position(|s| *s != surface[i])
+            .map_or(surface.len(), |n| i + n);
         write_u32(&mut runs, (end - i) as u32);
         runs.push(surface[i]);
         i = end;
     }
     write_u32(&mut out, runs.len() as u32);
     out.extend(runs);
-    let roads = match real {
+    let roads: Vec<_> = match real {
         Some(real) => real
             .roads
             .iter()
-            .flat_map(|road| {
+            .map(|road| {
                 let length = crate::geom::dist2(road.a, road.b).sqrt();
-                let count = if road.bridge {
+                let pieces = if road.bridge {
                     1
                 } else {
                     (length / real.step).ceil().max(1.) as usize
                 };
-                let at = |i: usize| {
-                    let t = i as f32 / count as f32;
-                    [
-                        road.a[0] + (road.b[0] - road.a[0]) * t,
-                        road.a[1] + (road.b[1] - road.a[1]) * t,
-                    ]
-                };
-                (0..count)
-                    .map(move |i| crate::roads::RoadSegment {
-                        a: at(i),
-                        b: at(i + 1),
+                (
+                    crate::roads::RoadSegment {
+                        a: road.a,
+                        b: road.b,
                         width: road.width,
-                    })
-                    .collect::<Vec<_>>()
+                    },
+                    pieces,
+                    4,
+                )
             })
             .collect(),
-        None => crate::roads::road_segments(map, &terrain, CITY_SEED),
+        None => crate::roads::road_segments(map, &terrain, CITY_SEED)
+            .into_iter()
+            .map(|road| (road, 1, 8))
+            .collect(),
     };
     let mut building_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for entry in &buildings {
         let tile = geometry_tile(entry.0.rings.iter().flatten().copied());
         building_tiles.entry(tile).or_default().push(entry);
     }
-    // Keep each ribbon (including bridges) intact and put it in the tile
-    // containing its midpoint. Mesh bounds include any overhang into adjacent tiles.
+    // Place each elevation piece in the tile containing its midpoint.
+    // Rounded caps belong at source-road ends, where separate roads may meet.
     let mut road_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
-    for road in &roads {
-        let tile = geometry_tile([road.a, road.b].into_iter());
-        road_tiles.entry(tile).or_default().push(road);
+    let mut segmented_roads = Vec::new();
+    for (road, pieces, cap_faces) in &roads {
+        let point = |i: usize| {
+            if real.is_none() {
+                return [road.a, road.b][i];
+            }
+            let t = i as f32 / *pieces as f32;
+            std::array::from_fn(|axis| road.a[axis] + (road.b[axis] - road.a[axis]) * t)
+        };
+        for i in 0..*pieces {
+            let points = [point(i), point(i + 1)];
+            segmented_roads.push(crate::roads::RoadSegment {
+                a: points[0],
+                b: points[1],
+                width: road.width,
+            });
+            let caps = [
+                if i == 0 { *cap_faces } else { 0 },
+                if i + 1 == *pieces { *cap_faces } else { 0 },
+            ];
+            let tile = geometry_tile(points.into_iter());
+            road_tiles
+                .entry(tile)
+                .or_default()
+                .push((road, points, caps));
+        }
     }
     let batches = |len: usize| len.div_ceil(GEOMETRY_BATCH_LIMIT);
-    let building_batches: usize = building_tiles.values().map(|tile| batches(tile.len())).sum();
+    let building_batches: usize = building_tiles
+        .values()
+        .map(|tile| batches(tile.len()))
+        .sum();
     let road_batches: usize = road_tiles.values().map(|tile| batches(tile.len())).sum();
     write_u32(&mut out, (building_batches + road_batches) as u32);
     for batch in building_tiles
@@ -305,8 +332,8 @@ pub fn bake_city_with_positions(
         write_u32(&mut out, 0);
         let vertices: Vec<_> = batch
             .iter()
-            .flat_map(|road| {
-                crate::roads::road_triangles_with_caps(road, if real.is_some() { 4 } else { 8 })
+            .flat_map(|&(road, points, caps)| {
+                crate::roads::road_piece_triangles(road, points, caps)
             })
             .flatten()
             .collect();
@@ -335,7 +362,7 @@ pub fn bake_city_with_positions(
             }
         }
     }
-    let routes = crate::street_routes::bake_with_positions(map, real, &roads, positions);
+    let routes = crate::street_routes::bake_with_positions(map, real, &segmented_roads, positions);
     let routes = serde_json::to_vec(&routes).expect("street routes serialize");
     write_u32(&mut out, routes.len() as u32);
     out.extend(routes);
