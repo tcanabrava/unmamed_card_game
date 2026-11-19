@@ -9,10 +9,11 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use ht_terrain::{
     Season,
-    baked::{BakedPlace, building_palette, load_city},
+    baked::{BakedPlace, GroundMesh, building_palette, load_city},
     street_routes::StreetRoutes,
 };
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Which city to show. Changing `key` or `season` reloads it.
@@ -132,25 +133,27 @@ pub fn update_city(
         materials
             .terrain
             .add(terrain_material(image.clone(), surface.clone(), season));
-    let mut ground = Mesh::new(
-        bevy::mesh::PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    ground.insert_attribute(Mesh::ATTRIBUTE_POSITION, city.ground_mesh.positions);
-    ground.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.ground_mesh.normals);
-    ground.insert_attribute(Mesh::ATTRIBUTE_UV_0, city.ground_mesh.uvs);
-    ground.insert_indices(bevy::mesh::Indices::U32(city.ground_mesh.indices));
-    let ground_mesh = meshes.add(ground);
-    commands.spawn((
-        CityTerrain,
-        Mesh3d(ground_mesh.clone()),
-        MeshMaterial3d(ground_material.clone()),
-        Transform::default(),
-        Pickable::IGNORE,
-        // Hills barely shade each other under this sun, and the dense
-        // ground mesh would be redrawn into every shadow cascade.
-        bevy::light::NotShadowCaster,
-    ));
+    let mut handles = Vec::new();
+    for tile in ground_tiles(city.ground_mesh) {
+        let mut ground = Mesh::new(
+            bevy::mesh::PrimitiveTopology::TriangleList,
+            RenderAssetUsages::RENDER_WORLD,
+        );
+        ground.insert_attribute(Mesh::ATTRIBUTE_POSITION, tile.positions);
+        ground.insert_attribute(Mesh::ATTRIBUTE_NORMAL, tile.normals);
+        ground.insert_attribute(Mesh::ATTRIBUTE_UV_0, tile.uvs);
+        ground.insert_indices(bevy::mesh::Indices::U32(tile.indices));
+        let handle = meshes.add(ground);
+        commands.spawn((
+            CityTerrain,
+            Mesh3d(handle.clone()),
+            MeshMaterial3d(ground_material.clone()),
+            Transform::default(),
+            Pickable::IGNORE,
+            bevy::light::NotShadowCaster,
+        ));
+        handles.push(handle);
+    }
     let building_material = materials.standard.add(StandardMaterial {
         perceptual_roughness: 0.9,
         ..default()
@@ -161,7 +164,6 @@ pub fn update_city(
         perceptual_roughness: 0.9,
         ..default()
     });
-    let mut handles = vec![ground_mesh];
     if !city.water.positions.is_empty() {
         let mut water = Mesh::new(
             bevy::mesh::PrimitiveTopology::TriangleList,
@@ -239,4 +241,92 @@ pub fn update_city(
     view.image = Some(image);
     view.loaded = Some(key);
     view.revision += 1;
+}
+
+/// Partition whole triangles. Shared tile edges retain identical positions,
+/// normals and city-wide UVs because all attributes come from the baked mesh.
+fn ground_tiles(mesh: GroundMesh) -> Vec<GroundMesh> {
+    const TILE_SIZE: f32 = 512.;
+    let mut tiles: BTreeMap<_, Vec<u32>> = BTreeMap::new();
+    for triangle in mesh.indices.chunks_exact(3) {
+        let centre = triangle
+            .iter()
+            .map(|&index| Vec3::from_array(mesh.positions[index as usize]).truncate())
+            .sum::<Vec2>()
+            / 3.;
+        let tile = (centre / TILE_SIZE).floor().as_ivec2();
+        tiles
+            .entry((tile.x, tile.y))
+            .or_default()
+            .extend_from_slice(triangle);
+    }
+    if tiles.len() <= 1 {
+        return vec![mesh];
+    }
+    // Reuse a dense index lookup and reset only the vertices touched by this tile.
+    let mut remap = vec![u32::MAX; mesh.positions.len()];
+    let mut touched = Vec::new();
+    tiles
+        .into_values()
+        .map(|indices| {
+            let mut tile = GroundMesh {
+                positions: Vec::new(),
+                normals: Vec::new(),
+                uvs: Vec::new(),
+                indices: Vec::with_capacity(indices.len()),
+            };
+            for index in indices {
+                let source = index as usize;
+                let local = &mut remap[source];
+                if *local == u32::MAX {
+                    *local = tile.positions.len() as u32;
+                    tile.positions.push(mesh.positions[source]);
+                    tile.normals.push(mesh.normals[source]);
+                    tile.uvs.push(mesh.uvs[source]);
+                    touched.push(source);
+                }
+                tile.indices.push(*local);
+            }
+            for source in touched.drain(..) {
+                remap[source] = u32::MAX;
+            }
+            tile
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ground_tiles_keep_indexed_triangles_and_attributes_across_seams() {
+        let mesh = GroundMesh {
+            positions: vec![
+                [500., 0., 1.],
+                [520., 0., 2.],
+                [500., 50., 3.],
+                [520., 50., 4.],
+            ],
+            normals: vec![[0., 0., 1.], [0.1, 0., 1.], [0.2, 0., 1.], [0.3, 0., 1.]],
+            uvs: vec![[0., 0.], [1., 0.], [0., 1.], [1., 1.]],
+            indices: vec![0, 1, 2, 1, 3, 2],
+        };
+        let vertices = |mesh: &GroundMesh| {
+            mesh.indices
+                .iter()
+                .map(|&index| {
+                    let index = index as usize;
+                    (mesh.positions[index], mesh.normals[index], mesh.uvs[index])
+                })
+                .collect::<Vec<_>>()
+        };
+        let expected = vertices(&mesh);
+        let tiles = ground_tiles(mesh);
+        assert_eq!(tiles.len(), 2);
+        assert_eq!(
+            tiles.iter().flat_map(vertices).collect::<Vec<_>>(),
+            expected
+        );
+    }
 }
