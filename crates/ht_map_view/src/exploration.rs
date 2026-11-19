@@ -81,12 +81,19 @@ impl Exploration {
             memory.bounds = bounds;
             memory.visited.fill(false);
         }
-        for y in 0..FOG_SIZE {
-            for x in 0..FOG_SIZE {
-                let p = bounds.point(Vec2::new(
-                    (x as f32 + 0.5) / FOG_SIZE as f32,
-                    (y as f32 + 0.5) / FOG_SIZE as f32,
-                ));
+        // Only cells in the sight circle's bounding square can become known.
+        // Round outward so the exact circle test still decides the boundary.
+        let size = FOG_SIZE as f32;
+        let lower = (bounds.uv(player - Vec2::splat(SIGHT)) * size - 0.5)
+            .floor()
+            .clamp(Vec2::ZERO, Vec2::splat(size))
+            .as_uvec2();
+        let upper = ((bounds.uv(player + Vec2::splat(SIGHT)) * size - 0.5).ceil() + 1.)
+            .clamp(Vec2::ZERO, Vec2::splat(size))
+            .as_uvec2();
+        for y in lower.y as usize..upper.y as usize {
+            for x in lower.x as usize..upper.x as usize {
+                let p = bounds.point(Vec2::new((x as f32 + 0.5) / size, (y as f32 + 0.5) / size));
                 if p.distance(player) <= SIGHT {
                     memory.visited[y * FOG_SIZE + x] = true;
                 }
@@ -109,6 +116,11 @@ impl Exploration {
                     1. - (y as f32 + 0.5) / FOG_SIZE as f32,
                 ));
                 let t = ((p.distance(player) - SIGHT * 0.65) / (SIGHT * 0.55)).clamp(0., 1.);
+                if t == 0. {
+                    // Visible cells have zero alpha regardless of fog memory.
+                    pixels.extend([9, 14, 24, 0]);
+                    continue;
+                }
                 // Blur persistent memory slightly, and keep the current sight
                 // edge continuous instead of exposing the exploration grid.
                 let mut remembered = 0.0;
@@ -295,6 +307,34 @@ mod tests {
             max: Vec2::splat(2000.),
         }
     }
+    #[test]
+    fn bounded_reveal_matches_a_full_scan_at_map_edges() {
+        let mut exploration = Exploration::default();
+        let bounds = MapBounds {
+            min: Vec2::new(-347., -4580.),
+            max: Vec2::new(3270., 370.),
+        };
+        let mut expected = vec![false; FOG_SIZE * FOG_SIZE];
+        let points = [
+            bounds.min - Vec2::splat(SIGHT * 2.),
+            bounds.min,
+            Vec2::new(1337., -2481.),
+            bounds.max + Vec2::new(0., SIGHT * 0.5),
+            bounds.max,
+        ];
+        for player in points {
+            exploration.reveal(1, "city".into(), bounds, player);
+            for y in 0..FOG_SIZE {
+                for x in 0..FOG_SIZE {
+                    let centre =
+                        bounds.point((Vec2::new(x as f32, y as f32) + 0.5) / FOG_SIZE as f32);
+                    expected[y * FOG_SIZE + x] |= centre.distance(player) <= SIGHT;
+                }
+            }
+            assert_eq!(exploration.memories["city"].visited, expected);
+        }
+    }
+
     #[test]
     fn moving_reveals_but_memory_does_not_reveal_current_threats() {
         let mut e = Exploration::default();

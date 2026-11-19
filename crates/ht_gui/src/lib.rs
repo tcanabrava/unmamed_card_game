@@ -149,6 +149,8 @@ pub struct GuiOptions {
     pub inspect_stop: Option<String>,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
+    /// Disable screen-space ambient occlusion on the city camera.
+    pub no_map_occlusion: bool,
     /// The `assets/` folder (fonts, data).
     pub assets: std::path::PathBuf,
     /// Actual game-data folder, including a custom --data override.
@@ -275,6 +277,10 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(session)
     .insert_resource(PileBrowser::preview(options.show_pile.as_deref()))
     .insert_resource(initial_camera)
+    .insert_resource(ht_map_view::MapLighting {
+        ambient_occlusion: !options.no_map_occlusion,
+        ..default()
+    })
     .configure_sets(
         Update,
         (

@@ -38,6 +38,7 @@ fn main() {
             pick_card: args.pick_card,
             inspect_stop: args.inspect_stop,
             zoom: args.zoom,
+            no_map_occlusion: args.no_map_occlusion,
             data_dir: args.data,
             show_run_chooser: args.show_run_chooser,
             show_pile:args.show_pile,

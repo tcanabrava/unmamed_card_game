@@ -11,6 +11,7 @@ Usage: hostile_takeover [options]
   --difficulty LEVEL easy (50), normal (100), hard (150) buildings
   --text            play in the terminal instead of the window
   --auto            watch a bot play (in the terminal)
+  --no-map-occlusion disable ambient occlusion on the map
 Developer options (window only):
   --prepare-playtests DIR write GUI scenario saves and exit
   --save-file FILE  GUI save slot (default: user state directory)
@@ -42,6 +43,7 @@ pub struct Args {
     pub pick_card: Option<usize>,
     pub inspect_stop: Option<String>,
     pub zoom: Option<f32>,
+    pub no_map_occlusion: bool,
 }
 
 impl Args {
@@ -105,6 +107,7 @@ impl Args {
                             .unwrap_or_else(|_| bad("--pick-card")),
                     )
                 }
+                "--no-map-occlusion" => a.no_map_occlusion = true,
                 "--zoom" => {
                     a.zoom = Some(value("--zoom").parse().unwrap_or_else(|_| bad("--zoom")))
                 }
