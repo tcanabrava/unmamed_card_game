@@ -12,7 +12,7 @@ pub(crate) struct MappedLocation {
 #[derive(Resource, Default)]
 pub(crate) struct TerrainCache {
     key: Option<(String, Season, usize)>,
-    revision: u64,
+    pub(crate) revision: u64,
     streets: Arc<ht_terrain::street_routes::StreetRoutes>,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
@@ -305,16 +305,20 @@ pub(crate) fn update_street_preview(
     if motion.as_ref().is_some_and(|m| m.busy()) {
         return;
     }
-    let key = (
+    if terrain.route_key.as_ref().is_some_and(|(from, to, fog, mode)| {
+        from == &state.game.position
+            && to == &state.inspected
+            && *fog == exploration.revision
+            && *mode == state.game.travel_mode
+    }) {
+        return;
+    }
+    terrain.route_key = Some((
         state.game.position.clone(),
         state.inspected.clone(),
         exploration.revision,
         state.game.travel_mode,
-    );
-    if terrain.route_key.as_ref() == Some(&key) {
-        return;
-    }
-    terrain.route_key = Some(key);
+    ));
     let stops = state
         .inspected
         .as_deref()

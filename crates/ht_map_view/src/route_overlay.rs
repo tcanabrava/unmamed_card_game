@@ -102,13 +102,15 @@ fn cumulative_lengths(path: &[Vec3]) -> Vec<f32> {
     }
     lengths
 }
-/// Sample along the road, lifting only Z so the arc cannot cut a street corner.
-fn arc_point(path: &[Vec3], lengths: &[f32], distance: f32) -> Vec3 {
+/// Sample forward along the road, lifting only Z so the arc follows street corners.
+/// Start `next_vertex` at 1 and pass distances in ascending order.
+fn arc_point(path: &[Vec3], lengths: &[f32], distance: f32, next_vertex: &mut usize) -> Vec3 {
     let length = *lengths.last().unwrap();
     let distance = distance.clamp(0., length);
-    let end = lengths
-        .partition_point(|value| *value < distance)
-        .clamp(1, path.len() - 1);
+    while lengths[*next_vertex] < distance && *next_vertex < path.len() - 1 {
+        *next_vertex += 1;
+    }
+    let end = *next_vertex;
     let t = (distance - lengths[end - 1]) / (lengths[end] - lengths[end - 1]).max(0.0001);
     let progress = distance / length.max(0.0001);
     path[end - 1].lerp(path[end], t)
@@ -163,12 +165,13 @@ pub fn draw_route_overlay(
     let phase = (time.elapsed_secs() * 24.).rem_euclid(spacing);
     for (path, lengths) in &overlay.sections {
         let length = *lengths.last().unwrap();
+        let mut next_vertex = 1;
         for index in 0..(length / spacing).ceil() as usize {
             let distance = index as f32 * spacing + phase;
             if distance > length {
-                continue;
+                break;
             }
-            let point = arc_point(path, lengths, distance);
+            let point = arc_point(path, lengths, distance, &mut next_vertex);
             if !exploration.known(point.truncate()) {
                 continue;
             }
@@ -201,17 +204,18 @@ mod tests {
             Vec3::new(100., 100., 0.),
         ];
         let lengths = cumulative_lengths(&path);
-        assert_eq!(arc_point(&path, &lengths, 0.), path[0]);
-        assert_eq!(arc_point(&path, &lengths, 200.), path[2]);
+        let mut next_vertex = 1;
+        assert_eq!(arc_point(&path, &lengths, 0., &mut next_vertex), path[0]);
         assert_eq!(
-            arc_point(&path, &lengths, 50.).truncate(),
+            arc_point(&path, &lengths, 50., &mut next_vertex).truncate(),
             Vec2::new(50., 0.)
         );
         assert_eq!(
-            arc_point(&path, &lengths, 150.).truncate(),
+            arc_point(&path, &lengths, 150., &mut next_vertex).truncate(),
             Vec2::new(100., 50.)
         );
-        assert!(arc_point(&path, &lengths, 100.).z > 0.);
+        assert_eq!(arc_point(&path, &lengths, 200., &mut next_vertex), path[2]);
+        assert!(arc_point(&path, &lengths, 100., &mut 1).z > 0.);
     }
     #[test]
     fn sections_orient_reversed_roads_and_preserve_stop_boundaries_and_gaps() {
@@ -240,9 +244,9 @@ mod tests {
         assert_eq!(sections[1][0].y, 80.);
         for section in sections {
             let lengths = cumulative_lengths(&section);
-            assert_eq!(arc_point(&section, &lengths, 0.).z, section[0].z);
+            assert_eq!(arc_point(&section, &lengths, 0., &mut 1).z, section[0].z);
             assert_eq!(
-                arc_point(&section, &lengths, *lengths.last().unwrap()).z,
+                arc_point(&section, &lengths, *lengths.last().unwrap(), &mut 1).z,
                 section.last().unwrap().z
             );
         }
