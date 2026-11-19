@@ -144,7 +144,7 @@ impl Plugin for MapViewPlugin {
                     handle_map_pointer.in_set(Pointer),
                     glide_zoom.in_set(GlideZoom),
                     drive_camera.in_set(DriveCamera),
-                    update_fog.in_set(Fog),
+                    (update_fog, cull_fogged_buildings).chain().in_set(Fog),
                     sync_map_scene.in_set(Scene),
                     (
                         animate_route_buildings,

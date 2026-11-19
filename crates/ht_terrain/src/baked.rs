@@ -8,10 +8,10 @@ use std::{
 
 pub const CITY_SEED: u64 = 1867;
 // Keep batch bounds local so camera and shadow frusta can reject entire neighborhoods.
-const BUILDING_TILE_SIZE: f32 = 512.;
-const BUILDINGS_PER_BATCH: usize = 512;
+const GEOMETRY_TILE_SIZE: f32 = 512.;
+const GEOMETRY_BATCH_LIMIT: usize = 512;
 
-fn building_tile(points: impl Iterator<Item = [f32; 2]>) -> (i32, i32) {
+fn geometry_tile(points: impl Iterator<Item = [f32; 2]>) -> (i32, i32) {
     let mut min = [f32::INFINITY; 2];
     let mut max = [f32::NEG_INFINITY; 2];
     for point in points {
@@ -20,7 +20,7 @@ fn building_tile(points: impl Iterator<Item = [f32; 2]>) -> (i32, i32) {
             max[axis] = max[axis].max(point[axis]);
         }
     }
-    let tile = |axis: usize| (((min[axis] + max[axis]) * 0.5) / BUILDING_TILE_SIZE).floor() as i32;
+    let tile = |axis: usize| (((min[axis] + max[axis]) * 0.5) / GEOMETRY_TILE_SIZE).floor() as i32;
     (tile(0), tile(1))
 }
 
@@ -230,22 +230,25 @@ pub fn bake_city_with_positions(
             .collect(),
         None => crate::roads::road_segments(map, &terrain, CITY_SEED),
     };
-    let mut tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    let mut building_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for entry in &buildings {
-        let tile = building_tile(entry.0.rings.iter().flatten().copied());
-        tiles.entry(tile).or_default().push(entry);
+        let tile = geometry_tile(entry.0.rings.iter().flatten().copied());
+        building_tiles.entry(tile).or_default().push(entry);
     }
-    let building_batches: usize = tiles
+    // Keep each ribbon (including bridges) intact and put it in the tile
+    // containing its midpoint. Mesh bounds include any overhang into adjacent tiles.
+    let mut road_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for road in &roads {
+        let tile = geometry_tile([road.a, road.b].into_iter());
+        road_tiles.entry(tile).or_default().push(road);
+    }
+    let batches = |len: usize| len.div_ceil(GEOMETRY_BATCH_LIMIT);
+    let building_batches: usize = building_tiles.values().map(|tile| batches(tile.len())).sum();
+    let road_batches: usize = road_tiles.values().map(|tile| batches(tile.len())).sum();
+    write_u32(&mut out, (building_batches + road_batches) as u32);
+    for batch in building_tiles
         .values()
-        .map(|tile| tile.len().div_ceil(BUILDINGS_PER_BATCH))
-        .sum();
-    write_u32(
-        &mut out,
-        (building_batches + roads.len().div_ceil(512)) as u32,
-    );
-    for batch in tiles
-        .values()
-        .flat_map(|tile| tile.chunks(BUILDINGS_PER_BATCH))
+        .flat_map(|tile| tile.chunks(GEOMETRY_BATCH_LIMIT))
     {
         let mut vertices = Vec::new();
         let mut spans = Vec::new();
@@ -295,7 +298,10 @@ pub fn bake_city_with_positions(
             out.push(palette);
         }
     }
-    for batch in roads.chunks(512) {
+    for batch in road_tiles
+        .values()
+        .flat_map(|tile| tile.chunks(GEOMETRY_BATCH_LIMIT))
+    {
         write_u32(&mut out, 0);
         let vertices: Vec<_> = batch
             .iter()
@@ -691,9 +697,9 @@ mod tests {
                 assert_eq!(mesh.positions.len(), mesh.palette.len());
                 assert_eq!(mesh.positions.len() % 3, 0);
                 if mesh.palette.first().is_some_and(|p| *p < 56) {
-                    assert!(mesh.buildings.len() <= BUILDINGS_PER_BATCH);
+                    assert!(mesh.buildings.len() <= GEOMETRY_BATCH_LIMIT);
                     let mut tiles = mesh.buildings.iter().map(|&(start, end)| {
-                        building_tile(
+                        geometry_tile(
                             mesh.positions[start as usize..end as usize]
                                 .iter()
                                 .map(|&[x, y, _]| [x, -y]),

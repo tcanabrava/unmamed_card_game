@@ -3,7 +3,7 @@
 use crate::terrain::{TerrainMaterial, material as terrain_material, surface_image};
 use crate::{MapBounds, RouteBuildings, city_mesh, empty_city_mesh, world};
 use bevy::asset::RenderAssetUsages;
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::primitives::Aabb;
 use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
@@ -61,7 +61,7 @@ pub fn update_city(
     mut view: ResMut<CityView>,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    roots: Query<Entity, With<CityTerrain>>,
+    roots: Query<Entity, (With<CityTerrain>, Without<ChildOf>)>,
     mut materials: CityMaterials,
 ) {
     let Some(source) = view.source.clone() else {
@@ -84,7 +84,10 @@ pub fn update_city(
     if let Some(handle) = view.terrain_material.take() {
         materials.terrain.remove(handle.id());
     }
-    for handle in [view.image.take(), view.surface.take()].into_iter().flatten() {
+    for handle in [view.image.take(), view.surface.take()]
+        .into_iter()
+        .flatten()
+    {
         images.remove(handle.id());
     }
     let city = load_city(&source.bytes, season).expect("baked city asset is valid");
@@ -125,9 +128,10 @@ pub fn update_city(
     image.sampler = ImageSampler::linear();
     let image = images.add(image);
     let surface = images.add(surface_image(city.width, city.height, city.surface));
-    let ground_material = materials
-        .terrain
-        .add(terrain_material(image.clone(), surface.clone(), season));
+    let ground_material =
+        materials
+            .terrain
+            .add(terrain_material(image.clone(), surface.clone(), season));
     let mut ground = Mesh::new(
         bevy::mesh::PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD,
@@ -167,7 +171,9 @@ pub fn update_city(
         water.insert_attribute(Mesh::ATTRIBUTE_NORMAL, city.water.normals);
         let handle = meshes.add(water);
         let CityMaterials {
-            water, water_handle, ..
+            water,
+            water_handle,
+            ..
         } = &mut materials;
         let material = water_handle
             .get_or_insert_with(|| water.add(crate::water::material()))
@@ -198,11 +204,16 @@ pub fn update_city(
         if baked.buildings.is_empty() {
             // Roads lie on the ground; their shadows would be invisible.
             commands.entity(entity).insert(bevy::light::NotShadowCaster);
-        } else {
+        } else if let Some(bounds) =
+            Aabb::enclosing(baked.positions.iter().copied().map(Vec3::from_array))
+        {
             let faded = meshes.add(empty_city_mesh());
             commands.spawn((
                 CityTerrain,
-                NoFrustumCulling,
+                ChildOf(entity),
+                bounds,
+                Visibility::Hidden,
+                crate::building_fade::FadedBuildings,
                 Mesh3d(faded.clone()),
                 MeshMaterial3d(faded_material.clone()),
                 Transform::default(),
@@ -213,11 +224,9 @@ pub fn update_city(
             // buildings out of it, so its first bounds stay valid. Culling
             // matters most for the shadow cascades, which otherwise draw
             // the whole city three times a frame.
-            commands.entity(entity).insert(RouteBuildings::new(
-                baked,
-                colors,
-                handle.clone(),
-                faded.clone(),
+            commands.entity(entity).insert((
+                bounds,
+                RouteBuildings::new(baked, colors, handle.clone(), faded.clone()),
             ));
             handles.push(faded);
         }
@@ -226,12 +235,8 @@ pub fn update_city(
     view.meshes = handles;
     view.terrain_material = Some(ground_material);
     view.surface = Some(surface);
-    view.materials = vec![
-        building_material,
-        faded_material,
-    ];
+    view.materials = vec![building_material, faded_material];
     view.image = Some(image);
     view.loaded = Some(key);
     view.revision += 1;
 }
-

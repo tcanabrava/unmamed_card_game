@@ -6,6 +6,9 @@ use ht_terrain::baked::BakedMesh;
 const CLEAR_ALPHA: f32 = 0.18;
 
 #[derive(Component)]
+pub(crate) struct FadedBuildings;
+
+#[derive(Component)]
 pub struct RouteBuildings {
     pub baked: BakedMesh,
     pub mask: Vec<bool>,
@@ -89,12 +92,13 @@ fn split(batch: &RouteBuildings, partition: &[bool]) -> [MeshPart; 2] {
     }
     result
 }
-pub fn animate_route_buildings(
+pub(crate) fn animate_route_buildings(
     time: Res<Time>,
-    mut batches: Query<&mut RouteBuildings>,
+    mut batches: Query<(&mut RouteBuildings, Option<&Children>)>,
+    mut faded: Query<&mut Visibility, With<FadedBuildings>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    for mut batch in &mut batches {
+    for (mut batch, children) in &mut batches {
         // Settled batches cost nothing until the host changes their mask.
         if !batch.is_changed() && !batch.fading {
             continue;
@@ -117,6 +121,16 @@ pub fn animate_route_buildings(
             for (handle, part) in [&batch.opaque, &batch.faded].into_iter().zip(parts) {
                 if let Some(mut mesh) = meshes.get_mut(handle) {
                     *mesh = city_mesh(&part.positions, &part.normals, &part.colors);
+                }
+            }
+            let visibility = if partition.contains(&true) {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            for child in children.into_iter().flatten() {
+                if let Ok(mut current) = faded.get_mut(*child) {
+                    current.set_if_neq(visibility);
                 }
             }
             batch.partition = partition;

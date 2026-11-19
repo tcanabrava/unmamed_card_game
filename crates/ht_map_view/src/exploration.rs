@@ -1,9 +1,10 @@
 //! Per-run, per-city exploration and its fog. The host reveals around the
 //! player with `Exploration::reveal`; camera movement never reveals terrain.
-use crate::{CameraControl, MapBounds};
-use bevy::prelude::*;
+use crate::{CameraControl, CityCamera, CityView, MapBounds, RouteBuildings};
 use bevy::asset::RenderAssetUsages;
+use bevy::camera::primitives::Aabb;
 use bevy::image::ImageSampler;
+use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -155,10 +156,17 @@ pub fn update_fog(
     roots: Query<Entity, With<FogPlane>>,
 ) {
     let height = cam.ground_height - 4.;
-    if view.revision == exploration.revision && view.height == height {
+    let bounds = exploration.bounds();
+    if view.revision == exploration.revision && view.height == height && view.bounds == bounds {
         return;
     }
-    let Some(bounds) = exploration.bounds() else {
+    let Some(bounds) = bounds else {
+        for root in &roots {
+            commands.entity(root).despawn();
+        }
+        view.bounds = None;
+        view.height = height;
+        view.revision = exploration.revision;
         return;
     };
     let pixels = exploration.pixels();
@@ -207,6 +215,77 @@ pub fn update_fog(
     view.revision = exploration.revision;
 }
 
+/// Skip batches only when every camera ray through their bounds crosses opaque fog.
+pub(crate) fn cull_fogged_buildings(
+    fog: Res<FogView>,
+    city: Res<CityView>,
+    images: Res<Assets<Image>>,
+    camera: Query<&Transform, With<CityCamera>>,
+    mut batches: Query<(&Aabb, &mut Visibility), With<RouteBuildings>>,
+    mut previous: Local<Option<(u64, u64, f32, Option<MapBounds>, Option<Vec3>)>>,
+) {
+    let eye = camera.single().ok().map(|camera| camera.translation);
+    let key = (fog.revision, city.revision, fog.height, fog.bounds, eye);
+    if *previous == Some(key) {
+        return;
+    }
+    *previous = Some(key);
+    let mask = fog
+        .bounds
+        .zip(
+            fog.image
+                .as_ref()
+                .and_then(|handle| images.get(handle))
+                .and_then(|image| image.data.as_deref()),
+        )
+        .zip(eye);
+    for (batch, mut visibility) in &mut batches {
+        let hidden = mask.is_some_and(|((bounds, pixels), eye)| {
+            covered_by_fog(*batch, bounds, pixels, fog.height, eye)
+        });
+        visibility.set_if_neq(if hidden {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        });
+    }
+}
+
+fn covered_by_fog(batch: Aabb, bounds: MapBounds, pixels: &[u8], height: f32, eye: Vec3) -> bool {
+    let min = batch.min();
+    let max = batch.max();
+    if eye.z <= height || max.z >= height {
+        return false;
+    }
+    let mut lo = Vec2::splat(f32::INFINITY);
+    let mut hi = Vec2::splat(f32::NEG_INFINITY);
+    for z in [min.z, max.z] {
+        let t = (eye.z - height) / (eye.z - z);
+        for x in [min.x, max.x] {
+            for y in [min.y, max.y] {
+                let hit = eye.truncate().lerp(Vec2::new(x, y), t);
+                lo = lo.min(hit);
+                hi = hi.max(hit);
+            }
+        }
+    }
+    if !bounds.contains(lo) || !bounds.contains(hi) {
+        return false;
+    }
+    // Include the texels on both sides of the area for linear filtering.
+    let texel = |uv: Vec2| {
+        (Vec2::new(uv.x, 1. - uv.y) * FOG_SIZE as f32 - 0.5)
+            .clamp(Vec2::ZERO, Vec2::splat((FOG_SIZE - 1) as f32))
+    };
+    let a = texel(bounds.uv(lo));
+    let b = texel(bounds.uv(hi));
+    let start = a.min(b).floor().as_uvec2();
+    let end = a.max(b).ceil().as_uvec2();
+    (start.y..=end.y).all(|y| {
+        (start.x..=end.x).all(|x| pixels[(y as usize * FOG_SIZE + x as usize) * 4 + 3] == 255)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,6 +324,32 @@ mod tests {
         e.reveal(2, "luxembourg".into(), bounds(), b);
         assert!(!e.known(a));
     }
+    #[test]
+    fn batch_culling_keeps_partial_coverage_and_exploration_memory() {
+        let mut exploration = Exploration::default();
+        let bounds = bounds();
+        let old = Vec2::splat(400.);
+        let next = Vec2::splat(1400.);
+        let height = 125.;
+        let eye = Vec3::new(400., 400., 1000.);
+        let batch = |a: Vec2, b: Vec2| Aabb::from_min_max(a.extend(0.), b.extend(45.));
+        let near = batch(old - 15., old + 15.);
+        let far = batch(next - 15., next + 15.);
+        let spanning = batch(Vec2::splat(700.), Vec2::splat(1400.));
+        exploration.reveal(1, "city".into(), bounds, old);
+        let pixels = exploration.pixels();
+        assert!(!covered_by_fog(near, bounds, &pixels, height, eye));
+        assert!(covered_by_fog(far, bounds, &pixels, height, eye));
+        assert!(!covered_by_fog(spanning, bounds, &pixels, height, eye));
+        // At a steep tilt, a ray can enter the fog plane far from the building.
+        let low_eye = Vec3::new(300., 300., 140.);
+        assert!(!covered_by_fog(far, bounds, &pixels, height, low_eye));
+        exploration.reveal(1, "city".into(), bounds, next);
+        let pixels = exploration.pixels();
+        assert!(!covered_by_fog(near, bounds, &pixels, height, eye));
+        assert!(!covered_by_fog(far, bounds, &pixels, height, eye));
+    }
+
     #[test]
     fn fog_is_transparent_at_player_opaque_in_unknown_and_dim_in_memory() {
         let mut e = Exploration::default();
