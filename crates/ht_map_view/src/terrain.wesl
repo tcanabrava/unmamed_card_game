@@ -146,6 +146,12 @@ fn blended(b: Blend, p: vec2<f32>, footprint: f32) -> vec4<f32> {
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var pbr = pbr_input_from_standard_material(in, is_front);
+    if terrain.detail.w > 0.5 {
+        var o: FragmentOutput;
+        o.color = apply_pbr_lighting(pbr);
+        o.color = main_pass_post_lighting_processing(pbr, o.color);
+        return o;
+    }
     let p = in.world_position.xy;
     // Map units covered by one pixel.
     let footprint = max(length(fwidth(p)), 0.001);

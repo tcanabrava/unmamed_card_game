@@ -351,6 +351,7 @@ pub(crate) fn update_tooltip(
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
     mut tip: Single<(&mut Node, &mut Visibility, &Children), With<Tooltip>>,
     mut texts: Query<&mut TranslatedText>,
+    mut previous: Local<Option<(u64, String, UiText)>>,
 ) {
     if !matches!(state.game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
         || story_active(&state.game)
@@ -359,61 +360,78 @@ pub(crate) fn update_tooltip(
         || browser.as_ref().is_some_and(|browser| browser.open.is_some())
     {
         let (_, visibility, _) = &mut *tip;
-        **visibility = Visibility::Hidden;
+        if **visibility != Visibility::Hidden {
+            **visibility = Visibility::Hidden;
+        }
         return;
     }
     let (camera, tf) = *camera;
-    let found = if pointer_over_ui(&hover, &ui_nodes) {
-        None
-    } else {
-        window
-            .cursor_position()
-            .and_then(|p| scene.pick(p, cam.zoom, camera, tf).map(str::to_string))
-    };
     let (node, vis, children) = &mut *tip;
-    let game_line = found.and_then(|id| {
-        let g = &state.game;
-        let n = g.map().node(&id)?;
-        if !exploration.known(map_point(n, &terrain)) {
-            return Some(msg("map-tooltip-unexplored"));
+    let found = (!pointer_over_ui(&hover, &ui_nodes))
+        .then(|| window.cursor_position())
+        .flatten()
+        .and_then(|p| scene.pick(p, cam.zoom, camera, tf));
+    let Some(id) = found else {
+        if **vis != Visibility::Hidden {
+            **vis = Visibility::Hidden;
         }
-        let kind = state
-            .data
-            .node_types
-            .get(&n.kind)
-            .map(|t| t.name.as_str())
-            .unwrap_or(&n.kind);
-        let line = msg("map-tooltip-place")
-            .arg("place", place_name(g, &id))
-            .arg("kind", content("node-type", &n.kind, "name", kind))
-            .arg(
-                "distance",
-                g.destinations()
-                    .into_iter()
-                    .find(|(x, _)| *x == id)
-                    .map_or_else(UiText::default, |(_, d)| {
-                        msg("map-distance").arg("count", d)
-                    }),
-            );
-        let (location, hint) = location_description(&terrain, &id, true);
-        Some(text_list(std::iter::once(line).chain(std::iter::once(location)).chain(hint)))
-    });
-    let Some(line) = game_line else {
-        **vis = Visibility::Hidden;
+        return;
+    };
+    if previous.as_ref().is_none_or(|(revision, previous_id, _)| {
+        *revision != scene.revision || previous_id != id
+    }) {
+        let line = (|| {
+            let g = &state.game;
+            let n = g.map().node(id)?;
+            if !exploration.known(map_point(n, &terrain)) {
+                return Some(msg("map-tooltip-unexplored"));
+            }
+            let kind = state
+                .data
+                .node_types
+                .get(&n.kind)
+                .map(|t| t.name.as_str())
+                .unwrap_or(&n.kind);
+            let line = msg("map-tooltip-place")
+                .arg("place", place_name(g, id))
+                .arg("kind", content("node-type", &n.kind, "name", kind))
+                .arg(
+                    "distance",
+                    g.destinations()
+                        .into_iter()
+                        .find(|(x, _)| x == id)
+                        .map_or_else(UiText::default, |(_, d)| {
+                            msg("map-distance").arg("count", d)
+                        }),
+                );
+            let (location, hint) = location_description(&terrain, id, true);
+            Some(text_list(std::iter::once(line).chain(std::iter::once(location)).chain(hint)))
+        })();
+        *previous = line.map(|line| (scene.revision, id.to_owned(), line));
+    }
+    let Some((_, _, line)) = previous.as_ref() else {
+        if **vis != Visibility::Hidden {
+            **vis = Visibility::Hidden;
+        }
         return;
     };
     if let Some(c) = window.cursor_position() {
-        node.width = Val::Px(240_f32.min((window.width() - 16.).max(1.)));
-        node.left = Val::Px((c.x + 14.).min((window.width() - 248.).max(8.)));
-        node.top = Val::Px((c.y + 12.).min((window.height() - 180.).max(TOP)));
+        let width = Val::Px(240_f32.min((window.width() - 16.).max(1.)));
+        let left = Val::Px((c.x + 14.).min((window.width() - 248.).max(8.)));
+        let top = Val::Px((c.y + 12.).min((window.height() - 180.).max(TOP)));
+        if (node.width, node.left, node.top) != (width, left, top) {
+            (node.width, node.left, node.top) = (width, left, top);
+        }
     }
     if let Some(&child) = children.first()
         && let Ok(mut text) = texts.get_mut(child)
-        && text.0 != line
+        && text.0 != *line
     {
-        text.0 = line;
+        text.0 = line.clone();
     }
-    **vis = Visibility::Inherited;
+    if **vis != Visibility::Inherited {
+        **vis = Visibility::Inherited;
+    }
 }
 
 #[cfg(test)]

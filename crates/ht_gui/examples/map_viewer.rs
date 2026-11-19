@@ -136,6 +136,7 @@ fn main() {
                     .before(ht_map_view::MapViewSystems::DriveCamera),
                 help,
                 timed_screenshot,
+                report_geometry.after(ht_map_view::MapViewSystems::LoadCity),
             ),
         )
         .run();
@@ -222,6 +223,30 @@ fn fit_camera(city: Res<CityView>, mut viewer: ResMut<Viewer>, mut cam: ResMut<C
     cam.ground_height = city.navigation_height;
     cam.focus_height = city.navigation_height;
     cam.zoom = viewer.zoom;
+}
+
+/// Prints how much the city asks the GPU to draw, once per load.
+fn report_geometry(
+    city: Res<CityView>,
+    meshes: Res<Assets<Mesh>>,
+    drawn: Query<(&Mesh3d, Has<bevy::light::NotShadowCaster>), With<ht_map_view::CityTerrain>>,
+    mut reported: Local<u64>,
+) {
+    if city.revision == *reported || drawn.is_empty() {
+        return;
+    }
+    *reported = city.revision;
+    let (mut draws, mut triangles, mut casters) = (0, 0, 0);
+    for (mesh, no_shadow) in &drawn {
+        let Some(mesh) = meshes.get(&mesh.0) else { continue };
+        let count = mesh.indices().map_or(mesh.count_vertices(), |i| i.len()) / 3;
+        draws += 1;
+        triangles += count;
+        if !no_shadow {
+            casters += count;
+        }
+    }
+    info!("city: {draws} meshes, {triangles} triangles, {casters} cast shadows");
 }
 
 fn spawn_help(mut commands: Commands) {

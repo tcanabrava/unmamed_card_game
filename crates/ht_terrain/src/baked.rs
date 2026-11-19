@@ -1,9 +1,29 @@
 //! Build-time city assets. No generation or triangulation is needed to load them.
 use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
 use ht_map::Map;
-use std::io::{Read, Write};
+use std::{
+    collections::BTreeMap,
+    io::{Read, Write},
+};
 
 pub const CITY_SEED: u64 = 1867;
+// Keep batch bounds local so camera and shadow frusta can reject entire neighborhoods.
+const BUILDING_TILE_SIZE: f32 = 512.;
+const BUILDINGS_PER_BATCH: usize = 512;
+
+fn building_tile(points: impl Iterator<Item = [f32; 2]>) -> (i32, i32) {
+    let mut min = [f32::INFINITY; 2];
+    let mut max = [f32::NEG_INFINITY; 2];
+    for point in points {
+        for axis in 0..2 {
+            min[axis] = min[axis].min(point[axis]);
+            max[axis] = max[axis].max(point[axis]);
+        }
+    }
+    let tile = |axis: usize| (((min[axis] + max[axis]) * 0.5) / BUILDING_TILE_SIZE).floor() as i32;
+    (tile(0), tile(1))
+}
+
 const SEASONS: [Season; 4] = [
     Season::Summer,
     Season::Autumn,
@@ -210,14 +230,26 @@ pub fn bake_city_with_positions(
             .collect(),
         None => crate::roads::road_segments(map, &terrain, CITY_SEED),
     };
+    let mut tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for entry in &buildings {
+        let tile = building_tile(entry.0.rings.iter().flatten().copied());
+        tiles.entry(tile).or_default().push(entry);
+    }
+    let building_batches: usize = tiles
+        .values()
+        .map(|tile| tile.len().div_ceil(BUILDINGS_PER_BATCH))
+        .sum();
     write_u32(
         &mut out,
-        (buildings.len().div_ceil(512) + roads.len().div_ceil(512)) as u32,
+        (building_batches + roads.len().div_ceil(512)) as u32,
     );
-    for batch in buildings.chunks(512) {
+    for batch in tiles
+        .values()
+        .flat_map(|tile| tile.chunks(BUILDINGS_PER_BATCH))
+    {
         let mut vertices = Vec::new();
         let mut spans = Vec::new();
-        for (building, palette) in batch {
+        for &(building, palette) in batch {
             let start = vertices.len() as u32;
             let palette = *palette;
             let base = foundation(building);
@@ -638,6 +670,13 @@ mod tests {
             assert_eq!(city.centre, terrain.centre());
             assert_eq!(load_city_bounds(&bytes).unwrap(), (city.centre, city.size));
             assert!(!city.meshes.is_empty());
+            assert_eq!(
+                city.meshes
+                    .iter()
+                    .map(|mesh| mesh.buildings.len())
+                    .sum::<usize>(),
+                terrain.building_footprints(CITY_SEED).len()
+            );
             let positions: Vec<_> = city
                 .meshes
                 .iter()
@@ -652,6 +691,16 @@ mod tests {
                 assert_eq!(mesh.positions.len(), mesh.palette.len());
                 assert_eq!(mesh.positions.len() % 3, 0);
                 if mesh.palette.first().is_some_and(|p| *p < 56) {
+                    assert!(mesh.buildings.len() <= BUILDINGS_PER_BATCH);
+                    let mut tiles = mesh.buildings.iter().map(|&(start, end)| {
+                        building_tile(
+                            mesh.positions[start as usize..end as usize]
+                                .iter()
+                                .map(|&[x, y, _]| [x, -y]),
+                        )
+                    });
+                    let first = tiles.next().expect("building batch");
+                    assert!(tiles.all(|tile| tile == first));
                     let mut end = 0;
                     for &(a, b) in &mesh.buildings {
                         assert_eq!(a, end, "building ranges must partition complete batches");

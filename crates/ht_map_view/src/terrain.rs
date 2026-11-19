@@ -59,7 +59,7 @@ pub fn material(ground: Handle<Image>, surface: Handle<Image>, season: Season) -
             ..default()
         },
         extension: TerrainExtension {
-            detail: Vec4::new(1.0, 1.0, snow, 0.0),
+            detail: Vec4::new(1.0, 1.0, snow, if std::env::var("XP_FLAT").is_ok() { 1.0 } else { 0.0 }),
             surface,
         },
     }

@@ -1,6 +1,6 @@
 //! Animate route clearance without changing surface geometry or recomputing normals.
-use bevy::asset::RenderAssetUsages;
 use crate::Exploration;
+use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use ht_terrain::baked::BakedMesh;
 const CLEAR_ALPHA: f32 = 0.18;
@@ -10,6 +10,7 @@ pub struct RouteBuildings {
     pub baked: BakedMesh,
     pub mask: Vec<bool>,
     colors: Vec<[f32; 4]>,
+    footprints: Vec<(Vec2, f32)>,
     opaque: Handle<Mesh>,
     faded: Handle<Mesh>,
     alpha: Vec<f32>,
@@ -25,8 +26,24 @@ impl RouteBuildings {
         faded: Handle<Mesh>,
     ) -> Self {
         let count = baked.buildings.len();
+        let footprints = baked
+            .buildings
+            .iter()
+            .map(|&(start, end)| {
+                let mut min = Vec2::splat(f32::INFINITY);
+                let mut max = Vec2::splat(f32::NEG_INFINITY);
+                for &[x, y, _] in &baked.positions[start as usize..end as usize] {
+                    let point = Vec2::new(x, y);
+                    min = min.min(point);
+                    max = max.max(point);
+                }
+                let centre = (min + max) * 0.5;
+                (centre, centre.distance(max))
+            })
+            .collect();
         Self {
             baked,
+            footprints,
             colors,
             opaque,
             faded,
@@ -162,21 +179,17 @@ pub fn clear_buildings_along(
         .copied()
         .collect();
     for mut batch in buildings {
+        if known_segments.is_empty() {
+            if batch.mask.iter().any(|&faded| faded) {
+                batch.mask.fill(false);
+            }
+            continue;
+        }
         let mask: Vec<_> = batch
-            .baked
-            .buildings
+            .footprints
             .iter()
-            .map(|&(start, end)| {
-                let vertices = &batch.baked.positions[start as usize..end as usize];
-                let mut min = Vec2::splat(f32::INFINITY);
-                let mut max = Vec2::splat(f32::NEG_INFINITY);
-                for p in vertices {
-                    let p = Vec2::new(p[0], p[1]);
-                    min = min.min(p);
-                    max = max.max(p);
-                }
-                let centre = (min + max) * 0.5;
-                building_near_route(centre, centre.distance(max), &known_segments, exploration)
+            .map(|&(centre, radius)| {
+                building_near_route(centre, radius, &known_segments, exploration)
             })
             .collect();
         if batch.mask == mask {

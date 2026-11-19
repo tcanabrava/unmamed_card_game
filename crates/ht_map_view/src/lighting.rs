@@ -73,6 +73,7 @@ impl MapLighting {
 pub struct MapSun;
 
 pub fn setup_sun(mut commands: Commands) {
+    if let Some(size) = std::env::var("XP_SHADOWMAP").ok().and_then(|v| v.parse().ok()) { commands.insert_resource(bevy::light::DirectionalLightShadowMap { size }); }
     commands.spawn((MapSun, DirectionalLight::default(), Transform::default()));
 }
 
@@ -115,7 +116,7 @@ pub fn fit_shadows_to_zoom(
     let occlusion = ScreenSpaceAmbientOcclusion {
         radius: distance * OCCLUSION_RADIUS,
         constant_object_thickness: distance * OCCLUSION_RADIUS * 0.5,
-        ..default()
+        quality_level: match std::env::var("XP_AO").as_deref() { Ok("low") => bevy::pbr::ScreenSpaceAmbientOcclusionQualityLevel::Low, Ok("medium") => bevy::pbr::ScreenSpaceAmbientOcclusionQualityLevel::Medium, _ => default() },
     };
     let (entity, ssao) = camera.into_inner();
     match (lighting.ambient_occlusion, ssao) {
@@ -131,7 +132,7 @@ pub fn fit_shadows_to_zoom(
     if refit {
         *fitted = distance;
         **cascades = CascadeShadowConfigBuilder {
-            num_cascades: 3,
+            num_cascades: std::env::var("XP_CASCADES").ok().and_then(|v| v.parse().ok()).unwrap_or(3),
             minimum_distance: distance * 0.3,
             first_cascade_far_bound: distance * 1.3,
             maximum_distance: distance * 3.5,
