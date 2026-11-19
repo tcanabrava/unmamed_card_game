@@ -250,6 +250,7 @@ mod tests {
     #[test]
     fn partitioning_preserves_baked_wall_and_roof_normals_and_rgb() {
         let baked = BakedMesh {
+            indices: Vec::new(),
             buildings: vec![(0, 3), (3, 6)],
             positions: vec![[1., 2., 3.]; 6],
             normals: vec![

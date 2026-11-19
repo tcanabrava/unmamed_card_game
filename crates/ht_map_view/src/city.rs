@@ -191,9 +191,41 @@ pub fn update_city(
         handles.push(handle);
     }
     let palette = building_palette(season);
+    let mut road_material = None;
     for baked in city.meshes {
+        if !baked.indices.is_empty() {
+            // Indexed road batches all use one palette entry. Store it once in
+            // the material and move the baked buffers directly into the mesh.
+            let material = road_material.get_or_insert_with(|| {
+                let [r, g, b, a] = palette[56];
+                materials.standard.add(StandardMaterial {
+                    base_color: Color::linear_rgba(r, g, b, a),
+                    perceptual_roughness: 0.9,
+                    ..default()
+                })
+            });
+            let mut mesh = Mesh::new(
+                bevy::mesh::PrimitiveTopology::TriangleList,
+                RenderAssetUsages::RENDER_WORLD,
+            );
+            mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, baked.positions);
+            mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, baked.normals);
+            mesh.insert_indices(bevy::mesh::Indices::U16(baked.indices));
+            let handle = meshes.add(mesh);
+            commands.spawn((
+                CityTerrain,
+                Mesh3d(handle.clone()),
+                MeshMaterial3d(material.clone()),
+                Transform::default(),
+                Pickable::IGNORE,
+                bevy::light::NotShadowCaster,
+            ));
+            handles.push(handle);
+            continue;
+        }
         let colors: Vec<_> = baked.palette.iter().map(|i| palette[*i as usize]).collect();
-        let handle = meshes.add(city_mesh(&baked.positions, &baked.normals, &colors));
+        let mesh = city_mesh(&baked.positions, &baked.normals, &colors);
+        let handle = meshes.add(mesh);
         let entity = commands
             .spawn((
                 CityTerrain,
@@ -238,6 +270,7 @@ pub fn update_city(
     view.terrain_material = Some(ground_material);
     view.surface = Some(surface);
     view.materials = vec![building_material, faded_material];
+    view.materials.extend(road_material);
     view.image = Some(image);
     view.loaded = Some(key);
     view.revision += 1;

@@ -162,7 +162,7 @@ puts a base city under it, `node`, `neighbours`, `hops` BFS, `distances`,
 | `cell.rs` | `Cell` (one texel: water, road, roof, field...), `Style` (old town, urban, towers, suburb, village, campus, ruin), `Shade`. |
 | `generate.rs` | `generate(map, seed) -> Terrain`. Layers: rivers → roads (graph edges rasterised) → parks → city blocks (density from nearby nodes, style from district, grid rotated per district) → wooded valleys → suburbs → fields/forests. `TEXEL` = map units per texel. |
 | `lots.rs` | How a city block is filled per style: perimeter blocks with courtyards, old-town rows, towers on plazas, houses with gardens. |
-| `render.rs` | `Terrain::render(season) -> RGBA`: palettes per season (snow, autumn leaves, blossom), roof shading. `Surface` (grass, trees, field, paved, soil) and `Terrain::render_surface`, baked as a per-texel layer (format `HTCITY07`) for ground detail shading. |
+| `render.rs` | `Terrain::render(season) -> RGBA`: palettes per season (snow, autumn leaves, blossom), roof shading. `Surface` (grass, trees, field, paved, soil) and `Terrain::render_surface`, baked as a per-texel layer for ground detail shading. |
 | `noise.rs`, `geom.rs` | Hashing, value noise / fbm; segment distance, point grid. |
 | `examples/preview.rs` | Writes the terrain as PPM images per season. |
 

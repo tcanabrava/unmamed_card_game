@@ -2,7 +2,7 @@
 use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
 use ht_map::Map;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     io::{Read, Write},
 };
 
@@ -64,6 +64,8 @@ pub fn map_fingerprint(map: &Map) -> u64 {
 }
 
 pub struct BakedMesh {
+    /// Road indices. Building spans address a non-indexed vertex stream.
+    pub indices: Vec<u16>,
     pub buildings: Vec<(u32, u32)>,
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
@@ -150,7 +152,7 @@ pub fn bake_city_with_positions(
             .fold(navigation_height, f32::max)
     });
     let ground_mesh = ground_mesh(&terrain, real);
-    let mut out = b"HTCITY07".to_vec();
+    let mut out = b"HTCITY08".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
@@ -329,21 +331,34 @@ pub fn bake_city_with_positions(
         .values()
         .flat_map(|tile| tile.chunks(GEOMETRY_BATCH_LIMIT))
     {
-        write_u32(&mut out, 0);
-        let vertices: Vec<_> = batch
-            .iter()
-            .flat_map(|&(road, points, caps)| {
-                crate::roads::road_piece_triangles(road, points, caps)
-            })
-            .flatten()
-            .collect();
-        write_u32(&mut out, vertices.len() as u32);
-        for mut position in vertices {
-            position[2] += elevation([position[0], -position[1]]);
-            for value in position.into_iter().chain([0., 0., 1.]) {
+        write_u32(&mut out, 0); // No building spans.
+        let mut lookup = HashMap::new();
+        let mut positions = Vec::new();
+        let mut indices = Vec::new();
+        for &(road, points, caps) in batch {
+            for mut position in crate::roads::road_piece_triangles(road, points, caps)
+                .into_iter()
+                .flatten()
+            {
+                position[2] += elevation([position[0], -position[1]]);
+                let index = lookup.entry(position.map(f32::to_bits)).or_insert_with(|| {
+                    let index = u16::try_from(positions.len()).expect("road batch fits in u16");
+                    positions.push(position);
+                    index
+                });
+                indices.push(*index);
+            }
+        }
+        // All roads have the same upward normal and gray palette entry.
+        write_u32(&mut out, positions.len() as u32);
+        for position in positions {
+            for value in position {
                 write_f32(&mut out, value);
             }
-            out.push(56); // Season-independent gray road material.
+        }
+        write_u32(&mut out, indices.len() as u32);
+        for index in indices {
+            out.extend_from_slice(&index.to_le_bytes());
         }
     }
     write_u32(&mut out, real.map_or(0, |real| real.places.len()) as u32);
@@ -443,7 +458,7 @@ pub fn load_city_bounds(bytes: &[u8]) -> Result<([f32; 2], [f32; 2]), String> {
         header.copy_from_slice(bytes.get(..32).ok_or("truncated city header")?);
     }
     let mut reader = Reader(&header);
-    if reader.take(8)? != b"HTCITY07" {
+    if !matches!(reader.take(8)?, b"HTCITY07" | b"HTCITY08") {
         return Err("invalid city header".into());
     }
     reader.u32()?;
@@ -468,9 +483,11 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         bytes
     };
     let mut reader = Reader(bytes);
-    if reader.take(8)? != b"HTCITY07" {
-        return Err("invalid baked city version".into());
-    }
+    let indexed_roads = match reader.take(8)? {
+        b"HTCITY07" => false,
+        b"HTCITY08" => true,
+        _ => return Err("invalid baked city version".into()),
+    };
     let width = reader.u32()?;
     let height = reader.u32()?;
     let centre = [reader.f32()?, reader.f32()?];
@@ -555,10 +572,40 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         if buildings.iter().any(|&(a, b)| a >= b || b as usize > count) {
             return Err("invalid building span".into());
         }
+        if indexed_roads && spans == 0 {
+            if count > u16::MAX as usize + 1 || count > reader.0.len() / 12 {
+                return Err("invalid road vertex count".into());
+            }
+            let mut positions = Vec::with_capacity(count);
+            for _ in 0..count {
+                positions.push([reader.f32()?, reader.f32()?, reader.f32()?]);
+            }
+            let index_count = reader.u32()? as usize;
+            if index_count % 3 != 0 || index_count > reader.0.len() / 2 {
+                return Err("invalid road index count".into());
+            }
+            let mut indices = Vec::with_capacity(index_count);
+            for _ in 0..index_count {
+                let index = u16::from_le_bytes(reader.take(2)?.try_into().unwrap());
+                if index as usize >= count {
+                    return Err("invalid road index".into());
+                }
+                indices.push(index);
+            }
+            meshes.push(BakedMesh {
+                indices,
+                buildings,
+                positions,
+                normals: vec![[0., 0., 1.]; count],
+                palette: vec![56; count],
+            });
+            continue;
+        }
         if count > reader.0.len() / 25 {
             return Err("truncated baked vertices".into());
         }
         let mut mesh = BakedMesh {
+            indices: Vec::new(),
             buildings,
             positions: Vec::with_capacity(count),
             normals: Vec::with_capacity(count),
@@ -722,7 +769,13 @@ mod tests {
             for mesh in &city.meshes {
                 assert_eq!(mesh.positions.len(), mesh.normals.len());
                 assert_eq!(mesh.positions.len(), mesh.palette.len());
-                assert_eq!(mesh.positions.len() % 3, 0);
+                let triangles: Vec<usize> = if mesh.indices.is_empty() {
+                    (0..mesh.positions.len()).collect()
+                } else {
+                    assert!(mesh.buildings.is_empty());
+                    mesh.indices.iter().map(|&i| i as usize).collect()
+                };
+                assert_eq!(triangles.len() % 3, 0);
                 if mesh.palette.first().is_some_and(|p| *p < 56) {
                     assert!(mesh.buildings.len() <= GEOMETRY_BATCH_LIMIT);
                     let mut tiles = mesh.buildings.iter().map(|&(start, end)| {
@@ -745,14 +798,9 @@ mod tests {
                 } else {
                     assert!(mesh.buildings.is_empty(), "roads must never fade");
                 }
-                for (triangle, normals) in mesh
-                    .positions
-                    .chunks_exact(3)
-                    .zip(mesh.normals.chunks_exact(3))
-                {
-                    let a = triangle[0];
-                    let b = triangle[1];
-                    let c = triangle[2];
+                for triangle in triangles.chunks_exact(3) {
+                    let [a, b, c] =
+                        [triangle[0], triangle[1], triangle[2]].map(|i| mesh.positions[i]);
                     let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
                     let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
                     let cross = [
@@ -763,7 +811,7 @@ mod tests {
                     assert!(
                         cross
                             .into_iter()
-                            .zip(normals[0])
+                            .zip(mesh.normals[triangle[0]])
                             .map(|(a, b)| a * b)
                             .sum::<f32>()
                             > 0.0,
