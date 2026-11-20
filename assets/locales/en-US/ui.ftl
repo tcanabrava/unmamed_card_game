@@ -328,6 +328,7 @@ movement-travelling = Moving…
 
 ui-choose-around-place = Choose an action around your place on the map.
 hud-round-label = Round / deadline
+hud-night = Night
 hud-money-label = Money — pays for rent and actions
 hud-grades-label = Grades — academic progress
 hud-social-label = Social — wellbeing

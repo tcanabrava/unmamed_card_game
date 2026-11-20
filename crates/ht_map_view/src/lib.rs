@@ -41,6 +41,7 @@ pub mod building_fade;
 pub mod camera;
 pub mod city;
 pub mod exploration;
+mod forest;
 pub mod layout;
 pub mod lighting;
 pub mod marker_icons;
@@ -55,6 +56,7 @@ pub mod terrain;
 pub mod travel;
 pub mod water;
 pub mod weather;
+mod windows;
 
 pub use bounds::*;
 pub use building_fade::*;
@@ -144,13 +146,14 @@ impl Plugin for MapViewPlugin {
                     handle_map_pointer.in_set(Pointer),
                     glide_zoom.in_set(GlideZoom),
                     drive_camera.in_set(DriveCamera),
-                    (update_fog, cull_fogged_buildings).chain().in_set(Fog),
+                    (update_fog, cull_fogged_stands).chain().in_set(Fog),
                     sync_map_scene.in_set(Scene),
                     (
                         animate_route_buildings,
                         draw_route_overlay,
                         draw_weather,
                         apply_lighting,
+                        windows::update_visibility.after(LoadCity),
                         fit_shadows_to_zoom,
                     )
                         .in_set(Overlays),

@@ -228,12 +228,15 @@ pub fn update_fog(
 }
 
 /// Skip batches only when every camera ray through their bounds crosses opaque fog.
-pub(crate) fn cull_fogged_buildings(
+pub(crate) fn cull_fogged_stands(
     fog: Res<FogView>,
     city: Res<CityView>,
     images: Res<Assets<Image>>,
     camera: Query<&Transform, With<CityCamera>>,
-    mut batches: Query<(&Aabb, &mut Visibility), With<RouteBuildings>>,
+    mut batches: Query<
+        (&Aabb, &mut Visibility),
+        Or<(With<RouteBuildings>, With<crate::forest::ForestStand>)>,
+    >,
     mut previous: Local<Option<(u64, u64, f32, Option<MapBounds>, Option<Vec3>)>>,
 ) {
     let eye = camera.single().ok().map(|camera| camera.translation);

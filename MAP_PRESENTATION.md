@@ -22,7 +22,7 @@ prompts. Names and rules stay in Fluent/data rather than being painted into art.
 Water uses the source map's polygon rings, including holes, rather than a convex
 hull or raster outline. Triangulation and terrain fitting happen in the Cargo
 build script. Synthetic maps use vector ribbons along their river centerlines.
-Baked city format HTCITY08 stores road batches as shared positions and 16-bit indices. Water vertices and normals, the minimap mask, and the per-texel ground `Surface` layer are also baked. The loader accepts the older HTCITY07 format.
+Baked city format HTCITY09 stores tree locations and variation seeds alongside indexed road batches, water geometry, the minimap mask, and the per-texel ground `Surface` layer. The map view builds seasonal foliage from those seeds, keeping tree locations consistent throughout the year. The loader also accepts HTCITY07 and HTCITY08.
 The ground texture underneath uses bank colors to remove blue stair-step fringes.
 The water material uses analytic moving ripples, perturbed surface normals and
 PBR lighting. It is a visual surface effect, not a fluid simulation. Bridges use

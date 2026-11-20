@@ -147,6 +147,7 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
                         });
                 }
                 row.spawn(text(fonts, content("season", &g.season().id, "name", &g.season().name), 13., TEXT));
+                if g.is_night() { row.spawn(text(fonts, msg("hud-night"), 13., TEXT)); }
                 if s.depressed { row.spawn(bold(fonts, msg("hud-depressed"), 13., BAD)); }
             });
         h.spawn(text(fonts, content("chapter", &g.map().id, "name", &g.map().name), 13., TEXT));

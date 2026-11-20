@@ -90,15 +90,19 @@ pub(crate) fn update_terrain(
         Season::from_id(&state.game.season().id),
         Arc::as_ptr(&state.data) as usize,
     );
-    if cache.key.as_ref() == Some(&key) {
-        return;
-    }
     let seasonal_lighting = ht_map_view::MapLighting {
         ambient_occlusion: lighting.ambient_occlusion,
         shadows: lighting.shadows,
-        ..ht_map_view::MapLighting::season(key.1)
+        ..if state.game.is_night() {
+            ht_map_view::MapLighting::night(key.1)
+        } else {
+            ht_map_view::MapLighting::season(key.1)
+        }
     };
     lighting.set_if_neq(seasonal_lighting);
+    if cache.key.as_ref() == Some(&key) {
+        return;
+    }
     let fingerprint = map_fingerprint(map);
     let bytes = city_bytes(fingerprint).unwrap_or_else(|| panic!(
         "No baked city for map {}. Rebuild with HT_CITY_DATA pointing to the data directory used by --data.", map.id

@@ -19,6 +19,7 @@ pub mod anchors;
 pub mod baked;
 mod cell;
 mod footprint;
+pub mod forest;
 mod generate;
 mod geom;
 mod height;

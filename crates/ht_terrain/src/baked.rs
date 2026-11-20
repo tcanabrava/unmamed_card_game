@@ -88,6 +88,7 @@ pub struct BakedCity {
     pub streets: crate::street_routes::StreetRoutes,
     pub places: Vec<BakedPlace>,
     pub ground_mesh: GroundMesh,
+    pub trees: Vec<crate::forest::Tree>,
     pub navigation_height: f32,
     pub width: u32,
     pub height: u32,
@@ -151,8 +152,12 @@ pub fn bake_city_with_positions(
             .map(|h| (h - real.datum_m) * real.vertical_scale + 12.)
             .fold(navigation_height, f32::max)
     });
+    let trees = crate::forest::plant(&terrain, real, &buildings);
+    let navigation_height = trees.iter().fold(navigation_height, |height, tree| {
+        height.max(tree.position[2] + tree.height() + 12.)
+    });
     let ground_mesh = ground_mesh(&terrain, real);
-    let mut out = b"HTCITY08".to_vec();
+    let mut out = b"HTCITY09".to_vec();
     write_u32(&mut out, terrain.width as u32);
     write_u32(&mut out, terrain.height as u32);
     for value in terrain.centre().into_iter().chain(terrain.size()) {
@@ -397,6 +402,13 @@ pub fn bake_city_with_positions(
             Cell::Water(_) | Cell::Bridge
         )));
     }
+    write_u32(&mut out, trees.len() as u32);
+    for tree in trees {
+        for value in tree.position {
+            write_f32(&mut out, value);
+        }
+        write_u32(&mut out, tree.variation);
+    }
     let mut compressed = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     compressed.write_all(&out).expect("compress city");
     compressed.finish().expect("finish compressed city")
@@ -458,7 +470,7 @@ pub fn load_city_bounds(bytes: &[u8]) -> Result<([f32; 2], [f32; 2]), String> {
         header.copy_from_slice(bytes.get(..32).ok_or("truncated city header")?);
     }
     let mut reader = Reader(&header);
-    if !matches!(reader.take(8)?, b"HTCITY07" | b"HTCITY08") {
+    if !matches!(reader.take(8)?, b"HTCITY07" | b"HTCITY08" | b"HTCITY09") {
         return Err("invalid city header".into());
     }
     reader.u32()?;
@@ -483,9 +495,10 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         bytes
     };
     let mut reader = Reader(bytes);
-    let indexed_roads = match reader.take(8)? {
-        b"HTCITY07" => false,
-        b"HTCITY08" => true,
+    let (indexed_roads, has_trees) = match reader.take(8)? {
+        b"HTCITY07" => (false, false),
+        b"HTCITY08" => (true, false),
+        b"HTCITY09" => (true, true),
         _ => return Err("invalid baked city version".into()),
     };
     let width = reader.u32()?;
@@ -655,6 +668,24 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
             .push([reader.f32()?, reader.f32()?, reader.f32()?]);
     }
     let water_mask = reader.take(160 * 160)?.to_vec();
+    let mut trees = Vec::new();
+    if has_trees {
+        let count = reader.u32()? as usize;
+        if count > reader.0.len() / 16 {
+            return Err("invalid tree count".into());
+        }
+        trees.reserve(count);
+        for _ in 0..count {
+            let position = [reader.f32()?, reader.f32()?, reader.f32()?];
+            if !position.iter().all(|value| value.is_finite()) {
+                return Err("invalid tree position".into());
+            }
+            trees.push(crate::forest::Tree {
+                position,
+                variation: reader.u32()?,
+            });
+        }
+    }
     if !reader.0.is_empty() {
         return Err("trailing baked city bytes".into());
     }
@@ -664,6 +695,7 @@ pub fn load_city(bytes: &[u8], season: Season) -> Result<BakedCity, String> {
         streets,
         places,
         ground_mesh,
+        trees,
         navigation_height,
         width,
         height,

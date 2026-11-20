@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! cargo run --release -p ht_gui --example map_viewer
-//! cargo run --release -p ht_gui --example map_viewer -- --season winter --zoom 0.4
+//! cargo run --release -p ht_gui --example map_viewer -- --season winter --time dusk --zoom 0.4
 //! cargo run --release -p ht_gui --example map_viewer -- --season autumn --screenshot /tmp/a.png
 //! ```
 //!
@@ -29,6 +29,52 @@ const SEASONS: [(Season, &str); 4] = [
     (Season::Spring, "spring"),
 ];
 
+#[derive(Clone, Copy)]
+enum TimeOfDay {
+    Dawn,
+    Day,
+    Dusk,
+    Night,
+}
+
+impl TimeOfDay {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Dawn => "dawn",
+            Self::Day => "day",
+            Self::Dusk => "dusk",
+            Self::Night => "night",
+        }
+    }
+
+    fn lighting(self, season: Season) -> MapLighting {
+        match self {
+            Self::Dawn => MapLighting {
+                sun_elevation: 8.,
+                sun_azimuth: 100.,
+                sun_color: Color::srgb(1., 0.77, 0.64),
+                sun_illuminance: 3200.,
+                sky_color: Color::srgb(0.73, 0.80, 1.),
+                sky_brightness: 300.,
+                city_lights: true,
+                ..MapLighting::season(season)
+            },
+            Self::Day => MapLighting::season(season),
+            Self::Dusk => MapLighting {
+                sun_elevation: 5.,
+                sun_azimuth: 250.,
+                sun_color: Color::srgb(1., 0.57, 0.38),
+                sun_illuminance: 1800.,
+                sky_color: Color::srgb(0.73, 0.66, 1.),
+                sky_brightness: 205.,
+                city_lights: true,
+                ..MapLighting::season(season)
+            },
+            Self::Night => MapLighting::night(season),
+        }
+    }
+}
+
 /// Frames to wait before `--screenshot`: shaders (SSAO, terrain) compile in
 /// the background for the first few seconds.
 const SCREENSHOT_FRAME: u32 = 360;
@@ -38,6 +84,7 @@ struct Viewer {
     key: String,
     bytes: &'static [u8],
     season: usize,
+    time: TimeOfDay,
     shots: u32,
     fitted: u64,
     zoom: f32,
@@ -50,6 +97,7 @@ struct HelpText;
 
 fn main() {
     let mut season = 0;
+    let mut time = TimeOfDay::Day;
     let mut zoom: f32 = 1.0;
     let mut chapter = 0;
     let mut screenshot = None;
@@ -70,6 +118,16 @@ fn main() {
             "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
             "--chapter" => chapter = value().parse().unwrap_or_else(|_| usage("bad --chapter")),
             "--screenshot" => screenshot = Some(value()),
+            "--time" => {
+                time = match value().as_str() {
+                    "dawn" => TimeOfDay::Dawn,
+                    "day" => TimeOfDay::Day,
+                    "dusk" => TimeOfDay::Dusk,
+                    "night" => TimeOfDay::Night,
+                    other => usage(&format!("unknown time {other}")),
+                };
+            }
+            "--night" => time = TimeOfDay::Night,
             "--no-shadows" => shadows = false,
             "--no-occlusion" => occlusion = false,
             "--uncapped" => uncapped = true,
@@ -119,6 +177,7 @@ fn main() {
             key: map.id.clone(),
             bytes,
             season,
+            time,
             shots: 0,
             fitted: 0,
             zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
@@ -147,7 +206,7 @@ fn usage(error: &str) -> ! {
         eprintln!("{error}\n");
     }
     eprintln!(
-        "map_viewer [--season summer|autumn|winter|spring] [--zoom Z] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
+        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
     );
     std::process::exit(if error.is_empty() { 0 } else { 2 })
 }
@@ -205,7 +264,7 @@ fn describe(viewer: Res<Viewer>, mut city: ResMut<CityView>, mut lighting: ResMu
     *lighting = MapLighting {
         ambient_occlusion: lighting.ambient_occlusion,
         shadows: lighting.shadows,
-        ..MapLighting::season(season)
+        ..viewer.time.lighting(season)
     };
 }
 
@@ -282,9 +341,11 @@ fn help(
         .and_then(|d| d.smoothed())
         .map_or((0., 0.), |fps| (fps, 1000. / fps.max(0.001)));
     let line = format!(
-        "{}  |  sun {:.0} deg  |  zoom {:.2}  |  shadows {} (H)  |  occlusion {} (O)  |  {:.0} fps ({:.1} ms)\n\
+        "{} / {}  |  {} {:.0} deg  |  zoom {:.2}  |  shadows {} (H)  |  occlusion {} (O)  |  {:.0} fps ({:.1} ms)\n\
          1-4 / Tab: season   WASD, drag: move   wheel, +/-: zoom   F12: screenshot",
         SEASONS[viewer.season].1,
+        viewer.time.name(),
+        if matches!(viewer.time, TimeOfDay::Night) { "moon" } else { "sun" },
         lighting.sun_elevation,
         cam.zoom,
         on(lighting.shadows),

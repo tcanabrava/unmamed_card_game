@@ -351,6 +351,19 @@ mod tests {
         Arc::new(GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap())
     }
     #[test]
+    fn night_follows_the_round_and_survives_loading() {
+        let data = data();
+        let mut game = Game::new(data.clone(), 1867);
+        assert!(!game.is_night());
+        game.start_round();
+        assert!(game.is_night());
+        let mut loaded = game.snapshot().unwrap().restore(data).unwrap();
+        assert!(loaded.is_night());
+        loaded.start_round();
+        assert!(!loaded.is_night());
+    }
+
+    #[test]
     fn every_phase_round_trips_and_continues_with_identical_rng_and_decks() {
         let data = data();
         let signature = data_signature(&data).unwrap();

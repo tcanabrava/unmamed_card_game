@@ -25,6 +25,8 @@ pub struct MapLighting {
     pub sky_color: Color,
     /// cd/m², as [`GlobalAmbientLight::brightness`].
     pub sky_brightness: f32,
+    /// Switches on the city’s illuminated windows.
+    pub city_lights: bool,
     pub shadows: bool,
     /// Darkens the sky light where buildings meet the ground and in narrow
     /// streets (screen-space ambient occlusion). Not on WebGL2/WebGPU.
@@ -56,8 +58,23 @@ impl MapLighting {
             sun_illuminance: lux,
             sky_color: sky,
             sky_brightness,
+            city_lights: false,
             shadows: true,
             ambient_occlusion: true,
+        }
+    }
+
+    /// A cool moon and dimmer sky for a night chosen by the host.
+    pub fn night(season: Season) -> Self {
+        Self {
+            sun_elevation: 32.,
+            sun_azimuth: 145.,
+            sun_color: Color::srgb(0.55, 0.69, 1.0),
+            sun_illuminance: 420.,
+            sky_color: Color::srgb(0.49, 0.62, 1.0),
+            sky_brightness: 95.,
+            city_lights: true,
+            ..Self::season(season)
         }
     }
 

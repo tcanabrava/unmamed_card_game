@@ -25,6 +25,12 @@ impl Game {
             .unwrap_or_else(|| id.to_string())
     }
 
+    /// Each round takes place in daylight or after dark, starting in daylight.
+    /// Derived from the round so loading a save restores the same time.
+    pub fn is_night(&self) -> bool {
+        self.round.max(1).is_multiple_of(2)
+    }
+
     pub fn season(&self) -> &Season {
         let len = self.data.config.season_length;
         let i = (self.round.max(1) - 1) / len;
