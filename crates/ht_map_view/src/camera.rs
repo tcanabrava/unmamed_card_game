@@ -136,18 +136,32 @@ pub fn drive_camera(
     cam.roof_height = Some(roof_height);
     let focus = (cam.focus - Vec2::Y * (navigation_height - roof_height) * tilt.tan())
         .extend(navigation_height);
-    camera.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
-    camera.look_at(focus, Vec3::Y);
+    let mut next = **camera;
+    next.translation = focus + Vec3::new(0.0, -tilt.sin(), tilt.cos()) * distance;
+    next.look_at(focus, Vec3::Y);
+    camera.set_if_neq(next);
 }
 
 /// Size before hierarchy propagation so newly spawned meshes never render at unit scale.
 pub fn size_markers(
     camera: Single<(&Camera, &Transform), With<CityCamera>>,
     cam: Res<CameraControl>,
-    mut markers: Query<(&MapMarker, &mut Transform, &mut Visibility), Without<CityCamera>>,
+    mut markers: Query<(Ref<MapMarker>, &mut Transform, &mut Visibility), Without<CityCamera>>,
+    mut previous: Local<Option<(Mat4, Option<Rect>, Transform, f32)>>,
 ) {
+    let view = (
+        camera.0.clip_from_view(),
+        camera.0.logical_viewport_rect(),
+        *camera.1,
+        cam.zoom,
+    );
+    let view_changed = *previous != Some(view);
+    *previous = Some(view);
     let global = GlobalTransform::from(*camera.1);
     for (marker, mut tf, mut visibility) in &mut markers {
+        if !view_changed && !marker.is_changed() && !tf.is_changed() && !visibility.is_changed() {
+            continue;
+        }
         if marker.role.marker_visible(cam.zoom)
             && let (Ok(point), Ok(unit)) = (
                 camera.0.world_to_viewport(&global, tf.translation),
@@ -156,10 +170,13 @@ pub fn size_markers(
                     .world_to_viewport(&global, tf.translation + Vec3::X),
             )
         {
-            tf.scale = Vec3::splat(marker_size(marker.role) / point.distance(unit).max(0.001));
-            *visibility = Visibility::Inherited;
+            let scale = Vec3::splat(marker_size(marker.role) / point.distance(unit).max(0.001));
+            if tf.scale != scale {
+                tf.scale = scale;
+            }
+            visibility.set_if_neq(Visibility::Inherited);
         } else {
-            *visibility = Visibility::Hidden;
+            visibility.set_if_neq(Visibility::Hidden);
         }
     }
 }

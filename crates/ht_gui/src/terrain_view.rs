@@ -303,7 +303,7 @@ pub(crate) fn update_street_preview(
     state: Res<UiState>,
     exploration: Res<Exploration>,
     mut terrain: ResMut<TerrainCache>,
-    mut buildings: Query<&mut RouteBuildings>,
+    mut buildings: BuildingClearance,
     motion: Option<Res<TravelMotion>>,
 ) {
     if motion.as_ref().is_some_and(|m| m.busy()) {
@@ -399,8 +399,8 @@ pub(crate) fn update_street_preview(
         )
     };
     // Fog remains above the paint; neither selection nor fading reveals unknown streets.
-    let corridor: Vec<_> = segments.iter().chain(&ride_segments).copied().collect();
-    clear_buildings_along(&mut buildings, &corridor, &exploration);
+    let corridor = segments.iter().chain(&ride_segments).copied();
+    buildings.update(corridor, |point| exploration.known(point));
     terrain.route_segments = segments;
     terrain.ride_segments = ride_segments;
     terrain.boarding_markers = boarding_markers;

@@ -29,7 +29,9 @@ pub struct TerrainExtension {
 
 impl MaterialExtension for TerrainExtension {
     fn fragment_shader() -> ShaderRef {
-        "embedded://ht_map_view/terrain.wesl".into()
+        bevy::asset::AssetPath::from_path_buf(bevy::asset::embedded_path!("terrain.wesl"))
+            .with_source("embedded")
+            .into()
     }
 }
 

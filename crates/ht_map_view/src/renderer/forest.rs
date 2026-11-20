@@ -5,9 +5,6 @@ use std::collections::BTreeMap;
 
 const TILE: f32 = 256.;
 
-#[derive(Component)]
-pub(crate) struct ForestStand;
-
 pub(crate) fn meshes(trees: &[Tree], season: Season) -> impl Iterator<Item = Mesh> {
     let mut stands = BTreeMap::<_, Stand>::new();
     for &tree in trees {
@@ -19,9 +16,9 @@ pub(crate) fn meshes(trees: &[Tree], season: Season) -> impl Iterator<Item = Mes
             .or_default()
             .tree(tree, season);
     }
-    stands
-        .into_values()
-        .map(|stand| crate::city_mesh(&stand.positions, &stand.normals, &stand.colors))
+    stands.into_values().map(|stand| {
+        super::building_fade::city_mesh(&stand.positions, &stand.normals, &stand.colors)
+    })
 }
 
 #[derive(Default)]

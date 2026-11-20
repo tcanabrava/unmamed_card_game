@@ -1,5 +1,4 @@
 //! Animate route clearance without changing surface geometry or recomputing normals.
-use crate::Exploration;
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use ht_terrain::baked::BakedMesh;
@@ -9,7 +8,7 @@ const CLEAR_ALPHA: f32 = 0.18;
 pub(crate) struct FadedBuildings;
 
 #[derive(Component)]
-pub struct RouteBuildings {
+pub(crate) struct RouteBuildings {
     pub baked: BakedMesh,
     pub mask: Vec<bool>,
     colors: Vec<[f32; 4]>,
@@ -177,41 +176,46 @@ pub fn city_mesh(positions: &[[f32; 3]], normals: &[[f32; 3]], colors: &[[f32; 4
     mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors.to_vec());
     mesh
 }
-/// Fades the buildings standing along the explored part of `segments`
-/// (a route's street polyline) and restores all others.
-pub fn clear_buildings_along(
-    buildings: &mut Query<&mut RouteBuildings>,
-    segments: &[[[f32; 3]; 2]],
-    exploration: &Exploration,
-) {
-    let known_segments: Vec<_> = segments
-        .iter()
-        .filter(|s| {
-            exploration.known(Vec2::new(s[0][0], s[0][1]))
-                && exploration.known(Vec2::new(s[1][0], s[1][1]))
-        })
-        .copied()
-        .collect();
-    for mut batch in buildings {
-        if known_segments.is_empty() {
-            if batch.mask.iter().any(|&faded| faded) {
-                batch.mask.fill(false);
-            }
-            continue;
-        }
-        let mask: Vec<_> = batch
-            .footprints
-            .iter()
-            .map(|&(centre, radius)| {
-                building_near_route(centre, radius, &known_segments, exploration)
+/// Controls building clearance along a route using the host's visibility policy.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct BuildingClearance<'w, 's> {
+    batches: Query<'w, 's, &'static mut RouteBuildings>,
+}
+
+impl BuildingClearance<'_, '_> {
+    /// Fades buildings near visible segments and restores the rest.
+    pub fn update(
+        &mut self,
+        segments: impl IntoIterator<Item = [[f32; 3]; 2]>,
+        is_known: impl Fn(Vec2) -> bool,
+    ) {
+        let known_segments: Vec<_> = segments
+            .into_iter()
+            .filter(|s| {
+                is_known(Vec2::new(s[0][0], s[0][1])) && is_known(Vec2::new(s[1][0], s[1][1]))
             })
             .collect();
-        if batch.mask == mask {
-            continue;
+        for mut batch in &mut self.batches {
+            if known_segments.is_empty() {
+                if batch.mask.iter().any(|&faded| faded) {
+                    batch.mask.fill(false);
+                }
+                continue;
+            }
+            let mask: Vec<_> = batch
+                .footprints
+                .iter()
+                .map(|&(centre, radius)| {
+                    building_near_route(centre, radius, &known_segments, &is_known)
+                })
+                .collect();
+            if batch.mask != mask {
+                batch.mask = mask;
+            }
         }
-        batch.mask = mask;
     }
 }
+
 fn segment_distance(p: Vec2, a: Vec2, b: Vec2) -> f32 {
     let d = b - a;
     let t = ((p - a).dot(d) / d.length_squared().max(0.0001)).clamp(0., 1.);
@@ -221,9 +225,9 @@ fn building_near_route(
     centre: Vec2,
     radius: f32,
     segments: &[[[f32; 3]; 2]],
-    exploration: &Exploration,
+    is_known: &impl Fn(Vec2) -> bool,
 ) -> bool {
-    exploration.known(centre)
+    is_known(centre)
         && segments.iter().any(|s| {
             segment_distance(
                 centre,
@@ -276,6 +280,7 @@ mod tests {
 #[cfg(test)]
 mod route_tests {
     use super::*;
+    use crate::Exploration;
     use crate::MapBounds;
     #[test]
     fn fading_tracks_the_corridor_and_restores_without_a_route() {
@@ -294,26 +299,26 @@ mod route_tests {
             Vec2::new(40., 15.),
             5.,
             &path,
-            &exploration
+            &|point| exploration.known(point)
         ));
         assert!(!building_near_route(
             Vec2::new(40., 40.),
             5.,
             &path,
-            &exploration
+            &|point| exploration.known(point)
         ));
         assert!(!building_near_route(
             Vec2::new(40., 15.),
             5.,
             &[],
-            &exploration
+            &|point| exploration.known(point)
         ));
         let hidden = [[[1000., 0., 1.], [1100., 0., 1.]]];
         assert!(!building_near_route(
             Vec2::new(1040., 10.),
             5.,
             &hidden,
-            &exploration
+            &|point| exploration.known(point)
         ));
         assert_eq!(
             segment_distance(Vec2::new(3., 4.), Vec2::ZERO, Vec2::ZERO),

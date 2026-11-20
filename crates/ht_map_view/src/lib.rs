@@ -20,7 +20,7 @@
 //!   building meshes (`CityView`).
 //! - [`exploration`]: what the player has seen (`Exploration`), the fog
 //!   plane over the rest, and its save format.
-//! - [`building_fade`]: vertex-coloured city meshes whose buildings fade
+//! - [`renderer::BuildingClearance`]: vertex-coloured city meshes whose buildings fade
 //!   smoothly out of the way of a route.
 //! - [`scene`]: the places the host describes (`MapScene`), kept as
 //!   retained entities, and their labels laid out on screen.
@@ -37,29 +37,22 @@
 //! - [`water`]: the animated water material.
 
 pub mod bounds;
-pub mod building_fade;
 pub mod camera;
-pub mod city;
 pub mod exploration;
-mod forest;
 pub mod layout;
-pub mod lighting;
 pub mod marker_icons;
 pub mod marker_mesh;
 pub mod markers;
 pub mod minimap;
 pub mod pacing;
 pub mod pointer;
+pub mod renderer;
 pub mod route_overlay;
 pub mod scene;
-pub mod terrain;
 pub mod travel;
-pub mod water;
 pub mod weather;
-mod windows;
 
 pub use bounds::*;
-pub use building_fade::*;
 pub use camera::*;
 pub use city::*;
 pub use exploration::*;
@@ -68,6 +61,7 @@ pub use lighting::*;
 pub use markers::*;
 pub use minimap::*;
 pub use pointer::*;
+pub use renderer::{BuildingClearance, city, lighting, terrain, water};
 pub use route_overlay::*;
 pub use scene::*;
 pub use travel::*;
@@ -117,11 +111,12 @@ pub struct MapViewPlugin;
 impl Plugin for MapViewPlugin {
     fn build(&self, app: &mut App) {
         use MapViewSystems::*;
-        bevy::asset::embedded_asset!(app, "water.wesl");
-        bevy::asset::embedded_asset!(app, "terrain.wesl");
-        app.add_plugins(MaterialPlugin::<water::WaterMaterial>::default())
-            .add_plugins(MaterialPlugin::<terrain::TerrainMaterial>::default())
-            .init_resource::<CameraControl>()
+        use renderer::{
+            animate_route_buildings, apply_lighting, fit_shadows_to_zoom, prepare_windows,
+            setup_sun, update_city, update_window_visibility,
+        };
+        renderer::register_materials(app);
+        app.init_resource::<CameraControl>()
             .init_resource::<CityView>()
             .init_resource::<Exploration>()
             .init_resource::<FogView>()
@@ -153,7 +148,9 @@ impl Plugin for MapViewPlugin {
                         draw_route_overlay,
                         draw_weather,
                         apply_lighting,
-                        windows::update_visibility.after(LoadCity),
+                        (prepare_windows, update_window_visibility)
+                            .chain()
+                            .after(LoadCity),
                         fit_shadows_to_zoom,
                     )
                         .in_set(Overlays),

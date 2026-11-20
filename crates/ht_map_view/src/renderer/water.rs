@@ -13,7 +13,9 @@ pub struct WaterExtension {
 }
 impl MaterialExtension for WaterExtension {
     fn fragment_shader() -> ShaderRef {
-        "embedded://ht_map_view/water.wesl".into()
+        bevy::asset::AssetPath::from_path_buf(bevy::asset::embedded_path!("water.wesl"))
+            .with_source("embedded")
+            .into()
     }
 }
 pub fn material() -> WaterMaterial {

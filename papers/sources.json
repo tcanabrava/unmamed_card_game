@@ -6,6 +6,27 @@
       "url": "https://arxiv.org/pdf/2312.01508v2",
       "file": "CityGen-2312.01508v2.pdf",
       "sha256": "9f6be37b8a5d35bd27b9d2b52131ef972ee247353bdf78ae0986267ad40fcb49"
+    },
+    {
+      "title": "NightLighting: a nocturnal urban illumination approach",
+      "year": 2013,
+      "url": "https://diglib.eg.org/server/api/core/bitstreams/1b0e732a-3e9e-45ce-84c7-220f56e6e58a/content",
+      "file": "NightLighting-2013.pdf",
+      "sha256": "2a36348c137a4b2d4c08e4f1e8dfaff195a7f44b634791fe5186f6cc2b436684"
+    },
+    {
+      "title": "Procedural Window Lighting Effects for Real-Time City Rendering",
+      "year": 2015,
+      "url": "https://leiy.cc/publications/procwin/procwin.pdf",
+      "file": "Procedural-Window-Lighting-2015.pdf",
+      "sha256": "786081aa6f8cc8effa5fcaab6dfa3cca7688a38f8a248ffcda5d7ac958b180f5"
+    },
+    {
+      "title": "Rendering Night Cities",
+      "year": 2025,
+      "url": "https://cescg.org/wp-content/uploads/2025/04/Hlavova-Rendering-Night-Cities.pdf",
+      "file": "Rendering-Night-Cities-2025.pdf",
+      "sha256": "135592c6c6affb28910f0737ef5939b7c265fecf6f22173d0975b7be20bd35d0"
     }
   ]
 }

@@ -119,7 +119,9 @@ pub fn position_moving_player(
 ) {
     if let Some(position) = motion.position {
         for mut transform in &mut markers {
-            transform.translation = position;
+            if transform.translation != position {
+                transform.translation = position;
+            }
         }
     }
 }

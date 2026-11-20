@@ -1,6 +1,7 @@
 //! Per-run, per-city exploration and its fog. The host reveals around the
 //! player with `Exploration::reveal`; camera movement never reveals terrain.
-use crate::{CameraControl, CityCamera, CityView, MapBounds, RouteBuildings};
+use crate::{CameraControl, CityCamera, CityView, MapBounds};
+use crate::renderer::CityBatchVisibility;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
 use bevy::image::ImageSampler;
@@ -233,10 +234,7 @@ pub(crate) fn cull_fogged_stands(
     city: Res<CityView>,
     images: Res<Assets<Image>>,
     camera: Query<&Transform, With<CityCamera>>,
-    mut batches: Query<
-        (&Aabb, &mut Visibility),
-        Or<(With<RouteBuildings>, With<crate::forest::ForestStand>)>,
-    >,
+    mut batches: CityBatchVisibility,
     mut previous: Local<Option<(u64, u64, f32, Option<MapBounds>, Option<Vec3>)>>,
 ) {
     let eye = camera.single().ok().map(|camera| camera.translation);
@@ -254,16 +252,11 @@ pub(crate) fn cull_fogged_stands(
                 .and_then(|image| image.data.as_deref()),
         )
         .zip(eye);
-    for (batch, mut visibility) in &mut batches {
-        let hidden = mask.is_some_and(|((bounds, pixels), eye)| {
-            covered_by_fog(*batch, bounds, pixels, fog.height, eye)
-        });
-        visibility.set_if_neq(if hidden {
-            Visibility::Hidden
-        } else {
-            Visibility::Inherited
-        });
-    }
+    batches.cull(|batch| {
+        mask.is_some_and(|((bounds, pixels), eye)| {
+            covered_by_fog(batch, bounds, pixels, fog.height, eye)
+        })
+    });
 }
 
 fn covered_by_fog(batch: Aabb, bounds: MapBounds, pixels: &[u8], height: f32, eye: Vec3) -> bool {

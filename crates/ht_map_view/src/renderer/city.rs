@@ -1,7 +1,9 @@
 //! A baked city (`ht_terrain::baked`) as Bevy meshes: ground, water and
 //! buildings in a season's colours. The host only says which city.
-use crate::terrain::{TerrainMaterial, material as terrain_material, surface_image};
-use crate::{MapBounds, RouteBuildings, city_mesh, empty_city_mesh, world};
+use super::building_fade::{FadedBuildings, RouteBuildings, city_mesh, empty_city_mesh};
+use super::terrain::{TerrainMaterial, material as terrain_material, surface_image};
+use super::{forest, water};
+use crate::{MapBounds, world};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::image::ImageSampler;
@@ -48,13 +50,34 @@ pub struct CityView {
 #[derive(Component)]
 pub struct CityTerrain;
 
+#[derive(Component)]
+struct CullableCityBatch;
+
+/// Applies an external occlusion test to the building and forest batches.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct CityBatchVisibility<'w, 's> {
+    batches: Query<'w, 's, (&'static Aabb, &'static mut Visibility), With<CullableCityBatch>>,
+}
+
+impl CityBatchVisibility<'_, '_> {
+    pub(crate) fn cull(&mut self, mut occluded: impl FnMut(Aabb) -> bool) {
+        for (bounds, mut visibility) in &mut self.batches {
+            visibility.set_if_neq(if occluded(*bounds) {
+                Visibility::Hidden
+            } else {
+                Visibility::Inherited
+            });
+        }
+    }
+}
+
 /// The material stores a city is drawn with.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct CityMaterials<'w, 's> {
     standard: ResMut<'w, Assets<StandardMaterial>>,
     terrain: ResMut<'w, Assets<TerrainMaterial>>,
-    water: ResMut<'w, Assets<crate::water::WaterMaterial>>,
-    water_handle: Local<'s, Option<Handle<crate::water::WaterMaterial>>>,
+    water: ResMut<'w, Assets<water::WaterMaterial>>,
+    water_handle: Local<'s, Option<Handle<water::WaterMaterial>>>,
 }
 
 pub fn update_city(
@@ -158,11 +181,6 @@ pub fn update_city(
         perceptual_roughness: 0.9,
         ..default()
     });
-    let window_material = materials.standard.add(StandardMaterial {
-        unlit: true,
-        base_color: Color::srgb(1., 0.75, 0.35),
-        ..default()
-    });
     let faded_material = materials.standard.add(StandardMaterial {
         base_color: Color::WHITE,
         alpha_mode: AlphaMode::Blend,
@@ -183,7 +201,7 @@ pub fn update_city(
             ..
         } = &mut materials;
         let material = water_handle
-            .get_or_insert_with(|| water.add(crate::water::material()))
+            .get_or_insert_with(|| water.add(water::material()))
             .clone();
         commands.spawn((
             CityTerrain,
@@ -246,28 +264,13 @@ pub fn update_city(
         } else if let Some(bounds) =
             Aabb::enclosing(baked.positions.iter().copied().map(Vec3::from_array))
         {
-            if let Some(windows) = crate::windows::mesh(&baked) {
-                let handle = meshes.add(windows);
-                commands.spawn((
-                    CityTerrain,
-                    crate::windows::LitWindows,
-                    ChildOf(entity),
-                    Visibility::Hidden,
-                    Mesh3d(handle.clone()),
-                    MeshMaterial3d(window_material.clone()),
-                    Transform::default(),
-                    Pickable::IGNORE,
-                    bevy::light::NotShadowCaster,
-                ));
-                handles.push(handle);
-            }
             let faded = meshes.add(empty_city_mesh());
             commands.spawn((
                 CityTerrain,
                 ChildOf(entity),
                 bounds,
                 Visibility::Hidden,
-                crate::building_fade::FadedBuildings,
+                FadedBuildings,
                 Mesh3d(faded.clone()),
                 MeshMaterial3d(faded_material.clone()),
                 Transform::default(),
@@ -280,18 +283,19 @@ pub fn update_city(
             // the whole city three times a frame.
             commands.entity(entity).insert((
                 bounds,
+                CullableCityBatch,
                 RouteBuildings::new(baked, colors, handle.clone(), faded.clone()),
             ));
             handles.push(faded);
         }
         handles.push(handle);
     }
-    for mesh in crate::forest::meshes(&city.trees, season) {
+    for mesh in forest::meshes(&city.trees, season) {
         let bounds = mesh.get_aabb().expect("forest stand has vertices");
         let handle = meshes.add(mesh);
         commands.spawn((
             CityTerrain,
-            crate::forest::ForestStand,
+            CullableCityBatch,
             bounds,
             Mesh3d(handle.clone()),
             MeshMaterial3d(building_material.clone()),
@@ -303,7 +307,7 @@ pub fn update_city(
     view.meshes = handles;
     view.terrain_material = Some(ground_material);
     view.surface = Some(surface);
-    view.materials = vec![building_material, faded_material, window_material];
+    view.materials = vec![building_material, faded_material];
     view.materials.extend(road_material);
     view.image = Some(image);
     view.loaded = Some(key);

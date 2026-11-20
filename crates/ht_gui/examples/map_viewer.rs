@@ -88,6 +88,7 @@ struct Viewer {
     shots: u32,
     fitted: u64,
     zoom: f32,
+    focus: Option<Vec2>,
     screenshot: Option<String>,
     frame: u32,
 }
@@ -99,6 +100,7 @@ fn main() {
     let mut season = 0;
     let mut time = TimeOfDay::Day;
     let mut zoom: f32 = 1.0;
+    let mut focus = None;
     let mut chapter = 0;
     let mut screenshot = None;
     let mut shadows = true;
@@ -114,6 +116,15 @@ fn main() {
                     .iter()
                     .position(|(_, id)| *id == name)
                     .unwrap_or_else(|| usage(&format!("unknown season {name}")));
+            }
+            "--focus" => {
+                let coordinates = value();
+                let (x, y) = coordinates.split_once(',').unwrap_or_else(|| usage("use --focus X,Y"));
+                let coordinate = |part: &str| {
+                    part.parse::<f32>().ok().filter(|v| v.is_finite())
+                        .unwrap_or_else(|| usage("bad --focus coordinate"))
+                };
+                focus = Some(ht_map_view::world([coordinate(x), coordinate(y)]));
             }
             "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
             "--chapter" => chapter = value().parse().unwrap_or_else(|_| usage("bad --chapter")),
@@ -181,6 +192,7 @@ fn main() {
             shots: 0,
             fitted: 0,
             zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            focus,
             screenshot,
             frame: 0,
         })
@@ -206,7 +218,7 @@ fn usage(error: &str) -> ! {
         eprintln!("{error}\n");
     }
     eprintln!(
-        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
+        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--focus X,Y] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
     );
     std::process::exit(if error.is_empty() { 0 } else { 2 })
 }
@@ -278,7 +290,7 @@ fn fit_camera(city: Res<CityView>, mut viewer: ResMut<Viewer>, mut cam: ResMut<C
     };
     viewer.fitted = city.revision;
     cam.bounds = Some(bounds);
-    cam.focus = (bounds.min + bounds.max) * 0.5;
+    cam.focus = viewer.focus.unwrap_or((bounds.min + bounds.max) * 0.5);
     cam.ground_height = city.navigation_height;
     cam.focus_height = city.navigation_height;
     cam.zoom = viewer.zoom;
