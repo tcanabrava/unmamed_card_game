@@ -30,57 +30,10 @@ def download(url, target, refresh=False):
     temporary.replace(target)
 
 
-def prepare(refresh=False):
-    import numpy as np
+def extract_geometry(osm_path, project, inside, scale):
     import osmium
-    import rasterio
-    from rasterio.transform import from_bounds
-    from rasterio.vrt import WarpedVRT
-    from rasterio.enums import Resampling
-    RAW.mkdir(parents=True, exist_ok=True)
-    download(CATALOG, RAW / 'lidar-2024-catalog.json', refresh)
-    download(OSM, RAW / 'luxembourg.osm.pbf', refresh)
-    city = json.loads((ROOT / 'real_maps/legacy_game_city.json').read_text())
-    centre = next(d['pos'] for d in city['districts'] if d['id'] == 'ville_haute')
-    shift = [(6.1300-LON0)*K-centre[0], (LAT0-49.6110)*K*1.54-centre[1]]
-    origin = [min(n['pos'][i] for n in city['nodes'])-450 for i in range(2)]
-    end = [max(n['pos'][i] for n in city['nodes'])+450 for i in range(2)]
-    step = 12.
-    width, height = [math.ceil((end[i]-origin[i])/step)+1 for i in range(2)]
-    end = [origin[0]+step*(width-1), origin[1]+step*(height-1)]
-    def project(lon, lat):
-        return [round((lon-LON0)*K-shift[0], 3), round((LAT0-lat)*K*1.54-shift[1], 3)]
-    def inside(p):
-        return all(origin[i] <= p[i] <= end[i] for i in range(2))
-    west = LON0+(origin[0]+shift[0])/K
-    east = LON0+(end[0]+shift[0])/K
-    north = LAT0-(origin[1]+shift[1])/(K*1.54)
-    south = LAT0-(end[1]+shift[1])/(K*1.54)
-    # DTM grid samples sit at the endpoints, not at half a cell offset.
-    dx=(east-west)/(width-1);dy=(north-south)/(height-1)
-    transform = from_bounds(west-dx/2, south-dy/2, east+dx/2, north+dy/2, width, height)
-    catalog = json.loads((RAW / 'lidar-2024-catalog.json').read_text())
-    dtm_url = next(r['url'] for r in catalog['resources'] if r['title']=='mnt-cog-lidar2024.tif')
-    crop=RAW/'luxembourg-dtm.tif'
-    if not crop.exists() or refresh:
-        # COG range requests and overviews fetch only the city crop, not 40 GB.
-        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_TIMEOUT='90'):
-            with rasterio.open(dtm_url) as source:
-                with WarpedVRT(source, crs='EPSG:4326', transform=transform, width=width, height=height,
-                               resampling=Resampling.bilinear, nodata=-9999.) as vrt:
-                    heights=vrt.read(1)
-        with rasterio.open(crop,'w',driver='GTiff',width=width,height=height,count=1,
-                           dtype='float32',crs='EPSG:4326',transform=transform,nodata=-9999.,compress='deflate') as dest:
-            dest.write(heights.astype('float32'),1)
-    with rasterio.open(crop) as source:
-        if source.shape!=(height,width) or not source.transform.almost_equals(transform):
-            raise ValueError('Cached DTM registration changed; run with --refresh')
-        elevations=source.read(1)
-    valid=np.isfinite(elevations)&(elevations>0)&(elevations<1000)
-    if not valid.all():
-        raise ValueError(f'DTM has {int((~valid).sum())} missing cells in the game extent; refusing fabricated elevations')
+
     roads, buildings, places, land = [], [], [], []
-    scale=K/(111320.*math.cos(math.radians(49.61)))
     def numeric(value, default):
         try:
             return float(str(value).split(';')[0].removesuffix(' m').replace(',','.'))
@@ -133,7 +86,60 @@ def prepare(refresh=False):
                 else:
                     land.append({'kind':kind,'rings':rings})
     handler=Handler()
-    handler.apply_file(str(RAW/'luxembourg.osm.pbf'),locations=True,idx='flex_mem')
+    handler.apply_file(str(osm_path),locations=True,idx='flex_mem')
+    return roads, buildings, places, land
+
+
+def prepare(refresh=False):
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_bounds
+    from rasterio.vrt import WarpedVRT
+    from rasterio.enums import Resampling
+    RAW.mkdir(parents=True, exist_ok=True)
+    download(CATALOG, RAW / 'lidar-2024-catalog.json', refresh)
+    download(OSM, RAW / 'luxembourg.osm.pbf', refresh)
+    city = json.loads((ROOT / 'real_maps/legacy_game_city.json').read_text())
+    centre = next(d['pos'] for d in city['districts'] if d['id'] == 'ville_haute')
+    shift = [(6.1300-LON0)*K-centre[0], (LAT0-49.6110)*K*1.54-centre[1]]
+    origin = [min(n['pos'][i] for n in city['nodes'])-450 for i in range(2)]
+    end = [max(n['pos'][i] for n in city['nodes'])+450 for i in range(2)]
+    step = 12.
+    width, height = [math.ceil((end[i]-origin[i])/step)+1 for i in range(2)]
+    end = [origin[0]+step*(width-1), origin[1]+step*(height-1)]
+    def project(lon, lat):
+        return [round((lon-LON0)*K-shift[0], 3), round((LAT0-lat)*K*1.54-shift[1], 3)]
+    def inside(p):
+        return all(origin[i] <= p[i] <= end[i] for i in range(2))
+    west = LON0+(origin[0]+shift[0])/K
+    east = LON0+(end[0]+shift[0])/K
+    north = LAT0-(origin[1]+shift[1])/(K*1.54)
+    south = LAT0-(end[1]+shift[1])/(K*1.54)
+    # DTM grid samples sit at the endpoints, not at half a cell offset.
+    dx=(east-west)/(width-1);dy=(north-south)/(height-1)
+    transform = from_bounds(west-dx/2, south-dy/2, east+dx/2, north+dy/2, width, height)
+    catalog = json.loads((RAW / 'lidar-2024-catalog.json').read_text())
+    dtm_url = next(r['url'] for r in catalog['resources'] if r['title']=='mnt-cog-lidar2024.tif')
+    crop=RAW/'luxembourg-dtm.tif'
+    if not crop.exists() or refresh:
+        # COG range requests and overviews fetch only the city crop, not 40 GB.
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_TIMEOUT='90'):
+            with rasterio.open(dtm_url) as source:
+                with WarpedVRT(source, crs='EPSG:4326', transform=transform, width=width, height=height,
+                               resampling=Resampling.bilinear, nodata=-9999.) as vrt:
+                    heights=vrt.read(1)
+        with rasterio.open(crop,'w',driver='GTiff',width=width,height=height,count=1,
+                           dtype='float32',crs='EPSG:4326',transform=transform,nodata=-9999.,compress='deflate') as dest:
+            dest.write(heights.astype('float32'),1)
+    with rasterio.open(crop) as source:
+        if source.shape!=(height,width) or not source.transform.almost_equals(transform):
+            raise ValueError('Cached DTM registration changed; run with --refresh')
+        elevations=source.read(1)
+    valid=np.isfinite(elevations)&(elevations>0)&(elevations<1000)
+    if not valid.all():
+        raise ValueError(f'DTM has {int((~valid).sum())} missing cells in the game extent; refusing fabricated elevations')
+    scale=K/(111320.*math.cos(math.radians(49.61)))
+    roads, buildings, places, land = extract_geometry(RAW/'luxembourg.osm.pbf', project, inside, scale)
     result={'version':1,'origin':origin,'step':step,'width':width,'height':height,
             'heights_m':[round(float(v),2) for v in elevations.flat],
             'vertical_scale':scale,'datum_m':float(np.floor(elevations.min()/10)*10),

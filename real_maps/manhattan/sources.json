@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "projection": {
+    "K": 35087.44314390132,
+    "lat0": 40.75,
+    "lon0": -74.01,
+    "y_scale": 1.3198203075121806,
+    "shift": [
+      0.0,
+      0.0
+    ]
+  },
+  "bbox_wgs84": [
+    -74.01,
+    40.73,
+    -73.987,
+    40.75
+  ],
+  "prepared_sha256": "dd84fd8cbad2e7a58ac760dc3b02e171fc4d4f552caf9e4692493cb02127d288",
+  "osm_source": "https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf",
+  "osm_license": "ODbL-1.0",
+  "osm_sha256": "dccb5cee6c7c3b852d0dddabc24d006d90a8b750b4aac9abbecc76dc6b86d97d",
+  "elevation_source": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-74.012,40.728,-73.985,40.752&bboxSR=4326&imageSR=4326&size=280,320&format=tiff&pixelType=F32&f=image",
+  "elevation_sha256": "3816b94535d07db1dc23e4cad696bf4a9909fe833feb9b91d568319203c6d77f",
+  "counts": {
+    "roads": 13361,
+    "buildings": 5811,
+    "places": 2839,
+    "land": 353
+  },
+  "elevation_credit": "USGS 3DEP"
+}

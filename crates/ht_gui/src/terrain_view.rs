@@ -83,6 +83,7 @@ pub(crate) fn update_terrain(
     mut cache: ResMut<TerrainCache>,
     mut city: ResMut<CityView>,
     mut lighting: ResMut<ht_map_view::MapLighting>,
+    mut attribution: Query<&mut TranslatedText, With<crate::setup::MapAttribution>>,
 ) {
     let map = state.game.map();
     let key = (
@@ -104,6 +105,12 @@ pub(crate) fn update_terrain(
         return;
     }
     let fingerprint = map_fingerprint(map);
+    if let Ok(mut label) = attribution.single_mut() {
+        label.0 = match city_elevation_credit(fingerprint) {
+            Some(source) => msg("map-attribution-with-elevation").arg("source", source),
+            None => msg("map-attribution"),
+        };
+    }
     let bytes = city_bytes(fingerprint).unwrap_or_else(|| panic!(
         "No baked city for map {}. Rebuild with HT_CITY_DATA pointing to the data directory used by --data.", map.id
     ));
@@ -309,12 +316,16 @@ pub(crate) fn update_street_preview(
     if motion.as_ref().is_some_and(|m| m.busy()) {
         return;
     }
-    if terrain.route_key.as_ref().is_some_and(|(from, to, fog, mode)| {
-        from == &state.game.position
-            && to == &state.inspected
-            && *fog == exploration.revision
-            && *mode == state.game.travel_mode
-    }) {
+    if terrain
+        .route_key
+        .as_ref()
+        .is_some_and(|(from, to, fog, mode)| {
+            from == &state.game.position
+                && to == &state.inspected
+                && *fog == exploration.revision
+                && *mode == state.game.travel_mode
+        })
+    {
         return;
     }
     terrain.route_key = Some((

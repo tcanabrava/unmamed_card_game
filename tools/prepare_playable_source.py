@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extract walking topology and building identities from the cached OSM snapshot; no downloads."""
-import hashlib, json, math
+import argparse, hashlib, json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def walkable(tags):
@@ -10,13 +10,11 @@ def walkable(tags):
     if foot in {'no','private','use_sidepath'}: return False
     if foot not in {'yes','designated','permissive'} and (tags.get('access') in {'no','private','customers'} or highway=='cycleway'): return False
     return tags.get('tunnel')!='yes'
-def main():
+def prepare(source_dir, real_path, raw_path):
     import osmium
-    source=json.loads((ROOT/'real_maps/sources.json').read_text())
-    real_path=ROOT/'real_maps/luxembourg.json'
+    source=json.loads((source_dir/'sources.json').read_text())
     if hashlib.sha256(real_path.read_bytes()).hexdigest()!=source['prepared_sha256']:
         raise ValueError('prepared GIS cache disagrees with sources.json')
-    raw_path=ROOT/'real_maps/raw/luxembourg.osm.pbf'
     with raw_path.open('rb') as raw:
         if hashlib.file_digest(raw,'sha256').hexdigest()!=source['osm_sha256']:
             raise ValueError('raw OSM cache disagrees with sources.json')
@@ -51,8 +49,17 @@ def main():
                 holes=[[project(n.lon,n.lat) for n in inner][:-1] for inner in area.inner_rings(outer)]
                 identifier=('way/' if area.from_way() else 'relation/')+str(area.orig_id())
                 buildings.append({'id':identifier,'rings':[ring]+holes,'tags':{k:v for k,v in tags.items() if k in {'name','building','amenity','shop','tourism','addr:street','addr:housenumber'}}})
-    Handler().apply_file(str(ROOT/'real_maps/raw/luxembourg.osm.pbf'),locations=True,idx='flex_mem')
+    Handler().apply_file(str(raw_path),locations=True,idx='flex_mem')
     result={'version':1,'osm_sha256':source['osm_sha256'],'prepared_sha256':source['prepared_sha256'],'scale':real['vertical_scale'],'rail_barriers':rail_barriers,'entrances':entrances,'roads':roads,'buildings':sorted(buildings,key=lambda b:b['id'])}
-    (ROOT/'real_maps/playable_source.json').write_text(json.dumps(result,separators=(',',':'),ensure_ascii=False)+'\n')
+    (source_dir/'playable_source.json').write_text(json.dumps(result,separators=(',',':'),ensure_ascii=False)+'\n')
     print(f'{len(roads)} walking segments; {len(buildings)} building footprints')
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--city-dir', type=Path)
+    parser.add_argument('--osm', type=Path)
+    args = parser.parse_args()
+    if (args.city_dir is None) != (args.osm is None):
+        parser.error('--city-dir and --osm are required together')
+    source_dir = args.city_dir or ROOT / 'real_maps'
+    real_path = source_dir / ('terrain.json' if args.city_dir else 'luxembourg.json')
+    prepare(source_dir, real_path, args.osm or ROOT / 'real_maps/raw/luxembourg.osm.pbf')

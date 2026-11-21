@@ -20,5 +20,6 @@ fluent = "0.16"
 fluent_content = "0.0.5"
 
 [build-dependencies]
+serde_json.workspace = true
 ht_core.workspace = true
 ht_terrain.workspace = true

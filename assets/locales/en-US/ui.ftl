@@ -9,7 +9,6 @@ ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university
     Based on the Student vs System board game for the University of Luxembourg.
 ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration = Built with Rust and Bevy.
     Map data © OpenStreetMap contributors (ODbL).
-    Elevation: Administration du cadastre et de la topographie, Luxembourg (CC0).
     Type: DejaVu Sans (DejaVu / Bitstream Vera licence).
 ui-all-student-countries-and-flags-are-fictional = All student countries and flags are fictional.
 ui-resume = Resume
@@ -261,7 +260,8 @@ mode-walk = walk
 mode-bus = bus
 mode-tram = tram
 mode-train = train
-map-attribution = © OpenStreetMap contributors · openstreetmap.org/copyright | Elevation: ACT Luxembourg (CC0)
+map-attribution = © OpenStreetMap contributors · openstreetmap.org/copyright
+map-attribution-with-elevation = © OpenStreetMap contributors · openstreetmap.org/copyright | Elevation: { $source }
 map-home = ⌂ home
 map-exit = ⚑ exit
 map-police = ◆ POLICE

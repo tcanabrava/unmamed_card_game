@@ -4,7 +4,7 @@
 Only the Python standard library is needed after prepare_playable_source.py.
 The map seed selects a reproducible catalogue at build time, separately from game dice.
 """
-import argparse, collections, hashlib, heapq, json, math
+import argparse, collections, hashlib, heapq, json, math, re, shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def dist(a,b):return math.dist(a,b)
@@ -66,13 +66,55 @@ def dijkstra(graph,start):
             if value<costs.get(other,math.inf):costs[other]=value;prev[other]=(node,edge);heapq.heappush(heap,(value,other))
     return costs,prev
 
-def generate(seed=1867,check=False):
-    source=json.loads((ROOT/'real_maps/playable_source.json').read_text());scale=source['scale']
-    manifest=json.loads((ROOT/'real_maps/sources.json').read_text())
+PURPOSES = {
+    'restaurant':'restaurant','fast_food':'restaurant','cafe':'restaurant','bar':'bar','pub':'bar',
+    'university':'university','college':'university','school':'university','supermarket':'restaurant',
+    'train_station':'hub','office':'job','commercial':'job','retail':'job','apartments':'residence',
+    'residential':'residence','house':'cheap_residence','dormitory':'residence',
+}
+
+
+def pois_in_building(rings, grid, cell):
+    ring = rings[0]
+    low = [math.floor(min(p[axis] for p in ring) / cell) for axis in range(2)]
+    high = [math.floor(max(p[axis] for p in ring) / cell) for axis in range(2)]
+    for x in range(low[0], high[0] + 1):
+        for y in range(low[1], high[1] + 1):
+            for place in grid[x, y]:
+                if solid(place['position'], rings):
+                    yield place
+
+
+def write_campaign(template, output, city_id, city_name):
+    output.mkdir(parents=True, exist_ok=True)
+    (output/'maps').mkdir(exist_ok=True)
+    for file in template.glob('*.json'):
+        shutil.copyfile(file, output/file.name)
+    for file in (template/'maps').glob('*.json'):
+        chapter = json.loads(file.read_text())
+        chapter['city'] = city_id
+        chapter['intro'] = f'Continue your student campaign in {city_name}.'
+        (output/'maps'/file.name).write_text(json.dumps(chapter, indent=2) + '\n')
+
+
+def generate(seed=1867, check=False, city_dir=None, output=None, city_id=None, city_name=None):
+    custom = city_dir is not None
+    source_dir = city_dir if custom else ROOT/'real_maps'
+    template = ROOT/'assets/data'
+    output = output if custom else template
+    source=json.loads((source_dir/'playable_source.json').read_text());scale=source['scale']
+    manifest=json.loads((source_dir/'sources.json').read_text())
     if any(source.get(k)!=manifest[k] for k in ['osm_sha256','prepared_sha256']):
         raise ValueError('playable source registration is stale; rerun prepare_playable_source.py')
     legacy=json.loads((ROOT/'real_maps/legacy_game_city.json').read_text())
-    real=json.loads((ROOT/'real_maps/luxembourg.json').read_text())
+    real_path=source_dir/('terrain.json' if custom else 'luxembourg.json')
+    real=json.loads(real_path.read_text())
+    districts = legacy['districts']
+    if custom:
+        if output.resolve() == template.resolve():
+            raise ValueError('choose a separate directory for the generated campaign')
+        crop_centre = [real['origin'][i] + (real[k]-1)*real['step']/2 for i,k in enumerate(('width','height'))]
+        districts = [{'id':'district','name':city_name,'pos':crop_centre,'style':'urban'}]
     heights={tuple(b['rings'][0][0]):b['height'] for b in real['buildings']}
     def elevation(p):
         x=max(0.,min(real['width']-1.,(p[0]-real['origin'][0])/real['step']));y=max(0.,min(real['height']-1.,(p[1]-real['origin'][1])/real['step']))
@@ -80,7 +122,7 @@ def generate(seed=1867,check=False):
         at=lambda x,y:real['heights_m'][y*real['width']+x]
         z=(at(x0,y0)*(1-(x-x0))+at(x1,y0)*(x-x0))*(1-(y-y0))+(at(x0,y1)*(1-(x-x0))+at(x1,y1)*(x-x0))*(y-y0)
         return (z-real['datum_m'])*real['vertical_scale']
-    anchors=json.loads((ROOT/'real_maps/game_anchors.json').read_text())
+    anchors={} if custom else json.loads((ROOT/'real_maps/game_anchors.json').read_text())
     places={p['id']:p for p in real['places']}
     roads=source['roads'];graph=collections.defaultdict(list);positions={}
     for i,r in enumerate(roads):
@@ -94,6 +136,8 @@ def generate(seed=1867,check=False):
             for n,_,_ in graph[q.pop()]:
                 if n in remaining:remaining.remove(n);component.add(n);q.append(n)
         components.append(component)
+    if not components:
+        raise ValueError('crop has no connected walking streets')
     component=max(components,key=len)
     # Spatial buckets find nearby street segments without joining geometric crossings.
     grid=collections.defaultdict(list);cell=30.
@@ -104,6 +148,11 @@ def generate(seed=1867,check=False):
     obstacles=ObstacleIndex([b['rings'] for b in source['buildings']]+[land['rings'] for land in real['land'] if land['kind']=='water'],source.get('rail_barriers',[]))
     candidates=[];rejected=0
     entrances={tuple(e['position']):e for e in source.get('entrances',[])}
+    poi_grid = collections.defaultdict(list)
+    if custom:
+        for place in real['places']:
+            x,y=place['position']
+            poi_grid[math.floor(x/cell),math.floor(y/cell)].append(place)
     for building in source['buildings']:
         ring=building['rings'][0];best=None
         mapped=[entrances[tuple(p)] for p in ring if tuple(p) in entrances]
@@ -121,37 +170,66 @@ def generate(seed=1867,check=False):
             if best is not None:access_kind=kind;break
         if best is None:continue
         centre=[sum(p[i] for p in ring)/len(ring) for i in range(2)]
-        tags=building['tags'];kind=tags.get('amenity',tags.get('shop',tags.get('building','')))
-        purpose={'restaurant':'restaurant','fast_food':'restaurant','cafe':'restaurant','bar':'bar','pub':'bar','university':'university','college':'university','school':'university','supermarket':'restaurant','train_station':'hub','office':'job','commercial':'job','retail':'job','apartments':'residence','residential':'residence','house':'cheap_residence','dormitory':'residence'}.get(kind,'job')
-        name=tags.get('name');fictional=not bool(name)
+        tags=building['tags']
+        if custom:
+            for place in pois_in_building(building['rings'], poi_grid, cell):
+                use = PURPOSES.get(place['kind'])
+                if use:
+                    tags = {**tags, 'name': place['name'], 'amenity': place['kind']}
+                    break
+        kind=tags.get('amenity',tags.get('shop',tags.get('building','')))
+        purpose=PURPOSES.get(kind,'job')
+        name=tags.get('name');fictional=not bool(name) or (custom and kind not in PURPOSES)
         if not name:
             street=tags.get('addr:street','');number=tags.get('addr:housenumber','');address=f'{number} {street}'.strip()
             name=f'{purpose.replace("_"," ").title()} · {address or building["id"]} (game venue)'
         candidates.append({'source':building,'centre':centre,'best':best,'access_kind':access_kind,'kind':purpose,'name':name,'fictional':fictional})
     # Preserve only narrative references and reviewed landmarks, assigning each a unique real footprint.
     required=set(anchors)
-    for path in (ROOT/'assets/data/maps').glob('*.json'):
+    first_chapter = json.loads((template/'config.json').read_text())['maps'][0]
+    start_id = json.loads((template/'maps'/f'{first_chapter}.json').read_text())['start']
+    for path in (template/'maps').glob('*.json'):
         chapter=json.loads(path.read_text());required.update(chapter[k] for k in ['start','exit','police_start','politician_start']);required.update(chapter.get('enemies',{}))
     old={n['id']:n for n in legacy['nodes']}
     for kind in ['friend','residence','cheap_residence','abandoned','bridge','restaurant','job','university']:
         required.add(next(n['id'] for n in legacy['nodes'] if n['type']==kind))
     used=set();chosen=[]
+    if len(candidates) < 150:
+        raise ValueError(f'crop has only {len(candidates)} usable buildings; 150 are required for all difficulties')
+    rank=lambda c:int.from_bytes(hashlib.sha256(f'{seed}:{c["source"]["id"]}'.encode()).digest()[:8],'big')
+    if custom and not check:
+        write_campaign(template, output, city_id, city_name)
+        (output/'cities').mkdir(exist_ok=True)
+        (output/'audits').mkdir(exist_ok=True)
     for identifier in sorted(required,key=lambda i:(i!='gare',i)):
         node=old[identifier];anchor=anchors.get(identifier)
         target=places[anchor['osm_id']]['position'] if anchor else node['pos']
         options=[c for c in candidates if c['source']['id'] not in used]
         # The station POI is on platforms: prefer an actual station building over nearby houses.
-        if identifier=='gare':
+        if identifier=='gare' and not custom:
             stations=[c for c in options if c['source']['tags'].get('building')=='train_station' and dist(c['centre'],target)<200.]
             if stations:options=stations
-        c=min(options,key=lambda c:(dist(c['centre'],target),c['source']['id'])).copy()
+        if custom:
+            matching=[c for c in options if c['kind']==node['type']]
+            c=min(matching or options, key=lambda item: (
+                item['fictional'],
+                dist(item['centre'], crop_centre) if identifier == start_id else 0.,
+                rank(item),
+            )).copy()
+            c['fictional']=not matching or c['fictional']
+            if c['fictional']:
+                role=node['type'].replace('_',' ').title()
+                tags=c['source']['tags']
+                address=f'{tags.get("addr:housenumber", "")} {tags.get("addr:street", "")}'.strip()
+                c['name']=f'{role} · {address or c["source"]["id"]} (game venue)'
+        else:
+            c=min(options,key=lambda c:(dist(c['centre'],target),c['source']['id'])).copy()
+            c['name']='Local thesis office' if identifier=='belval' else node['name']
+            c['fictional']=identifier!='gare'
         c['id']=identifier;c['kind']=node['type']
-        c['name']=node['name']
-        if identifier=='belval':c['name']='Local thesis office'
-        c['fictional']=identifier!='gare';used.add(c['source']['id']);chosen.append(c)
+        used.add(c['source']['id']);chosen.append(c)
     # Each difficulty adds destinations to the previous one, with purpose and geographic diversity.
     pool=[c for c in candidates if c['source']['id'] not in used]
-    rank=lambda c:int.from_bytes(hashlib.sha256(f'{seed}:{c["source"]["id"]}'.encode()).digest()[:8],'big')
     pool.sort(key=rank)
     kinds=['residence','restaurant','job','bar','university','cheap_residence']
     while len(chosen)<150:
@@ -161,7 +239,7 @@ def generate(seed=1867,check=False):
         c['id']='building_'+c['source']['id'].replace('/','_');chosen.append(c)
         pool=[x for x in pool if x['source']['id']!=c['source']['id']]
     from transit_routes import boarding_targets,multimodal
-    transit_path=ROOT/'real_maps/transit_source.json'
+    transit_path=source_dir/'transit_source.json'
     transit=json.loads(transit_path.read_text()) if transit_path.exists() else None
     if transit and any(transit.get(k)!=source[k] for k in ['osm_sha256','prepared_sha256']):raise ValueError('transit source registration is stale')
     boards,aliases=boarding_targets(transit,roads,grid,obstacles) if transit else ([],{})
@@ -193,12 +271,12 @@ def generate(seed=1867,check=False):
             else:add(endpoint,snapped,access,c['best'][2],1.5)
             if n>=count:board_endpoints[c['id']]=endpoint;continue
             endpoints[c['id']]=endpoint
-            district=min(legacy['districts'],key=lambda d:dist(d['pos'],c['centre']))
+            district=min(districts,key=lambda d:dist(d['pos'],c['centre']))
             name=c['name']
             if c['fictional'] and c['id'] not in required:
                 venue_label={'residence':'Student housing','cheap_residence':'Room to rent','job':'Student workplace','bar':'Neighbourhood bar','restaurant':'Neighbourhood kitchen','university':'Study centre'}.get(c['kind'],'Meeting place')
                 name=f'{venue_label} · {district["name"]} {n+1}'
-            nodes.append({'id':c['id'],'name':name,'type':c['kind'],'pos':roof_point(c['source']['rings']),'district':min(legacy['districts'],key=lambda d:dist(d['pos'],c['centre']))['id'],
+            nodes.append({'id':c['id'],'name':name,'type':c['kind'],'pos':roof_point(c['source']['rings']),'district':min(districts,key=lambda d:dist(d['pos'],c['centre']))['id'],
                 'building':{'osm_id':c['source']['id'],'rings':c['source']['rings'],'access':access,'fictional':c['fictional'],'access_distance_m':round(c['best'][0]/scale),'access_kind':c['access_kind'],'entrance_osm_id':('node/'+str(entrances[tuple(access)]['id'])) if c['access_kind']!='estimated' else None,'street_way_id':roads[c['best'][1]]['way'],'access_z':elevation(access),'roof_z':max(elevation(p) for ring in c['source']['rings'] for p in ring)+heights.get(tuple(c['source']['rings'][0][0]),12.)}})
         routes=[];distances={};retained=set()
         for a in nodes:
@@ -227,15 +305,18 @@ def generate(seed=1867,check=False):
             for journey in transit_network['journeys']:
                 for leg in journey['legs']:
                     if leg['type']=='walk':leg['roads']=[indices[i] for i in leg['roads']]
-        city={k:v for k,v in legacy.items() if k not in {'nodes','edges'}}
+        city=({'id':city_id,'name':city_name,'districts':districts} if custom else
+              {k:v for k,v in legacy.items() if k not in {'nodes','edges'}})
         city.update(nodes=nodes,edges=[[*edge,'walk'] for edge in sorted(edges)],navigation={'seed':seed,'difficulty':label,'metres_per_point':750,'map_units_per_metre':scale,'distances_m':distances,'roads':[network[i] for i in sorted(retained)],'routes':routes,'transit':transit_network})
-        dest=ROOT/('assets/data/cities/luxembourg.json' if label=='normal' else f'assets/data/cities/luxembourg-{label}.json')
+        slug=city_id if custom else 'luxembourg'
+        suffix='' if label=='normal' else f'-{label}'
+        dest=output/'cities'/f'{slug}{suffix}.json'
         encoded=json.dumps(city,separators=(',',':'),ensure_ascii=False,sort_keys=True)+'\n'
         if check:
             if dest.read_text()!=encoded:raise ValueError(f'{dest}: generated snapshot differs; regenerate it')
         elif not dest.exists() or dest.read_text()!=encoded:dest.write_text(encoded)
         audit={'difficulty':label,'preparation_seed':seed,'rejected_unsafe_connector_candidates':rejected,'mapped_entrances':sum(n['building']['access_kind']!='estimated' for n in nodes),'places':[{'id':n['id'],'building':n['building']['osm_id'],'entrance':n['building']['entrance_osm_id'],'access_kind':n['building']['access_kind'],'gap_m':n['building']['access_distance_m'],'review':n['building']['access_kind']=='estimated' or n['building']['access_distance_m']>15} for n in nodes]}
-        audit_path=ROOT/f'real_maps/access-audit-{label}.json'
+        audit_path=(output/'audits' if custom else source_dir)/f'access-audit-{label}.json'
         audit_json=json.dumps(audit,indent=2,ensure_ascii=False)+'\n'
         if check:
             if audit_path.read_text()!=audit_json:raise ValueError(f'{audit_path}: access audit differs')
@@ -244,5 +325,17 @@ def generate(seed=1867,check=False):
         for c in selected:c.pop('_snap',None)
     return chosen
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--seed',type=int,default=1867);parser.add_argument('--check',action='store_true',help='verify snapshots without writing')
-    args=parser.parse_args();generate(args.seed,args.check)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed',type=int,default=1867)
+    parser.add_argument('--check',action='store_true',help='verify snapshots without writing')
+    parser.add_argument('--city-dir',type=Path)
+    parser.add_argument('--output',type=Path)
+    parser.add_argument('--city-id')
+    parser.add_argument('--city-name')
+    args=parser.parse_args()
+    custom=(args.city_dir,args.output,args.city_id,args.city_name)
+    if any(custom) and not all(custom):
+        parser.error('--city-dir, --output, --city-id and --city-name are required together')
+    if args.city_id and not re.fullmatch('[a-z0-9][a-z0-9_-]*',args.city_id):
+        parser.error('--city-id must contain only lowercase ASCII letters, digits, underscores or hyphens')
+    generate(args.seed,args.check,*custom)

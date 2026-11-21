@@ -67,3 +67,46 @@ been promoted to surveyed OSM coordinates.
 The current geographic crop covers Luxembourg City and surroundings, not the
 entire country or the real locations of the southern satellite towns. A future
 geographic rewrite of the game graph must register those locations independently.
+
+## Other cities
+
+The Flatiron and Greenwich Village crop in `manhattan/` comes from the BBBike
+New York OpenStreetMap extract (© OpenStreetMap contributors, ODbL 1.0) and the
+USGS 3DEP elevation service. Its source URLs, bounds, and hashes are in
+`manhattan/sources.json`.
+
+Open a prepared crop in the visualizer without generating game destinations:
+
+```sh
+cargo run --release -p ht_gui --example map_viewer -- \
+  --terrain real_maps/manhattan/terrain.json --zoom 1.1
+```
+
+To prepare another district, pass an OSM extract and an elevation raster that
+cover the same area. Choose `CITY_ID` as a lowercase slug and use it for the
+crop directory and the generated campaign. If the crops live outside the
+repository, set `HT_REAL_CITY_DIR` to their absolute parent directory when
+building the game.
+
+```sh
+python tools/prepare_city_crop.py --output "real_maps/$CITY_ID" \
+  --osm "$OSM_EXTRACT" --dem "$ELEVATION_RASTER" --bbox WEST SOUTH EAST NORTH
+python tools/prepare_playable_source.py --city-dir "real_maps/$CITY_ID" --osm "$OSM_EXTRACT"
+```
+
+Generate a campaign in a separate data directory using the prepared crop and
+walking source. Manhattan includes both prepared inputs, so this step needs
+only Python's standard library.
+
+```sh
+game_data="$(mktemp -d)"
+python tools/generate_playable_city.py --city-dir real_maps/manhattan \
+  --city-id manhattan --city-name 'Lower Manhattan' --output "$game_data"
+HT_CITY_DATA="$game_data" cargo run --release --bin hostile_takeover -- --data "$game_data"
+```
+
+The generated campaign reuses the game's rules and chapter objectives. It
+reserves buildings for the required roles, prefers mapped venues where their
+type matches, labels invented uses as game venues, and builds the walking
+routes from shared OSM node IDs. The three difficulties select 50, 100, and
+150 connected destinations. The Manhattan prototype supplies walking routes.

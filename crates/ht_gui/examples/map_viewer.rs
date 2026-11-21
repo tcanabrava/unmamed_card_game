@@ -16,6 +16,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use ht_map_view::{CameraControl, CitySource, CityView, MAX_ZOOM, MIN_ZOOM, MapLighting, MapViewPlugin};
 use ht_terrain::{Season, baked::map_fingerprint};
+use std::borrow::Cow;
 
 #[allow(dead_code)]
 mod baked {
@@ -82,7 +83,7 @@ const SCREENSHOT_FRAME: u32 = 360;
 #[derive(Resource)]
 struct Viewer {
     key: String,
-    bytes: &'static [u8],
+    bytes: Cow<'static, [u8]>,
     season: usize,
     time: TimeOfDay,
     shots: u32,
@@ -102,6 +103,8 @@ fn main() {
     let mut zoom: f32 = 1.0;
     let mut focus = None;
     let mut chapter = 0;
+    let mut data_dir = None;
+    let mut terrain = None;
     let mut screenshot = None;
     let mut shadows = true;
     let mut occlusion = true;
@@ -127,6 +130,8 @@ fn main() {
                 focus = Some(ht_map_view::world([coordinate(x), coordinate(y)]));
             }
             "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
+            "--terrain" => terrain = Some(std::path::PathBuf::from(value())),
+            "--data" => data_dir = Some(std::path::PathBuf::from(value())),
             "--chapter" => chapter = value().parse().unwrap_or_else(|_| usage("bad --chapter")),
             "--screenshot" => screenshot = Some(value()),
             "--time" => {
@@ -146,17 +151,28 @@ fn main() {
             other => usage(&format!("unknown argument {other}")),
         }
     }
-    let assets = ht_core::assets::find_assets(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path());
-    let data = ht_core::GameData::load(assets.join("data")).unwrap_or_else(|errors| {
-        eprintln!("{}", errors.join("\n"));
-        std::process::exit(1)
-    });
-    let map = data
-        .maps
-        .get(chapter)
-        .unwrap_or_else(|| usage(&format!("there are {} chapters", data.maps.len())));
-    let bytes = baked::city_bytes(map_fingerprint(map))
-        .unwrap_or_else(|| usage(&format!("no baked city for map {}", map.id)));
+    let (key, bytes) = if let Some(path) = terrain {
+        if data_dir.is_some() {
+            usage("choose either --terrain or --data");
+        }
+        let real = ht_terrain::real::RealCity::load(&path)
+            .unwrap_or_else(|error| usage(&format!("{}: {error}", path.display())));
+        (path.display().to_string(), Cow::Owned(ht_terrain::baked::bake_geography(&real)))
+    } else {
+        let assets = ht_core::assets::find_assets(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path(),
+        );
+        let data_dir = data_dir.unwrap_or_else(|| assets.join("data"));
+        let data = ht_core::GameData::load(data_dir).unwrap_or_else(|errors| {
+            eprintln!("{}", errors.join("\n"));
+            std::process::exit(1)
+        });
+        let map = data.maps.get(chapter)
+            .unwrap_or_else(|| usage(&format!("there are {} chapters", data.maps.len())));
+        let bytes = baked::city_bytes(map_fingerprint(map))
+            .unwrap_or_else(|| usage(&format!("no baked city for map {}", map.id)));
+        (map.id.clone(), Cow::Borrowed(bytes))
+    };
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
@@ -185,7 +201,7 @@ fn main() {
             ..default()
         })
         .insert_resource(Viewer {
-            key: map.id.clone(),
+            key,
             bytes,
             season,
             time,
@@ -218,7 +234,7 @@ fn usage(error: &str) -> ! {
         eprintln!("{error}\n");
     }
     eprintln!(
-        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--focus X,Y] [--chapter N]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
+        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--focus X,Y] [--chapter N] [--data DIR | --terrain FILE]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
     );
     std::process::exit(if error.is_empty() { 0 } else { 2 })
 }
@@ -270,7 +286,7 @@ fn describe(viewer: Res<Viewer>, mut city: ResMut<CityView>, mut lighting: ResMu
     }
     city.source = Some(CitySource {
         key: viewer.key.clone(),
-        bytes: viewer.bytes.into(),
+        bytes: viewer.bytes.clone(),
         season,
     });
     *lighting = MapLighting {

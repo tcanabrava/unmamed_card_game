@@ -109,6 +109,11 @@ pub fn bake_city_with_sources(map: &Map, real: Option<&crate::real::RealCity>) -
     bake_city_with_positions(map, real, &std::collections::BTreeMap::new())
 }
 
+/// Bake a geographic crop for a viewer without a gameplay graph.
+pub fn bake_geography(real: &crate::real::RealCity) -> Vec<u8> {
+    bake_city_with_sources(&Map::default(), Some(real))
+}
+
 /// Bake a city with host-supplied street endpoint overrides in map coordinates.
 pub fn bake_city_with_positions(
     map: &Map,
