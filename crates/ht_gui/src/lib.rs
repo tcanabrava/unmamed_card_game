@@ -1,14 +1,11 @@
-//! Bevy front-end.
+//! The Bevy front-end for Hostile Takeover. It adapts the game state to the map,
+//! battle, card, and dice view crates.
 //!
-//! During a run the only view is the city map, which is much bigger than the
-//! window: it lives in world space under a perspective camera you can pan and zoom.
-//! Everything else is UI on top of it: the HUD at the top, the turn panel and
-//! log on the right, the hand as a fan of playing cards at the bottom, and
-//! encounters / draft / exam / ending in a panel over the map.
-//!
-//! Both the map entities and the UI are rebuilt from scratch whenever the
-//! game state changes. The `Game` is the only source of truth, so nothing has
-//! to be kept in sync by hand.
+//! Load campaign data using [`ht_core::GameData`] and pass it with a seed to
+//! [`run`]. Set [`GuiOptions::assets`] to the game's asset directory.
+//! For a custom campaign, set `HT_CITY_DATA` at build time to bake the same
+//! data directory that the host supplies at runtime as [`GuiOptions::data_dir`]
+//! or with the binary's `--data` option.
 
 mod battle_view;
 mod battle_actions;

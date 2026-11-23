@@ -9,6 +9,15 @@
 //! - [`rng`]: the deterministic RNG, re-exported from `ht_dice`.
 //! - [`assets`]: finding the `assets/` folder at run time.
 //! - [`cli`]: command-line options shared by the binaries.
+//!
+//! # Drive a game from a front-end
+//!
+//! Load and validate campaign data with [`GameData::load`] or
+//! [`GameData::load_difficulty`]. Wrap it in an `Arc` and pass it with a seed
+//! to [`Game::new`]. Read [`Game::phase`] and send the corresponding action,
+//! such as [`Game::roll_bus`], [`Game::travel`], or [`Game::choose_option`].
+//! Read [`Game::drain_messages`] for localizable UI messages or
+//! [`Game::drain_log`] for English text.
 
 pub mod assets;
 pub mod bot;

@@ -1,4 +1,40 @@
-//! Reusable playing-card layout. Hosts supply text bundles and card content.
+//! Bevy layout and animation for playing cards. The host supplies fonts,
+//! content, selection, and actions.
+//!
+//! Use [`card_face`] in a parent card's child spawner. Pass a suit, numeral,
+//! color, and closures to spawn the corner text and the body. Use
+//! [`FanLayout::position`] for the card's left and top coordinates in pixels
+//! and its clockwise rotation in radians.
+//!
+//! ```no_run
+//! use bevy::prelude::*;
+//! use ht_cards_view::card_face;
+//!
+//! fn spawn_card(mut commands: Commands) {
+//!     commands
+//!         .spawn(Node { width: Val::Px(180.0), height: Val::Px(240.0), ..default() })
+//!         .with_children(|card| {
+//!             card_face(
+//!                 card,
+//!                 "♥",
+//!                 "7",
+//!                 Color::srgb(0.7, 0.1, 0.2),
+//!                 |corner, label, size, color| {
+//!                     corner.spawn((Text::new(label), TextFont::from_font_size(size), TextColor(color)));
+//!                 },
+//!                 |body| {
+//!                     body.spawn(Text::new("Prepare"));
+//!                 },
+//!             );
+//!         });
+//! }
+//! ```
+//!
+//! For animated layouts, initialize [`animation::CardPoses`] and register
+//! [`animation::animate_cards`] and [`animation::animate_departing_cards`]
+//! in `Update`. Use [`animation::CardTween`] with [`animation::FanCard`],
+//! a Bevy `Node`, and `UiTransform` for cards in the fan. Use
+//! [`animation::CardExit`] to animate a card leaving the fan.
 use bevy::prelude::*;
 pub mod animation;
 

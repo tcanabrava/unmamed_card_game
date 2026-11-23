@@ -1,6 +1,13 @@
-//! Text-mode front-end: play Hostile Takeover in the terminal.
+//! The terminal front-end for Hostile Takeover.
 //!
-//! Drives the same `ht_core::Game` state machine as the Bevy front-end.
+//! Load [`ht_core::GameData`], wrap it in an `Arc`, and call [`run`] with
+//! a seed. Set `auto` to `true` to let the bot play.
+//!
+//! From the workspace, run the terminal binary without the GUI feature:
+//!
+//! ```sh
+//! cargo run --release --no-default-features --bin hostile_takeover_text
+//! ```
 
 mod play;
 mod view;

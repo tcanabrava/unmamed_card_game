@@ -1,6 +1,31 @@
-//! Battle artwork, dialogs and controls driven by host-supplied presentation data.
-//! The host translates strings and consumes `BattleAction` messages; this crate
-//! never loads game content or applies game rules.
+//! Bevy battle stages, dialogs, and controls. The host supplies translated
+//! strings and resolves battle actions.
+//!
+//! # Connect a host
+//!
+//! 1. Add [`BattleViewPlugin`]. Populate [`BattleView::stage`] and
+//!    [`BattleDialog`] from your host state. Stage asset paths are relative
+//!    to Bevy's asset directory.
+//! 2. Assign stable action IDs and pick a new dialog revision when the set
+//!    of available actions changes. Read [`BattleAction`] messages after
+//!    [`BattleInputSystems`]. Match both the dialog revision and action ID
+//!    against current host state before dispatching.
+//! 3. Update the view resources before [`BattleViewSystems`]. Send
+//!    [`BattleImpact`] and [`BattleOutcome`] messages for feedback. Clear the
+//!    stage and dialog when the battle closes.
+//!
+//! # Preview a battle
+//!
+//! The mock runner accepts a JSON [`mock::MockScenario`] with named states
+//! and action transitions. Press R to reload the file or Backspace to reset
+//! the scenario. Use `--assets DIR` for a separate asset directory.
+//!
+//! ```sh
+//! cargo run --release -p ht_battle_view --example mock_battle
+//! cargo run --release -p ht_battle_view --example mock_battle -- --check path/to/mock.json
+//! ```
+//!
+//! The workspace fixture is at `crates/ht_battle_view/fixtures/negotiation.json`.
 mod feedback;
 pub mod mock;
 pub use feedback::*;

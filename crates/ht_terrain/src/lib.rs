@@ -1,19 +1,26 @@
-//! Procedural SimCity-style terrain under the city graph.
+//! Generate or bake terrain for an [`ht_map`] city graph. The output can
+//! include seasonal ground, land use, roads, water, and building footprints.
 //!
-//! The city graph (nodes, edges) is what the game is played on; this crate
-//! draws a believable city around it: rivers in their valleys, roads along
-//! the graph edges, street grids and buildings where nodes are dense, then
-//! suburbs, fields and forests in the outskirts.
+//! # Procedural city
 //!
-//! - [`generate`] classifies every texel once into a [`Cell`]
-//!   (water, road, roof, field...). It is deterministic for a given seed.
-//! - [`Terrain::render`] turns cells into RGBA pixels for a [`Season`], so
-//!   the same city can be green, orange, snowy or in blossom.
+//! Use [`generate`] with the map and a seed. Call [`Terrain::render_ground`]
+//! with a [`Season`] for ground pixels, or [`baked::bake_city`] for a reusable
+//! renderer asset.
 //!
-//! - [`Terrain::building_footprints`] extracts simplified polygon outlines
-//!   for the 3D city, preserving courtyards and concave buildings.
+//! # Geographic city
 //!
-//! No Bevy here: geometry and semantic tests run headless.
+//! Load a prepared crop with [`real::RealCity::load`]. Choose the bake
+//! function for your use case:
+//!
+//! - [`baked::bake_geography`] for scenery on its own.
+//! - [`baked::bake_city_with_sources`] for real scenery with a gameplay graph
+//!   registered to the same origin and scale.
+//! - [`baked::bake_city_with_positions`] when the host also supplies routing
+//!   endpoint overrides keyed by gameplay location ID.
+//!
+//! Bake ahead of time so the host can load the saved bytes. Use
+//! [`baked::load_city`] for decoded geometry and a chosen season, or
+//! [`baked::load_city_bounds`] to read only the extent.
 
 pub mod anchors;
 pub mod baked;

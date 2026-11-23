@@ -1,21 +1,38 @@
-//! 3D dice for Bevy.
+//! 3D dice and a roll animation for Bevy. The host supplies the rolled face
+//! and decides when to apply the result.
 //!
-//! Knows nothing about any particular game: a host asks for a die with a
-//! number of sides and shows the result it already rolled (for example with
-//! `ht_dice::Rng`). Presentation never consumes gameplay randomness.
+//! Add [`DiceViewPlugin`] alongside Bevy's default plugins. Display
+//! [`DiceScene::image`] in an [`ImageNode`].
+//! Reserve a free render layer for the off-screen dice camera.
+//! In a system that runs before [`DiceViewSystems`], call
+//! [`DiceRoller::start`] with the number of sides and the rolled face.
+//! Supported dice are d4, d6, d8, d12, and d20.
 //!
-//! - [`mesh`]: bevelled d4 / d6 / d8 / d12 / d20 meshes with numbered faces.
-//! - [`labels`]: the numeral atlas those faces are textured with.
-//! - [`scene`]: an off-screen lit scene rendered into an image, and the
-//!   clock of one roll.
+//! Use [`DiceRoller::revealed`] to detect when the face is shown and
+//! [`DiceRoller::busy`] to track animation completion. Call
+//! [`DiceRoller::skip`] to reveal the face early.
 //!
-//! ```ignore
-//! app.add_plugins(DiceViewPlugin::default());
-//! // when the rules produce a roll:
-//! roller.start(20, 17);                       // ResMut<DiceRoller>
-//! commands.spawn(ImageNode::new(scene.image.clone()));   // Res<DiceScene>
-//! // roller.skip() on a click, roller.revealed() / roller.busy() to follow it
+//! ```no_run
+//! use bevy::prelude::*;
+//! use ht_dice_view::{DiceRoller, DiceScene, DiceViewPlugin, DiceViewSystems};
+//!
+//! fn setup_ui_camera(mut commands: Commands) {
+//!     commands.spawn(Camera2d);
+//! }
+//!
+//! fn show_roll(mut commands: Commands, scene: Res<DiceScene>, mut roll: ResMut<DiceRoller>) {
+//!     roll.start(20, 17); // The host already rolled a 17.
+//!     commands.spawn(ImageNode::new(scene.image.clone()));
+//! }
+//!
+//! App::new()
+//!     .add_plugins((DefaultPlugins, DiceViewPlugin::default()))
+//!     .add_systems(Startup, setup_ui_camera)
+//!     .add_systems(Update, show_roll.run_if(run_once).before(DiceViewSystems))
+//!     .run();
 //! ```
+//!
+//! See [`mesh`] for the die geometry and [`labels`] for the numbered face atlas.
 
 pub mod labels;
 pub mod mesh;

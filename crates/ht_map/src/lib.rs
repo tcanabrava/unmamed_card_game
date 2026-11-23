@@ -1,8 +1,31 @@
-//! A city as a graph of places: nodes, edges, districts, rivers, street
-//! navigation and transit, loaded from JSON.
+//! A city graph of places, edges, districts, rivers, and optional street and
+//! transit data. The graph, movement queries, and JSON data types are independent
+//! of the renderer.
 //!
-//! Plain Rust + serde, no Bevy: the rules walk the graph, the terrain
-//! generator draws under it and front-ends show it.
+//! Deserialize a [`City`] and call `Map::from(city)` to build a queryable
+//! [`Map`]. If you deserialize a `Map` directly, call [`Map::build`] with
+//! `None` to initialize its lookups before querying.
+//!
+//! Use [`Map::node`] to find a place by ID and [`Map::distances`] for movement
+//! costs from a place. Use [`Map::distance_metres`] to query distances from
+//! the optional physical navigation data.
+//!
+//! ```
+//! use ht_map::{City, Map};
+//!
+//! let city: City = serde_json::from_str(r#"{
+//!     "id": "harbor",
+//!     "name": "Harbor",
+//!     "nodes": [
+//!         {"id": "dock", "name": "Dock", "type": "place", "pos": [0, 0]},
+//!         {"id": "market", "name": "Market", "type": "place", "pos": [24, 10]}
+//!     ],
+//!     "edges": [["dock", "market"]]
+//! }"#)?;
+//! let map = Map::from(city);
+//! assert_eq!(map.distances("dock").get("market"), Some(&1));
+//! # Ok::<(), serde_json::Error>(())
+//! ```
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};

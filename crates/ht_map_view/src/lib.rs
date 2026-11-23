@@ -1,40 +1,72 @@
-//! A 3D city map for Bevy.
+//! A 3D city map for Bevy. The host supplies the city asset, camera state,
+//! places, routes, weather, and lighting.
 //!
-//! Knows nothing about any particular game: the host describes what is on
-//! the map (which places, which pieces, what the labels say) and this crate
-//! draws it.
+//! # Load a baked city
 //!
-//! Add [`MapViewPlugin`], then each frame fill what you want shown:
-//! `CityView::source` (which baked city), `MapScene` (the places),
-//! `CameraControl` (what to look at), `MapPointer` (may the mouse move it), `Exploration::reveal` (what was seen),
-//! `TravelMotion` (a moving piece), `RouteOverlay`, `Weather::style`, `MapLighting` and `LabelObstacles`.
-//! Order your systems around [`MapViewSystems`].
+//! Add [`MapViewPlugin`] to an app with Bevy's default plugins. Set
+//! [`CityView::source`] before [`MapViewSystems::LoadCity`]. Give it a stable
+//! key and change the key when the asset bytes change. Set the season on
+//! [`CitySource`]. Use [`MapLighting::season`] for daylight,
+//! [`MapLighting::night`] for moonlight and illuminated windows, or set
+//! the fields of [`MapLighting`] for a custom time of day.
 //!
-//! - [`layout`]: what each kind of map item is allowed to show at a zoom
-//!   level (`MapRole`) and collision-free screen placement of labels.
-//! - [`markers`]: 3D board pieces (`MarkerPiece`, `MarkerAssets`) with
-//!   [`marker_icons`] sign faces and the [`marker_mesh`] house roof.
-//! - [`camera`]: the tilting city camera (`CameraControl`), driven by what
-//!   the host asks it to look at, and screen-constant marker sizing.
-//! - [`city`]: a baked `ht_terrain` city uploaded as ground, water and
-//!   building meshes (`CityView`).
-//! - [`exploration`]: what the player has seen (`Exploration`), the fog
-//!   plane over the rest, and its save format.
-//! - [`renderer::BuildingClearance`]: vertex-coloured city meshes whose buildings fade
-//!   smoothly out of the way of a route.
-//! - [`scene`]: the places the host describes (`MapScene`), kept as
-//!   retained entities, and their labels laid out on screen.
-//! - [`minimap`]: an overview image of the explored ground that the host
-//!   marks up (`MinimapImage`).
-//! - [`pacing`]: reactive frame rate (`reactive`, `keep_map_awake`).
-//! - [`pointer`]: wheel zoom, drag pan and bare-map clicks (`MapPointer`).
-//! - [`route_overlay`]: dots flowing along a route, building outlines and
-//!   pins (`RouteOverlay`).
-//! - [`travel`]: a piece hopping along a street path (`TravelMotion`).
-//! - [`weather`]: falling particles in a host-chosen style.
-//! - [`lighting`]: the sun, sky light and shadows (`MapLighting`).
-//! - [`terrain`]: ground detail (noise and bumps per surface type).
-//! - [`water`]: the animated water material.
+//! ```no_run
+//! use bevy::prelude::*;
+//! use ht_map_view::{CameraControl, CitySource, CityView, MapViewPlugin, MapViewSystems};
+//! use ht_terrain::Season;
+//!
+//! fn describe_city(mut city: ResMut<CityView>) {
+//!     let bytes = std::fs::read("city.bin").expect("baked city");
+//!     city.source = Some(CitySource {
+//!         key: "my-city".into(),
+//!         bytes: bytes.into(),
+//!         season: Season::Summer,
+//!     });
+//! }
+//!
+//! fn frame_city(city: Res<CityView>, mut camera: ResMut<CameraControl>) {
+//!     if let Some(bounds) = city.bounds
+//!         && camera.bounds != Some(bounds)
+//!     {
+//!         camera.bounds = Some(bounds);
+//!         camera.focus = (bounds.min + bounds.max) * 0.5;
+//!         camera.ground_height = city.navigation_height;
+//!         camera.focus_height = city.navigation_height;
+//!     }
+//! }
+//!
+//! fn main() {
+//!     App::new()
+//!         .add_plugins((DefaultPlugins, MapViewPlugin))
+//!         .add_systems(Startup, describe_city)
+//!         .add_systems(Update, frame_city
+//!             .after(MapViewSystems::LoadCity)
+//!             .before(MapViewSystems::DriveCamera))
+//!         .run();
+//! }
+//! ```
+//!
+//! # Add interactions
+//!
+//! 1. Write [`MapScene`] before [`MapViewSystems::Scene`] and bump its revision
+//!    when places change. Use [`ScenePlace`] markers with stable IDs for
+//!    selectable locations. Convert map coordinates with [`world`].
+//! 2. Read [`MapPointer`] after [`MapViewSystems::Pointer`] and use
+//!    [`MapScene::pick`] to find the selected ID. Resolve that ID in the host.
+//! 3. Call [`Exploration::reveal`] before [`MapViewSystems::Fog`]. Use
+//!    [`RouteOverlay`] for routes, [`TravelMotion`] for moving pieces, and
+//!    [`BuildingClearance::update`] to fade buildings beside visible route
+//!    segments.
+//!
+//! The workspace includes a standalone map viewer:
+//!
+//! ```sh
+//! cargo run --release -p ht_gui --example map_viewer -- \
+//!   --terrain real_maps/manhattan/terrain.json --fit --time dusk
+//! ```
+//!
+//! See [`MinimapImage`] for an overview of explored ground, [`LabelObstacles`]
+//! for reserving screen space around UI, and [`pacing`] for reactive rendering.
 
 pub mod bounds;
 pub mod camera;

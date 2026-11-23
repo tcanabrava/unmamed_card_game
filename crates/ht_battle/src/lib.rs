@@ -1,8 +1,36 @@
-//! Game-agnostic discourse card arithmetic. Both sides use Attack, Defense,
-//! PowerTrip and WebSearch cards with identical D4 turn allowances.
-//! The host owns card identities, draw piles, hands, enemy decisions and rewards.
-//! `resolve` is enemy composure and `patience` is player composure; these legacy
-//! field names are retained at the host boundary, not shown to players.
+//! Game rules for symmetric battles with Attack, Defense, PowerTrip, and
+//! WebSearch cards. Both sides use D4 turn allowances.
+//!
+//! The host owns card identities, draw piles, hands, opponent decisions, and
+//! rewards. The [`Fight`] tracks composure (`resolve` for the opponent and
+//! `patience` for the player), shields, modifiers, and allowances.
+//!
+//! # Run a round
+//!
+//! 1. Start a fight with a nonempty enemy deck and call [`Fight::prepare_round`].
+//! 2. Call [`Fight::roll_player`], validate card ownership in the host, and pass
+//!    the chosen card effect to [`Fight::play`]. Use the [`Resolution`] to
+//!    present damage, blocks, and modifiers.
+//! 3. On pass, call [`Fight::begin_enemy_turn`] and apply the enemy's cards.
+//!    Check [`Fight::standing`] after plays and prepare another round if the
+//!    fight is still active.
+//!
+//! ```rust
+//! use ht_battle::{Card, CardKind, Fight, Side};
+//! use ht_dice::Rng;
+//!
+//! fn main() -> Result<(), &'static str> {
+//!     let mut rng = Rng::new(1867);
+//!     let mut fight = Fight::start("opponent", 12, 10, vec!["reply".into()], &mut rng);
+//!     fight.prepare_round(&mut rng);
+//!     let allowance = fight.roll_player(&mut rng)?;
+//!     let result = fight.play(Side::Player, Card { kind: CardKind::Attack, power: 2 })?;
+//!     println!("D4 allowance: {allowance}, damage: {}", result.damage);
+//!     // On pass, call begin_enemy_turn(), apply Side::Enemy cards, then prepare
+//!     // the next round if standing() is still Standing::Continues.
+//!     Ok(())
+//! }
+//! ```
 
 use ht_dice::Rng;
 use serde::{Deserialize, Serialize};

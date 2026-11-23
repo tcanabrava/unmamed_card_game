@@ -1,4 +1,21 @@
-//! Reusable deck mechanics; the host owns card definitions and effects.
+//! Shuffled draw and discard piles for any card type.
+//!
+//! Supply card IDs or card values to [`Pile::new`]. Pass your game's RNG when
+//! drawing so the discard pile can be shuffled back in if the draw pile runs
+//! out. [`Pile::draw`] returns `None` when both piles are empty.
+//! The host owns hands and decides when each card goes to the discard pile.
+//!
+//! ```
+//! use ht_cards::Pile;
+//! use ht_dice::Rng;
+//!
+//! let mut rng = Rng::new(1867);
+//! let mut deck = Pile::new(vec!["prepare", "negotiate"], &mut rng);
+//! if let Some(card) = deck.draw(&mut rng) {
+//!     // Resolve this card before discarding it.
+//!     deck.discard.push(card);
+//! }
+//! ```
 use ht_dice::Rng;
 use serde::{Deserialize, Serialize};
 
