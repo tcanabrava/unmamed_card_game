@@ -110,3 +110,25 @@ reserves buildings for the required roles, prefers mapped venues where their
 type matches, labels invented uses as game venues, and builds the walking
 routes from shared OSM node IDs. The three difficulties select 50, 100, and
 150 connected destinations. The Manhattan prototype supplies walking routes.
+
+### Manhattan Island overview
+
+The visual crop in `manhattan-island/` includes the full island from the
+Battery to Inwood. Geometry is filtered to the island outline, so neighboring
+boroughs and New Jersey are outside the scene. OpenStreetMap and USGS 3DEP are
+the geometry and elevation sources. The island outline comes from the NYC
+Department of City Planning's Borough Boundaries dataset, clipped to the
+shoreline. The exact sources, bounds, and hashes are in
+`manhattan-island/sources.json`.
+
+```sh
+cargo run --release -p ht_gui --example map_viewer -- \
+  --terrain real_maps/manhattan-island/terrain.json --fit
+```
+
+To regenerate, supply the source OSM extract, DEM crop, and Manhattan borough
+GeoJSON to `tools/prepare_city_crop.py` with
+`--bbox -74.026 40.695 -73.904 40.884 --island-outline path/to/manhattan.geojson`.
+The importer uses the largest polygon in the GeoJSON. The island overview is
+a visual crop. The walking campaign uses the separate Flatiron and Greenwich
+Village crop.

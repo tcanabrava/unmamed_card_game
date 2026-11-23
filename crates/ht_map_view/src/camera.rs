@@ -3,7 +3,7 @@
 //! The host says what to look at each frame (`target`, `bounds`, the heights
 //! and whether the player may pan); [`drive_camera`] does the motion.
 
-use crate::{MAP_HEIGHT, MIN_ZOOM, MapBounds, MapMarker, marker_size};
+use crate::{MAP_HEIGHT, MAX_ZOOM, MIN_ZOOM, MapBounds, MapMarker, marker_size};
 use bevy::prelude::*;
 
 /// The camera that looks at the city.
@@ -13,6 +13,8 @@ pub struct CityCamera;
 #[derive(Resource)]
 pub struct CameraControl {
     pub zoom: f32,
+    /// Furthest zoom available to this camera.
+    pub max_zoom: f32,
     pub zoom_target: Option<f32>,
     pub roof_height: Option<f32>,
     pub focus: Vec2,
@@ -38,6 +40,7 @@ impl Default for CameraControl {
     fn default() -> Self {
         CameraControl {
             zoom: 1.0,
+            max_zoom: MAX_ZOOM,
             zoom_target: None,
             roof_height: None,
             focus: Vec2::ZERO,

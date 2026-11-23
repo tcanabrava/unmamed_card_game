@@ -1,5 +1,5 @@
 //! Build-time city assets. No generation or triangulation is needed to load them.
-use crate::{Cell, Season, Shade, Style, cell_color, generate, roof_triangles};
+use crate::{Cell, Season, Shade, Style, cell_color, generate};
 use ht_map::Map;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -235,12 +235,13 @@ pub fn bake_city_with_positions(
                     },
                     pieces,
                     4,
+                    road.bridge,
                 )
             })
             .collect(),
         None => crate::roads::road_segments(map, &terrain, CITY_SEED)
             .into_iter()
-            .map(|road| (road, 1, 8))
+            .map(|road| (road, 1, 8, false))
             .collect(),
     };
     let mut building_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
@@ -249,13 +250,25 @@ pub fn bake_city_with_positions(
         building_tiles.entry(tile).or_default().push(entry);
     }
     // Place each elevation piece in the tile containing its midpoint.
-    // Rounded caps belong at source-road ends, where separate roads may meet.
+    // Real road ends share a junction patch. Free ends keep their rounded caps.
+    enum RoadPart<'a> {
+        Piece(&'a crate::roads::RoadSegment, [[f32; 2]; 2], [usize; 2]),
+        Join(Vec<[[f32; 3]; 3]>),
+    }
+    let junctions = if real.is_some() {
+        crate::roads::junctions(roads.iter().map(|(road, _, _, bridge)| (road, *bridge)))
+    } else {
+        BTreeMap::new()
+    };
     let mut road_tiles: BTreeMap<_, Vec<_>> = BTreeMap::new();
     let mut segmented_roads = Vec::new();
-    for (road, pieces, cap_faces) in &roads {
+    for (road, pieces, cap_faces, bridge) in &roads {
         let point = |i: usize| {
-            if real.is_none() {
-                return [road.a, road.b][i];
+            if i == 0 {
+                return road.a;
+            }
+            if i == *pieces {
+                return road.b;
             }
             let t = i as f32 / *pieces as f32;
             std::array::from_fn(|axis| road.a[axis] + (road.b[axis] - road.a[axis]) * t)
@@ -267,15 +280,39 @@ pub fn bake_city_with_positions(
                 b: points[1],
                 width: road.width,
             });
+            let endpoint_cap = |p| {
+                if junctions
+                    .get(&crate::roads::endpoint_key(p, *bridge))
+                    .is_some_and(crate::roads::Junction::joined)
+                {
+                    0
+                } else {
+                    *cap_faces
+                }
+            };
             let caps = [
-                if i == 0 { *cap_faces } else { 0 },
-                if i + 1 == *pieces { *cap_faces } else { 0 },
+                if i == 0 { endpoint_cap(road.a) } else { 0 },
+                if i + 1 == *pieces {
+                    endpoint_cap(road.b)
+                } else {
+                    0
+                },
             ];
             let tile = geometry_tile(points.into_iter());
             road_tiles
                 .entry(tile)
                 .or_default()
-                .push((road, points, caps));
+                .push(RoadPart::Piece(road, points, caps));
+        }
+    }
+    for (&(point, _), junction) in &junctions {
+        let triangles: Vec<_> = junction.triangles().collect();
+        if !triangles.is_empty() {
+            let tile = geometry_tile(std::iter::once(point.map(f32::from_bits)));
+            road_tiles
+                .entry(tile)
+                .or_default()
+                .push(RoadPart::Join(triangles));
         }
     }
     let batches = |len: usize| len.div_ceil(GEOMETRY_BATCH_LIMIT);
@@ -283,8 +320,20 @@ pub fn bake_city_with_positions(
         .values()
         .map(|tile| batches(tile.len()))
         .sum();
-    let road_batches: usize = road_tiles.values().map(|tile| batches(tile.len())).sum();
+    // Shared joins have fewer vertices than capped ribbons, so keep them
+    // in the same tile batches without paying for a draw per group of joins.
+    let road_batch_limit = if real.is_some() {
+        GEOMETRY_BATCH_LIMIT * 2
+    } else {
+        GEOMETRY_BATCH_LIMIT
+    };
+    let road_batches: usize = road_tiles
+        .values()
+        .map(|tile| tile.len().div_ceil(road_batch_limit))
+        .sum();
     write_u32(&mut out, (building_batches + road_batches) as u32);
+    let mut triangulator = earcut::Earcut::new();
+    let mut roof_indices = Vec::new();
     for batch in building_tiles
         .values()
         .flat_map(|tile| tile.chunks(GEOMETRY_BATCH_LIMIT))
@@ -295,15 +344,20 @@ pub fn bake_city_with_positions(
             let start = vertices.len() as u32;
             let palette = *palette;
             let base = foundation(building);
-            for triangle in roof_triangles(&building.rings) {
+            for triangle in crate::footprint::building_roof_triangles(
+                &building.rings,
+                &mut triangulator,
+                &mut roof_indices,
+            ) {
                 for p in triangle.into_iter().rev() {
                     vertices.push(([p[0], -p[1], base + building.height], [0., 0., 1.], palette));
                 }
             }
             for ring in &building.rings {
-                for i in 0..ring.len() {
-                    let a = ring[i];
-                    let b = ring[(i + 1) % ring.len()];
+                let walls = crate::footprint::wall_outline(ring, &elevation);
+                for i in 0..walls.len() {
+                    let (a, za) = walls[i];
+                    let (b, zb) = walls[(i + 1) % walls.len()];
                     let dx = b[0] - a[0];
                     let dy = -(b[1] - a[1]);
                     let length = dx.hypot(dy);
@@ -312,10 +366,10 @@ pub fn bake_city_with_positions(
                     }
                     let normal = [-dy / length, dx / length, 0.];
                     let corners = [
-                        [a[0], -a[1], elevation(a) - 0.2],
+                        [a[0], -a[1], za - 0.2],
                         [a[0], -a[1], base + building.height],
                         [b[0], -b[1], base + building.height],
-                        [b[0], -b[1], elevation(b) - 0.2],
+                        [b[0], -b[1], zb - 0.2],
                     ];
                     for index in [0, 1, 2, 0, 2, 3] {
                         vertices.push((corners[index], normal, palette + 1));
@@ -339,17 +393,22 @@ pub fn bake_city_with_positions(
     }
     for batch in road_tiles
         .values()
-        .flat_map(|tile| tile.chunks(GEOMETRY_BATCH_LIMIT))
+        .flat_map(|tile| tile.chunks(road_batch_limit))
     {
         write_u32(&mut out, 0); // No building spans.
         let mut lookup = HashMap::new();
         let mut positions = Vec::new();
         let mut indices = Vec::new();
-        for &(road, points, caps) in batch {
-            for mut position in crate::roads::road_piece_triangles(road, points, caps)
-                .into_iter()
-                .flatten()
-            {
+        for part in batch {
+            let ribbon;
+            let triangles = match part {
+                RoadPart::Piece(road, points, caps) => {
+                    ribbon = crate::roads::road_piece_triangles(road, *points, *caps);
+                    &ribbon
+                }
+                RoadPart::Join(triangles) => triangles,
+            };
+            for mut position in triangles.iter().flatten().copied() {
                 position[2] += elevation([position[0], -position[1]]);
                 let index = lookup.entry(position.map(f32::to_bits)).or_insert_with(|| {
                     let index = u16::try_from(positions.len()).expect("road batch fits in u16");

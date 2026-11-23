@@ -5,7 +5,7 @@ pub const SURFACE_HEIGHT: f32 = 1.2;
 
 use crate::{Cell, Terrain};
 use ht_map::{EdgeKind, Map};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug)]
 pub struct RoadSegment {
@@ -152,6 +152,72 @@ pub fn road_triangles_with_caps(road: &RoadSegment, caps: usize) -> Vec<[[f32; 3
     road_piece_triangles(road, [road.a, road.b], [caps; 2])
 }
 
+type EndpointKey = ([u32; 2], bool);
+
+pub(crate) fn endpoint_key(p: [f32; 2], bridge: bool) -> EndpointKey {
+    (p.map(|v| if v == 0. { 0 } else { v.to_bits() }), bridge)
+}
+
+pub(crate) struct Junction {
+    count: usize,
+    edges: Vec<[f32; 2]>,
+}
+
+impl Junction {
+    pub(crate) fn joined(&self) -> bool {
+        self.count > 1
+    }
+
+    pub(crate) fn triangles(&self) -> impl Iterator<Item = [[f32; 3]; 3]> + '_ {
+        let hull = if self.joined() {
+            crate::footprint::convex_hull(&self.edges)
+        } else {
+            Vec::new()
+        };
+        (1..hull.len().saturating_sub(1))
+            .map(move |i| [hull[0], hull[i], hull[i + 1]].map(|p| [p[0], p[1], SURFACE_HEIGHT]))
+    }
+}
+
+pub(crate) fn junctions<'a>(
+    roads: impl Iterator<Item = (&'a RoadSegment, bool)>,
+) -> BTreeMap<EndpointKey, Junction> {
+    let mut ends = BTreeMap::new();
+    for (road, bridge) in roads {
+        let Some((normal, _)) = road_normal(road) else {
+            continue;
+        };
+        for point in [road.a, road.b] {
+            let end = ends
+                .entry(endpoint_key(point, bridge))
+                .or_insert_with(|| Junction {
+                    count: 0,
+                    edges: Vec::new(),
+                });
+            end.count += 1;
+            end.edges.extend(road_edge([point[0], -point[1]], normal));
+        }
+    }
+    ends
+}
+
+fn road_normal(road: &RoadSegment) -> Option<([f32; 2], [f32; 2])> {
+    let d = [road.b[0] - road.a[0], -road.b[1] + road.a[1]];
+    let length = d[0].hypot(d[1]);
+    if length < 1e-6 || road.width <= 0. {
+        return None;
+    }
+    let radius = road.width * 0.5;
+    Some(([-d[1] / length * radius, d[0] / length * radius], d))
+}
+
+fn road_edge(p: [f32; 2], normal: [f32; 2]) -> [[f32; 2]; 2] {
+    [
+        [p[0] - normal[0], p[1] - normal[1]],
+        [p[0] + normal[0], p[1] + normal[1]],
+    ]
+}
+
 /// Use the original road's direction for every piece so both sides of each
 /// subdivision share exactly the same vertices after sampling elevation.
 pub(crate) fn road_piece_triangles(
@@ -161,22 +227,19 @@ pub(crate) fn road_piece_triangles(
 ) -> Vec<[[f32; 3]; 3]> {
     let a = [start[0], -start[1]];
     let b = [end[0], -end[1]];
-    let dx = road.b[0] - road.a[0];
-    let dy = -road.b[1] + road.a[1];
-    let length = dx.hypot(dy);
-    if length < 1e-6 || road.width <= 0.0 || start == end {
+    let Some((normal, [dx, dy])) = road_normal(road) else {
+        return Vec::new();
+    };
+    if start == end {
         return Vec::new();
     }
-    let radius = road.width * 0.5;
-    let n = [-dy / length * radius, dx / length * radius];
-    let p = |c: [f32; 2], side: f32| [c[0] + n[0] * side, c[1] + n[1] * side, SURFACE_HEIGHT];
-    let mut triangles = vec![
-        [p(a, -1.), p(b, -1.), p(b, 1.)],
-        [p(a, -1.), p(b, 1.), p(a, 1.)],
-    ];
+    let [a0, a1] = road_edge(a, normal).map(|p| [p[0], p[1], SURFACE_HEIGHT]);
+    let [b0, b1] = road_edge(b, normal).map(|p| [p[0], p[1], SURFACE_HEIGHT]);
+    let mut triangles = vec![[a0, b0, b1], [a0, b1, a1]];
     if caps == [0, 0] {
         return triangles;
     }
+    let radius = road.width * 0.5;
     let angle = dy.atan2(dx);
     for (center, begin, caps) in [
         (a, angle + std::f32::consts::FRAC_PI_2, caps[0]),
@@ -200,6 +263,44 @@ pub(crate) fn road_piece_triangles(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_junctions_fill_turns_and_skip_straights() {
+        let a = RoadSegment {
+            a: [-10., 0.],
+            b: [0., 0.],
+            width: 2.,
+        };
+        let straight = RoadSegment {
+            a: [0., 0.],
+            b: [10., 0.],
+            width: 2.,
+        };
+        let bend = RoadSegment {
+            a: [0., 0.],
+            b: [0., 10.],
+            width: 2.,
+        };
+        let key = endpoint_key(a.b, false);
+
+        let ends = junctions([(&a, false), (&straight, false)].into_iter());
+        assert!(ends[&key].joined());
+        assert_eq!(ends[&key].triangles().count(), 0);
+        assert!(!ends[&endpoint_key(a.a, false)].joined());
+
+        let ends = junctions([(&a, false), (&bend, false)].into_iter());
+        let patch: Vec<_> = ends[&key].triangles().flatten().collect();
+        for point in [
+            [0., -1., SURFACE_HEIGHT],
+            [0., 1., SURFACE_HEIGHT],
+            [-1., 0., SURFACE_HEIGHT],
+            [1., 0., SURFACE_HEIGHT],
+        ] {
+            assert!(patch.contains(&point));
+        }
+        let ends = junctions([(&a, false), (&bend, true)].into_iter());
+        assert!(!ends[&key].joined());
+    }
 
     #[test]
     fn road_pieces_share_an_exact_edge_without_internal_caps() {

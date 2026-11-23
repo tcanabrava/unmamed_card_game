@@ -8,9 +8,19 @@ pub struct WaterMesh {
 }
 pub fn bake(map: &Map, real: Option<&RealCity>) -> WaterMesh {
     let mut triangles = Vec::new();
+    let mut mesh = WaterMesh::default();
     if let Some(real) = real {
-        for land in real.land.iter().filter(|land| land.kind == "water") {
-            triangles.extend(roof_triangles(&land.rings));
+        for land in &real.land {
+            match land.kind.as_str() {
+                "water" => triangles.extend(roof_triangles(&land.rings)),
+                "sea" => {
+                    let sea_level = -real.datum_m * real.vertical_scale;
+                    for triangle in roof_triangles(&land.rings) {
+                        emit_triangle(triangle, &|_| sea_level, &mut mesh);
+                    }
+                }
+                _ => {}
+            }
         }
     } else {
         for river in &map.rivers {
@@ -26,7 +36,6 @@ pub fn bake(map: &Map, real: Option<&RealCity>) -> WaterMesh {
             }
         }
     }
-    let mut mesh = WaterMesh::default();
     for triangle in triangles {
         tessellate(
             triangle,
@@ -48,6 +57,10 @@ fn tessellate(mut t: [[f32; 2]; 3], elevation: &impl Fn([f32; 2]) -> f32, mesh: 
         tessellate([mid, t[1], t[2]], elevation, mesh);
         return;
     }
+    emit_triangle(t, elevation, mesh);
+}
+
+fn emit_triangle(t: [[f32; 2]; 3], elevation: &impl Fn([f32; 2]) -> f32, mesh: &mut WaterMesh) {
     let mut p = t.map(|p| [p[0], -p[1], elevation(p) + 0.8]);
     let mut u = [0.; 3];
     let mut v = [0.; 3];

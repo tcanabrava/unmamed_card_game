@@ -14,7 +14,7 @@
 //! package's `OUT_DIR`), without fog, pieces or game rules.
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
-use ht_map_view::{CameraControl, CitySource, CityView, MAX_ZOOM, MIN_ZOOM, MapLighting, MapViewPlugin};
+use ht_map_view::{CameraControl, CityCamera, CitySource, CityView, MAX_ZOOM, MIN_ZOOM, MapLighting, MapPointer, MapViewPlugin};
 use ht_terrain::{Season, baked::map_fingerprint};
 use std::borrow::Cow;
 
@@ -89,6 +89,7 @@ struct Viewer {
     shots: u32,
     fitted: u64,
     zoom: f32,
+    fit: bool,
     focus: Option<Vec2>,
     screenshot: Option<String>,
     frame: u32,
@@ -102,6 +103,7 @@ fn main() {
     let mut time = TimeOfDay::Day;
     let mut zoom: f32 = 1.0;
     let mut focus = None;
+    let mut fit = false;
     let mut chapter = 0;
     let mut data_dir = None;
     let mut terrain = None;
@@ -129,6 +131,7 @@ fn main() {
                 };
                 focus = Some(ht_map_view::world([coordinate(x), coordinate(y)]));
             }
+            "--fit" => fit = true,
             "--zoom" => zoom = value().parse().unwrap_or_else(|_| usage("bad --zoom")),
             "--terrain" => terrain = Some(std::path::PathBuf::from(value())),
             "--data" => data_dir = Some(std::path::PathBuf::from(value())),
@@ -157,7 +160,10 @@ fn main() {
         }
         let real = ht_terrain::real::RealCity::load(&path)
             .unwrap_or_else(|error| usage(&format!("{}: {error}", path.display())));
-        (path.display().to_string(), Cow::Owned(ht_terrain::baked::bake_geography(&real)))
+        let start = std::time::Instant::now();
+        let bytes = ht_terrain::baked::bake_geography(&real);
+        eprintln!("Baked {} bytes in {:.2}s", bytes.len(), start.elapsed().as_secs_f32());
+        (path.display().to_string(), Cow::Owned(bytes))
     } else {
         let assets = ht_core::assets::find_assets(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").as_path(),
@@ -173,6 +179,7 @@ fn main() {
             .unwrap_or_else(|| usage(&format!("no baked city for map {}", map.id)));
         (map.id.clone(), Cow::Borrowed(bytes))
     };
+    let fixed_fit = fit && screenshot.is_some();
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
@@ -188,6 +195,8 @@ fn main() {
             ..default()
         }))
         .add_plugins(MapViewPlugin)
+        .insert_resource(CameraControl { active: !fixed_fit, ..default() })
+        .insert_resource(MapPointer { enabled: !fixed_fit, ..default() })
         // Reactive like the game (20 fps while still), unless measuring.
         .insert_resource(if uncapped {
             bevy::winit::WinitSettings::continuous()
@@ -208,6 +217,7 @@ fn main() {
             shots: 0,
             fitted: 0,
             zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
+            fit,
             focus,
             screenshot,
             frame: 0,
@@ -234,7 +244,7 @@ fn usage(error: &str) -> ! {
         eprintln!("{error}\n");
     }
     eprintln!(
-        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z] [--focus X,Y] [--chapter N] [--data DIR | --terrain FILE]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
+        "map_viewer [--season summer|autumn|winter|spring] [--time dawn|day|dusk|night] [--zoom Z | --fit] [--focus X,Y] [--chapter N] [--data DIR | --terrain FILE]\n           [--no-shadows] [--no-occlusion] [--uncapped] [--screenshot FILE]"
     );
     std::process::exit(if error.is_empty() { 0 } else { 2 })
 }
@@ -246,6 +256,9 @@ fn keys(
     mut cam: ResMut<CameraControl>,
     mut commands: Commands,
 ) {
+    if viewer.fit && viewer.screenshot.is_some() {
+        return;
+    }
     let picks = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4];
     if let Some(i) = picks.iter().position(|k| keys.just_pressed(*k)) {
         viewer.season = i;
@@ -267,7 +280,7 @@ fn keys(
     ] {
         if keys.just_pressed(key) {
             let from = cam.zoom_target.unwrap_or(cam.zoom);
-            cam.zoom_target = Some((from * factor).clamp(MIN_ZOOM, MAX_ZOOM));
+            cam.zoom_target = Some((from * factor).clamp(MIN_ZOOM, cam.max_zoom));
         }
     }
     if keys.just_pressed(KeyCode::F12) {
@@ -297,7 +310,13 @@ fn describe(viewer: Res<Viewer>, mut city: ResMut<CityView>, mut lighting: ResMu
 }
 
 /// Centres the camera on a newly loaded city, once.
-fn fit_camera(city: Res<CityView>, mut viewer: ResMut<Viewer>, mut cam: ResMut<CameraControl>) {
+fn fit_camera(
+    city: Res<CityView>,
+    mut viewer: ResMut<Viewer>,
+    mut cam: ResMut<CameraControl>,
+    window: Single<&Window>,
+    mut projection: Single<&mut Projection, With<CityCamera>>,
+) {
     if viewer.fitted != 0 || city.revision == 0 {
         return;
     }
@@ -309,7 +328,20 @@ fn fit_camera(city: Res<CityView>, mut viewer: ResMut<Viewer>, mut cam: ResMut<C
     cam.focus = viewer.focus.unwrap_or((bounds.min + bounds.max) * 0.5);
     cam.ground_height = city.navigation_height;
     cam.focus_height = city.navigation_height;
-    cam.zoom = viewer.zoom;
+    if viewer.fit {
+        let size = bounds.max - bounds.min;
+        if let Projection::Perspective(perspective) = &mut **projection {
+            let reference = (std::f32::consts::PI / 6.).tan();
+            let actual = (perspective.fov * 0.5).tan();
+            let fit = (size.x / window.width().max(1.)).max(size.y / window.height().max(1.));
+            cam.zoom = (fit * 1.08 * reference / actual).max(1.5);
+            cam.max_zoom = cam.max_zoom.max(cam.zoom);
+            perspective.far = perspective.far.max(window.height() * cam.max_zoom / (2. * reference)
+                + city.navigation_height.abs() + size.length());
+        }
+    } else {
+        cam.zoom = viewer.zoom;
+    }
 }
 
 /// Prints how much the city asks the GPU to draw, once per load.

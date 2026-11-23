@@ -14,7 +14,10 @@ def digest(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def prepare(output, osm, dem, bbox, step_m=30., osm_source=None, elevation_source=None, elevation_credit=None):
+def prepare(
+    output, osm, dem, bbox, step_m=30., osm_source=None, elevation_source=None,
+    elevation_credit=None, island_outline=None, outline_source=None,
+):
     import numpy as np
     import rasterio
     from rasterio.transform import from_bounds
@@ -38,8 +41,32 @@ def prepare(output, osm, dem, bbox, step_m=30., osm_source=None, elevation_sourc
     def project(lon, lat):
         return [round((lon - west) * k, 3), round((north - lat) * k * y_scale, 3)]
 
+    island = None
+    if island_outline:
+        from shapely.geometry import Point, box, shape
+        from shapely import transform as transform_geometry, unary_union
+        from shapely.prepared import prep
+
+        outline = json.loads(island_outline.read_text())
+        if outline["type"] == "FeatureCollection":
+            outline = unary_union([shape(feature["geometry"]) for feature in outline["features"]])
+        else:
+            outline = shape(outline["geometry"] if outline["type"] == "Feature" else outline)
+        if outline.geom_type == "MultiPolygon":
+            outline = max(outline.geoms, key=lambda polygon: polygon.area)
+        if outline.geom_type != "Polygon" or not outline.is_valid or outline.is_empty:
+            raise ValueError("island outline must contain a valid polygon")
+        if not box(west, south, east, north).covers(outline):
+            raise ValueError("crop must enclose the island outline")
+        island = transform_geometry(
+            outline, lambda x, y: ((x - west) * k, (north - y) * k * y_scale), interleaved=False,
+        ).simplify(units_per_metre)
+        contains_land = prep(island)
+
     def inside(point):
-        return all(0 <= value <= limit for value, limit in zip(point, extent))
+        if not all(0 <= value <= limit for value, limit in zip(point, extent)):
+            return False
+        return island is None or contains_land.covers(Point(point))
 
     # The raster grid is registered to the same projection as the OSM data.
     dx, dy = step / k, step / (k * y_scale)
@@ -53,10 +80,30 @@ def prepare(output, osm, dem, bbox, step_m=30., osm_source=None, elevation_sourc
             dtype="float32", nodata=-9999, resampling=rasterio.enums.Resampling.bilinear,
         ) as crop:
             elevations = crop.read(1, masked=True)
+    if island is not None:
+        from rasterio.features import geometry_mask
+        from rasterio.transform import Affine
+
+        land_samples = geometry_mask(
+            [island], out_shape=(height, width),
+            transform=Affine(step, 0., -step / 2., 0., step, -step / 2.),
+            invert=True,
+        )
+        # The outlined land uses measured elevations. Surrounding water is at sea level.
+        elevations = np.ma.where(land_samples, elevations, 0.)
     if np.ma.getmaskarray(elevations).any() or not np.isfinite(elevations).all():
         raise ValueError("elevation raster does not cover the full crop")
 
     roads, buildings, places, land = extract_geometry(osm, project, inside, units_per_metre)
+    if island is not None:
+        ocean = box(0., 0., (width - 1) * step, (height - 1) * step).difference(island)
+        polygons = ocean.geoms if ocean.geom_type == "MultiPolygon" else [ocean]
+        for polygon in polygons:
+            rings = [polygon.exterior, *polygon.interiors]
+            land.append({
+                "kind": "sea",
+                "rings": [[[round(x, 3), round(y, 3)] for x, y in ring.coords[:-1]] for ring in rings],
+            })
     if not roads or not buildings:
         raise ValueError("OSM crop must contain roads and buildings")
     result = {
@@ -74,6 +121,9 @@ def prepare(output, osm, dem, bbox, step_m=30., osm_source=None, elevation_sourc
         "elevation_credit": elevation_credit,
         "counts": {key: len(result[key]) for key in ("roads", "buildings", "places", "land")},
     }
+    if island_outline:
+        manifest["island_outline_source"] = outline_source or island_outline.name
+        manifest["island_outline_sha256"] = digest(island_outline)
     output.mkdir(parents=True, exist_ok=True)
     (output / "terrain.json").write_bytes(encoded)
     (output / "sources.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -90,5 +140,7 @@ if __name__ == "__main__":
     parser.add_argument("--osm-source")
     parser.add_argument("--elevation-source")
     parser.add_argument("--elevation-credit")
+    parser.add_argument("--island-outline", type=Path, help="WGS84 GeoJSON; import its largest polygon and surround it with water")
+    parser.add_argument("--outline-source")
     args = parser.parse_args()
-    prepare(args.output, args.osm, args.dem, args.bbox, args.step_metres, args.osm_source, args.elevation_source, args.elevation_credit)
+    prepare(args.output, args.osm, args.dem, args.bbox, args.step_metres, args.osm_source, args.elevation_source, args.elevation_credit, args.island_outline, args.outline_source)

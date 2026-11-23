@@ -93,7 +93,7 @@ impl RealCity {
         // Raster ground colors only: real buildings and roads remain vector meshes.
         for feature in &self.land {
             let cell = match feature.kind.as_str() {
-                "water" => Cell::Water(0),
+                "water" | "sea" => Cell::Water(0),
                 "forest" => Cell::Forest(1),
                 _ => Cell::Park(9),
             };

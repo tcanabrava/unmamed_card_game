@@ -138,7 +138,7 @@ impl Terrain {
 }
 
 /// Andrew's monotone chain: discard inward steps and collinear raster corners.
-fn convex_hull(points: &[Point]) -> Vec<Point> {
+pub(crate) fn convex_hull(points: &[Point]) -> Vec<Point> {
     let mut points = points.to_vec();
     points.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
     points.dedup();
@@ -249,6 +249,99 @@ fn valid_rings(rings: &[Vec<Point>], original: &[Vec<Point>]) -> bool {
         }
     }
     true
+}
+
+/// Collapse straight wall runs only where their feet follow the same grade.
+pub(crate) fn wall_outline(ring: &[Point], elevation: &impl Fn(Point) -> f32) -> Vec<(Point, f32)> {
+    const PLAN_TOLERANCE: f32 = 0.002;
+    const GRADE_TOLERANCE: f32 = 0.025;
+    let samples: Vec<_> = ring.iter().map(|&p| (p, elevation(p))).collect();
+    if samples.len() <= 3 {
+        return samples;
+    }
+    let mut result = Vec::with_capacity(samples.len());
+    let mut anchor = 0;
+    result.push(samples[anchor]);
+    for end in 2..samples.len() {
+        let (a, za) = samples[anchor];
+        let (b, zb) = samples[end];
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let length_sq = d[0] * d[0] + d[1] * d[1];
+        let straight_on_grade = length_sq > f32::EPSILON
+            && samples[anchor + 1..end].iter().all(|&(p, z)| {
+                let v = [p[0] - a[0], p[1] - a[1]];
+                let t = (v[0] * d[0] + v[1] * d[1]) / length_sq;
+                let offset = v[0] * d[1] - v[1] * d[0];
+                t > 0.
+                    && t < 1.
+                    && offset * offset <= PLAN_TOLERANCE.powi(2) * length_sq
+                    && (z - (za + (zb - za) * t)).abs() <= GRADE_TOLERANCE
+            });
+        if !straight_on_grade {
+            anchor = end - 1;
+            result.push(samples[anchor]);
+        }
+    }
+    result.push(samples[samples.len() - 1]);
+    if result.len() >= 3 { result } else { samples }
+}
+
+/// Building roofs use the original polygon vertices, including courtyard rings.
+/// The scan tessellator remains a fallback for malformed source footprints.
+pub(crate) fn building_roof_triangles(
+    rings: &[Vec<Point>],
+    triangulator: &mut earcut::Earcut<f64>,
+    indices: &mut Vec<usize>,
+) -> Vec<[Point; 3]> {
+    if rings.is_empty() || rings.iter().any(|ring| ring.len() < 3) {
+        return roof_triangles(rings);
+    }
+    let mut points = Vec::new();
+    let mut holes = Vec::new();
+    let mut expected_area = 0.;
+    let cross64 = |a: Point, b: Point, c: Point| {
+        let dx = |p: Point| f64::from(p[0]) - f64::from(a[0]);
+        let dy = |p: Point| f64::from(p[1]) - f64::from(a[1]);
+        dx(b) * dy(c) - dy(b) * dx(c)
+    };
+    for (i, ring) in rings.iter().enumerate() {
+        if i != 0 {
+            holes.push(points.len());
+        }
+        points.extend_from_slice(ring);
+        let signed_area = ring[1..]
+            .windows(2)
+            .map(|pair| cross64(ring[0], pair[0], pair[1]))
+            .sum::<f64>();
+        expected_area += if i == 0 {
+            signed_area.abs()
+        } else {
+            -signed_area.abs()
+        };
+    }
+    indices.clear();
+    triangulator.earcut(points.iter().map(|p| p.map(f64::from)), &holes, indices);
+    let mut actual_area = 0.;
+    let triangles: Vec<_> = indices
+        .chunks_exact(3)
+        .filter_map(|t| {
+            let mut triangle = [points[t[0]], points[t[1]], points[t[2]]];
+            let area = cross64(triangle[0], triangle[1], triangle[2]);
+            if area.abs() <= 1e-5 {
+                return None;
+            }
+            if area < 0. {
+                triangle.swap(1, 2);
+            }
+            actual_area += area.abs();
+            Some(triangle)
+        })
+        .collect();
+    if expected_area > 0. && (actual_area - expected_area).abs() <= expected_area * 1e-5 + 1e-4 {
+        triangles
+    } else {
+        roof_triangles(rings)
+    }
 }
 
 /// Roof triangles from an even/odd scan conversion, preserving courtyards and
@@ -377,7 +470,7 @@ mod tests {
         assert_eq!(buildings.len(), 1);
         let rings = &buildings[0].rings;
         assert_eq!(rings.len(), 2);
-        let triangles = roof_triangles(rings);
+        let triangles = building_roof_triangles(rings, &mut Default::default(), &mut Vec::new());
         assert!((triangle_area(&triangles) - 84.0).abs() < 0.001);
         assert!(!triangles.iter().any(|t| contains([6., 6.], *t)));
     }
@@ -392,9 +485,28 @@ mod tests {
             [3., 8.],
             [0., 8.],
         ]];
-        let triangles = roof_triangles(&rings);
+        let triangles = building_roof_triangles(&rings, &mut Default::default(), &mut Vec::new());
         assert!((triangle_area(&triangles) - 39.0).abs() < 0.001);
         assert!(!triangles.iter().any(|t| contains([6., 6.], *t)));
+    }
+
+    #[test]
+    fn rotated_rectangle_roof_has_two_upward_triangles() {
+        let rings = vec![vec![[3., 0.], [8., 5.], [5., 8.], [0., 3.]]];
+        let triangles = building_roof_triangles(&rings, &mut Default::default(), &mut Vec::new());
+        assert_eq!(triangles.len(), 2);
+        assert!((triangle_area(&triangles) - 30.).abs() < 0.001);
+        assert!(triangles.iter().all(|t| cross(t[0], t[1], t[2]) > 0.));
+    }
+
+    #[test]
+    fn straight_wall_merges_on_constant_grade_and_preserves_terrain_breaks() {
+        let ring = [[0., 0.], [3., 0.], [6., 0.], [9., 0.], [9., 3.], [0., 3.]];
+        let straight = wall_outline(&ring, &|p| 0.5 * p[0]);
+        assert_eq!(straight.len(), 4);
+        assert_eq!(straight[1], ([9., 0.], 4.5));
+        let broken = wall_outline(&ring, &|p| if p[0] == 3. { 2. } else { 0. });
+        assert!(broken.contains(&([3., 0.], 2.)));
     }
 
     #[test]

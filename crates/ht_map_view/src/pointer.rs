@@ -1,6 +1,6 @@
 //! Mouse on the bare map: the wheel zooms, dragging pans, and a click is
 //! reported to the host, which decides what it means.
-use crate::{CameraControl, CityCamera, MAX_ZOOM, MIN_ZOOM};
+use crate::{CameraControl, CityCamera, MIN_ZOOM};
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::prelude::*;
 
@@ -52,7 +52,7 @@ pub fn handle_map_pointer(
             MouseScrollUnit::Pixel => ev.y / 40.0,
         };
         cam.zoom_target = Some(
-            (cam.zoom_target.unwrap_or(cam.zoom) * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, MAX_ZOOM),
+            (cam.zoom_target.unwrap_or(cam.zoom) * 1.15f32.powf(-lines)).clamp(MIN_ZOOM, cam.max_zoom),
         );
     }
 
@@ -145,7 +145,7 @@ mod tests {
         app.update();
         assert_eq!(
             app.world().resource::<CameraControl>().zoom_target,
-            Some(MAX_ZOOM)
+            Some(crate::MAX_ZOOM)
         );
         app.world_mut().resource_mut::<CameraControl>().zoom_target = None;
         app.world_mut().resource_mut::<MapPointer>().over_ui = true;
