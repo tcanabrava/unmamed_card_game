@@ -77,6 +77,7 @@ fn main() {
     let mut anchor_index = String::from(
         "pub(crate) fn city_anchors(fingerprint:u64)-> &'static [(&'static str,[f32;2],&'static str,&'static str,ht_terrain::anchors::AnchorPlacement)] {match fingerprint {\n",
     );
+    let mut elevations = String::from("pub(crate) fn city_ground(key: u64, id: &str) -> f32 { match (key, id) {\n");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let mut scale_index = String::from(
         "pub(crate) fn city_scale(fingerprint:u64)->Option<f32> {match fingerprint {\n",
@@ -131,6 +132,12 @@ fn main() {
             }
             anchor_index.push_str("],\n");
         }
+        if let Some(real) = real {
+            for node in map.nodes.iter().filter(|node| node.building.is_none()) {
+                let position = positions.get(&node.id).copied().unwrap_or(node.pos);
+                elevations.push_str(&format!("({fingerprint}, {:?}) => {:?}f32,\n", node.id, real.elevation(position)));
+            }
+        }
         let path = out.join(format!("city-{fingerprint:016x}.bin"));
         fs::write(
             &path,
@@ -145,6 +152,8 @@ fn main() {
     index.push_str("_ => None, }}\n");
     anchor_index.push_str("_=> &[],}}\n");
     index.push_str(&anchor_index);
+    elevations.push_str("_ => 0., }}\n");
+    index.push_str(&elevations);
     scale_index.push_str("_=>None,}}\n");
     index.push_str(&scale_index);
     credit_index.push_str("_=>None,}}\n");

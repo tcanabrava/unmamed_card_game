@@ -77,26 +77,29 @@ fn battle_stage(
             _ => playback.enemy.as_deref(),
         }
     };
-    view.stage = enemy.map(|enemy| {
-        let (background, character) = art(enemy);
-        Stage {
-            background: format!("battle/backgrounds/{background}.png"),
-            player: "battle/characters/student.png".into(),
-            opponent: format!("battle/characters/{character}.png"),
-            background_ratio: 1672. / 941.,
-            player_ratio: 2. / 3.,
-            opponent_ratio: if enemy == "jury" {
-                1217. / 1293.
-            } else {
-                2. / 3.
-            },
-            top: TOP,
-            size: Vec2::new(
-                (window.width() - RIGHT).max(0.),
-                (window.height() - TOP).max(0.),
-            ),
-        }
-    });
+    let size = Vec2::new(
+        (window.width() - RIGHT).max(0.),
+        (window.height() - TOP).max(0.),
+    );
+    view.stage = enemy.map(|enemy| stage_for(enemy, TOP, size));
+}
+
+pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
+    let (background, character) = art(enemy);
+    Stage {
+        background: format!("battle/backgrounds/{background}.png"),
+        player: "battle/characters/student.png".into(),
+        opponent: format!("battle/characters/{character}.png"),
+        background_ratio: 1672. / 941.,
+        player_ratio: 2. / 3.,
+        opponent_ratio: if enemy == "jury" {
+            1217. / 1293.
+        } else {
+            2. / 3.
+        },
+        top,
+        size,
+    }
 }
 
 #[cfg(test)]

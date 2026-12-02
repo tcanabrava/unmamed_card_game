@@ -10,6 +10,8 @@ supported):
 cargo run --release                      # the game window
 cargo run --release -- --text            # in the terminal (same binary)
 cargo run --release --bin hostile_takeover_text -- --auto --seed 5   # bot, no Bevy
+cargo run --release --bin hostile_takeover_routes                      # authored routes, window
+cargo run --release --no-default-features --bin hostile_takeover_routes  # authored routes, terminal
 cargo test --release --workspace         # data checks, 600 bot games, terrain
 cargo clippy --release --workspace --all-targets
 cargo run --release -p ht_terrain --example preview -- /tmp   # terrain as images
@@ -22,7 +24,7 @@ python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
 ## Crates
 
 ```
-hostile_takeover (root: two thin binaries)
+hostile_takeover (root: three thin binaries)
 ├── ht_gui        Bevy front-end
 │   ├── ht_battle_view battle artwork, dialogs and controls (Bevy)
 │   ├── ht_cards_view card layout and motion (Bevy)
@@ -31,6 +33,7 @@ hostile_takeover (root: two thin binaries)
 │   └── ht_terrain    terrain generator (no Bevy)│ about this game
 │       └── ht_map    city graph (no Bevy)       │
 ├── ht_text       terminal front-end (no Bevy)   │
+├── ht_routes     authored routes and terminal  │
 └── ht_core       rules (no Bevy)                │
     ├── ht_cards  generic draw/discard piles (no Bevy)
     ├── ht_battle fight mechanics (no Bevy)      │
@@ -50,6 +53,9 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 |---|---|
 | `src/main.rs` | `hostile_takeover`: parse args → load data → `ht_gui::run` (or `ht_text::run` with `--text`). Needs the `gui` feature (default). |
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
+| `src/bin/hostile_takeover_routes.rs` | `hostile_takeover_routes`: opens the route window by default, accepts `--seed NUMBER` and `--text`. |
+| `crates/ht_routes` | Four authored routes in `places.rs`, housing and seasonal turns in `run.rs`, combat adapter in `battle.rs`, and the terminal driver in `terminal.rs`. Reuses country profiles and combat content from `ht_core`. |
+| `crates/ht_gui/src/routes/` | Graphical route front end. Adapts the shared route state to the baked Luxembourg map, battle stages, card faces, and dice views. |
 | `crates/ht_cards` | Generic shuffled draw/discard piles, independent of card definitions. |
 | `crates/ht_cards_view` | Bevy card-face layout and card animation. |
 | `crates/ht_battle_view` | Bevy battle stages, retained dialogs, scrolling, controls and action messages. |

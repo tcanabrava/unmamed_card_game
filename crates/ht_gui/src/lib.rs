@@ -41,6 +41,8 @@ mod persistence;
 mod playtest;
 mod story;
 mod turn_flow;
+mod routes;
+pub use routes::run as run_routes;
 pub use playtest::prepare_playtests;
 mod localization;
 #[cfg(test)]

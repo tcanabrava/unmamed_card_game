@@ -53,28 +53,33 @@ impl TerrainCache {
             }
             return groups;
         }
-        for pair in shortest_route(game.map(), from, to).windows(2) {
-            if let Some(link) =
-                self.streets.links.iter().find(|l| {
-                    (l.a == pair[0] && l.b == pair[1]) || (l.b == pair[0] && l.a == pair[1])
-                })
-            {
-                let mut roads: Vec<_> = link
-                    .indices
-                    .iter()
-                    .map(|i| self.streets.shared[*i].segments.clone())
-                    .collect();
-                if !link.segments.is_empty() {
-                    roads.push(link.segments.clone());
-                }
-                if link.a != pair[0] {
-                    roads.reverse();
-                }
-                groups.extend(roads);
-            }
-        }
-        groups
+        walking_groups(game.map(), &self.streets, from, to)
     }
+}
+
+pub(crate) fn walking_groups(map: &ht_core::data::Map, streets: &ht_terrain::street_routes::StreetRoutes, from: &str, to: &str) -> Vec<Vec<[[f32; 3]; 2]>> {
+    let mut groups = Vec::new();
+    for pair in shortest_route(map, from, to).windows(2) {
+        if let Some(link) =
+            streets.links.iter().find(|l| {
+                (l.a == pair[0] && l.b == pair[1]) || (l.b == pair[0] && l.a == pair[1])
+            })
+        {
+            let mut roads: Vec<_> = link
+                .indices
+                .iter()
+                .map(|i| streets.shared[*i].segments.clone())
+                .collect();
+            if !link.segments.is_empty() {
+                roads.push(link.segments.clone());
+            }
+            if link.a != pair[0] {
+                roads.reverse();
+            }
+            groups.extend(roads);
+        }
+    }
+    groups
 }
 /// Tells `ht_map_view` which baked city, season and light to show, and
 /// looks up this game's anchors for it.

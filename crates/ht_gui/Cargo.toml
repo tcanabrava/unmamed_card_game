@@ -14,6 +14,7 @@ ht_core.workspace = true
 ht_battle.workspace = true
 ht_dice_view.workspace = true
 ht_map_view.workspace = true
+ht_routes.workspace = true
 ht_terrain.workspace = true
 bevy_fluent = "0.16.0"
 fluent = "0.16"

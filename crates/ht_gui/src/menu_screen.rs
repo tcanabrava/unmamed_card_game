@@ -52,7 +52,12 @@ fn flag(parent: &mut ChildSpawnerCommands, index: usize) {
         });
 }
 
-fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &RunChooser) {
+pub(crate) fn country_choices(
+    panel: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    selected_country: ht_core::game::Nationality,
+    available: impl Fn(ht_core::game::Nationality) -> bool,
+) {
     panel.spawn(bold(fonts, msg("ui-select-your-country"), 28., TEXT));
     panel
         .spawn(Node {
@@ -63,7 +68,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
         })
         .with_children(|row| {
             for n in ht_core::game::Nationality::ALL {
-                let selected = chooser.nationality == n;
+                let selected = selected_country == n;
                 row.spawn((
                     Node {
                         width: Val::Px(152.),
@@ -84,7 +89,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                         fonts,
                         country_text(n, "country"),
                         18.,
-                        if chooser.progress.available(n) {
+                        if available(n) {
                             TEXT
                         } else {
                             DIM
@@ -94,7 +99,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                 });
             }
         });
-    let n = chooser.nationality;
+    let n = selected_country;
     panel
         .spawn(Node {
             min_height: Val::Px(78.),
@@ -104,7 +109,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
         })
         .with_children(|info| {
             info.spawn(text(fonts, country_text(n, "description"), 15., TEXT));
-            if !chooser.progress.available(n) {
+            if !available(n) {
                 info.spawn(text(
                     fonts,
                     msg("country-unlock").arg(
@@ -116,6 +121,11 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                 ));
             }
         });
+}
+
+fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &RunChooser) {
+    let n = chooser.nationality;
+    country_choices(panel, fonts, n, |n| chooser.progress.available(n));
     if chooser.building_maps && chooser.progress.completed > 0 {
         panel
             .spawn(Node {
@@ -190,8 +200,7 @@ pub(crate) fn render_run_chooser(
     };
     commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node {position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::BLACK)))
     .with_children(|root| {
-        root.spawn((ScrollablePanel,ScrollPosition::default(),Node {width:Val::Percent(90.),max_width:Val::Px(680.),max_height:Val::Percent(90.),overflow:Overflow::scroll_y(),..default()}))
-        .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(28.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(|panel| {
+        menu_panel(root, |panel| {
             match chooser.page {
                 MenuPage::Home => {
                     run_button(panel,&fonts,msg("ui-new-game"),Some(RunAction::NewGame),false);
@@ -214,6 +223,12 @@ pub(crate) fn render_run_chooser(
                     run_button(panel,&fonts,msg("ui-back"),Some(RunAction::Cancel),false);
                 }
             }
-        });});
+        });
     });
+}
+
+pub(crate) fn menu_panel(root: &mut ChildSpawnerCommands, body: impl FnOnce(&mut ChildSpawnerCommands)) {
+    root.spawn((ScrollablePanel,ScrollPosition::default(),Node {width:Val::Percent(90.),max_width:Val::Px(680.),max_height:Val::Percent(90.),overflow:Overflow::scroll_y(),..default()}))
+        .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(28.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(body); });
+
 }

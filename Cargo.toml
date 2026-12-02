@@ -19,6 +19,7 @@ ht_dice = { path = "crates/ht_dice" }
 ht_dice_view = { path = "crates/ht_dice_view" }
 ht_map = { path = "crates/ht_map" }
 ht_map_view = { path = "crates/ht_map_view" }
+ht_routes = { path = "crates/ht_routes" }
 ht_terrain = { path = "crates/ht_terrain" }
 ht_text = { path = "crates/ht_text" }
 ht_gui = { path = "crates/ht_gui" }
@@ -35,6 +36,7 @@ gui = ["dep:ht_gui"]
 
 [dependencies]
 ht_core.workspace = true
+ht_routes.workspace = true
 ht_text.workspace = true
 ht_gui = { workspace = true, optional = true }
 
@@ -48,6 +50,10 @@ required-features = ["gui"]
 [[bin]]
 name = "hostile_takeover_text"
 path = "src/bin/hostile_takeover_text.rs"
+
+[[bin]]
+name = "hostile_takeover_routes"
+path = "src/bin/hostile_takeover_routes.rs"
 
 # Build, run and test with --release only. Debug builds of Bevy are far too
 # slow and are not supported for this project.

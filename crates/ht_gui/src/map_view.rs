@@ -141,9 +141,7 @@ pub(crate) fn rebuild_map(
                 let role = node_role(state, n, &exploration, &terrain, reachable_stop);
                 let p = map_point(n, &terrain);
                 let navigation_height = if known {
-                    n.building
-                        .as_ref()
-                        .map_or(navigation_height, |b| b.roof_z + 6.)
+                    marker_height(n, navigation_height)
                 } else {
                     navigation_height
                 };
@@ -690,4 +688,9 @@ mod layout_privacy_tests {
             MapRole::Landmark
         );
     }
+}
+
+
+pub(crate) fn marker_height(node: &ht_core::data::MapNode, ground: f32) -> f32 {
+    node.building.as_ref().map_or(ground, |building| building.roof_z + 6.)
 }

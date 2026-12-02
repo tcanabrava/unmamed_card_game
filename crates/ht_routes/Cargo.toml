@@ -1,0 +1,12 @@
+[package]
+name = "ht_routes"
+description = "Hostile Takeover's authored-route mode and terminal front-end."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+crossterm = { version = "0.28.1", default-features = false, features = ["events", "windows"] }
+ht_battle.workspace = true
+ht_cards.workspace = true
+ht_core.workspace = true
+ht_dice.workspace = true

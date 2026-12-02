@@ -122,6 +122,8 @@ pub struct RouteOverlay {
     sections: Vec<(Vec<Vec3>, Vec<f32>)>,
     /// Colour of the flowing dots.
     pub route_color: Color,
+    /// A fully charted itinerary can be drawn without exploration.
+    pub show_unexplored: bool,
     /// Closed rings drawn as lines (a selected building's footprint).
     pub outlines: Vec<Vec<Vec3>>,
     pub outline_color: Color,
@@ -133,13 +135,16 @@ impl RouteOverlay {
     /// segments in either direction. Connected pieces are merged; gaps in
     /// the geometry are never drawn across.
     pub fn set_route(&mut self, from: Vec3, groups: Vec<Vec<[[f32; 3]; 2]>>) {
-        self.sections = route_sections(from, groups)
-            .into_iter()
-            .map(|path| {
+        self.clear_route();
+        self.extend_route(from, groups);
+    }
+
+    pub fn extend_route(&mut self, from: Vec3, groups: Vec<Vec<[[f32; 3]; 2]>>) {
+        self.sections
+            .extend(route_sections(from, groups).into_iter().map(|path| {
                 let lengths = cumulative_lengths(&path);
                 (path, lengths)
-            })
-            .collect();
+            }));
     }
     pub fn clear_route(&mut self) {
         self.sections.clear();
@@ -172,7 +177,7 @@ pub fn draw_route_overlay(
                 break;
             }
             let point = arc_point(path, lengths, distance, &mut next_vertex);
-            if !exploration.known(point.truncate()) {
+            if !overlay.show_unexplored && !exploration.known(point.truncate()) {
                 continue;
             }
             gizmos
