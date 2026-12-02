@@ -10,10 +10,7 @@ use ht_terrain::{Season, baked::map_fingerprint};
 use std::collections::BTreeMap;
 
 const GARE: &str = "gare";
-const NEXT: &str = "next";
 const ROUTE_COLOR: Color = Color::srgb(0.27, 0.79, 0.73);
-const BATTLE_COLOR: Color = Color::srgb(0.95, 0.43, 0.39);
-const STUDY_COLOR: Color = Color::srgb(0.43, 0.73, 1.);
 
 #[derive(Resource)]
 pub(super) struct RouteCity {
@@ -100,18 +97,103 @@ pub(super) fn pointer(
     }
 }
 
+#[derive(Resource, Default)]
+pub(super) struct Journey(Option<usize>);
+
+impl Journey {
+    pub(super) fn busy(&self) -> bool {
+        self.0.is_some()
+    }
+}
+
+fn current(session: &Session) -> &'static str {
+    session
+        .play()
+        .and_then(|run| {
+            run.visited
+                .checked_sub(1)
+                .map(|index| run.route.stops[index].map_node)
+        })
+        .unwrap_or(GARE)
+}
+
 pub(super) fn click(
-    mut session: ResMut<Session>,
+    session: Res<Session>,
     pointer: Res<MapPointer>,
     scene: Res<MapScene>,
+    art: Res<RouteCity>,
+    city: Res<CityView>,
+    mut journey: ResMut<Journey>,
+    mut motion: ResMut<ht_map_view::TravelMotion>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
 ) {
-    if let Some(position) = pointer.clicked
-        && let Some(next) = scene.places.iter().find(|place| place.id == NEXT)
-        && ht_map_view::marker_hit_rect(camera.0, camera.1, next.position, next.role, false)
+    if journey.busy() {
+        return;
+    }
+    let Some(position) = pointer.clicked else {
+        return;
+    };
+    for (index, stop) in session.options() {
+        let id = index.to_string();
+        let Some(next) = scene.places.iter().find(|place| place.id == id) else {
+            continue;
+        };
+        if ht_map_view::marker_hit_rect(camera.0, camera.1, next.position, next.role, false)
             .is_some_and(|rect| rect.contains(position))
+        {
+            let from = current(&session);
+            let groups = crate::terrain_view::walking_groups(
+                &session.data.maps[0],
+                &city.streets,
+                from,
+                stop.map_node,
+            );
+            motion.start(ht_map_view::order_travel_path(
+                art.anchors[from],
+                art.at(stop),
+                groups,
+            ));
+            journey.0 = Some(index);
+            return;
+        }
+    }
+}
+
+pub(super) fn walk(
+    mut session: ResMut<Session>,
+    city: Res<CityView>,
+    art: Res<RouteCity>,
+    mut exploration: ResMut<ht_map_view::Exploration>,
+    mut journey: ResMut<Journey>,
+    mut motion: ResMut<ht_map_view::TravelMotion>,
+    time: Res<Time>,
+    mut camera: ResMut<CameraControl>,
+) {
+    let Some(bounds) = city.bounds else { return };
+    if matches!(session.screen, Screen::Country) {
+        if exploration.bounds().is_some() {
+            exploration.reset_run();
+        }
+        return;
+    }
+    if journey.busy() {
+        motion.tick(time.delta_secs());
+        if let Some(position) = motion.position {
+            camera.target = Some(position.truncate());
+            camera.focus_height = position.z;
+        }
+        if !motion.busy()
+            && let Some(index) = journey.0.take()
+        {
+            session.apply(Action::Walk(index));
+        }
+    } else {
+        motion.place(art.anchors[current(&session)]);
+    }
+    if (!journey.busy() || motion.reveal_due)
+        && let Some(position) = motion.position
     {
-        session.apply(Action::Advance);
+        exploration.reveal(session.seed, "routes".into(), bounds, position.truncate());
     }
 }
 
@@ -138,126 +220,79 @@ pub(super) fn scene(
     fonts: Res<ui::RouteFonts>,
     mut camera: ResMut<CameraControl>,
     mut markers: ResMut<MapScene>,
-    mut frame: Local<Option<(&'static str, Option<usize>, u64)>>,
+    mut frame: Local<Option<(u64, u64)>>,
     mut overlay: ResMut<ht_map_view::RouteOverlay>,
     window: Single<&Window>,
 ) {
     let Some(bounds) = city.bounds else { return };
-    let route = session.preview();
-    let visited = session.play().map(|run| run.visited);
-    let height = city.navigation_height.max(MAP_HEIGHT);
-    let gare = art.anchors[GARE];
-    let points: Vec<_> = std::iter::once(gare)
-        .chain(
-            route
-                .into_iter()
-                .flat_map(|route| route.stops.iter().map(|stop| art.at(*stop))),
-        )
-        .collect();
-    let key = (route.map_or("", |route| route.name), visited, city.revision);
+    let key = (session.revision, city.revision);
     if *frame == Some(key) {
         return;
     }
-    overlay.clear_route();
-    overlay.show_unexplored = true;
-    overlay.route_color = ROUTE_COLOR;
-    if let Some(route) = route {
-        let map = &session.data.maps[0];
-        let ids = std::iter::once(GARE)
-            .chain(route.stops.iter().map(|stop| stop.map_node))
-            .collect::<Vec<_>>();
-        for (index, leg) in ids.windows(2).enumerate() {
-            overlay.extend_route(
-                points[index],
-                crate::terrain_view::walking_groups(map, &city.streets, leg[0], leg[1]),
-            );
-        }
-    }
-    let old = frame.replace(key);
+    *frame = Some(key);
+    let at = art.anchors[current(&session)];
     camera.bounds = Some(bounds);
-    camera.ground_height = height;
-    camera.focus_height = points[visited.unwrap_or(0)].z;
-    camera.max_zoom = 8.;
-    if old.is_none_or(|old| (old.0, old.1) != (key.0, key.1)) {
-        let distance = |points: &[Vec3]| {
-            let min = points
-                .iter()
-                .map(|point| point.truncate())
-                .reduce(Vec2::min)
-                .unwrap_or(gare.truncate());
-            let max = points
-                .iter()
-                .map(|point| point.truncate())
-                .reduce(Vec2::max)
-                .unwrap_or(gare.truncate());
-            let space = Vec2::new(
-                (window.width() - 355.).max(250.),
-                (window.height() - 165.).max(240.),
-            );
-            let zoom = ((max - min + Vec2::splat(280.)) / space)
-                .max_element()
-                .clamp(0.95, 7.);
-            ((min + max) * 0.5 + Vec2::X * (140. * zoom), zoom)
-        };
-        let view = if let Some(index) = visited {
-            &points[index..(index + 2).min(points.len())]
-        } else {
-            points.as_slice()
-        };
-        let (target, zoom) = distance(view);
-        if old.is_none() {
-            camera.focus = target;
-            camera.zoom = zoom;
-        } else {
-            camera.target = Some(target);
-            camera.zoom_target = Some(zoom);
-        }
+    camera.ground_height = city.navigation_height.max(MAP_HEIGHT);
+    camera.focus_height = at.z;
+    // Keep the overview within the baked city and centre the local area.
+    let fit =
+        (bounds.size() / Vec2::new(window.width(), window.height()).max(Vec2::ONE)).min_element();
+    camera.max_zoom = fit.clamp(ht_map_view::MIN_ZOOM, 2.5);
+    let options = session.options();
+    let mut places = Vec::new();
+    if !matches!(session.screen, Screen::Country) {
+        let (min, max) = options
+            .iter()
+            .map(|(_, stop)| art.at(*stop).truncate())
+            .fold((at.truncate(), at.truncate()), |(min, max), point| {
+                (min.min(point), max.max(point))
+            });
+        let viewport = Vec2::new(window.width(), window.height()).max(Vec2::ONE);
+        let zoom = ((max - min + Vec2::splat(200.)) / (viewport * 0.72))
+            .max_element()
+            .clamp(1.05_f32.min(camera.max_zoom), camera.max_zoom);
+        let inset = (viewport * zoom * 0.5).min(bounds.size() * 0.5);
+        camera.target = Some(((min + max) * 0.5).clamp(bounds.min + inset, bounds.max - inset));
+        camera.zoom_target = Some(zoom);
+        let mut player = marker(
+            "player".into(),
+            "Gare Centrale".into(),
+            at,
+            MapRole::Player,
+            MarkerPiece::Player,
+            Color::srgb(0.94, 0.85, 0.49),
+            false,
+        );
+        player.travels = true;
+        places.push(player);
     }
-
-    let at = visited.map_or(gare, |index| points[index]);
-    let mut places = vec![marker(
-        "player".into(),
-        "Gare Centrale".into(),
-        at,
-        MapRole::Player,
-        MarkerPiece::Player,
-        Color::srgb(0.94, 0.85, 0.49),
-        visited.is_none_or(|index| index == 0),
-    )];
-    if let Some(route) = route {
-        for (index, stop) in route.stops.iter().enumerate() {
-            let is_next = visited == Some(index);
-            let (piece, color) = match stop.kind {
-                Kind::Housing(_) => (MarkerPiece::House, ROUTE_COLOR),
-                Kind::Study => (MarkerPiece::Flag, STUDY_COLOR),
-                Kind::Fight(Encounter::Boss) => (MarkerPiece::HattedPawn, BATTLE_COLOR),
-                Kind::Fight(_) => (MarkerPiece::SpikedPawn, BATTLE_COLOR),
-            };
-            if visited == Some(index + 1) {
-                continue;
-            }
-            places.push(marker(
-                if is_next {
-                    NEXT.into()
-                } else {
-                    format!("stop-{index}")
-                },
-                if is_next {
-                    format!("{} · {}", index + 1, stop.name)
-                } else {
-                    format!("{}", index + 1)
-                },
-                points[index + 1],
-                if is_next {
-                    MapRole::Selected
-                } else {
-                    MapRole::Landmark
-                },
-                piece,
-                if is_next { ui::GOLD } else { color },
-                true,
-            ));
-        }
+    overlay.clear_route();
+    overlay.route_color = ROUTE_COLOR;
+    for (index, stop) in options {
+        overlay.extend_route(
+            at,
+            crate::terrain_view::walking_groups(
+                &session.data.maps[0],
+                &city.streets,
+                current(&session),
+                stop.map_node,
+            ),
+        );
+        let piece = match stop.kind {
+            Kind::Housing(_) => MarkerPiece::House,
+            Kind::Study => MarkerPiece::Flag,
+            Kind::Fight(Encounter::Boss) => MarkerPiece::HattedPawn,
+            Kind::Fight(_) => MarkerPiece::SpikedPawn,
+        };
+        places.push(marker(
+            index.to_string(),
+            stop.name.into(),
+            art.at(stop),
+            MapRole::Selected,
+            piece,
+            ui::GOLD,
+            true,
+        ));
     }
     markers.font = fonts.bold.clone();
     markers.key = "route-city".into();
@@ -296,4 +331,74 @@ fn marker(
             Vec::new()
         },
     }
+}
+
+#[derive(Component)]
+pub(super) struct Overview;
+
+pub(super) fn setup_minimap(mut commands: Commands) {
+    commands.spawn((
+        Overview,
+        ui::Panel,
+        RelativeCursorPosition::default(),
+        Visibility::Hidden,
+        GlobalZIndex(3),
+        Node {
+            position_type: PositionType::Absolute,
+            right: Val::Px(16.),
+            bottom: Val::Px(22.),
+            width: Val::Px(ht_map_view::MINI as f32),
+            height: Val::Px(ht_map_view::MINI as f32),
+            ..default()
+        },
+        ImageNode::default(),
+    ));
+}
+
+pub(super) fn minimap(
+    session: Res<Session>,
+    exploration: Res<ht_map_view::Exploration>,
+    city: Res<CityView>,
+    mut images: ResMut<Assets<Image>>,
+    mut overview: Single<(&mut ImageNode, &mut Visibility), With<Overview>>,
+    mut drawn: Local<Option<(u64, u64)>>,
+) {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    let (node, visibility) = &mut *overview;
+    let visible = !matches!(session.screen, Screen::Country)
+        && !session
+            .play()
+            .is_some_and(|run| matches!(run.phase, Phase::Battle(_)));
+    **visibility = if visible {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    };
+    let key = (exploration.revision, city.revision);
+    if !visible || *drawn == Some(key) {
+        return;
+    }
+    let Some(mut map) = ht_map_view::MinimapImage::ground(&exploration, &city.minimap) else {
+        return;
+    };
+    if let Some(player) = exploration.player {
+        map.dot(map.projection.project(player), 3, [249, 203, 111, 255]);
+    }
+    if let Some(mut image) = images.get_mut(&node.image) {
+        image.data = Some(map.pixels);
+    } else {
+        node.image = images.add(Image::new(
+            Extent3d {
+                width: ht_map_view::MINI as u32,
+                height: ht_map_view::MINI as u32,
+                depth_or_array_layers: 1,
+            },
+            TextureDimension::D2,
+            map.pixels,
+            TextureFormat::Rgba8UnormSrgb,
+            RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
+        ));
+    }
+    *drawn = Some(key);
 }

@@ -1,8 +1,7 @@
 use super::{Action, ActionButton, Phase, Screen, Session, battle};
 use bevy::picking::hover::Hovered;
 use bevy::{prelude::*, ui::RelativeCursorPosition};
-use ht_core::game::Nationality;
-use ht_routes::{Encounter, Kind, ROUTES, Route, Run};
+use ht_routes::Run;
 
 pub(super) const GOLD: Color = Color::srgb(0.98, 0.79, 0.43);
 pub(super) const PAPER: Color = Color::srgb(0.94, 0.95, 0.91);
@@ -36,12 +35,16 @@ pub(super) fn render(
     session: Res<Session>,
     fonts: Res<RouteFonts>,
     roots: Query<Entity, With<Layout>>,
-    mut drawn: Local<u64>,
+    mut drawn: Local<Option<(u64, Vec2)>>,
+    window: Single<&Window>,
+    poses: Res<ht_cards_view::animation::CardPoses>,
 ) {
-    if *drawn == session.revision {
+    let size = Vec2::new(window.width(), window.height());
+    let key = (session.revision, size);
+    if *drawn == Some(key) {
         return;
     }
-    *drawn = session.revision;
+    *drawn = Some(key);
     for root in &roots {
         commands.entity(root).despawn();
     }
@@ -54,16 +57,37 @@ pub(super) fn render(
             };
             match &session.screen {
                 Screen::Country => country_picker(root, &ui, &session),
-                Screen::Choose { country, preview } => {
-                    itinerary(root, &ui, &ROUTES[*preview], None);
-                    route_picker(root, &ui, *country, *preview, &session.recent);
+                Screen::Choose { .. } => {
+                    panel(
+                        root,
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Px(16.),
+                            bottom: Val::Px(22.),
+                            width: Val::Px(282.),
+                            ..default()
+                        },
+                        |card| {
+                            ui.label(card, "Gare Centrale", 20., PAPER, true);
+                            ui.label(
+                                card,
+                                "Click a stop on the map to set out.",
+                                14.,
+                                MUTED,
+                                false,
+                            );
+                            for error in &session.recent {
+                                ui.label(card, error, 13., GOLD, false);
+                            }
+                            ui.button(card, "Change country", Action::Menu, false);
+                        },
+                    );
                 }
                 Screen::Play(run) => {
                     hud(root, &ui, run);
                     if let Phase::Battle(active) = &run.phase {
-                        battle::cards(root, &ui, run, active);
+                        battle::cards(root, &ui, run, active, size, &poses);
                     } else {
-                        itinerary(root, &ui, run.route, Some(run));
                         travel_status(root, &ui, run, &session.recent);
                         choice(root, &ui, run, &session.recent);
                     }
@@ -211,43 +235,6 @@ fn country_picker(root: &mut ChildSpawnerCommands, ui: &Ui, session: &Session) {
     });
 }
 
-fn route_picker(
-    root: &mut ChildSpawnerCommands,
-    ui: &Ui,
-    country: Nationality,
-    preview: usize,
-    messages: &[String],
-) {
-    panel(
-        root,
-        Node {
-            position_type: PositionType::Absolute,
-            top: Val::Px(16.),
-            left: Val::Px(16.),
-            width: Val::Px(278.),
-            ..default()
-        },
-        |card| {
-            ui.label(
-                card,
-                format!("{} · Gare Centrale", country.profile().country),
-                13.,
-                GOLD,
-                true,
-            );
-            ui.label(card, "Choose a route", 24., PAPER, true);
-            for (index, route) in ROUTES.iter().enumerate() {
-                ui.button(card, route.name, Action::Preview(index), index == preview);
-            }
-            ui.button(card, "Start this route", Action::Start, true);
-            ui.button(card, "Change country", Action::Menu, false);
-            for message in messages {
-                ui.label(card, message, 13., GOLD, false);
-            }
-        },
-    );
-}
-
 fn hud(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run) {
     root.spawn((
         Panel,
@@ -292,58 +279,6 @@ fn hud(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run) {
     });
 }
 
-fn itinerary(root: &mut ChildSpawnerCommands, ui: &Ui, route: &Route, run: Option<&Run>) {
-    let active = run.is_some_and(|run| matches!(run.phase, Phase::Travel));
-    panel(
-        root,
-        Node {
-            position_type: PositionType::Absolute,
-            top: Val::Px(if run.is_some() { 76. } else { 16. }),
-            right: Val::Px(16.),
-            width: Val::Px(279.),
-            ..default()
-        },
-        |list| {
-            ui.label(list, route.name, 18., PAPER, true);
-            ui.label(list, "START  ·  GARE CENTRALE", 11., MUTED, true);
-            for (index, stop) in route.stops.iter().enumerate() {
-                let visited = run.map_or(0, |run| run.visited);
-                let kind = match stop.kind {
-                    Kind::Housing(_) => "Rest",
-                    Kind::Study => "Study",
-                    Kind::Fight(Encounter::Boss) => "Boss",
-                    Kind::Fight(_) => "Battle",
-                };
-                let text = format!("{:02}  {}", index + 1, stop.name);
-                if active && index == visited {
-                    ui.button(list, text, Action::Advance, true);
-                } else {
-                    let color = if index < visited { MUTED } else { PAPER };
-                    list.spawn((
-                        Node {
-                            justify_content: JustifyContent::SpaceBetween,
-                            align_items: AlignItems::Center,
-                            column_gap: Val::Px(4.),
-                            ..default()
-                        },
-                        Pickable::IGNORE,
-                    ))
-                    .with_children(|row| {
-                        ui.label(row, text, 12., color, false);
-                        ui.label(
-                            row,
-                            kind,
-                            11.,
-                            if kind == "Boss" { GOLD } else { MUTED },
-                            false,
-                        );
-                    });
-                }
-            }
-        },
-    );
-}
-
 fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[String]) {
     panel(
         root,
@@ -356,14 +291,7 @@ fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[
         },
         |card| {
             if matches!(run.phase, Phase::Travel) {
-                if let Some(next) = run.next_stop() {
-                    ui.button(
-                        card,
-                        format!("Advance · {}", next.name),
-                        Action::Advance,
-                        true,
-                    );
-                }
+                ui.label(card, "Click a stop on the map to move.", 14., MUTED, false);
                 ui.button(
                     card,
                     format!(

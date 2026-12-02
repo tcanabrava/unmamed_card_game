@@ -55,7 +55,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `src/bin/hostile_takeover_text.rs` | `hostile_takeover_text`: terminal only, builds without Bevy (`--no-default-features`). |
 | `src/bin/hostile_takeover_routes.rs` | `hostile_takeover_routes`: opens the route window by default, accepts `--seed NUMBER` and `--text`. |
 | `crates/ht_routes` | Four authored routes in `places.rs`, housing and seasonal turns in `run.rs`, combat adapter in `battle.rs`, and the terminal driver in `terminal.rs`. Reuses country profiles and combat content from `ht_core`. |
-| `crates/ht_gui/src/routes/` | Graphical route front end. Adapts the shared route state to the baked Luxembourg map, battle stages, card faces, and dice views. |
+| `crates/ht_gui/src/routes/` | Graphical route front end. Shows eligible stops from the authored routes on the baked Luxembourg map. Travel reveals the map and minimap along the street path. Reuses battle stages, card faces, and dice views. |
 | `crates/ht_cards` | Generic shuffled draw/discard piles, independent of card definitions. |
 | `crates/ht_cards_view` | Bevy card-face layout and card animation. |
 | `crates/ht_battle_view` | Bevy battle stages, retained dialogs, scrolling, controls and action messages. |

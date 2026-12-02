@@ -11,7 +11,7 @@ use ht_battle_view::{BattleAction, BattleInputSystems, BattleViewPlugin, BattleV
 use ht_core::{GameData, game::Nationality};
 use ht_dice_view::{DiceRoller, DiceViewPlugin};
 use ht_map_view::{MapViewPlugin, MapViewSystems};
-use ht_routes::{Phase, ROUTES, Route, Run};
+use ht_routes::{Phase, ROUTES, Run};
 use std::{path::Path, sync::Arc};
 
 pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> {
@@ -55,7 +55,16 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             revision: 1,
             recent: Vec::new(),
         })
-        .add_systems(Startup, ui::load_fonts)
+        .init_resource::<map::Journey>()
+        .init_resource::<ht_cards_view::animation::CardPoses>()
+        .add_systems(
+            Update,
+            (battle::hover_cards, ht_cards_view::animation::animate_cards)
+                .chain()
+                .after(ui::render),
+        )
+        .insert_resource(ClearColor(Color::srgb(0.03, 0.045, 0.065)))
+        .add_systems(Startup, (ui::load_fonts, map::setup_minimap))
         .add_systems(
             PostUpdate,
             map::labels
@@ -74,7 +83,8 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
                 map::click
                     .after(MapViewSystems::Pointer)
                     .before(MapViewSystems::GlideZoom),
-                map::scene
+                (map::walk, map::scene, map::minimap)
+                    .chain()
                     .after(map::click)
                     .before(MapViewSystems::DriveCamera),
                 (ui::render, battle::describe)
@@ -103,20 +113,38 @@ struct Session {
 
 enum Screen {
     Country,
-    Choose {
-        country: Nationality,
-        preview: usize,
-    },
+    Choose { country: Nationality },
     Play(Box<Run>),
 }
 
 impl Session {
-    fn preview(&self) -> Option<&'static Route> {
-        match &self.screen {
-            Screen::Country => None,
-            Screen::Choose { preview, .. } => Some(&ROUTES[*preview]),
-            Screen::Play(run) => Some(run.route),
+    fn options(&self) -> Vec<(usize, ht_routes::Stop)> {
+        let (visited, route) = match &self.screen {
+            Screen::Choose { .. } => (0, None),
+            Screen::Play(run) if matches!(run.phase, Phase::Travel) => {
+                (run.visited, Some(run.route))
+            }
+            _ => return Vec::new(),
+        };
+        let mut options = Vec::new();
+        for (index, candidate) in ROUTES.iter().enumerate() {
+            if route.is_some_and(|route| {
+                !route.stops[..visited]
+                    .iter()
+                    .zip(&candidate.stops)
+                    .all(|(a, b)| a.name == b.name)
+            }) {
+                continue;
+            }
+            if let Some(stop) = candidate.stops.get(visited)
+                && !options
+                    .iter()
+                    .any(|(_, other): &(usize, ht_routes::Stop)| other.name == stop.name)
+            {
+                options.push((index, *stop));
+            }
         }
+        options
     }
 
     fn play(&self) -> Option<&Run> {
@@ -127,6 +155,11 @@ impl Session {
     }
 
     fn apply(&mut self, action: Action) {
+        if let Action::Walk(index) = action
+            && !self.options().iter().any(|(option, _)| *option == index)
+        {
+            return;
+        }
         let changed = match (&mut self.screen, action) {
             (Screen::Country, Action::Country(country)) => {
                 self.country = country;
@@ -136,17 +169,16 @@ impl Session {
                 self.recent.clear();
                 self.screen = Screen::Choose {
                     country: self.country,
-                    preview: 0,
                 };
                 true
             }
-            (Screen::Choose { preview, .. }, Action::Preview(index)) if *preview != index => {
-                *preview = index;
-                true
-            }
-            (Screen::Choose { country, preview }, Action::Start) => {
-                match Run::new(self.data.clone(), &ROUTES[*preview], *country, self.seed) {
-                    Ok(run) => self.screen = Screen::Play(Box::new(run)),
+            (Screen::Choose { country }, Action::Walk(index)) => {
+                match Run::new(self.data.clone(), &ROUTES[index], *country, self.seed) {
+                    Ok(mut run) => {
+                        run.advance();
+                        self.recent = std::mem::take(&mut run.log);
+                        self.screen = Screen::Play(Box::new(run));
+                    }
                     Err(error) => self.recent = vec![error],
                 }
                 true
@@ -158,7 +190,8 @@ impl Session {
             }
             (Screen::Play(run), action) => {
                 let accepted = match (&run.phase, action) {
-                    (Phase::Travel, Action::Advance) => {
+                    (Phase::Travel, Action::Walk(index)) => {
+                        run.route = &ROUTES[index];
                         run.advance();
                         true
                     }
@@ -220,10 +253,9 @@ impl Session {
 #[derive(Clone, Copy)]
 enum Action {
     Country(Nationality),
-    Preview(usize),
+    Walk(usize),
     Start,
     Menu,
-    Advance,
     Rest,
     Housing(bool),
     Study(usize),
@@ -240,6 +272,7 @@ struct ActionButton {
 
 fn input(
     mut session: ResMut<Session>,
+    journey: Res<map::Journey>,
     buttons: Query<&ActionButton>,
     country_buttons: Query<&crate::run_chooser::RunAction>,
     parents: Query<&ChildOf>,
@@ -257,7 +290,10 @@ fn input(
         .read()
         .filter(|click| click.button == PointerButton::Primary)
     {
-        if let Ok(button) = buttons.get(click.entity)
+        if let Some(button) = std::iter::successors(Some(click.entity), |entity| {
+            parents.get(*entity).ok().map(ChildOf::parent)
+        })
+        .find_map(|entity| buttons.get(entity).ok())
             && button.revision == session.revision
         {
             action = Some(button.action);
@@ -291,7 +327,6 @@ fn input(
     }
     if action.is_none() {
         action = match session.play().map(|run| &run.phase) {
-            Some(Phase::Travel) if keys.just_pressed(KeyCode::Enter) => Some(Action::Advance),
             Some(Phase::Travel) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Rest),
             Some(Phase::Battle(battle)) if keys.just_pressed(KeyCode::Enter) => {
                 Some(if battle.fight.rolled {
@@ -303,7 +338,7 @@ fn input(
             _ => None,
         };
     }
-    if let Some(action) = action {
+    if let Some(action) = action.filter(|_| !journey.busy()) {
         let previous = session.revision;
         session.apply(action);
         if session.revision != previous {
@@ -319,5 +354,46 @@ fn input(
                 dice.stop();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_first_stop_keeps_both_authored_continuations_available() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut session = Session {
+            data: Arc::new(data),
+            seed: 42,
+            screen: Screen::Choose {
+                country: Nationality::Avelune,
+            },
+            country: Nationality::Avelune,
+            revision: 1,
+            recent: Vec::new(),
+        };
+        let initial: Vec<_> = session
+            .options()
+            .into_iter()
+            .map(|(index, _)| index)
+            .collect();
+        assert_eq!(initial, [0, 1, 3]);
+        session.apply(Action::Walk(1));
+        assert_eq!(session.play().unwrap().visited, 1);
+        let after_floor: Vec<_> = session
+            .options()
+            .into_iter()
+            .map(|(index, _)| index)
+            .collect();
+        assert_eq!(after_floor, [1, 2]);
+        session.apply(Action::Walk(0));
+        assert_eq!(session.play().unwrap().visited, 1);
+        session.apply(Action::Walk(2));
+        let run = session.play().unwrap();
+        assert_eq!(run.visited, 2);
+        assert!(std::ptr::eq(run.route, &ROUTES[2]));
     }
 }

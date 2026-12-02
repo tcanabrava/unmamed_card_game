@@ -122,8 +122,6 @@ pub struct RouteOverlay {
     sections: Vec<(Vec<Vec3>, Vec<f32>)>,
     /// Colour of the flowing dots.
     pub route_color: Color,
-    /// A fully charted itinerary can be drawn without exploration.
-    pub show_unexplored: bool,
     /// Closed rings drawn as lines (a selected building's footprint).
     pub outlines: Vec<Vec<Vec3>>,
     pub outline_color: Color,
@@ -177,7 +175,7 @@ pub fn draw_route_overlay(
                 break;
             }
             let point = arc_point(path, lengths, distance, &mut next_vertex);
-            if !overlay.show_unexplored && !exploration.known(point.truncate()) {
+            if !exploration.known(point.truncate()) {
                 continue;
             }
             gizmos

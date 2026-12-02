@@ -5,8 +5,53 @@ use crate::prelude::*;
 /// Combat role and strength stay visible in the hand and reward browser.
 pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, id: &str) {
     let card = &state.data.cards[id];
+    combat_face(c, fonts, card, card.battle, |body| {
+        if matches!(state.game.phase, Phase::Encounter(_)) {
+            body.spawn(text(fonts, card_hint(state, card), 12., INK));
+        } else {
+            let utility = if card.kind == CardKind::Help {
+                card.good.as_ref().map(|outcome| {
+                    effects_text(
+                        &outcome
+                            .effects
+                            .iter()
+                            .filter(|effect| !matches!(effect, Effect::Resolve { .. }))
+                            .cloned()
+                            .collect::<Vec<_>>(),
+                    )
+                })
+            } else if card.bus_bonus != 0 {
+                Some(msg("effect-bus").arg("amount", signed(card.bus_bonus)))
+            } else {
+                None
+            };
+            if let Some(utility) = utility {
+                body.spawn(text(
+                    fonts,
+                    msg("battle-world-utility").arg("effects", utility),
+                    12.,
+                    INK,
+                ));
+            }
+            body.spawn(text(
+                fonts,
+                content("card", id, "text", &card.text),
+                12.,
+                Color::srgb(0.25, 0.25, 0.28),
+            ));
+        }
+    });
+}
+
+pub(crate) fn combat_face(
+    c: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    card: &ht_core::data::Card,
+    battle: ht_battle::Card,
+    extra: impl FnOnce(&mut ChildSpawnerCommands),
+) {
     use ht_battle::CardKind::*;
-    let marker = match card.battle.kind {
+    let marker = match battle.kind {
         Attack => "A",
         Defense => "D",
         PowerTrip => "P",
@@ -15,7 +60,7 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
     ht_cards_view::card_face(
         c,
         marker,
-        &card.battle.power.to_string(),
+        &battle.power.to_string(),
         INK,
         |k, value, size, color| {
             k.spawn(bold(fonts, value.to_owned(), size, color));
@@ -23,7 +68,7 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
         |body| {
             body.spawn(bold(
                 fonts,
-                content("card", id, "name", &card.name),
+                content("card", &card.id, "name", &card.name),
                 18.,
                 INK,
             ));
@@ -59,46 +104,11 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
                     .with_children(|body| {
                         body.spawn(bold(
                             fonts,
-                            battle_card_text(card.battle),
+                            battle_card_text(battle),
                             15.,
                             Color::srgb(0.1, 0.3, 0.4),
                         ));
-                        if matches!(state.game.phase, Phase::Encounter(_)) {
-                            body.spawn(text(fonts, card_hint(state, card), 12., INK));
-                        } else {
-                            let utility = if card.kind == CardKind::Help {
-                                card.good.as_ref().map(|outcome| {
-                                    effects_text(
-                                        &outcome
-                                            .effects
-                                            .iter()
-                                            .filter(|effect| {
-                                                !matches!(effect, Effect::Resolve { .. })
-                                            })
-                                            .cloned()
-                                            .collect::<Vec<_>>(),
-                                    )
-                                })
-                            } else if card.bus_bonus != 0 {
-                                Some(msg("effect-bus").arg("amount", signed(card.bus_bonus)))
-                            } else {
-                                None
-                            };
-                            if let Some(utility) = utility {
-                                body.spawn(text(
-                                    fonts,
-                                    msg("battle-world-utility").arg("effects", utility),
-                                    12.,
-                                    INK,
-                                ));
-                            }
-                            body.spawn(text(
-                                fonts,
-                                content("card", id, "text", &card.text),
-                                12.,
-                                Color::srgb(0.25, 0.25, 0.28),
-                            ));
-                        }
+                        extra(body);
                     });
             });
         },
@@ -152,14 +162,7 @@ pub(crate) fn hand_fan(
     {
         return;
     }
-    let layout = ht_cards_view::FanLayout {
-        viewport: Vec2::new(size.x - RIGHT, size.y),
-        card_width: CARD_W,
-        radius: FAN_RADIUS,
-        peek: CARD_PEEK,
-        side_padding: 260.,
-        max_spacing: 120.,
-    };
+    let layout = fan_layout(size);
     for (i, id) in g.hand.iter().enumerate() {
         let card = &state.data.cards[id];
         let (left, top, angle) = layout.position(i, n);
@@ -190,11 +193,7 @@ pub(crate) fn hand_fan(
         let hover = if picked || selected {
             rest
         } else {
-            UiTransform {
-                translation: Val2::px(0.0, -120.0),
-                rotation: Rot2::radians(angle * 0.5),
-                ..UiTransform::IDENTITY
-            }
+            fan_hover(angle)
         };
         let z = if picked { 2000 } else { i as i32 };
         let border = if picked || selected {
@@ -223,22 +222,15 @@ pub(crate) fn hand_fan(
         });
         root.spawn((
             CardTween { key, left, top },
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(pose.left),
-                top: Val::Px(pose.top),
-                width: Val::Px(CARD_W),
-                height: Val::Px(CARD_H),
-                flex_direction: FlexDirection::Column,
-                border: UiRect::all(Val::Px(if picked || selected || counters {
-                    4.0
+            fan_card_node(
+                pose.left,
+                pose.top,
+                if picked || selected || counters {
+                    4.
                 } else {
-                    2.0
-                })),
-                border_radius: BorderRadius::all(Val::Px(14.0)),
-                overflow: Overflow::clip(),
-                ..default()
-            },
+                    2.
+                },
+            ),
             BackgroundColor(face),
             BorderColor::all(border),
             pose.transform,
@@ -276,5 +268,39 @@ pub(crate) fn hand_fan(
             Pickable::IGNORE,
         ))
         .with_child(bold(fonts, hint, 13.0, GOLD));
+    }
+}
+
+pub(crate) fn fan_layout(size: Vec2) -> ht_cards_view::FanLayout {
+    ht_cards_view::FanLayout {
+        viewport: Vec2::new(size.x - RIGHT, size.y),
+        card_width: CARD_W,
+        radius: FAN_RADIUS,
+        peek: CARD_PEEK,
+        side_padding: 260.,
+        max_spacing: 120.,
+    }
+}
+
+pub(crate) fn fan_hover(angle: f32) -> UiTransform {
+    UiTransform {
+        translation: Val2::px(0., -120.),
+        rotation: Rot2::radians(angle * 0.5),
+        ..UiTransform::IDENTITY
+    }
+}
+
+pub(crate) fn fan_card_node(left: f32, top: f32, border: f32) -> Node {
+    Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(left),
+        top: Val::Px(top),
+        width: Val::Px(CARD_W),
+        height: Val::Px(CARD_H),
+        flex_direction: FlexDirection::Column,
+        border: UiRect::all(Val::Px(border)),
+        border_radius: BorderRadius::all(Val::Px(14.)),
+        overflow: Overflow::clip(),
+        ..default()
     }
 }

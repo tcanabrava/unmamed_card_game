@@ -131,71 +131,90 @@ pub(super) fn describe(
     });
 }
 
-pub(super) fn cards(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, battle: &Battle) {
-    root.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Px(16.),
-            right: Val::Px(16.),
-            bottom: Val::Px(16.),
-            justify_content: JustifyContent::Center,
-            column_gap: Val::Px(8.),
-            ..default()
-        },
-        GlobalZIndex(10),
-        Pickable::IGNORE,
-    ))
-    .with_children(|row| {
-        for (index, id) in battle.hand.iter().enumerate() {
-            let card = run.card(id);
-            let (suit, ink) = match card.kind {
-                CardKind::Attack => ("♠", Color::srgb(0.63, 0.13, 0.16)),
-                CardKind::Defense => ("♣", Color::srgb(0.10, 0.28, 0.23)),
-                CardKind::PowerTrip => ("♦", Color::srgb(0.58, 0.28, 0.12)),
-                CardKind::WebSearch => ("♥", Color::srgb(0.20, 0.29, 0.52)),
-            };
-            let playable = battle.fight.cards_left > 0;
-            let mut item = row.spawn((
-                Node {
-                    width: Val::Percent(19.),
-                    max_width: Val::Px(215.),
-                    height: Val::Px(154.),
-                    border: UiRect::all(Val::Px(2.)),
-                    border_radius: BorderRadius::all(Val::Px(7.)),
-                    ..default()
-                },
-                BackgroundColor(if playable {
-                    ui::PAPER
-                } else {
-                    Color::srgb(0.63, 0.66, 0.63)
-                }),
-                BorderColor::all(ui::BORDER),
-            ));
-            if playable {
-                item.insert((
+pub(super) fn cards(
+    root: &mut ChildSpawnerCommands,
+    ui: &Ui,
+    run: &Run,
+    battle: &Battle,
+    size: Vec2,
+    poses: &ht_cards_view::animation::CardPoses,
+) {
+    use ht_cards_view::animation::{CardPose, CardTween, FanCard};
+    let layout = crate::cards::fan_layout(size);
+    let fonts = crate::state::Fonts {
+        regular: ui.fonts.regular.clone(),
+        bold: ui.fonts.bold.clone(),
+    };
+    root.spawn((Node::default(), GlobalZIndex(10), Pickable::IGNORE))
+        .with_children(|row| {
+            for (index, id) in battle.hand.iter().enumerate() {
+                let (left, top, angle) = layout.position(index, battle.hand.len());
+                let rest = UiTransform::from_rotation(Rot2::radians(angle));
+                let key = format!(
+                    "{}:{id}:{}",
+                    run.visited,
+                    battle.hand[..index]
+                        .iter()
+                        .filter(|other| *other == id)
+                        .count()
+                );
+                let pose = poses.0.get(&key).copied().unwrap_or(CardPose {
+                    left,
+                    top: size.y + 40.,
+                    transform: rest,
+                });
+                let mut item = row.spawn((
+                    crate::cards::fan_card_node(pose.left, pose.top, 2.),
+                    BackgroundColor(if battle.fight.cards_left > 0 {
+                        crate::palette::CARD_FACE
+                    } else {
+                        Color::srgb(0.80, 0.78, 0.73)
+                    }),
+                    BorderColor::all(ui::BORDER),
+                    pose.transform,
+                    ZIndex(index as i32),
                     Hovered::default(),
-                    Pickable::default(),
-                    ActionButton {
-                        action: Action::Card(index),
-                        revision: ui.revision,
+                    CardTween { key, left, top },
+                    FanCard {
+                        rest,
+                        hover: crate::cards::fan_hover(angle),
+                        z: index as i32,
+                        hovered: false,
                     },
                 ));
+                if battle.fight.cards_left > 0 {
+                    item.insert(ActionButton {
+                        action: Action::Card(index),
+                        revision: ui.revision,
+                    });
+                }
+                item.with_children(|face| {
+                    crate::cards::combat_face(
+                        face,
+                        &fonts,
+                        &run.data.cards[id],
+                        run.card(id),
+                        |_| {},
+                    )
+                });
             }
-            item.with_children(|face| {
-                ht_cards_view::card_face(
-                    face,
-                    suit,
-                    &card.power.to_string(),
-                    ink,
-                    |corner, text, size, color| ui.label(corner, text, size, color, true),
-                    |body| {
-                        ui.label(body, &run.data.cards[id].name, 15., ink, true);
-                        ui.label(body, effect(card), 13., ink, false);
-                    },
-                );
-            });
-        }
-    });
+        });
+}
+
+pub(super) fn hover_cards(
+    mut cards: Query<
+        (
+            &Hovered,
+            &mut ht_cards_view::animation::FanCard,
+            &mut ZIndex,
+        ),
+        Changed<Hovered>,
+    >,
+) {
+    for (hover, mut card, mut z) in &mut cards {
+        card.hovered = hover.get();
+        z.0 = if card.hovered { 1000 } else { card.z };
+    }
 }
 
 fn effect(card: Card) -> String {

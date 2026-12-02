@@ -237,7 +237,7 @@ pub struct Route {
     pub stops: [Stop; 15],
 }
 
-pub const ROUTES: [Route; 4] = [
+pub static ROUTES: [Route; 4] = [
     Route {
         name: "Bonnevoie and the Grund",
         stops: [
