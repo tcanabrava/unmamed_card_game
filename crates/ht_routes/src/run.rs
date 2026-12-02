@@ -182,15 +182,19 @@ impl Run {
             .min(self.data.config.battle_composure - self.composure)
     }
 
-    pub fn rest(&mut self) {
+    pub fn rest(&mut self) -> bool {
         let place = self.rest_place().name;
         let recovery = self.rest_recovery();
+        if recovery <= 0 {
+            return false;
+        }
         self.composure += recovery;
         self.street_next = false;
         self.log.push(format!(
             "You rest at {place} and recover {recovery} composure. Your next stop is still ahead."
         ));
         self.complete_turn();
+        true
     }
 
     pub fn advance(&mut self) {
@@ -476,7 +480,9 @@ mod tests {
         run.advance();
         assert!(matches!(run.phase, Phase::Travel));
         assert_eq!((run.day(), run.time()), (4, "Night"));
-        run.rest();
+        run.composure -= 1;
+        assert!(run.rest());
+        assert!(!run.rest());
         assert_eq!((run.day(), run.time()), (5, "Morning"));
         assert!(run.season() == Season::Autumn);
         run.advance();

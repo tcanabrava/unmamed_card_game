@@ -205,7 +205,11 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         let next = format!("Next · {} ({details})", next.name);
         match self.travel_prompt(&next)? {
             TravelAction::Advance => run.advance(),
-            TravelAction::Rest => run.rest(),
+            TravelAction::Rest => {
+                if !run.rest() {
+                    writeln!(self.output, "You are already fully rested.")?;
+                }
+            }
             TravelAction::Route => {
                 for (index, stop) in run.route.stops.iter().enumerate() {
                     let marker = if index < run.visited { "✓" } else { " " };

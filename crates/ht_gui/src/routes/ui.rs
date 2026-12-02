@@ -89,7 +89,7 @@ pub(super) fn render(
                         battle::cards(root, &ui, run, active, size, &poses);
                     } else {
                         travel_status(root, &ui, run, &session.recent);
-                        choice(root, &ui, run, &session.recent);
+                        choice(root, &ui, run, &session.recent, session.study_selection);
                     }
                 }
             }
@@ -292,16 +292,20 @@ fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[
         |card| {
             if matches!(run.phase, Phase::Travel) {
                 ui.label(card, "Click a stop on the map to move.", 14., MUTED, false);
-                ui.button(
-                    card,
-                    format!(
-                        "Rest at {} (+{})",
-                        run.rest_place().name,
-                        run.rest_recovery()
-                    ),
-                    Action::Rest,
-                    false,
-                );
+                if run.rest_recovery() > 0 {
+                    ui.button(
+                        card,
+                        format!(
+                            "Rest at {} (+{})",
+                            run.rest_place().name,
+                            run.rest_recovery()
+                        ),
+                        Action::Rest,
+                        false,
+                    );
+                } else {
+                    ui.label(card, "Fully rested", 14., MUTED, false);
+                }
             }
             let (season, turns) = run.next_season();
             ui.label(
@@ -341,7 +345,13 @@ fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[
     });
 }
 
-fn choice(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[String]) {
+fn choice(
+    root: &mut ChildSpawnerCommands,
+    ui: &Ui,
+    run: &Run,
+    recent: &[String],
+    selection: usize,
+) {
     match &run.phase {
         Phase::Housing(shelter) => modal(root, |card| {
             ui.label(card, run.current_stop(), 24., PAPER, true);
@@ -362,18 +372,52 @@ fn choice(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[String]
                 Action::Study(0),
                 true,
             );
-            for (index, id) in run.study_options().iter().enumerate() {
-                let power = run.card(id).power;
+            let options = run.study_options();
+            let index = selection.min(options.len().saturating_sub(1));
+            if let Some(id) = options.get(index) {
+                let card_data = &run.data.cards[id];
+                let battle = run.card(id);
+                let fonts = crate::state::Fonts {
+                    regular: ui.fonts.regular.clone(),
+                    bold: ui.fonts.bold.clone(),
+                };
+                crate::piles::card_browser(
+                    card,
+                    |list| {
+                        for (i, id) in options.iter().enumerate() {
+                            ui.button(
+                                list,
+                                &run.data.cards[id].name,
+                                Action::InspectStudy(i),
+                                i == index,
+                            );
+                        }
+                    },
+                    |face| {
+                        crate::cards::combat_face(face, &fonts, card_data, battle, |body| {
+                            ui.label(
+                                body,
+                                &card_data.text,
+                                12.,
+                                Color::srgb(0.25, 0.25, 0.28),
+                                false,
+                            );
+                        });
+                    },
+                );
                 ui.button(
                     card,
                     format!(
-                        "Upgrade {} · {power} → {}",
-                        run.data.cards[id].name,
-                        power + 1
+                        "Upgrade {} · {} → {}",
+                        card_data.name,
+                        battle.power,
+                        battle.power + 1
                     ),
                     Action::Study(index + 1),
-                    false,
+                    true,
                 );
+            } else {
+                ui.label(card, "All cards are fully upgraded.", 14., MUTED, false);
             }
         }),
         Phase::Finished(won) => modal(root, |card| {

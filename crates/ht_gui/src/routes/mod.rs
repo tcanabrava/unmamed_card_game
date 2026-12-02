@@ -54,6 +54,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             country: Nationality::Avelune,
             revision: 1,
             recent: Vec::new(),
+            study_selection: 0,
         })
         .init_resource::<map::Journey>()
         .init_resource::<ht_cards_view::animation::CardPoses>()
@@ -65,6 +66,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
         )
         .insert_resource(ClearColor(Color::srgb(0.03, 0.045, 0.065)))
         .add_systems(Startup, (ui::load_fonts, map::setup_minimap))
+        .add_systems(Update, crate::places::scroll_panels)
         .add_systems(
             PostUpdate,
             map::labels
@@ -109,6 +111,7 @@ struct Session {
     country: Nationality,
     revision: u64,
     recent: Vec<String>,
+    study_selection: usize,
 }
 
 enum Screen {
@@ -195,10 +198,7 @@ impl Session {
                         run.advance();
                         true
                     }
-                    (Phase::Travel, Action::Rest) => {
-                        run.rest();
-                        true
-                    }
+                    (Phase::Travel, Action::Rest) => run.rest(),
                     (Phase::Housing(shelter), Action::Housing(true)) => {
                         run.try_housing(*shelter);
                         true
@@ -206,6 +206,11 @@ impl Session {
                     (Phase::Housing(_), Action::Housing(false)) => {
                         run.skip_housing();
                         true
+                    }
+                    (Phase::Study, Action::InspectStudy(index)) => {
+                        let changed = self.study_selection != index;
+                        self.study_selection = index;
+                        changed
                     }
                     (Phase::Study, Action::Study(index)) => {
                         let option = if index == 0 {
@@ -217,6 +222,7 @@ impl Session {
                             Some(id)
                         };
                         run.study(option);
+                        self.study_selection = 0;
                         true
                     }
                     (Phase::Battle(battle), Action::Roll) if !battle.fight.rolled => {
@@ -259,6 +265,7 @@ enum Action {
     Rest,
     Housing(bool),
     Study(usize),
+    InspectStudy(usize),
     Roll,
     Pass,
     Card(usize),
@@ -374,6 +381,7 @@ mod tests {
             country: Nationality::Avelune,
             revision: 1,
             recent: Vec::new(),
+            study_selection: 0,
         };
         let initial: Vec<_> = session
             .options()

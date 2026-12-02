@@ -121,6 +121,12 @@ pub(super) fn click(
     session: Res<Session>,
     pointer: Res<MapPointer>,
     scene: Res<MapScene>,
+    labels: Query<(
+        &ht_map_view::MapLabel,
+        &ComputedNode,
+        &UiGlobalTransform,
+        &InheritedVisibility,
+    )>,
     art: Res<RouteCity>,
     city: Res<CityView>,
     mut journey: ResMut<Journey>,
@@ -133,30 +139,45 @@ pub(super) fn click(
     let Some(position) = pointer.clicked else {
         return;
     };
-    for (index, stop) in session.options() {
+    // Labels are projected into screen space above the fog. Use the actual
+    // laid-out bounds, since the label placer may move them away from a pawn.
+    let label = labels
+        .iter()
+        .find(|(_, node, transform, visibility)| {
+            visibility.get()
+                && !node.is_empty()
+                && ht_map_view::ui_bounds(node, transform).contains(position)
+        })
+        .map(|(label, ..)| label.owner.as_str());
+    let Some((index, stop)) = session.options().into_iter().find(|(index, _)| {
         let id = index.to_string();
-        let Some(next) = scene.places.iter().find(|place| place.id == id) else {
-            continue;
-        };
-        if ht_map_view::marker_hit_rect(camera.0, camera.1, next.position, next.role, false)
-            .is_some_and(|rect| rect.contains(position))
-        {
-            let from = current(&session);
-            let groups = crate::terrain_view::walking_groups(
-                &session.data.maps[0],
-                &city.streets,
-                from,
-                stop.map_node,
-            );
-            motion.start(ht_map_view::order_travel_path(
-                art.anchors[from],
-                art.at(stop),
-                groups,
-            ));
-            journey.0 = Some(index);
-            return;
+        if let Some(owner) = label {
+            return owner == id;
         }
-    }
+        scene
+            .places
+            .iter()
+            .find(|place| place.id == id)
+            .is_some_and(|next| {
+                ht_map_view::marker_hit_rect(camera.0, camera.1, next.position, next.role, false)
+                    .is_some_and(|rect| rect.contains(position))
+            })
+    }) else {
+        return;
+    };
+    let from = current(&session);
+    let groups = crate::terrain_view::walking_groups(
+        &session.data.maps[0],
+        &city.streets,
+        from,
+        stop.map_node,
+    );
+    motion.start(ht_map_view::order_travel_path(
+        art.anchors[from],
+        art.at(stop),
+        groups,
+    ));
+    journey.0 = Some(index);
 }
 
 pub(super) fn walk(
@@ -195,6 +216,21 @@ pub(super) fn walk(
     {
         exploration.reveal(session.seed, "routes".into(), bounds, position.truncate());
     }
+    let destinations = if let Some(index) = journey.0 {
+        session
+            .options()
+            .into_iter()
+            .filter(|(candidate, _)| *candidate == index)
+            .map(|(_, stop)| art.at(stop).truncate())
+            .collect()
+    } else {
+        session
+            .options()
+            .into_iter()
+            .map(|(_, stop)| art.at(stop).truncate())
+            .collect()
+    };
+    exploration.set_destination_previews(destinations);
 }
 
 pub(super) fn labels(
@@ -220,12 +256,13 @@ pub(super) fn scene(
     fonts: Res<ui::RouteFonts>,
     mut camera: ResMut<CameraControl>,
     mut markers: ResMut<MapScene>,
-    mut frame: Local<Option<(u64, u64)>>,
+    mut frame: Local<Option<(u64, u64, bool)>>,
+    journey: Res<Journey>,
     mut overlay: ResMut<ht_map_view::RouteOverlay>,
     window: Single<&Window>,
 ) {
     let Some(bounds) = city.bounds else { return };
-    let key = (session.revision, city.revision);
+    let key = (session.revision, city.revision, journey.busy());
     if *frame == Some(key) {
         return;
     }
@@ -252,8 +289,10 @@ pub(super) fn scene(
             .max_element()
             .clamp(1.05_f32.min(camera.max_zoom), camera.max_zoom);
         let inset = (viewport * zoom * 0.5).min(bounds.size() * 0.5);
-        camera.target = Some(((min + max) * 0.5).clamp(bounds.min + inset, bounds.max - inset));
-        camera.zoom_target = Some(zoom);
+        if !journey.busy() {
+            camera.target = Some(((min + max) * 0.5).clamp(bounds.min + inset, bounds.max - inset));
+            camera.zoom_target = Some(zoom);
+        }
         let mut player = marker(
             "player".into(),
             "Gare Centrale".into(),
@@ -264,7 +303,9 @@ pub(super) fn scene(
             false,
         );
         player.travels = true;
-        places.push(player);
+        if journey.busy() || !options.iter().any(|(_, stop)| art.at(*stop) == at) {
+            places.push(player);
+        }
     }
     overlay.clear_route();
     overlay.route_color = ROUTE_COLOR;

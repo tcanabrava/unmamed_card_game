@@ -41,7 +41,12 @@ pub(crate) fn readable_cards(game: &Game, pile: PileView) -> Vec<String> {
 }
 pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState) {
     for (pile, label, count, left) in [
-        (PileView::Draw, msg("ui-draw"), state.game.deck.draw.len(), true),
+        (
+            PileView::Draw,
+            msg("ui-draw"),
+            state.game.deck.draw.len(),
+            true,
+        ),
         (
             PileView::Discard,
             msg("ui-discard"),
@@ -291,57 +296,26 @@ pub(crate) fn render_pile_browser(
                             DIM,
                         ));
                     }
-                    panel
-                        .spawn(Node {
-                            column_gap: Val::Px(24.),
-                            flex_wrap: FlexWrap::Wrap,
-                            row_gap: Val::Px(12.),
-                            flex_shrink: 0.,
-                            ..default()
-                        })
-                        .with_children(|row| {
-                            row.spawn((
-                                ScrollablePanel,
-                                ScrollPosition::default(),
-                                Node {
-                                    width: Val::Px(360.),
-                                    max_height: Val::Px(360.),
-                                    overflow: Overflow::scroll_y(),
-                                    flex_direction: FlexDirection::Column,
-                                    row_gap: Val::Px(5.),
-                                    flex_shrink: 0.,
-                                    ..default()
-                                },
-                            ))
-                            .with_children(|list| {
-                                for (i, id) in cards.iter().enumerate() {
-                                    pile_button(
-                                        list,
-                                        &fonts,
-                                        msg("numbered-choice").arg("number", i + 1).arg(
-                                            "choice",
-                                            content("card", id, "name", &state.data.cards[id].name),
-                                        ),
-                                        PileAction::Select(i),
-                                    );
-                                }
-                            });
+                    card_browser(
+                        panel,
+                        |list| {
+                            for (i, id) in cards.iter().enumerate() {
+                                pile_button(
+                                    list,
+                                    &fonts,
+                                    msg("numbered-choice").arg("number", i + 1).arg(
+                                        "choice",
+                                        content("card", id, "name", &state.data.cards[id].name),
+                                    ),
+                                    PileAction::Select(i),
+                                );
+                            }
+                        },
+                        |face| {
                             let index = browser.selected.min(cards.len() - 1);
-                            row.spawn((
-                                Node {
-                                    width: Val::Px(CARD_W),
-                                    height: Val::Px(CARD_H),
-                                    border_radius: BorderRadius::all(Val::Px(14.)),
-                                    flex_direction: FlexDirection::Column,
-                                    overflow: Overflow::clip(),
-                                    flex_shrink: 0.,
-                                    ..default()
-                                },
-                                BackgroundColor(CARD_FACE),
-                                Pickable::IGNORE,
-                            ))
-                            .with_children(|face| card_face(face, &fonts, &state, &cards[index]));
-                        });
+                            card_face(face, &fonts, &state, &cards[index]);
+                        },
+                    );
                 }
                 pile_button(
                     panel,
@@ -350,6 +324,51 @@ pub(crate) fn render_pile_browser(
                     PileAction::Close,
                 );
             });
+        });
+}
+
+pub(crate) fn card_browser(
+    panel: &mut ChildSpawnerCommands,
+    list: impl FnOnce(&mut ChildSpawnerCommands),
+    face: impl FnOnce(&mut ChildSpawnerCommands),
+) {
+    panel
+        .spawn(Node {
+            column_gap: Val::Px(24.),
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: Val::Px(12.),
+            flex_shrink: 0.,
+            ..default()
+        })
+        .with_children(|row| {
+            row.spawn((
+                ScrollablePanel,
+                ScrollPosition::default(),
+                Node {
+                    width: Val::Px(360.),
+                    max_height: Val::Px(360.),
+                    overflow: Overflow::scroll_y(),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(5.),
+                    flex_shrink: 0.,
+                    ..default()
+                },
+            ))
+            .with_children(list);
+            row.spawn((
+                Node {
+                    width: Val::Px(CARD_W),
+                    height: Val::Px(CARD_H),
+                    border_radius: BorderRadius::all(Val::Px(14.)),
+                    flex_direction: FlexDirection::Column,
+                    overflow: Overflow::clip(),
+                    flex_shrink: 0.,
+                    ..default()
+                },
+                BackgroundColor(CARD_FACE),
+                Pickable::IGNORE,
+            ))
+            .with_children(face);
         });
 }
 

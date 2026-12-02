@@ -1,7 +1,7 @@
 //! Per-run, per-city exploration and its fog. The host reveals around the
 //! player with `Exploration::reveal`; camera movement never reveals terrain.
-use crate::{CameraControl, CityCamera, CityView, MapBounds};
 use crate::renderer::CityBatchVisibility;
+use crate::{CameraControl, CityCamera, CityView, MapBounds};
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
 use bevy::image::ImageSampler;
@@ -21,6 +21,7 @@ pub struct Exploration {
     key: String,
     memories: BTreeMap<String, Memory>,
     pub player: Option<Vec2>,
+    previews: Vec<Vec2>,
     pub revision: u64,
 }
 impl Exploration {
@@ -103,6 +104,14 @@ impl Exploration {
         self.revision += 1;
         true
     }
+    /// Temporarily clear fog at destinations without recording a visit.
+    pub fn set_destination_previews(&mut self, destinations: Vec<Vec2>) {
+        if self.previews != destinations {
+            self.previews = destinations;
+            self.revision += 1;
+        }
+    }
+
     pub fn pixels(&self) -> Vec<u8> {
         let Some(memory) = self.memories.get(&self.key) else {
             return vec![0; FOG_SIZE * FOG_SIZE * 4];
@@ -116,7 +125,14 @@ impl Exploration {
                     (x as f32 + 0.5) / FOG_SIZE as f32,
                     1. - (y as f32 + 0.5) / FOG_SIZE as f32,
                 ));
-                let t = ((p.distance(player) - SIGHT * 0.65) / (SIGHT * 0.55)).clamp(0., 1.);
+                let sight = (p.distance(player) - SIGHT * 0.65) / (SIGHT * 0.55);
+                let t = self
+                    .previews
+                    .iter()
+                    .fold(sight, |edge, &destination| {
+                        edge.min((p.distance(destination) - 150.) / 65.)
+                    })
+                    .clamp(0., 1.);
                 if t == 0. {
                     // Visible cells have zero alpha regardless of fog memory.
                     pixels.extend([9, 14, 24, 0]);
@@ -400,6 +416,11 @@ mod tests {
         e.reveal(1, "city".into(), bounds(), a);
         assert_eq!(alpha(&e, a), 0);
         assert_eq!(alpha(&e, b), 255);
+        e.set_destination_previews(vec![b]);
+        assert_eq!(alpha(&e, b), 0);
+        assert!(!e.known(b));
+        e.set_destination_previews(Vec::new());
+        assert_eq!(alpha(&e, b), 255);
         e.reveal(1, "city".into(), bounds(), b);
         assert!((140..180).contains(&alpha(&e, a)));
         assert_eq!(alpha(&e, b), 0);
@@ -485,6 +506,7 @@ impl ExplorationSave {
             seed: self.seed,
             key: self.key,
             player: self.player.map(Vec2::from),
+            previews: Vec::new(),
             memories,
             revision,
         })
