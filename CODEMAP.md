@@ -14,12 +14,17 @@ cargo run --release --bin hostile_takeover_routes                      # authore
 cargo run --release --no-default-features --bin hostile_takeover_routes  # authored routes, terminal
 cargo test --release --workspace         # data checks, 600 bot games, terrain
 cargo clippy --release --workspace --all-targets
-cargo run --release -p ht_terrain --example preview -- /tmp   # terrain as images
+cargo run --release --manifest-path ../OverworldMap/Cargo.toml -p ht_terrain --example preview -- assets/data/cities/luxembourg.json /tmp
 cargo run --release -p ht_gui --example map_viewer -- --season winter  # map only: 1-4/Tab seasons, O/H, F12
 cargo run --release -p ht_core --example sim -- 1000 smart     # balance statistics
 cargo run --release -p ht_core --example sim -- 1 smart trace  # one game's full log
 python3 tools/gen_luxembourg.py          # regenerate the city graph JSON
 ```
+
+## Shared map checkout
+
+Place the `OverworldMap` repository beside this checkout. Cargo uses it for the
+city graph, terrain baker and Bevy map view. The city data stays in this game.
 
 ## Crates
 
@@ -63,10 +68,10 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_battle` | Symmetric discourse combat: composure, defense, growing/temporary attack power and D4 allowances. Plain Rust + serde. |
 | `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
 | `crates/ht_dice_view` | Bevy 3D dice: meshes, numeral atlas, off-screen scene, roll clock. |
-| `crates/ht_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
-| `crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (`ht_core` only in tests). |
+| `../OverworldMap/crates/ht_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
+| `../OverworldMap/crates/ht_terrain` | Procedural SimCity-style terrain under an `ht_map::Map` (offline input). |
 | `crates/ht_text` | Terminal UI over `ht_core::Game`. |
-| `crates/ht_map_view` | Bevy 3D city map drawn from what the host describes: camera, baked city, fog, pieces, labels, weather. |
+| `../OverworldMap/crates/ht_map_view` | Bevy 3D city map drawn from what the host describes: camera, baked city, fog, pieces, labels, weather. |
 | `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, shows fps and frame time (`--uncapped` turns vsync off to measure frame cost), `--screenshot` waits for shaders. `frame_pacing.rs`: uses `ht_map_view::pacing` (20 fps idle, 4 unfocused) and keeps full rate during dice, battle feedback and departing cards; 4 worker threads. The viewer paces the same way unless `--uncapped`. |
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |

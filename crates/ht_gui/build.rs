@@ -1,4 +1,4 @@
-//! Bake all configured cities once; Cargo reruns this when terrain code or data changes.
+//! Bake all configured cities once; Cargo tracks input data and build dependencies.
 use std::{
     collections::{BTreeMap, BTreeSet},
     env, fs,
@@ -11,10 +11,6 @@ fn main() {
         .unwrap_or_else(|| root.join("assets/data"));
     println!("cargo:rerun-if-env-changed=HT_CITY_DATA");
     println!("cargo:rerun-if-changed={}", data_dir.display());
-    println!(
-        "cargo:rerun-if-changed={}",
-        root.join("crates/ht_terrain/src").display()
-    );
     let datasets: Vec<_> = ["easy", "normal", "hard"]
         .into_iter()
         .map(|difficulty| {

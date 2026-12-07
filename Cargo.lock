@@ -3280,7 +3280,6 @@ name = "ht_map"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3289,8 +3288,8 @@ version = "0.1.0"
 dependencies = [
  "ab_glyph",
  "bevy",
- "ht_dice_view",
  "ht_terrain",
+ "overworld-map",
  "serde",
 ]
 
@@ -3311,7 +3310,6 @@ version = "0.1.0"
 dependencies = [
  "earcut",
  "flate2",
- "ht_core",
  "ht_map",
  "serde",
  "serde_json",
@@ -4582,6 +4580,10 @@ dependencies = [
  "libc",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "overworld-map"
+version = "0.1.0"
 
 [[package]]
 name = "owned_ttf_parser"
