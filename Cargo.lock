@@ -3234,10 +3234,10 @@ dependencies = [
  "ht_battle",
  "ht_cards",
  "ht_dice",
- "ht_map",
  "ron",
  "serde",
  "serde_json",
+ "tmz_map",
 ]
 
 [[package]]
@@ -3268,29 +3268,11 @@ dependencies = [
  "ht_cards_view",
  "ht_core",
  "ht_dice_view",
- "ht_map_view",
  "ht_routes",
- "ht_terrain",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "ht_map"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "ht_map_view"
-version = "0.1.0"
-dependencies = [
- "ab_glyph",
- "bevy",
- "ht_terrain",
- "overworld-map",
- "serde",
+ "tmz_map_view",
+ "tmz_terrain",
 ]
 
 [[package]]
@@ -3302,17 +3284,6 @@ dependencies = [
  "ht_cards",
  "ht_core",
  "ht_dice",
-]
-
-[[package]]
-name = "ht_terrain"
-version = "0.1.0"
-dependencies = [
- "earcut",
- "flate2",
- "ht_map",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -4582,10 +4553,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "overworld-map"
-version = "0.1.0"
-
-[[package]]
 name = "owned_ttf_parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5552,6 +5519,41 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "tmz_map"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d3f8c8ec1120fbef71fbc98940ec6149bfbfa30664e1dd6250f34970413c88b"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "tmz_map_view"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9bcd27548276e45166d79f8517d2fc7882deebdc586eb0d004dd19ae8ccaf81a"
+dependencies = [
+ "ab_glyph",
+ "bevy",
+ "serde",
+ "tmz_map",
+ "tmz_terrain",
+]
+
+[[package]]
+name = "tmz_terrain"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d1a721477145c39928fa9ee0cdd1ddc1e57d4a2f21e26a3163088aa0eb29272"
+dependencies = [
+ "earcut",
+ "flate2",
+ "serde",
+ "serde_json",
+ "tmz_map",
+]
 
 [[package]]
 name = "tokio"
