@@ -75,8 +75,65 @@ pub(crate) struct ActorAnchors(pub [Vec2; 2]);
 #[derive(Component)]
 struct FloatingNumber {
     elapsed: f32,
-    origin: Vec2,
+    target: Combatant,
+    row: usize,
+    text_size: f32,
 }
+
+// Keep contact results outside the faces, clear of the card at center.
+// The vertical gap is larger than the drift so a reused row cannot collide
+// with an older strike, even when two hits arrive in one frame.
+fn place_number(
+    node: &mut Node,
+    number: &FloatingNumber,
+    theme: &FeedbackTheme,
+    anchors: &ActorAnchors,
+    still: bool,
+) -> f32 {
+    let area = theme.viewport;
+    let scale = (area.x / 1180.)
+        .min((area.y - theme.top) / 720.)
+        .clamp(0.78, 1.15);
+    let anchor = anchors.0[number.target.index()];
+    let y = if anchor == Vec2::ZERO {
+        area.y * 0.42
+    } else {
+        anchor.y
+    };
+    let width = (area.x * 0.13).min(150. * scale);
+    let edge = (area.x * 0.02).min(28.);
+    let rise = if still {
+        0.
+    } else {
+        6. * (number.elapsed / LIFETIME).min(1.)
+    };
+    let x = if number.target == Combatant::Player {
+        edge
+    } else {
+        area.x - edge - width
+    };
+    node.left = px(x);
+    node.top = px(y + (number.row as f32 * 46. - 16. - rise) * scale);
+    node.width = px(width);
+    let size = number.text_size * scale;
+    node.padding = UiRect::vertical(px((34. * scale - size * 1.2) / 2.));
+    size
+}
+
+const LIFETIME: f32 = 0.8;
+const PLATE: Color = Color::srgb(0.045, 0.035, 0.11);
+
+impl BattleImpact {
+    fn color(&self) -> Color {
+        match (self.harmful, self.amount) {
+            (true, n) if n < 0 => Color::srgb(1., 0.56, 0.39),
+            (true, _) => Color::srgb(1., 0.59, 0.91),
+            (false, n) if n > 0 => Color::srgb(0.43, 1., 0.73),
+            (false, _) => Color::srgb(0.44, 0.87, 1.),
+        }
+    }
+}
+
 #[derive(Component)]
 struct OutcomeBanner {
     remaining: f32,
@@ -120,18 +177,38 @@ fn animate(
         &mut UiTransform,
     )>,
     mut flashes: Local<Flashes>,
-    mut numbers: Query<(Entity, &mut FloatingNumber, &mut Node, &mut TextColor)>,
+    mut numbers: Query<(
+        Entity,
+        &mut FloatingNumber,
+        &mut Node,
+        &mut TextFont,
+        &mut TextColor,
+        &mut BackgroundColor,
+        &mut BorderColor,
+    )>,
     mut banners: Query<(Entity, &mut OutcomeBanner, &mut TextColor), Without<FloatingNumber>>,
 ) {
     let still = reduced.is_some_and(|r| r.0);
-    for (entity, mut number, mut node, mut color) in &mut numbers {
-        number.elapsed += time.delta_secs() * theme.animation_speed;
-        let t = (number.elapsed / 0.65).clamp(0., 1.);
-        node.top = Val::Px(number.origin.y - if still { 0. } else { 65. * t });
-        color.0 = color.0.with_alpha(((1. - t) * 2.).min(1.));
-        if t >= 1. {
+    let dt = time.delta_secs() * theme.animation_speed;
+    for value in &mut flashes.remaining {
+        *value = if still { 0. } else { (*value - dt).max(0.) };
+    }
+    let mut occupied = [Vec::new(), Vec::new()];
+    for (entity, mut number, mut node, mut font, mut color, mut bg, mut border) in &mut numbers {
+        number.elapsed += dt;
+        if number.elapsed >= LIFETIME {
             commands.entity(entity).despawn();
+            continue;
         }
+        occupied[number.target.index()].push(number.row);
+        let size = place_number(&mut node, &number, &theme, &anchors, still);
+        if font.font_size != size.into() {
+            font.font_size = size.into();
+        }
+        let alpha = ((LIFETIME - number.elapsed) / 0.23).min(1.);
+        color.0 = color.0.with_alpha(alpha);
+        bg.0 = PLATE.with_alpha(alpha * 0.94);
+        *border = BorderColor::all(color.0);
     }
     for (entity, mut banner, mut color) in &mut banners {
         banner.remaining -= time.delta_secs();
@@ -140,65 +217,62 @@ fn animate(
             commands.entity(entity).despawn();
         }
     }
-    let mut lanes = [0_usize; 2];
-    for (_, number, _, _) in &numbers {
-        if number.elapsed < 0.24 {
-            lanes[usize::from(number.origin.x > theme.viewport.x / 2.)] += 1;
-        }
-    }
     for impact in impacts.read() {
         if impact.amount == 0 && impact.label.is_empty() {
             continue;
         }
         let index = impact.target.index();
-        flashes.remaining[index] = if still || (!impact.harmful && impact.amount <= 0) {
-            0.
+        // A status or block must never cancel recoil from a simultaneous hit.
+        let damage = impact.harmful && impact.amount < 0;
+        if !still
+            && (damage || (!impact.harmful && impact.amount > 0 && flashes.remaining[index] == 0.))
+        {
+            flashes.remaining[index] = 0.16;
+            flashes.harmful[index] = damage;
+        }
+        let rows = &mut occupied[index];
+        let mut row = 0;
+        while rows.contains(&row) {
+            row += 1;
+        }
+        rows.push(row);
+        let label = if impact.amount == 0 {
+            impact.label.clone()
         } else {
-            0.16
+            format!("{:+} {}", impact.amount, impact.label)
+                .trim_end()
+                .to_owned()
         };
-        flashes.harmful[index] = impact.harmful;
-        let color = if impact.harmful {
-            Color::srgb(1., 0.8, 0.55)
-        } else {
-            Color::srgb(0.39, 0.91, 1.)
+        let size: f32 = if damage { 23. } else { 18. };
+        let number = FloatingNumber {
+            elapsed: 0.,
+            target: impact.target,
+            row,
+            text_size: size.min(178. / label.chars().count() as f32),
         };
-        let anchor = if anchors.0[index] == Vec2::ZERO {
-            Vec2::new(
-                theme.viewport.x * if index == 0 { 0.15 } else { 0.85 },
-                theme.viewport.y * 0.45,
-            )
-        } else {
-            anchors.0[index]
-        };
-        let origin = anchor
-            + Vec2::new(
-                -28. + lanes[index] as f32 * 44.,
-                -85. + lanes[index] as f32 * 22.,
-            );
-        lanes[index] += 1;
-        commands.spawn((
-            FloatingNumber {
-                elapsed: 0.,
-                origin,
-            },
-            GlobalZIndex(950),
-            Pickable::IGNORE,
-            Text::new(if impact.amount == 0 {
-                impact.label.clone()
+        let mut node = Node {
+            position_type: PositionType::Absolute,
+            border: if index == 0 {
+                UiRect::left(px(4))
             } else {
-                format!("{:+} {}", impact.amount, impact.label)
-                    .trim_end()
-                    .to_owned()
-            }),
-            TextFont::from_font_size(34.).with_font(theme.font.clone()),
-            TextColor(color),
-            TextShadow::default(),
-            Node {
-                position_type: PositionType::Absolute,
-                left: Val::Px(origin.x),
-                top: Val::Px(origin.y),
-                ..default()
+                UiRect::right(px(4))
             },
+            border_radius: BorderRadius::all(px(4)),
+            ..default()
+        };
+        let size = place_number(&mut node, &number, &theme, &anchors, still);
+        let color = impact.color();
+        commands.spawn((
+            number,
+            GlobalZIndex(62),
+            Pickable::IGNORE,
+            Text::new(label),
+            TextFont::from_font_size(size).with_font(theme.font.clone()),
+            TextLayout::justify(Justify::Center),
+            TextColor(color),
+            BorderColor::all(color),
+            BackgroundColor(PLATE.with_alpha(0.94)),
+            node,
         ));
     }
     if let Some(outcome) = outcomes.read().last() {
@@ -232,9 +306,6 @@ fn animate(
             },
         ));
     }
-    for value in &mut flashes.remaining {
-        *value = (*value - time.delta_secs() * theme.animation_speed).max(0.);
-    }
     for (actor, handle, mut pose) in &mut actors {
         let index = actor.index();
         let direction = if index == 0 { 1. } else { -1. };
@@ -252,8 +323,9 @@ fn animate(
                 Color::srgb(0.1, 1., 0.35)
             };
             let strength = ((t - 0.25) * 1.6).clamp(0., 1.);
-            if material.color.w != strength {
-                material.color = tint.to_linear().to_vec4().with_w(strength);
+            let color = tint.to_linear().to_vec4().with_w(strength);
+            if material.color != color {
+                material.color = color;
             }
         }
     }
@@ -262,8 +334,7 @@ fn animate(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn impacts_target_the_correct_actor_and_expire() {
+    fn feedback_app() -> App {
         let mut app = App::new();
         app.init_resource::<Time>()
             .init_resource::<FeedbackTheme>()
@@ -272,6 +343,71 @@ mod tests {
             .add_message::<BattleImpact>()
             .add_message::<BattleOutcome>()
             .add_systems(Update, animate);
+        app
+    }
+
+    #[test]
+    fn strikes_stack_per_fighter_and_pause_with_playback() {
+        use Combatant::{Opponent, Player};
+        let mut app = feedback_app();
+        app.insert_resource(ReducedMotion(true));
+        app.world_mut().resource_mut::<FeedbackTheme>().viewport = Vec2::new(960., 700.);
+        let hit = BattleImpact {
+            target: Player,
+            amount: -1,
+            label: "HP".into(),
+            harmful: true,
+        };
+        app.world_mut().write_message(BattleImpact {
+            target: Player,
+            amount: 0,
+            label: "3 blocked".into(),
+            harmful: false,
+        });
+        app.world_mut().write_message(hit.clone());
+        app.update();
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_millis(150));
+        app.world_mut().write_message(BattleImpact {
+            target: Opponent,
+            ..hit.clone()
+        });
+        app.world_mut().write_message(hit);
+        app.update();
+
+        app.world_mut()
+            .resource_mut::<FeedbackTheme>()
+            .animation_speed = 0.;
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_secs(2));
+        app.update();
+        let mut rows = app
+            .world_mut()
+            .query::<(&FloatingNumber, &Node)>()
+            .iter(app.world())
+            .map(|(n, node)| (n.target.index(), n.row, node.top, node.left))
+            .collect::<Vec<_>>();
+        rows.sort_by_key(|r| (r.0, r.1));
+        assert_eq!(rows.len(), 4);
+        for i in 0..3 {
+            assert_eq!((rows[i].0, rows[i].1), (0, i));
+        }
+        assert_eq!((rows[3].0, rows[3].1), (1, 0));
+        assert_eq!(rows[0].2, rows[3].2);
+        assert_ne!(rows[0].3, rows[3].3);
+        for pair in rows[..3].windows(2) {
+            let (Val::Px(a), Val::Px(b)) = (pair[0].2, pair[1].2) else {
+                panic!()
+            };
+            assert!(b - a > 32.);
+        }
+    }
+
+    #[test]
+    fn impacts_target_the_correct_actor_and_expire() {
+        let mut app = feedback_app();
         let player = app
             .world_mut()
             .resource_mut::<Assets<HitFlashMaterial>>()
@@ -304,11 +440,21 @@ mod tests {
             .query::<(&FloatingNumber, &Text)>()
             .single(app.world())
             .unwrap();
-        assert!(origin.0.origin.x > 500.);
+        assert_eq!(origin.0.target, Combatant::Opponent);
         assert_eq!(origin.1.0, "-1 Resolve");
         let materials = app.world().resource::<Assets<HitFlashMaterial>>();
         assert_eq!(materials.get(&player).unwrap().color.w, 0.);
         assert!(materials.get(&opponent).unwrap().color.w > 0.);
+        app.world_mut().write_message(BattleImpact {
+            target: Combatant::Opponent,
+            amount: 3,
+            label: "Shield".into(),
+            harmful: false,
+        });
+        app.update();
+        let materials = app.world().resource::<Assets<HitFlashMaterial>>();
+        let tint = materials.get(&opponent).unwrap().color;
+        assert!(tint.x > tint.y, "shield gain must preserve the hit flash");
         app.world_mut()
             .resource_mut::<Time>()
             .advance_by(std::time::Duration::from_secs(2));

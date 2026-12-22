@@ -74,6 +74,7 @@ pub(crate) fn present(
     roller: Res<DiceRoller>,
     time: Res<Time>,
     options: Res<BattleOptions>,
+    reduced: Option<Res<ht_battle_view::ReducedMotion>>,
     keys: Option<Res<ButtonInput<KeyCode>>>,
     state: Res<UiState>,
     catalog: Option<Res<Localization>>,
@@ -83,16 +84,6 @@ pub(crate) fn present(
     if options.open {
         return;
     }
-    playback.motion.advance(
-        time.delta_secs(),
-        options.timing,
-        keys.as_deref(),
-        &mut impacts,
-    );
-    if playback.motion.busy() {
-        return;
-    }
-    playback.remaining = (playback.remaining - time.delta_secs()).max(0.);
     let translate = |message: UiText| {
         catalog
             .as_ref()
@@ -106,6 +97,18 @@ pub(crate) fn present(
                 },
             )
     };
+    playback.motion.advance(
+        time.delta_secs(),
+        options.timing,
+        reduced.is_some_and(|r| r.0),
+        keys.as_deref(),
+        translate,
+        &mut impacts,
+    );
+    if playback.motion.busy() {
+        return;
+    }
+    playback.remaining = (playback.remaining - time.delta_secs()).max(0.);
     while playback.remaining == 0. {
         let Some(event) = playback.pending.front() else {
             break;
@@ -192,6 +195,27 @@ use ht_battle::{CardKind, Fight, PlayedCard, Side, Standing};
 pub(crate) const CONTACT: f32 = 0.31;
 pub(crate) const SECOND: f32 = 0.15;
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Finisher {
+    Tax,
+    Coffee,
+    Paperwork,
+    Rally,
+    Appeal,
+}
+
+impl Finisher {
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Tax => "battle-finisher-tax",
+            Self::Coffee => "battle-finisher-coffee",
+            Self::Paperwork => "battle-finisher-paperwork",
+            Self::Rally => "battle-finisher-rally",
+            Self::Appeal => "battle-finisher-appeal",
+        }
+    }
+}
+
 pub(crate) struct Clip {
     pub name: String,
     pub reply: Option<crate::enemy_card::Face>,
@@ -205,7 +229,7 @@ impl Clip {
     }
 
     /// Only call out a combo when the attack actually lands.
-    pub fn finisher(&self) -> Option<&'static str> {
+    pub fn finisher(&self) -> Option<Finisher> {
         let p = &self.play;
         if p.side != Side::Player || p.result.damage == 0 {
             return None;
@@ -213,20 +237,39 @@ impl Clip {
         let m = &p.before.player_state;
         match p.card.kind {
             _ if p.result.bonus_damage > 0 && p.card.twist == ht_battle::Twist::Rally => {
-                Some("battle-finisher-rally")
+                Some(Finisher::Rally)
             }
             _ if p.result.bonus_damage > 0 && p.card.twist == ht_battle::Twist::Appeal => {
-                Some("battle-finisher-appeal")
+                Some(Finisher::Appeal)
             }
-            CardKind::CashIn if p.result.shield_spent >= 3 && m.combo >= 3 => {
-                Some("battle-finisher-tax")
-            }
+            CardKind::CashIn if p.result.shield_spent >= 3 && m.combo >= 3 => Some(Finisher::Tax),
             CardKind::DoubleStrike if m.temporary > 0 && p.result.hits.len() == 2 => {
-                Some("battle-finisher-coffee")
+                Some(Finisher::Coffee)
             }
-            _ if m.combo >= 3 => Some("battle-finisher-paperwork"),
+            _ if m.combo >= 3 => Some(Finisher::Paperwork),
             _ => None,
         }
+    }
+
+    /// Hold just the action timeline at the first damaging hit. Consume the
+    /// overshoot too, so the pause lasts the same time at low frame rates.
+    fn hit_stop(&mut self, old: f32, remaining: &mut f32) {
+        let start = if *remaining > 0. {
+            old
+        } else {
+            let Some(i) = self.first_damage_index() else {
+                return;
+            };
+            let contact = CONTACT + i as f32 * SECOND;
+            if old >= contact || self.elapsed < contact || self.finisher().is_none() {
+                return;
+            }
+            *remaining = 0.065;
+            contact
+        };
+        let spare = self.elapsed - start;
+        self.elapsed = start + (spare - *remaining).max(0.);
+        *remaining = (*remaining - spare).max(0.);
     }
 
     pub fn last_contact(&self) -> f32 {
@@ -239,7 +282,12 @@ impl Clip {
     }
 
     pub fn perk_contact(&self) -> f32 {
-        if self.play.result.phase_shield > 0 {
+        let result = &self.play.result;
+        // A weakened double strike can miss first and trigger Hangover only
+        // when the second hit reaches the student's shield.
+        if result.phase_shield > 0
+            || (result.self_weak > 0 && result.hits.first().is_some_and(|hit| hit.blocked == 0))
+        {
             self.last_contact()
         } else {
             CONTACT
@@ -281,6 +329,78 @@ impl Clip {
         true
     }
 
+    /// Emit resolved changes at contact, including both strikes on a long frame.
+    fn impacts(&self, old: f32, tr: impl Fn(UiText) -> String, mut emit: impl FnMut(BattleImpact)) {
+        use Combatant::{Opponent, Player};
+        let p = &self.play;
+        let r = &p.result;
+        let (source, target) = match p.side {
+            Side::Player => (Player, Opponent),
+            Side::Enemy => (Opponent, Player),
+        };
+        let crossed = |at| old < at && at <= self.elapsed;
+        let mut show = |target, amount, label, harmful| {
+            emit(BattleImpact {
+                target,
+                amount,
+                label: tr(label),
+                harmful,
+            });
+        };
+        for (i, hit) in r.hits.iter().enumerate() {
+            if !crossed(CONTACT + i as f32 * SECOND) {
+                continue;
+            }
+            if hit.blocked > 0 {
+                show(
+                    target,
+                    0,
+                    msg("battle-impact-blocked").arg("n", hit.blocked),
+                    false,
+                );
+            } else if hit.damage == 0 {
+                show(target, 0, msg("battle-impact-miss"), false);
+            }
+            if hit.damage > 0 {
+                show(target, -hit.damage, msg("battle-impact-hp"), true);
+            }
+        }
+        if crossed(self.perk_contact()) {
+            if r.phase_shield > 0 {
+                show(target, r.phase_shield, msg("battle-impact-shield"), false);
+            }
+            if r.self_weak > 0 {
+                show(source, r.self_weak, msg("battle-impact-weak"), true);
+            }
+        }
+        if !crossed(CONTACT) {
+            return;
+        }
+        // Only show resources actually gained. A capped File or Recruit adds nothing.
+        let (before, after) = match p.side {
+            Side::Player => (&p.before.player_state, &p.after.player_state),
+            Side::Enemy => (&p.before.enemy_state, &p.after.enemy_state),
+        };
+        for (actor, amount, label, harmful) in [
+            (source, r.shield, "battle-impact-shield", false),
+            (source, r.growth, "battle-compact-power", false),
+            (source, r.temporary, "battle-compact-rush", false),
+            (source, r.stolen, "battle-impact-stolen", false),
+            (source, after.files - before.files, "twist-file", false),
+            (
+                source,
+                after.allies - before.allies,
+                "battle-impact-ally",
+                false,
+            ),
+            (target, r.weakened, "battle-impact-weak", true),
+        ] {
+            if amount > 0 {
+                show(actor, amount, msg(label), harmful);
+            }
+        }
+    }
+
     /// Show the exact resolved state, withholding the second contact until it lands.
     pub fn frame(&self) -> Fight {
         let p = &self.play;
@@ -311,6 +431,9 @@ impl Clip {
             } else {
                 view.patience += hit.damage;
                 view.player_state.shield += hit.blocked;
+                if self.elapsed < self.perk_contact() {
+                    view.enemy_state.weak -= p.result.self_weak;
+                }
             }
         }
         view
@@ -320,6 +443,7 @@ impl Clip {
 #[derive(Default, Resource)]
 pub(crate) struct Motion {
     clips: VecDeque<Clip>,
+    stop_remaining: f32,
     pub sounds: Vec<crate::battle_sound::Cue>,
     pub plan: Vec<String>,
     pub opening: Option<Fight>,
@@ -387,7 +511,9 @@ impl Motion {
         &mut self,
         dt: f32,
         timing: Timing,
+        reduced: bool,
         keys: Option<&ButtonInput<KeyCode>>,
+        tr: impl Fn(UiText) -> String,
         impacts: &mut MessageWriter<BattleImpact>,
     ) {
         let Some(clip) = self.clips.front_mut() else {
@@ -397,44 +523,17 @@ impl Motion {
         if !clip.advance_clock(dt, timing, keys) {
             return;
         }
-        crate::battle_sound::collect(clip, old, &mut self.sounds);
-        let p = &clip.play;
-        let target = if p.side == Side::Player {
-            Combatant::Opponent
+        if reduced {
+            self.stop_remaining = 0.;
         } else {
-            Combatant::Player
-        };
-        for (i, hit) in p.result.hits.iter().enumerate() {
-            let at = CONTACT + i as f32 * SECOND;
-            if old < at && clip.elapsed >= at {
-                if hit.blocked == 0 && hit.damage == 0 {
-                    impacts.write(BattleImpact {
-                        target,
-                        amount: 0,
-                        label: "⊘".into(),
-                        harmful: false,
-                    });
-                }
-                if hit.blocked > 0 {
-                    impacts.write(BattleImpact {
-                        target,
-                        amount: -hit.blocked,
-                        label: "▤".into(),
-                        harmful: false,
-                    });
-                }
-                if hit.damage > 0 {
-                    impacts.write(BattleImpact {
-                        target,
-                        amount: -hit.damage,
-                        label: String::new(),
-                        harmful: true,
-                    });
-                }
-            }
+            clip.hit_stop(old, &mut self.stop_remaining);
         }
+        crate::battle_sound::collect(clip, old, &mut self.sounds);
+        clip.impacts(old, tr, |impact| {
+            impacts.write(impact);
+        });
         if clip.elapsed >= clip.duration() {
-            if p.side == Side::Enemy {
+            if clip.play.side == Side::Enemy {
                 self.completed += 1;
             }
             self.clips.pop_front();
@@ -446,6 +545,70 @@ impl Motion {
 mod tests {
     use super::*;
     use ht_battle::{Card, CardKind};
+
+    fn notices(clip: &Clip, old: f32) -> Vec<(Combatant, i32, String)> {
+        let mut out = vec![];
+        clip.impacts(
+            old,
+            |m| m.english(),
+            |i| out.push((i.target, i.amount, i.label)),
+        );
+        out
+    }
+
+    #[test]
+    fn hangover_waits_for_the_first_blocked_hit() {
+        use Combatant::{Opponent, Player};
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.begin_enemy_turn();
+        f.passive = ht_battle::Passive::Hangover;
+        f.enemy_state.weak = 1;
+        f.player_state.shield = 2;
+        let mut clip = Clip {
+            name: String::new(),
+            reply: None,
+            play: f
+                .play_recorded(Side::Enemy, Card::new(CardKind::DoubleStrike, 1))
+                .unwrap(),
+            elapsed: CONTACT,
+        };
+        assert_eq!(notices(&clip, 0.), [(Player, 0, "Miss".into())]);
+        assert_eq!(clip.frame().enemy_state.weak, 0);
+        clip.elapsed += SECOND;
+        assert_eq!(
+            notices(&clip, CONTACT),
+            [
+                (Player, 0, "1 blocked".into()),
+                (Opponent, 2, "Weak".into())
+            ]
+        );
+        assert_eq!(clip.frame().enemy_state.weak, 2);
+    }
+
+    #[test]
+    fn defense_shows_only_resources_actually_gained() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.player_state.files = 2;
+        let mut card = Card::new(CardKind::Defense, 3);
+        card.twist = ht_battle::Twist::File;
+        let mut play = || Clip {
+            name: String::new(),
+            reply: None,
+            play: f.play_recorded(Side::Player, card).unwrap(),
+            elapsed: CONTACT,
+        };
+        let shield = (Combatant::Player, 3, "Shield".into());
+        assert_eq!(
+            notices(&play(), 0.),
+            [shield.clone(), (Combatant::Player, 1, "File".into())]
+        );
+        assert_eq!(notices(&play(), 0.), [shield]);
+    }
+
     #[test]
     fn finishers_follow_the_damage_that_gets_through() {
         let mut rng = ht_core::rng::Rng::new(1);
@@ -465,21 +628,61 @@ mod tests {
             }
         };
         use CardKind::{CashIn, DoubleStrike};
-        assert_eq!(
-            try_move(CashIn, 3, 0, 3, 0).finisher(),
-            Some("battle-finisher-tax")
-        );
+        assert_eq!(try_move(CashIn, 3, 0, 3, 0).finisher(), Some(Finisher::Tax));
         assert_eq!(
             try_move(DoubleStrike, 0, 1, 0, 0).finisher(),
-            Some("battle-finisher-coffee")
+            Some(Finisher::Coffee)
         );
         assert_eq!(try_move(DoubleStrike, 2, 0, 0, 0).finisher(), None);
         let partly_blocked = try_move(DoubleStrike, 3, 0, 0, 4);
-        assert_eq!(partly_blocked.finisher(), Some("battle-finisher-paperwork"));
+        assert_eq!(partly_blocked.finisher(), Some(Finisher::Paperwork));
         assert_eq!(partly_blocked.first_damage_index(), Some(1));
         let blocked = try_move(DoubleStrike, 3, 0, 0, 5);
         assert_eq!(blocked.finisher(), None);
         assert_eq!(blocked.first_damage_index(), None);
+    }
+
+    #[test]
+    fn hit_stop_waits_for_damage_and_preserves_frame_overshoot() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.player_state.combo = 3;
+        f.enemy_state.shield = 4;
+        let mut clip = Clip {
+            name: String::new(),
+            reply: None,
+            play: f
+                .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 1))
+                .unwrap(),
+            elapsed: 0.,
+        };
+        let mut remaining = 0.;
+        let mut impacts = Vec::new();
+        for (dt, expected) in [
+            (CONTACT + 0.02, CONTACT + 0.02),
+            (SECOND, CONTACT + SECOND),
+            (0.03, CONTACT + SECOND),
+            (0.04, CONTACT + SECOND + 0.025),
+        ] {
+            let old = clip.elapsed;
+            clip.elapsed += dt;
+            clip.hit_stop(old, &mut remaining);
+            impacts.extend(notices(&clip, old));
+            assert!((clip.elapsed - expected).abs() < 0.00001);
+        }
+        assert_eq!(remaining, 0.);
+        assert_eq!(
+            impacts,
+            [
+                (Combatant::Opponent, 0, "4 blocked".into()),
+                (Combatant::Opponent, -1, "HP".into()),
+            ]
+        );
+        clip.elapsed = 0.8;
+        clip.hit_stop(0., &mut remaining);
+        assert!((clip.elapsed - 0.735).abs() < 0.00001);
+        assert_eq!(remaining, 0.);
     }
 
     #[test]
@@ -499,10 +702,18 @@ mod tests {
         let first = clip.frame();
         assert_eq!(first.passive, ht_battle::Passive::Review);
         assert_eq!(first.enemy_state.shield, 0);
+        assert_eq!(notices(&clip, 0.), [(Combatant::Opponent, -5, "HP".into())]);
         clip.elapsed += SECOND;
         let last = clip.frame();
         assert_eq!(last.passive, ht_battle::Passive::Viva);
         assert_eq!(last.enemy_state.shield, 3);
+        assert_eq!(
+            notices(&clip, CONTACT),
+            [
+                (Combatant::Opponent, -5, "HP".into()),
+                (Combatant::Opponent, 3, "Shield".into()),
+            ]
+        );
     }
 
     #[test]
@@ -532,6 +743,14 @@ mod tests {
         );
         clip.elapsed = CONTACT;
         let first = clip.frame();
+        let first_hit = notices(&clip, 0.);
+        assert_eq!(
+            first_hit,
+            [
+                (Combatant::Opponent, 0, "3 blocked".into()),
+                (Combatant::Opponent, -1, "HP".into()),
+            ]
+        );
         assert_eq!(
             (
                 first.resolve,
@@ -542,6 +761,10 @@ mod tests {
         );
         clip.elapsed = CONTACT + SECOND;
         assert_eq!(clip.frame().resolve, 18);
+        let second_hit = notices(&clip, CONTACT);
+        assert_eq!(second_hit, [(Combatant::Opponent, -1, "HP".into())]);
+        assert_eq!(notices(&clip, 0.), [first_hit, second_hit].concat());
+        assert!(notices(&clip, clip.elapsed).is_empty());
     }
 
     #[test]

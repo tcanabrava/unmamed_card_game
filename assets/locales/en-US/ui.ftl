@@ -519,3 +519,11 @@ battle-options-wait = Wait
 battle-reply-continue =
     Click the card or
     press Space to continue
+
+battle-impact-hp = HP
+battle-impact-blocked = { $n } blocked
+battle-impact-miss = Miss
+battle-impact-shield = Shield
+battle-impact-weak = Weak
+battle-impact-ally = Ally
+battle-impact-stolen = Stolen

@@ -1,6 +1,6 @@
 //! Pixel effects live on a transparent, nearest-filtered plane over the combatants.
 //! All positions are in stage coordinates. No animation touches gameplay RNG.
-use crate::battle_feedback::{BattlePlayback, CONTACT, Clip, SECOND};
+use crate::battle_feedback::{BattlePlayback, CONTACT, Clip, Finisher, SECOND};
 use bevy::{
     asset::RenderAssetUsages,
     image::ImageSampler,
@@ -133,6 +133,110 @@ impl Canvas<'_> {
             }
         }
     }
+    fn espresso(&mut self, p: Vec2, t: f32) {
+        self.prop(
+            p,
+            &[
+                "##########..",
+                "#WBBBBBBW###",
+                "#WWWWWWWW#W#",
+                ".#WWWWWW#.#W",
+                ".#WGGGGW###.",
+                "..#WWWW#....",
+                "###BBBB####.",
+                ".#WWWWWWW#..",
+                "..#######...",
+            ],
+        );
+        for i in 0..3 {
+            for j in 0..8 {
+                let h = j as f32;
+                let curl = (t * 26. + h * 0.6 + i as f32).sin() * 1.8;
+                self.rect(
+                    p + Vec2::new(-8. + i as f32 * 5. + curl, -11. - h),
+                    2,
+                    1,
+                    PAPER,
+                );
+            }
+        }
+    }
+
+    fn finisher(&mut self, at: Vec2, age: f32, kind: Finisher) {
+        use Finisher::*;
+        let t = age / 0.42;
+        if !(0.0..1.0).contains(&t) {
+            return;
+        }
+        let ink = match kind {
+            Tax => GOLD,
+            Coffee => PAPER,
+            Paperwork => RED,
+            Appeal => PINK,
+            Rally => GREEN,
+        };
+        self.rays(at, age, ink);
+        // Kick debris back into the open space between the fighters. The
+        // opponent's face and the stack of damage numbers stay clear.
+        for i in -1..=1 {
+            let k = i as f32;
+            let flight = (t * 1.3 - k.abs() * 0.12).max(0.);
+            if !(0.04..1.).contains(&flight) {
+                continue;
+            }
+            let p = at
+                + Vec2::new(
+                    -18. - (104. - 22. * k.abs()) * flight.sqrt(),
+                    (k * 53. - 35.) * flight + 89. * flight * flight,
+                );
+            if flight > 0.82 {
+                let r = ((1. - flight) * 28.).ceil() as i32;
+                self.rect(p - Vec2::X * r as f32, 2 * r, 1, ink);
+                self.rect(p - Vec2::Y * r as f32, 1, 2 * r, PAPER);
+                continue;
+            }
+            match kind {
+                Tax => self.coin(p),
+                Paperwork => self.receipt(p, RED),
+                Appeal => {
+                    // A tabbed file, distinct from the Weak stamp.
+                    self.rect(p - Vec2::new(12., 10.), 11, 6, OUTLINE);
+                    self.rect(p - Vec2::new(12., 7.), 25, 17, OUTLINE);
+                    self.rect(p - Vec2::new(10., 8.), 7, 4, PINK);
+                    self.rect(p - Vec2::new(9., 5.), 19, 8, PAPER);
+                    self.rect(p - Vec2::new(10., 2.), 21, 10, PINK);
+                    self.rect(p - Vec2::new(7., 0.), 8, 2, OUTLINE);
+                }
+                Rally => {
+                    self.rect(p + Vec2::new(-1., 5.), 3, 10, OUTLINE);
+                    self.rect(p - Vec2::new(12., 8.), 25, 16, OUTLINE);
+                    self.rect(p - Vec2::new(10., 6.), 21, 12, GREEN);
+                    self.rect(p - Vec2::new(1., 5.), 3, 6, OUTLINE);
+                    self.rect(p + Vec2::new(-1., 2.), 3, 2, OUTLINE);
+                }
+                Coffee => {
+                    // A split coffee bean tumbling back from the splash.
+                    let axis = Vec2::from_angle(flight * 8. + k);
+                    for j in -7..=7 {
+                        let u = j as f32;
+                        let r = (49. - u * u).sqrt() * 0.68;
+                        for x in -(r as i32)..=r as i32 {
+                            let pt = p + axis * u + axis.perp() * x as f32;
+                            let c = if x == (u * 0.45).sin().round() as i32 {
+                                GOLD
+                            } else if x.abs() == r as i32 {
+                                OUTLINE
+                            } else {
+                                [167, 80, 45, 255]
+                            };
+                            self.rect(pt, 2, 2, c);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn prop(&mut self, p: Vec2, rows: &[&str]) {
         let origin = p - Vec2::new(rows[0].len() as f32, rows.len() as f32);
         for (y, row) in rows.iter().enumerate() {
@@ -308,6 +412,7 @@ impl Canvas<'_> {
         };
         let kind = play.card.kind;
         let t = clip.elapsed;
+        let finisher = clip.finisher();
         // Stolen shield travels against the attack. Spent files and allies
         // travel with it, one receipt or rally flare per stored resource.
         let progress = (t / CONTACT).clamp(0., 1.);
@@ -390,12 +495,10 @@ impl Canvas<'_> {
             let to = target + Vec2::new(if block { 0. } else { dir * 26. }, 10. + i as f32 * 10.);
             if clock >= CONTACT {
                 let age = (clock - CONTACT) / 0.21;
-                if clip.finisher().is_some() && clip.first_damage_index() == Some(i) {
-                    self.rays(
-                        to,
-                        clock - CONTACT,
-                        if mods.temporary > 0 { PAPER } else { ink },
-                    );
+                if let Some(combo) = finisher
+                    && clip.first_damage_index() == Some(i)
+                {
+                    self.finisher(to, clock - CONTACT, combo);
                 }
                 self.burst(to, age, if block { BLUE } else { ink });
                 if kind == Expose && age < 0.65 {
@@ -431,6 +534,7 @@ impl Canvas<'_> {
             }
             match kind {
                 CashIn => self.coin(p),
+                DoubleStrike if finisher == Some(Finisher::Coffee) => self.espresso(p, clock),
                 DoubleStrike => self.receipt(p, ink),
                 Expose => self.stamp(p, 9.),
                 _ => self.strike(p, if actor == 0 { "" } else { art }),

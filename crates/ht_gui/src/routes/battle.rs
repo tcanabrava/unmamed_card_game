@@ -13,14 +13,20 @@ use ht_routes::{Battle, Run};
 pub(super) fn advance(
     time: Res<Time>,
     options: Res<crate::battle_options::BattleOptions>,
+    reduced: Option<Res<ht_battle_view::ReducedMotion>>,
     keys: Res<ButtonInput<KeyCode>>,
     mut playback: ResMut<BattlePlayback>,
     mut impacts: MessageWriter<ht_battle_view::BattleImpact>,
 ) {
     if !options.open {
-        playback
-            .motion
-            .advance(time.delta_secs(), options.timing, Some(&keys), &mut impacts);
+        playback.motion.advance(
+            time.delta_secs(),
+            options.timing,
+            reduced.is_some_and(|r| r.0),
+            Some(&keys),
+            |m| m.english(),
+            &mut impacts,
+        );
     }
 }
 
@@ -131,6 +137,7 @@ pub(super) fn cards(
         bold: ui.fonts.bold.clone(),
     };
     let layout = crate::cards::combat_fan(size);
+    let moves: Vec<_> = battle.hand.iter().map(|id| run.card(id)).collect();
     root.spawn((Node::default(), GlobalZIndex(10), Pickable::IGNORE))
         .with_children(|row| {
             for (index, id) in battle.hand.iter().enumerate() {
@@ -157,6 +164,7 @@ pub(super) fn cards(
                         Color::srgb(0.80, 0.78, 0.73)
                     }),
                     BorderColor::all(ui::BORDER),
+                    crate::battle_combo::slot(&battle.fight, &moves, index, false),
                     pose.transform,
                     ZIndex(index as i32),
                     Hovered::default(),
@@ -179,9 +187,9 @@ pub(super) fn cards(
                         face,
                         &fonts,
                         &run.data.cards[id],
-                        run.card(id),
+                        moves[index],
                         Some((&battle.fight.player_state, layout.card_width)),
-                        |_| {},
+                        |row| crate::battle_combo::badge(row, &fonts, index, layout.card_width),
                     );
                     if index < battle.fight.locked_slots() {
                         crate::cards::held_overlay(face, &fonts);

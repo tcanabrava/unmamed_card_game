@@ -27,7 +27,11 @@ impl Plugin for ShowcasePlugin {
             )
             .add_systems(
                 PostUpdate,
-                crate::battle_art::illustrate.before(bevy::ui::UiSystems::Layout),
+                (
+                    crate::battle_art::illustrate,
+                    crate::battle_combo::highlight,
+                )
+                    .before(bevy::ui::UiSystems::Layout),
             );
     }
 }

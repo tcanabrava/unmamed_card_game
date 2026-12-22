@@ -592,7 +592,7 @@ pub(crate) fn fight_dialog(
                     })
                 });
                 line(
-                    finisher.map_or_else(|| a.name.clone(), |key| tr(msg(key))),
+                    finisher.map_or_else(|| a.name.clone(), |kind| tr(msg(kind.title()))),
                     if finisher.is_some() {
                         22. * scale
                     } else {

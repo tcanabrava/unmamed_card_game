@@ -55,6 +55,34 @@ stats. Press Escape to cancel a selection. No action is spent until you play.
 Hold F1 to see the response in detail. Gold lines include an enemy perk.
 When a perk activates, its description lights up under the enemy’s health.
 
+Look beside each fighter as a hit lands. Blue labels show how much the shield
+blocked or whether the strike missed. Orange shows HP lost. A partial block
+shows both, and a double strike adds a separate result for the second hit.
+Green labels show gains such as Shield and Rush. Pink marks Weak. **F8** keeps
+these labels stationary.
+
+### Find a combo
+
+With at least two actions left, hover or select a setup card. A mint outline
+marks attacks that would deal more damage if played immediately afterward.
+The mint **+N** shows extra HP lost by the opponent across all hits, after
+shields and capped at their remaining HP. The gold value on an attack shows
+the strength you already have. The forecast at the top still assumes you play
+only the selected card and pass.
+
+Try **Double Espresso** in practice.
+
+```sh
+target/release/examples/mock_battle --enemy thesis_supervisor --seed 42 \
+  --hand energy_drink,ask_nicely,ask_nicely,deep_breath,polite_excuse
+```
+
+Press **1**. Both copies of Invoice the Insult show **+6** since Rush adds
+three to each hit. Press **Enter**, then play the leftmost card twice with
+**1** and **Enter**, waiting for each animation. The two attacks deal 8 and
+9 damage. A named combo briefly pauses on the first hit that deals HP damage.
+**F8** keeps the hints and captions while disabling the pulse, pause and particles.
+
 ### Choose the opening hand
 
 Use five comma-separated student IDs from `assets/data/cards.json`. Backspace restores them. Switching opponents or changing seed keeps the requested hand. Extra cards replace starter cards for this practice session only.
@@ -201,7 +229,7 @@ Set `in_scene: true` to place controls over the scene. Optional `stage` supplies
 `background`, `player` and `opponent` asset paths relative to `--assets`.
 Actions may provide `feedback` with `title`, `detail`, `positive`, and `impacts`.
 Each impact has a `target` (`player` or `opponent`), signed `amount`, `label`
-and `harmful` flag (red for harmful, green for recovery).
+and `harmful` flag. Use a zero amount for standalone text such as “Miss”.
 
 The host emits `BattleOutcome` and `BattleImpact` messages after resolving rules.
 The view does not decide whether attacks succeed or how damage is calculated.

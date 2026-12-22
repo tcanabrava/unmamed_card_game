@@ -127,27 +127,39 @@ pub(crate) fn combat_face(
             } else {
                 value.to_string()
             };
-            let mut badge = art.spawn((
+            art.spawn((
                 Node {
                     position_type: PositionType::Absolute,
                     // The next card in the fan covers the right edge.
                     left: Val::Px(0.),
                     bottom: Val::Px(0.),
-                    padding: UiRect::axes(Val::Px(8. * scale), Val::Px(2.)),
+                    align_items: AlignItems::Center,
                     ..default()
                 },
-                BackgroundColor(if primed { GOLD } else { ink }),
                 Pickable::IGNORE,
-            ));
-            if primed {
-                badge.insert(crate::battle_art::Primed);
-            }
-            badge.with_child(bold(
-                fonts,
-                amount,
-                18. * scale,
-                if primed { INK } else { Color::WHITE },
-            ));
+            ))
+            .with_children(|row| {
+                let mut badge = row.spawn((
+                    Node {
+                        padding: UiRect::axes(Val::Px(8. * scale), Val::Px(2.)),
+                        ..default()
+                    },
+                    BackgroundColor(if primed { GOLD } else { ink }),
+                    Pickable::IGNORE,
+                ));
+                if primed {
+                    badge.insert(crate::battle_art::Primed);
+                }
+                badge.with_child(bold(
+                    fonts,
+                    amount,
+                    18. * scale,
+                    if primed { INK } else { Color::WHITE },
+                ));
+                if battle.kind.is_attack() {
+                    extra(row);
+                }
+            });
         });
         c.spawn((
             Node {
@@ -307,6 +319,14 @@ pub(crate) fn hand_fan(
         Phase::Encounter(e) => Some(e),
         _ => None,
     };
+    let moves: Vec<_> = battle
+        .map(|_| {
+            g.hand
+                .iter()
+                .map(|id| state.data.cards[id].battle)
+                .collect()
+        })
+        .unwrap_or_default();
     let layout = if battle.is_some() {
         combat_fan(size)
     } else {
@@ -319,7 +339,6 @@ pub(crate) fn hand_fan(
 
         let picked = state.picked == Some(i);
         let selected = state.selected.contains(&i);
-        let counters = false;
         let playable = card_unavailable(&g.phase, card).is_none();
 
         let rest = if picked && battle.is_some() {
@@ -351,8 +370,6 @@ pub(crate) fn hand_fan(
         let z = if picked { 2000 } else { i as i32 };
         let border = if picked || selected {
             GOLD
-        } else if counters {
-            GOOD
         } else {
             Color::srgb(0.25, 0.25, 0.25)
         };
@@ -373,7 +390,7 @@ pub(crate) fn hand_fan(
             top: size.y + 40.,
             transform: UiTransform::from_rotation(Rot2::radians(angle)),
         });
-        root.spawn((
+        let mut item = root.spawn((
             CardTween { key, left, top },
             if battle.is_some() {
                 combat_node(&layout, pose.left, pose.top, if picked { 4. } else { 2. })
@@ -381,11 +398,7 @@ pub(crate) fn hand_fan(
                 fan_card_node(
                     pose.left,
                     pose.top,
-                    if picked || selected || counters {
-                        4.
-                    } else {
-                        2.
-                    },
+                    if picked || selected { 4. } else { 2. },
                 )
             },
             BackgroundColor(face),
@@ -399,8 +412,11 @@ pub(crate) fn hand_fan(
                 hovered: false,
             },
             UiAction::Hand(i),
-        ))
-        .with_children(|c| {
+        ));
+        if let Some(enc) = battle {
+            item.insert(crate::battle_combo::slot(&enc.fight, &moves, i, picked));
+        }
+        item.with_children(|c| {
             if let Some(enc) = battle {
                 combat_face(
                     c,
@@ -408,7 +424,7 @@ pub(crate) fn hand_fan(
                     card,
                     card.battle,
                     Some((&enc.player_state, layout.card_width)),
-                    |_| {},
+                    |row| crate::battle_combo::badge(row, fonts, i, layout.card_width),
                 );
                 if i < enc.locked_slots() {
                     held_overlay(c, fonts);
