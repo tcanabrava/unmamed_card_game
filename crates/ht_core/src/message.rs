@@ -83,13 +83,48 @@ pub fn battle_effect(kind: ht_battle::CardKind, result: &ht_battle::Resolution) 
     if result.triggered == ht_battle::Passive::Surcharge {
         effect = msg("discourse-surcharge").arg("effect", effect);
     }
+    for (key, n) in [
+        ("discourse-stolen", result.stolen),
+        ("discourse-phase", result.phase_shield),
+        ("discourse-hangover", result.self_weak),
+        ("discourse-silence", if kind == Defense { result.weakened } else { 0 }),
+    ] {
+        if n > 0 {
+            effect = msg(key).arg("effect", effect).arg("n", n);
+        }
+    }
     effect
+}
+
+/// Short label on the fan and full rule for the focused card.
+pub fn battle_twist(twist: ht_battle::Twist) -> Option<(Message, Message)> {
+    use ht_battle::Twist;
+    let key = match twist {
+        Twist::None => return None,
+        Twist::File => "file",
+        Twist::Appeal => "appeal",
+        Twist::Espresso => "espresso",
+        Twist::Recover => "recover",
+        Twist::Credit => "credit",
+        Twist::Plagiarise => "plagiarise",
+        Twist::Recruit => "recruit",
+        Twist::Rally => "rally",
+    };
+    Some((msg(format!("twist-{key}")), msg(format!("twist-{key}-rule"))))
 }
 
 pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
     use ht_battle::Passive;
     Some(msg(match passive {
         Passive::None => return None,
+        Passive::Impound => "battle-passive-impound",
+        Passive::BrokenPromise => "battle-passive-promise",
+        Passive::CreditTheft => "battle-passive-theft",
+        Passive::Hangover => "battle-passive-hangover",
+        Passive::Silence => "battle-passive-silence",
+        Passive::TouristPrice => "battle-passive-tourist",
+        Passive::Review => "battle-passive-review",
+        Passive::Viva => "battle-passive-viva",
         Passive::Tenure => "battle-passive-tenure",
         Passive::Deposit => "battle-passive-deposit",
         Passive::RedTape => "battle-passive-red-tape",

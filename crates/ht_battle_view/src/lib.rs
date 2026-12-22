@@ -47,11 +47,25 @@ pub struct Stage {
     pub opponent_ratio: f32,
     pub top: f32,
     pub size: Vec2,
+    /// Space for the host's hand and controls below the fighters.
+    pub bottom_clearance: f32,
 }
 impl Stage {
     pub fn ground_offset(&self) -> f32 {
-        // Leave the bottom row of controls clear even at the minimum hand height.
-        (self.size.y * 0.30).max(225.).min(self.size.y * 0.37)
+        let ground = (self.size.y * 0.30).max(225.).min(self.size.y * 0.37);
+        ground.max(self.bottom_clearance.min(self.size.y * 0.42))
+    }
+    /// Align the painted floor with the fighters when a hand raises the stage.
+    /// Hosts use this same rectangle for effects attached to the scenery.
+    pub fn backdrop_rect(&self) -> Rect {
+        let area = self.size.max(Vec2::ONE);
+        let width = area.x.max(area.y * self.background_ratio);
+        let size = Vec2::new(width, width / self.background_ratio);
+        let mut origin = (area - size) * 0.5;
+        if self.bottom_clearance > 0. {
+            origin.y = (area.y - self.ground_offset() - 0.705 * size.y).min(0.);
+        }
+        Rect::from_corners(origin, origin + size)
     }
     pub fn actor_height(&self, ratio: f32) -> f32 {
         (self.size.y * 0.42).min(self.size.x * 0.32 / ratio)
@@ -105,8 +119,8 @@ fn render(
     let background = &stage.background;
     let character = &stage.opponent;
     let area = Vec2::new((stage.size.x).max(1.), (stage.size.y).max(1.));
-    let background_width = area.x.max(area.y * stage.background_ratio);
-    let background_height = background_width / stage.background_ratio;
+    let backdrop = stage.backdrop_rect();
+    let base = Color::srgb(0.035, 0.025, 0.085);
     commands
         .spawn((
             BattleStage,
@@ -121,7 +135,7 @@ fn render(
                 overflow: Overflow::clip(),
                 ..default()
             },
-            BackgroundColor(Color::BLACK),
+            BackgroundColor(base),
         ))
         .with_children(|root| {
             root.spawn((
@@ -135,13 +149,32 @@ fn render(
                 },
                 Node {
                     position_type: PositionType::Absolute,
-                    left: Val::Px((area.x - background_width) * 0.5),
-                    top: Val::Px((area.y - background_height) * 0.5),
-                    width: Val::Px(background_width),
-                    height: Val::Px(background_height),
+                    left: Val::Px(backdrop.min.x),
+                    top: Val::Px(backdrop.min.y),
+                    width: Val::Px(backdrop.width()),
+                    height: Val::Px(backdrop.height()),
                     ..default()
                 },
             ));
+            if stage.bottom_clearance > 0. {
+                // Fade the last strip of pavement into the area behind the fan.
+                let end = backdrop.max.y.min(area.y);
+                let fade = backdrop.height() * 0.20;
+                root.spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        top: Val::Px(end - fade),
+                        width: Val::Percent(100.),
+                        height: Val::Px(fade),
+                        ..default()
+                    },
+                    BackgroundGradient::from(LinearGradient::to_bottom(vec![
+                        ColorStop::auto(base.with_alpha(0.)),
+                        ColorStop::auto(base),
+                    ])),
+                ));
+            }
             let bottom = stage.ground_offset();
             for (actor, file, ratio, fraction) in [
                 (

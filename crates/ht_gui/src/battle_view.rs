@@ -112,6 +112,11 @@ pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
         opponent_ratio: if enemy == "jury" { 1217. / 1293. } else { 1. },
         top,
         size,
+        bottom_clearance: if enemy == "jury" {
+            0.
+        } else {
+            combat_fan(size + Vec2::Y * top).peek + 78.
+        },
     }
 }
 
@@ -301,6 +306,7 @@ fn describe_dialog(
         })
     });
     let candidate = focus
+        .filter(|&i| i >= enc.locked_slots())
         .and_then(|i| game.hand.get(i))
         .map(|id| state.data.cards[id].battle);
     view.0 = Some(fight_dialog(
@@ -402,6 +408,9 @@ pub(crate) fn fight_dialog(
             ("battle-compact-boost", m.temporary, after.temporary),
             ("battle-compact-grit", m.growth, after.growth),
             ("battle-compact-attack", m.power, after.power),
+            ("battle-compact-files", m.files, after.files),
+            ("battle-compact-allies", m.allies, after.allies),
+            ("battle-compact-debt", m.debt, after.debt),
         ]
         .into_iter()
         .filter(|(_, n, future)| *n > 0 || *future > 0)
@@ -414,8 +423,21 @@ pub(crate) fn fight_dialog(
             }
         })
         .collect::<Vec<_>>();
-        if !stats.is_empty() {
-            lines.push(line(stats.join("   ·   "), 15. * scale, GOLD, true));
+        // Keep a stat's before/after values together when a combo changes
+        // several counters. Allow more room on wide displays.
+        let limit = if size.x < 1100. { 31 } else { 37 };
+        let mut row = String::new();
+        for stat in stats {
+            if !row.is_empty() && row.chars().count() + 3 + stat.chars().count() > limit {
+                lines.push(line(std::mem::take(&mut row), 15. * scale, GOLD, true));
+            }
+            if !row.is_empty() {
+                row.push_str(" · ");
+            }
+            row.push_str(&stat);
+        }
+        if !row.is_empty() {
+            lines.push(line(row, 15. * scale, GOLD, true));
         }
         lines
     };
@@ -495,12 +517,30 @@ pub(crate) fn fight_dialog(
     if !tokens.is_empty() {
         intent.push(line(tokens.join("   ›   "), 15. * scale, TEXT, true));
     }
-    let budget = if replying {
+    let budget = if active.is_some_and(|a| a.reply.is_some()) {
+        // F1 holds the card here. The expanded forecast belongs to hand inspection.
+        footer.clear();
+        tr(msg("battle-reply-keys"))
+    } else if replying {
         tr(msg("battle-compact-reply"))
     } else {
         tr(msg("battle-compact-actions").arg("count", fight.cards_left))
     };
     let after = candidate.as_ref().unwrap_or(fight);
+    if let BattleFrame::Hand(Some(card)) = presentation
+        && candidate.is_some()
+        && let Some((_, rule)) = ht_core::message::battle_twist(card.twist)
+    {
+        intent.push(line(tr(rule), 14. * scale, GOLD, true));
+    }
+    if after.next_actions() < 3 && !replying && after.resolve > 0 {
+        intent.push(line(
+            tr(msg("battle-overtime-warning")),
+            14. * scale,
+            BAD,
+            true,
+        ));
+    }
     let mut heading = side(
         name,
         fight.resolve,
@@ -509,11 +549,12 @@ pub(crate) fn fight_dialog(
         after.resolve,
         &after.enemy_state,
     );
-    if let Some(perk) = ht_core::message::battle_passive(fight.passive) {
-        let triggered = active.is_some_and(|clip| {
-            clip.play.result.triggered != ht_battle::Passive::None
-                && clip.elapsed >= crate::battle_feedback::CONTACT
-        });
+    if let Some(perk) = ht_core::message::battle_passive(after.passive) {
+        let triggered = after.passive != fight.passive
+            || active.is_some_and(|clip| {
+                clip.play.result.triggered != ht_battle::Passive::None
+                    && clip.elapsed >= clip.perk_contact()
+            });
         heading.push(line(
             tr(perk),
             14. * scale,
@@ -536,7 +577,7 @@ pub(crate) fn fight_dialog(
             actions: fight.cards_left,
             budget,
             primary,
-            caption: active.map(|a| {
+            caption: active.filter(|_| !replying).map(|a| {
                 let finisher = a.finisher().filter(|_| {
                     a.first_damage_index().is_some_and(|i| {
                         a.elapsed
@@ -551,11 +592,7 @@ pub(crate) fn fight_dialog(
                     } else {
                         18. * scale
                     },
-                    if replying {
-                        Color::srgb(1., 0.6, 0.5)
-                    } else {
-                        GOLD
-                    },
+                    GOLD,
                     true,
                 )
             }),
@@ -563,7 +600,7 @@ pub(crate) fn fight_dialog(
         left: 16.,
         top: top + 16.,
         width: (size.x - 32.).max(120.),
-        max_height: (size.y - top - combat_height(size) - 36.).max(120.),
+        max_height: (size.y - top - combat_fan(size).peek - 38.).max(120.),
         regular: fonts.regular.clone(),
         bold: fonts.bold.clone(),
         accent: GOLD,
@@ -617,14 +654,8 @@ mod dialog_tests {
         let mut fight = Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
         fight.prepare_round(&mut rng);
         let plan = ["read_my_book"];
-        let guard = Card {
-            kind: CardKind::Defense,
-            power: 3,
-        };
-        let cash = Card {
-            kind: CardKind::CashIn,
-            power: 2,
-        };
+        let guard = Card::new(CardKind::Defense, 3);
+        let cash = Card::new(CardKind::CashIn, 2);
         let preview = inspect(&fight, &plan, Some(guard));
         assert!(preview.intent[0].text.contains("4 → 1"));
         assert_eq!(fight.cards_left, 3);
@@ -652,6 +683,28 @@ mod dialog_tests {
     }
 
     #[test]
+    fn preview_shows_appeal_spend_and_the_new_boss_phase_without_mutation() {
+        use ht_battle::{Card, CardKind, Fight, Passive, Twist};
+        let mut rng = ht_core::rng::Rng::new(115);
+        let mut fight = Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
+        fight.prepare_round(&mut rng);
+        fight.resolve = 14;
+        fight.player_state.files = 1;
+        fight.passive = Passive::Review;
+        let mut appeal = Card::new(CardKind::Attack, 2);
+        appeal.twist = Twist::Appeal;
+        let before = fight.clone();
+        let preview = inspect(&fight, &["read_my_book"], Some(appeal));
+        assert!(preview.heading[0].text.contains("14 → 10"));
+        assert!(preview.heading[1].text.contains("Shield 0 → 3"));
+        assert!(preview.heading[2].text.contains("Viva"));
+        assert!(preview.details[1].text.contains("Files 1 → 0"));
+        assert!(preview.intent[0].text.contains("4 → 5"));
+        assert!(preview.intent[2].text.contains("Spend all files"));
+        assert_eq!(fight, before);
+    }
+
+    #[test]
     fn plan_details_include_only_the_perks_that_trigger() {
         use ht_battle::{Fight, Passive};
         let mut rng = ht_core::rng::Rng::new(115);
@@ -665,7 +718,7 @@ mod dialog_tests {
         let grit = inspect(&fight, &["attendance_mandatory"], None);
         assert!(grit.footer[0].text.contains("Shield +1"));
         fight.passive = Passive::Surcharge;
-        let plan = ["fine_for_loitering"];
+        let plan = ["mandatory_tip"];
         assert_eq!(inspect(&fight, &plan, None).footer[0].color, TEXT);
         fight.player_state.weak = 1;
         let fine = inspect(&fight, &plan, None);

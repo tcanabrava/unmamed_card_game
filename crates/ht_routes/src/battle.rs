@@ -74,6 +74,9 @@ impl Battle {
     }
 
     pub(crate) fn play(&mut self, index: usize, card: Card) -> Result<PlayedCard, &'static str> {
+        if index < self.fight.locked_slots() {
+            return Err("The police return this card next round");
+        }
         let result = self.fight.play_recorded(Side::Player, card)?;
         self.deck.discard.push(self.hand.remove(index));
         Ok(result)
@@ -97,8 +100,8 @@ impl Battle {
                 .fight
                 .play_recorded(Side::Enemy, card.battle)
                 .expect("validated enemy card and allowance");
-            self.enemy_deck.discard.push(id);
-            moves.push((card.name.clone(), card.battle.kind, result));
+            self.enemy_deck.discard.push(id.clone());
+            moves.push((id, card.battle.kind, result));
             if self.fight.standing() == Standing::Lost {
                 return moves;
             }

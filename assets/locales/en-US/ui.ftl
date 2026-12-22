@@ -446,10 +446,10 @@ battle-card-cash = CASH IN   /   { $power } damage. Spends all shield as damage,
 battle-plan-double = Double for { $power } HP
 battle-plan-cash = Cash in shield for { $power } HP
 battle-quick-tip = Hold F1 for the enemy plan    ·    Click twice to play    ·    F8 reduced motion
-battle-passive-tenure = Tenure · Grit adds 1 shield
-battle-passive-deposit = Deposit · Guard banks +2 instead of +1
+battle-passive-tenure = Tenure · Grit adds 1 shield. From R2, attack or face +2
+battle-passive-deposit = Deposit · Guard banks +2. Rent rises in R3 and R5
 battle-passive-red-tape = Red tape · Expose adds 1 shield
-battle-passive-overtime = Overtime · Rush adds +1 to next hit
+battle-passive-overtime = Overtime · Rush banks +1. Play 3 and get 2 next round
 battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
 battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
 battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
@@ -488,3 +488,30 @@ battle-short-grit = +{ $n } power each new round
 battle-finisher-tax = The Luxembourg Tax Loophole
 battle-finisher-coffee = Double Espresso
 battle-finisher-paperwork = Weaponised Bureaucracy
+
+battle-twisted-role = { $role } · { $twist }
+battle-passive-impound = Impound · First card held on even rounds
+battle-passive-promise = U-turn · Unbroken shield adds 2 to first hit
+battle-passive-theft = Credit theft · Copies your Rush on first hit
+battle-passive-hangover = Hangover · Blocking any hit gives them 2 Weak
+battle-passive-silence = Silence · Their Guard gives you 1 Weak
+battle-passive-tourist = Tourist price · First hit +1 if you lack shield
+battle-passive-review = Review · At half HP, gain 3 shield and start Viva
+battle-passive-viva = Viva · +1 per attack unless Weak
+battle-compact-files = Files { $n }
+battle-compact-allies = Allies { $n }
+battle-compact-debt = Debt { $n }
+battle-impounded = HELD UNTIL NEXT ROUND
+battle-overtime-warning = Only 2 actions next round
+battle-finisher-rally = Collective Bargaining
+battle-finisher-appeal = Death by Appendix
+battle-reply-keys =
+    Hold F1 to read
+    Hold Space to speed up
+
+battle-options-button = Options  F6
+battle-options-title = Battle options
+battle-options-speed = Animation speed   ← →
+battle-options-read = Enemy card reading time   ↓ ↑
+battle-options-resume = Resume   ·   Esc
+battle-options-session = Couldn’t save changes. They’ll last for this session.

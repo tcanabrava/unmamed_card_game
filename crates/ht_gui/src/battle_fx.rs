@@ -308,18 +308,44 @@ impl Canvas<'_> {
         };
         let kind = play.card.kind;
         let t = clip.elapsed;
+        // Stolen shield travels against the attack. Spent files and allies
+        // travel with it, one receipt or rally flare per stored resource.
+        let progress = (t / CONTACT).clamp(0., 1.);
+        if t < CONTACT && play.result.stolen > 0 {
+            let at = target.lerp(source, progress)
+                + Vec2::Y * (24. * (progress * std::f32::consts::PI).sin());
+            self.receipt(at, BLUE);
+        }
+        if t < CONTACT && play.result.bonus_damage > 0 {
+            let at = source.lerp(target, progress);
+            let arc = (progress * std::f32::consts::PI).sin();
+            match play.card.twist {
+                ht_battle::Twist::Appeal => {
+                    for i in 0..mods.files {
+                        self.receipt(at - Vec2::Y * (54. + 13. * i as f32) * arc, GOLD);
+                    }
+                }
+                ht_battle::Twist::Rally => {
+                    for i in 0..mods.allies {
+                        self.ring(at + Vec2::Y * (20. + 16. * i as f32) * arc, 6., GREEN);
+                    }
+                }
+                _ => {}
+            }
+        }
         // A perk spark follows the extra shield or next-hit pip at contact.
         if play.result.triggered != ht_battle::Passive::None {
-            let (offset, color) = if play.result.shield > 0 {
+            let origin = points[1];
+            let (offset, color) = if play.result.shield > 0 || play.result.phase_shield > 0 {
                 (Vec2::new(-7., 24.), BLUE)
             } else {
                 (Vec2::new(-10., -8.), GOLD)
             };
-            let age = (t - CONTACT) / 0.3;
+            let age = (t - clip.perk_contact()) / 0.3;
             if (0.0..1.0).contains(&age) {
                 for i in 0..8 {
                     let dir = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4);
-                    let pos = source + offset + dir * (12. + age * 20.);
+                    let pos = origin + offset + dir * (12. + age * 20.);
                     let r = (3. * (1. - age)).ceil() as i32;
                     self.rect(pos - Vec2::X * r as f32, 2 * r + 1, 1, color);
                     self.rect(pos - Vec2::Y * r as f32, 1, 2 * r + 1, color);
@@ -425,6 +451,7 @@ pub(crate) fn draw(
     let motion = &playback.motion;
     let active = motion.active();
     let frame = active.map(Clip::frame);
+    let active = active.filter(|clip| clip.reply.is_none());
     let Some((stage, fight)) = view
         .stage
         .as_ref()
@@ -499,12 +526,13 @@ pub(crate) fn draw(
     }
     // Tiny stepped reflections along the two lamp pools on the Grund pavement.
     if !reduced.0 && stage.background.ends_with("grund.png") {
-        let w = stage.size.x.max(stage.size.y * stage.background_ratio);
-        let h = w / stage.background_ratio;
+        let backdrop = stage.backdrop_rect();
+        let w = backdrop.width();
+        let h = backdrop.height();
         for i in 0..10 {
             let beat = (now * 2. + i as f32 * 2.7).sin().max(0.);
             let x = if i % 2 == 0 { 0.077 } else { 0.936 };
-            let pos = (stage.size * 0.5
+            let pos = (backdrop.center()
                 + Vec2::new(
                     w * (x - 0.5) + 15. * (i as f32).sin(),
                     h * (0.255 + i as f32 * 0.008),

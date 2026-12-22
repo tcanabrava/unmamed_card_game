@@ -49,7 +49,7 @@
   },
   {
     "id": "sabotaging_colleague",
-    "passive": "overtime",
+    "passive": "credit_theft",
     "name": "Sabotaging Colleague",
     "text": "Group project partner. Has a trust fund and your slides.",
     "resolve": 16,
@@ -171,7 +171,7 @@
   },
   {
     "id": "police",
-    "passive": "surcharge",
+    "passive": "impound",
     "name": "Police Patrol",
     "text": "Two officers with a lot of time and a lot of questions.",
     "resolve": 23,
@@ -215,7 +215,7 @@
   },
   {
     "id": "aggressive_drunk",
-    "passive": "overtime",
+    "passive": "hangover",
     "name": "Aggressive Drunk",
     "text": "Fourth glass of Crémant. Fifth opinion about immigrants.",
     "resolve": 16,
@@ -303,7 +303,7 @@
   },
   {
     "id": "exam_proctor",
-    "passive": "red_tape",
+    "passive": "silence",
     "name": "Exam Proctor",
     "text": "Walks between the rows like a prison guard who loves the job.",
     "resolve": 21,
@@ -349,7 +349,7 @@
   },
   {
     "id": "christmas_vendor",
-    "passive": "deposit",
+    "passive": "tourist_price",
     "name": "Christmas Market Vendor",
     "text": "Sells Glühwein, Gromperekichelcher and your last €20.",
     "resolve": 15,
@@ -389,7 +389,7 @@
   },
   {
     "id": "thesis_supervisor",
-    "passive": "tenure",
+    "passive": "review",
     "name": "Thesis Supervisor",
     "text": "Answers emails every three weeks, always with one line and no capital letters.",
     "resolve": 30,
@@ -440,10 +440,10 @@
   },
   {
     "id": "politician",
-    "passive": "red_tape",
+    "passive": "broken_promise",
     "name": "The housing councillor",
     "text": "Owns six flats and a deep concern about affordability.",
-    "resolve": 10,
+    "resolve": 14,
     "patience": 5,
     "deck": [
       "rent_vote",
@@ -478,7 +478,7 @@
     "passive": "overtime",
     "name": "The shift manager",
     "text": "Pays in experience. The landlord prefers euros.",
-    "resolve": 10,
+    "resolve": 15,
     "patience": 5,
     "deck": [
       "unpaid_trial",

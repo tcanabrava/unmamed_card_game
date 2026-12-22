@@ -22,10 +22,21 @@ same opening after the result animation. It never loads or writes a campaign sav
 | Backspace | Replay the same fight |
 | N | Advance the seed for a fresh deal |
 | R | Reload game data and action buttons, keeping the previous fight if validation fails |
-| Hold F1 or hover the plan | Read the enemy cards in order |
+| Hold F1 or hover the plan | Read the enemy plan in order |
+| Hold F1 during an enemy play | Keep the current card visible until you release the key |
+| Hold Space during the reply | Shorten the reading time while keeping every hit and sound |
+| Options or F6 | Pause the card sequence and adjust battle speed |
 | F7 | Mute or unmute battle sounds for the session |
 | F8 | Toggle reduced motion for combat effects |
 | Escape | Close a pile, cancel card selection or quit |
+
+Press **P** at the start of the default fight to see the professor’s cards. Each card flies from the opponent to the center of the arena, stays still for two seconds by default, then clears before the move begins. The card shows the joke, move type, order and effect. Hold **F1** for more reading time, or hold **Space** to speed through the cards. **F8** keeps the cards stationary.
+
+In **Battle options**, use ← / → for animation speed (0.5×, 0.75×, 1× or 1.5×)
+and ↓ / ↑ for enemy card reading time (1, 2, 3 or 5 seconds). You can also
+click the values. Press Esc, Enter or F6 to resume. The default speed is 0.75×.
+Practice, campaign and Routes share these settings in `battle-options.json`
+beside the default campaign save, independently of any run.
 
 The preview assumes you play that card and then end your turn. Orange stripes
 show the HP you would lose. Gold stripes show the HP your card takes from
@@ -33,6 +44,29 @@ your opponent after their shield. Arrows show how the move changes your
 stats. Press Escape to cancel a selection. No action is spent until you play.
 Hold F1 to see the response in detail. Gold lines include an enemy perk.
 When a perk activates, its description lights up under the enemy’s health.
+
+### Choose the opening hand
+
+Use five comma-separated student IDs from `assets/data/cards.json`. Backspace restores them. Switching opponents or changing seed keeps the requested hand. Extra cards replace starter cards for this practice session only.
+
+```sh
+target/release/examples/mock_battle --enemy police --seed 42 \
+  --hand polite_excuse,deep_breath,show_student_card,third_coffee,mothers_sacrifice
+```
+
+Press **1** then **Enter** for Plead Insolvency. Wait for the animation, then repeat for Inhale Free Samples. Select **1** again. The Poverty Pass previews 10 damage, spending your 3 shield, the +3 chain and one file. The police reply rises from 3 to 6 HP. Commit with **Enter**, then press **P**. Round two starts with the coffee held by the police.
+
+Keep `--seed 42` and try these hands by playing the leftmost card three times. Keep all three opening actions.
+
+| Opponent | Value for `--hand` | What to watch |
+| --- | --- | --- |
+| `thesis_supervisor` | `energy_drink,ask_nicely,ask_nicely,deep_breath,polite_excuse` | Double hits for 8 and then 9. The supervisor starts Viva with 13 HP and 3 shield. |
+| `landlord` | `mothers_sacrifice,group_chat_support,portuguese_cafe,cry_a_little,show_student_card` | The café regulars deal 5. Both allies stay and give 2 shield next round. |
+| `shift_manager` | `mom_sent_money,deep_breath,show_student_card,ask_nicely,third_coffee` | Borrow 2 shield and clear the debt. Cash In deals 9, but that third action triggers Overtime. |
+
+For a headless breakdown of wins and average rounds against each opponent, run `cargo run --release -p ht_core --example battle_balance -- 200`. It uses the automatic player with the standard deck and three opening actions.
+
+### Default deals
 
 For a repeatable combo, start with the default seed **1867**. Press **5** then
 **Enter** for Cry in Triplicate, **3** then **Enter** for Inhale Free Samples and
@@ -56,7 +90,7 @@ Keep the three actions, press Enter after each number and wait for each move.
 | Round | Keys | What to watch for |
 | --- | --- | --- |
 | 1 | 4, 3, 1, then P | Coffee boosts both receipts of Double Espresso. The paper bunker absorbs the reply. |
-| 2 | 3, 2, 1 | Guard and Expose set up The Luxembourg Tax Loophole. Cash In spends the shield and ends the fight. |
+| 2 | 3, 2, 1 | Cry in Triplicate files the Appeal. Inhale Free Samples clears the coffee crash. Cash In triggers Death by Appendix for exactly 7 damage after shield. |
 
 To compare two plays, restart the councillor fight with Backspace. Play **3**
 then **Enter** to build the paper bunker. Select **2** to preview Cash In.

@@ -88,6 +88,7 @@ pub struct Run {
     pub phase: Phase,
     pub log: Vec<String>,
     /// Presentation events from the last successful card or pass.
+    /// Card IDs in playback order, including repeated enemy moves.
     pub last_plays: Vec<(String, ht_battle::PlayedCard)>,
     lodging: Lodging,
     street_next: bool,
@@ -314,8 +315,9 @@ impl Run {
             .hand
             .get(index)
             .ok_or("Choose a card in your hand.")?;
-        let card = self.card(id);
-        let name = &self.data.cards[id].name;
+        let id = id.clone();
+        let card = self.card(&id);
+        let name = &self.data.cards[&id].name;
         let Phase::Battle(battle) = &mut self.phase else {
             unreachable!();
         };
@@ -324,7 +326,7 @@ impl Run {
             "You play {name}. {}",
             battle_effect(card.kind, &result.result).english()
         ));
-        self.last_plays = vec![(name.clone(), result)];
+        self.last_plays = vec![(id, result)];
         self.settle_battle();
         Ok(())
     }
@@ -334,13 +336,14 @@ impl Run {
             return;
         };
         self.last_plays.clear();
-        for (name, kind, result) in battle.respond(&self.data, &mut self.rng) {
+        for (id, kind, result) in battle.respond(&self.data, &mut self.rng) {
+            let name = &self.data.enemy_cards[&id].name;
             self.log.push(format!(
                 "{} plays {name}. {}",
                 battle.fight.enemy,
                 battle_effect(kind, &result.result).english()
             ));
-            self.last_plays.push((name, result));
+            self.last_plays.push((id, result));
         }
         self.settle_battle();
     }

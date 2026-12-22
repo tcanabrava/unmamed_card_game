@@ -50,10 +50,13 @@ pub fn step(game: &mut Game, rng: &mut Rng) -> bool {
                 game.encounter_roll()
             } else if rng.chance(5) {
                 game.encounter_flee()
-            } else if enc.cards_left == 0 || game.hand.is_empty() {
+            } else if enc.cards_left == 0 || game.hand.len() <= enc.locked_slots() {
                 game.encounter_pass()
             } else {
-                game.encounter_play(rng.below(game.hand.len()), &[])
+                game.encounter_play(
+                    enc.locked_slots() + rng.below(game.hand.len() - enc.locked_slots()),
+                    &[],
+                )
             }
         }
         Phase::Draft { choices } => {

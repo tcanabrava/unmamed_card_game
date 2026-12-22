@@ -66,6 +66,9 @@ impl GameData {
         // cards
         for card in self.cards.values() {
             let ctx = format!("cards.json: card '{}'", card.id);
+            if !card.battle.valid_twist() {
+                err(format!("{ctx}: incompatible battle twist"));
+            }
             if !(1..=20).contains(&card.battle.power) {
                 err(format!("{ctx}: battle power must be 1..=20"));
             }
@@ -94,6 +97,12 @@ impl GameData {
 
         // enemies
         for e in self.enemy_cards.values() {
+            if e.battle.twist != ht_battle::Twist::None {
+                err(format!(
+                    "enemy_cards.json: {}: use enemy perks instead of student twists",
+                    e.id
+                ));
+            }
             if !(1..=20).contains(&e.battle.power) {
                 err(format!(
                     "enemy_cards.json: {}: battle power must be 1..=20",

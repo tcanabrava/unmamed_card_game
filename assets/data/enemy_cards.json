@@ -121,8 +121,8 @@
     "name": "Fine You for Standing Still",
     "text": "Sitting on a bench is loitering if you look poor.",
     "battle": {
-      "kind": "attack",
-      "power": 3
+      "kind": "cash_in",
+      "power": 2
     }
   },
   {
@@ -148,7 +148,7 @@
     "name": "Settle It Behind the Tram",
     "text": "You don't even know which team. That's worse.",
     "battle": {
-      "kind": "attack",
+      "kind": "double_strike",
       "power": 2
     }
   },
@@ -184,8 +184,8 @@
     "name": "Confiscate External Brains",
     "text": "Your phone, your calculator, your dignity. In the box.",
     "battle": {
-      "kind": "attack",
-      "power": 3
+      "kind": "double_strike",
+      "power": 2
     }
   },
   {
@@ -211,8 +211,8 @@
     "name": "Mortgage the Mulled Wine",
     "text": "The cup has a reindeer on it. You will keep it. Everyone keeps it.",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "cash_in",
+      "power": 3
     }
   },
   {
@@ -274,8 +274,8 @@
     "name": "Hold the Lease Hostage",
     "text": "The permit needs the address. The address needs the permit.",
     "battle": {
-      "kind": "attack",
-      "power": 3
+      "kind": "cash_in",
+      "power": 2
     }
   },
   {
@@ -337,7 +337,7 @@
     "name": "Feed the Printer Your Future",
     "text": "You can see one corner. Pulling makes the noise worse.",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     }
   },
@@ -365,7 +365,7 @@
     "text": "An argument that keeps the pressure on.",
     "battle": {
       "kind": "attack",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -373,8 +373,8 @@
     "name": "CC the Dean and Your Mum",
     "text": "You are a legal adult until you ask for credit.",
     "battle": {
-      "kind": "attack",
-      "power": 3
+      "kind": "double_strike",
+      "power": 2
     }
   },
   {
@@ -419,7 +419,7 @@
     "text": "Each eviction is another photo opportunity.",
     "battle": {
       "kind": "power_trip",
-      "power": 1
+      "power": 2
     }
   },
   {

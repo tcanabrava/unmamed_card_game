@@ -120,6 +120,9 @@ impl Game {
         if !modifiers.is_empty() {
             return Err(message("discourse-separate-cards"));
         }
+        if card_index < enc.locked_slots() {
+            return Err(message("discourse-impounded"));
+        }
         let Some(id) = self.hand.get(card_index).cloned() else {
             return Err(message("core-encounter-error-invalid-card-choice"));
         };
@@ -388,6 +391,20 @@ mod discourse_tests {
         g.start_encounter("landlord", Context::NodeAction, Source::Action(vec![]));
         g
     }
+    #[test]
+    fn police_hold_exactly_one_card_for_a_round_and_preserve_it_on_save() {
+        let mut game = Game::practice_battle(game().data, 42, "police").unwrap();
+        game.encounter_pass().unwrap();
+        let held = game.hand[0].clone();
+        assert!(game.encounter_play(0, &[]).is_err());
+        game.encounter_play(1, &[]).unwrap();
+        let mut restored = game.snapshot().unwrap().restore(game.data.clone()).unwrap();
+        assert_eq!(restored.hand[0], held);
+        assert!(restored.encounter_play(0, &[]).is_err());
+        restored.encounter_pass().unwrap();
+        restored.encounter_play(0, &[]).unwrap();
+    }
+
     #[test]
     fn practice_supports_every_opponent_and_ends_without_advancing_the_world() {
         let data = game().data;

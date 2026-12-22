@@ -156,7 +156,7 @@ impl GameSnapshot {
     fn validate(&self, data: &GameData) -> Result<(), String> {
         let bad = || "Invalid saved-game state.".to_string();
         if self.dice_roll.as_ref().is_some_and(|r| {
-            ![6, 20].contains(&r.sides) || r.value == 0 || r.value > r.sides || r.sequence == 0
+            ![4, 6, 20].contains(&r.sides) || r.value == 0 || r.value > r.sides || r.sequence == 0
         }) {
             return Err(bad());
         }
@@ -259,16 +259,23 @@ impl GameSnapshot {
                 {
                     return Err(bad());
                 }
-                if e.cards_left > 4
+                if e.initial_resolve != data.enemies[&e.enemy].resolve
+                    || e.initial_resolve < e.resolve
+                    || e.cards_left > 4
                     || !(1..=4).contains(&e.enemy_cards_left)
                     || e.round == 0
                     || (!e.opening_locked && (e.round != 1 || e.cards_left != 3))
                     || (e.round > 1 && e.cards_left > 3)
                     || e.enemy_plan.len() > e.enemy_cards_left as usize
                     || [&e.player_state, &e.enemy_state].iter().any(|s| {
-                        [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
-                            .iter()
-                            .any(|v| !(0..=10_000).contains(v))
+                        !(0..=3).contains(&s.files)
+                            || !(0..=2).contains(&s.allies)
+                            || !(0..=4).contains(&s.debt)
+                            || s.actions_used > 4
+                            || s.reply_bonus != 0
+                            || [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
+                                .iter()
+                                .any(|v| !(0..=10_000).contains(v))
                     })
                 {
                     return Err(bad());
@@ -379,6 +386,8 @@ mod tests {
         cases.push(node);
         let mut encounter = base.clone();
         encounter.start_encounter(&data.config.police_enemy, Context::Arrival, Source::Police);
+        cases.push(encounter.clone());
+        encounter.encounter_roll().unwrap();
         cases.push(encounter);
         let mut draft = base.clone();
         draft.phase = Phase::Draft {

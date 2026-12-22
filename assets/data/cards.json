@@ -3,7 +3,8 @@
     "id": "polite_excuse",
     "battle": {
       "kind": "defense",
-      "power": 3
+      "power": 3,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Plead Insolvency",
@@ -13,7 +14,8 @@
     "id": "pretend_no_french",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Demand French, Slowly",
@@ -23,7 +25,8 @@
     "id": "show_student_card",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 2,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Flash the Poverty Pass",
@@ -53,7 +56,8 @@
     "id": "cry_a_little",
     "battle": {
       "kind": "defense",
-      "power": 3
+      "power": 3,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Cry in Triplicate",
@@ -63,7 +67,8 @@
     "id": "bus_cancelled",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 3,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Blame the Belval Bus",
@@ -73,7 +78,8 @@
     "id": "third_coffee",
     "battle": {
       "kind": "web_search",
-      "power": 2
+      "power": 2,
+      "twist": "espresso"
     },
     "kind": "modifier",
     "name": "Mainline Canteen Coffee",
@@ -84,7 +90,8 @@
     "id": "deep_breath",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "modifier",
     "name": "Inhale Free Samples",
@@ -95,7 +102,8 @@
     "id": "mothers_sacrifice",
     "battle": {
       "kind": "power_trip",
-      "power": 1
+      "power": 1,
+      "twist": "recruit"
     },
     "kind": "modifier",
     "name": "Weaponise Mum’s Guilt",
@@ -106,7 +114,8 @@
     "id": "mom_sent_money",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "credit"
     },
     "kind": "help",
     "name": "Hide Behind a Wire Transfer",
@@ -125,7 +134,8 @@
     "id": "portuguese_cafe",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 2,
+      "twist": "rally"
     },
     "kind": "help",
     "name": "Summon the Café Regulars",
@@ -158,7 +168,8 @@
     "id": "office_hours",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 2,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Occupy Office Hours",
@@ -168,7 +179,8 @@
     "id": "cite_the_law",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Read the Fine Print Back",
@@ -178,7 +190,8 @@
     "id": "pretend_tourist",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Plead Tourist Immunity",
@@ -188,7 +201,8 @@
     "id": "quote_the_syllabus",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 1,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Quote the Holy Syllabus",
@@ -198,7 +212,8 @@
     "id": "cheap_compliment",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Compliment the Inheritance",
@@ -208,7 +223,8 @@
     "id": "group_chat_support",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Summon the Group Chat",
@@ -227,7 +243,8 @@
     "id": "found_money",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "credit"
     },
     "kind": "help",
     "name": "Raise the Emergency Euro",
@@ -273,7 +290,8 @@
     "id": "energy_drink",
     "battle": {
       "kind": "web_search",
-      "power": 3
+      "power": 3,
+      "twist": "espresso"
     },
     "kind": "modifier",
     "name": "Crack Open Liquid Debt",
@@ -284,7 +302,8 @@
     "id": "study_group",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Form a Cram Cartel",
@@ -318,7 +337,8 @@
     "id": "erasmus_friend",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Call in Erasmus Backup",
@@ -341,7 +361,8 @@
     "id": "highlighted_notes",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 2,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Highlight the Threat",
@@ -351,7 +372,8 @@
     "id": "doctors_note",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "help",
     "name": "Produce a Sick Note",
@@ -374,7 +396,8 @@
     "id": "pretend_you_read_it",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 3,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Cite an Unread Footnote",
@@ -384,7 +407,8 @@
     "id": "ask_a_chatbot",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Summon a Fake Expert",
@@ -394,7 +418,8 @@
     "id": "thermal_underwear",
     "battle": {
       "kind": "web_search",
-      "power": 1
+      "power": 1,
+      "twist": "recover"
     },
     "kind": "modifier",
     "name": "Armour Up in Thermals",
@@ -406,7 +431,8 @@
     "id": "silent_library",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 2,
+      "twist": "rally"
     },
     "kind": "action",
     "name": "Unleash the Librarian",
@@ -435,7 +461,8 @@
     "id": "paper_trail",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Reply All, Attach All",
@@ -445,7 +472,8 @@
     "id": "ask_in_writing",
     "battle": {
       "kind": "defense",
-      "power": 3
+      "power": 3,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Demand a Signed Threat",
@@ -455,7 +483,8 @@
     "id": "renters_meeting",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 1,
+      "twist": "rally"
     },
     "kind": "action",
     "name": "Unionise the Mattress",
@@ -465,7 +494,8 @@
     "id": "dated_photos",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Exhibit A, the Mould",
@@ -475,7 +505,8 @@
     "id": "shared_flat_viewing",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 2,
+      "twist": "rally"
     },
     "kind": "action",
     "name": "Call the Other Twelve Tenants",
@@ -485,7 +516,8 @@
     "id": "compare_receipts",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Audit the Bread Basket",
@@ -495,7 +527,8 @@
     "id": "ask_for_tap_water",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "action",
     "name": "Order Château du Tap",
@@ -515,7 +548,8 @@
     "id": "bring_a_witness",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 1,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Subpoena Your Flatmate",
@@ -525,7 +559,8 @@
     "id": "appointment_receipt",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Wave Ticket 404",
@@ -535,7 +570,8 @@
     "id": "version_history",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Resurrect Deleted Slides",
@@ -545,7 +581,8 @@
     "id": "meeting_minutes",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 2,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Read the Last Rites of “We”",
@@ -565,7 +602,8 @@
     "id": "worked_example",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 1,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Show the Bloody Maths",
@@ -575,7 +613,8 @@
     "id": "print_it_twice",
     "battle": {
       "kind": "defense",
-      "power": 3
+      "power": 3,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Print a Spare Alibi",
@@ -585,7 +624,8 @@
     "id": "revision_plan",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 2,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Bury Them in Revisions",
@@ -595,7 +635,8 @@
     "id": "scope_agreement",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 3,
+      "twist": "appeal"
     },
     "kind": "action",
     "name": "Weaponise the Signature",
@@ -615,7 +656,8 @@
     "id": "change_the_subject",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "action",
     "name": "Ask About Their Pension",
@@ -635,7 +677,8 @@
     "id": "queue_together",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 2,
+      "twist": "rally"
     },
     "kind": "action",
     "name": "Mutiny at the Ticket Machine",
@@ -645,7 +688,8 @@
     "id": "ask_for_a_translation",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "action",
     "name": "Request a Fourth Language",
@@ -655,7 +699,8 @@
     "id": "show_the_budget",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "file"
     },
     "kind": "action",
     "name": "Project the Autopsy of €800",
@@ -665,7 +710,8 @@
     "id": "offer_a_swap",
     "battle": {
       "kind": "attack",
-      "power": 1
+      "power": 1,
+      "twist": "rally"
     },
     "kind": "action",
     "name": "Barter Your Last Saturday",
@@ -675,7 +721,8 @@
     "id": "hold_the_boundary",
     "battle": {
       "kind": "defense",
-      "power": 4
+      "power": 4,
+      "twist": "recover"
     },
     "kind": "action",
     "name": "Invoke the Right to Leave",
@@ -695,7 +742,8 @@
     "id": "shared_soup",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "help",
     "name": "Stretch a Soup to Payday",
@@ -718,7 +766,8 @@
     "id": "emergency_microgrant",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "credit"
     },
     "kind": "help",
     "name": "Beg for Disaster Relief",
@@ -741,7 +790,8 @@
     "id": "book_exchange",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "plagiarise"
     },
     "kind": "help",
     "name": "Loot the Book Exchange",
@@ -764,7 +814,8 @@
     "id": "peer_mentor",
     "battle": {
       "kind": "power_trip",
-      "power": 1
+      "power": 1,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Consult a Survivor",
@@ -787,7 +838,8 @@
     "id": "student_union_appointment",
     "battle": {
       "kind": "expose",
-      "power": 2
+      "power": 2,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Bring the Union Rep",
@@ -810,7 +862,8 @@
     "id": "quiet_corner",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "help",
     "name": "Retreat to the Stacks",
@@ -837,7 +890,8 @@
     "id": "spare_charger",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "credit"
     },
     "kind": "help",
     "name": "Borrow Life Support",
@@ -856,7 +910,8 @@
     "id": "couch_and_breakfast",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recover"
     },
     "kind": "help",
     "name": "Claim Sofa Asylum",
@@ -879,7 +934,8 @@
     "id": "secondhand_bike",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "credit"
     },
     "kind": "help",
     "name": "Deploy the Rust Bucket",
@@ -902,7 +958,8 @@
     "id": "open_study_room",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 2,
+      "twist": "recruit"
     },
     "kind": "help",
     "name": "Barricade the Study Room",
@@ -944,7 +1001,8 @@
     "id": "rehearsed_commute",
     "battle": {
       "kind": "power_trip",
-      "power": 1
+      "power": 1,
+      "twist": "recover"
     },
     "kind": "modifier",
     "name": "Time the Last Escape",
@@ -956,7 +1014,8 @@
     "id": "annotated_folder",
     "battle": {
       "kind": "power_trip",
-      "power": 1
+      "power": 1,
+      "twist": "file"
     },
     "kind": "modifier",
     "name": "Index Their Sins",

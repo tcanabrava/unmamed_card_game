@@ -1,4 +1,5 @@
 //! Translate exact rules feedback and synchronize visuals with the dice reveal.
+use crate::battle_options::{BattleOptions, Timing};
 use crate::prelude::*;
 use bevy_fluent::Localization;
 use ht_battle_view::{BattleImpact, BattleOutcome, Combatant, FeedbackTheme};
@@ -72,12 +73,22 @@ pub(crate) fn present(
     presentation: Res<Presentation>,
     roller: Res<DiceRoller>,
     time: Res<Time>,
+    options: Res<BattleOptions>,
+    keys: Option<Res<ButtonInput<KeyCode>>>,
     state: Res<UiState>,
     catalog: Option<Res<Localization>>,
     mut outcomes: MessageWriter<BattleOutcome>,
     mut impacts: MessageWriter<BattleImpact>,
 ) {
-    playback.motion.advance(time.delta_secs(), &mut impacts);
+    if options.open {
+        return;
+    }
+    playback.motion.advance(
+        time.delta_secs(),
+        options.timing,
+        keys.as_deref(),
+        &mut impacts,
+    );
     if playback.motion.busy() {
         return;
     }
@@ -108,12 +119,7 @@ pub(crate) fn present(
         let mut event = playback.pending.pop_front().unwrap();
         if let Some(play) = event.play.take() {
             let id = event.card.as_ref().unwrap();
-            let name = if event.opponent {
-                content("intent", id, "name", &state.data.enemy_cards[id].name)
-            } else {
-                content("card", id, "name", &state.data.cards[id].name)
-            };
-            playback.motion.push(translate(name), play);
+            playback.motion.push(id, play, &state.data, translate);
             // Defer rewards and the victory panel until the last contact.
             if event.result.is_some() {
                 playback.pending.push_front(event);
@@ -188,6 +194,7 @@ pub(crate) const SECOND: f32 = 0.15;
 
 pub(crate) struct Clip {
     pub name: String,
+    pub reply: Option<crate::enemy_card::Face>,
     pub play: PlayedCard,
     pub elapsed: f32,
 }
@@ -205,6 +212,12 @@ impl Clip {
         }
         let m = &p.before.player_state;
         match p.card.kind {
+            _ if p.result.bonus_damage > 0 && p.card.twist == ht_battle::Twist::Rally => {
+                Some("battle-finisher-rally")
+            }
+            _ if p.result.bonus_damage > 0 && p.card.twist == ht_battle::Twist::Appeal => {
+                Some("battle-finisher-appeal")
+            }
             CardKind::CashIn if p.result.shield_spent >= 3 && m.combo >= 3 => {
                 Some("battle-finisher-tax")
             }
@@ -225,6 +238,14 @@ impl Clip {
             }
     }
 
+    pub fn perk_contact(&self) -> f32 {
+        if self.play.result.phase_shield > 0 {
+            self.last_contact()
+        } else {
+            CONTACT
+        }
+    }
+
     fn duration(&self) -> f32 {
         if self.play.after.standing() != Standing::Continues {
             return self.last_contact() + 0.90;
@@ -240,6 +261,24 @@ impl Clip {
         } else {
             0.
         }
+    }
+
+    /// The attack clock starts only once the enemy card has cleared.
+    /// Dropping the face here also keeps the last reading frame free of impacts.
+    fn advance_clock(
+        &mut self,
+        dt: f32,
+        timing: Timing,
+        keys: Option<&ButtonInput<KeyCode>>,
+    ) -> bool {
+        if let Some(face) = &mut self.reply {
+            if face.advance(dt, timing, keys) {
+                self.reply = None;
+            }
+            return false;
+        }
+        self.elapsed += dt * timing.rate();
+        true
     }
 
     /// Show the exact resolved state, withholding the second contact until it lands.
@@ -265,6 +304,10 @@ impl Clip {
             if p.side == Side::Player {
                 view.resolve += hit.damage;
                 view.enemy_state.shield += hit.blocked;
+                if p.result.phase_shield > 0 {
+                    view.passive = p.before.passive;
+                    view.enemy_state.shield -= p.result.phase_shield;
+                }
             } else {
                 view.patience += hit.damage;
                 view.player_state.shield += hit.blocked;
@@ -295,7 +338,30 @@ impl Motion {
         }
         self.completed = 0;
     }
-    pub fn push(&mut self, name: String, play: PlayedCard) {
+    pub fn push(
+        &mut self,
+        id: &str,
+        play: PlayedCard,
+        data: &GameData,
+        tr: impl Fn(UiText) -> String,
+    ) {
+        let (name, reply) = match play.side {
+            Side::Player => (tr(content("card", id, "name", &data.cards[id].name)), None),
+            Side::Enemy => {
+                let card = &data.enemy_cards[id];
+                let name = tr(content("intent", id, "name", &card.name));
+                let reply = crate::enemy_card::Face {
+                    role: tr(crate::battle_view::move_label(play.card.kind)),
+                    joke: tr(content("intent", id, "text", &card.text)),
+                    effect: tr(ht_core::message::battle_effect(
+                        play.card.kind,
+                        &play.result,
+                    )),
+                    age: 0.,
+                };
+                (name, Some(reply))
+            }
+        };
         if play.side == Side::Enemy
             && self.completed == 0
             && !self.clips.iter().any(|clip| clip.play.side == Side::Enemy)
@@ -304,6 +370,7 @@ impl Motion {
         }
         self.clips.push_back(Clip {
             name,
+            reply,
             play,
             elapsed: 0.,
         });
@@ -314,12 +381,20 @@ impl Motion {
     pub fn active(&self) -> Option<&Clip> {
         self.clips.front()
     }
-    pub fn advance(&mut self, dt: f32, impacts: &mut MessageWriter<BattleImpact>) {
+    pub fn advance(
+        &mut self,
+        dt: f32,
+        timing: Timing,
+        keys: Option<&ButtonInput<KeyCode>>,
+        impacts: &mut MessageWriter<BattleImpact>,
+    ) {
         let Some(clip) = self.clips.front_mut() else {
             return;
         };
         let old = clip.elapsed;
-        clip.elapsed += dt;
+        if !clip.advance_clock(dt, timing, keys) {
+            return;
+        }
         crate::battle_sound::collect(clip, old, &mut self.sounds);
         let p = &clip.play;
         let target = if p.side == Side::Player {
@@ -382,9 +457,8 @@ mod tests {
             f.enemy_state.shield = block;
             Clip {
                 name: String::new(),
-                play: f
-                    .play_recorded(Side::Player, Card { kind, power: 1 })
-                    .unwrap(),
+                reply: None,
+                play: f.play_recorded(Side::Player, Card::new(kind, 1)).unwrap(),
                 elapsed: 0.,
             }
         };
@@ -407,6 +481,29 @@ mod tests {
     }
 
     #[test]
+    fn supervisor_switches_phase_on_the_last_contact() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut fight = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
+        fight.prepare_round(&mut rng);
+        fight.passive = ht_battle::Passive::Review;
+        let mut clip = Clip {
+            name: String::new(),
+            reply: None,
+            play: fight
+                .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 5))
+                .unwrap(),
+            elapsed: CONTACT,
+        };
+        let first = clip.frame();
+        assert_eq!(first.passive, ht_battle::Passive::Review);
+        assert_eq!(first.enemy_state.shield, 0);
+        clip.elapsed += SECOND;
+        let last = clip.frame();
+        assert_eq!(last.passive, ht_battle::Passive::Viva);
+        assert_eq!(last.enemy_state.shield, 3);
+    }
+
+    #[test]
     fn shield_and_damage_tick_at_their_own_contacts() {
         let mut rng = ht_core::rng::Rng::new(1);
         let mut f = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
@@ -414,16 +511,11 @@ mod tests {
         f.player_state.combo = 3;
         f.enemy_state.shield = 3;
         let play = f
-            .play_recorded(
-                Side::Player,
-                Card {
-                    kind: CardKind::DoubleStrike,
-                    power: 1,
-                },
-            )
+            .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 1))
             .unwrap();
         let mut clip = Clip {
             name: String::new(),
+            reply: None,
             play,
             elapsed: 0.,
         };
@@ -448,5 +540,86 @@ mod tests {
         );
         clip.elapsed = CONTACT + SECOND;
         assert_eq!(clip.frame().resolve, 18);
+    }
+
+    #[test]
+    fn every_enemy_move_keeps_its_own_name_punchline_and_resolved_effect() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut rng = ht_core::rng::Rng::new(115);
+        for (id, card) in &data.enemy_cards {
+            let mut fight = Fight::start("test", 20, 12, vec![id.clone()], &mut rng);
+            fight.prepare_round(&mut rng);
+            fight.player_state.shield = 2;
+            fight.begin_enemy_turn();
+            let play = fight.play_recorded(Side::Enemy, card.battle).unwrap();
+            let expected =
+                ht_core::message::battle_effect(card.battle.kind, &play.result).english();
+            let mut motion = Motion::default();
+            motion.push(id, play, &data, |m| m.english());
+            let clip = motion.active().unwrap();
+            let face = clip.reply.as_ref().unwrap();
+            assert_eq!(clip.name, card.name);
+            assert!(!card.text.trim().is_empty(), "{id}");
+            assert_eq!(face.joke, card.text);
+            assert_eq!(face.effect, expected);
+            assert_eq!(face.age, 0.);
+        }
+    }
+
+    #[test]
+    fn reading_and_fast_forward_preserve_both_contacts() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let id = "you_are_late";
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec![id.into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.begin_enemy_turn();
+        let play = f
+            .play_recorded(Side::Enemy, data.enemy_cards[id].battle)
+            .unwrap();
+        let mut motion = Motion::default();
+        motion.push(id, play, &data, |m| m.english());
+        let mut fast = ButtonInput::default();
+        fast.press(KeyCode::Space);
+        let mut read = ButtonInput::default();
+        read.press(KeyCode::F1);
+        let mut clip = motion.clips.pop_front().unwrap();
+        let mut normal = motion;
+        normal.push(id, clip.play.clone(), &data, |m| m.english());
+        let timing = Timing {
+            speed_percent: 100,
+            read_seconds: 1,
+        };
+        let ordinary = normal.clips.front_mut().unwrap();
+        assert!(!ordinary.advance_clock(crate::enemy_card::DEAL, timing, None));
+        assert!(!ordinary.advance_clock(0.99, timing, None));
+        assert!(ordinary.reply.is_some());
+        assert_eq!(ordinary.elapsed, 0.);
+        assert_eq!(ordinary.frame().patience, 12);
+        assert!(!ordinary.advance_clock(0.2, timing, None));
+        assert!(ordinary.reply.is_none());
+        let slow = Timing {
+            speed_percent: 50,
+            read_seconds: 5,
+        };
+        assert!(ordinary.advance_clock(CONTACT, slow, None));
+        assert_eq!(ordinary.frame().patience, 12);
+        assert!(ordinary.advance_clock(CONTACT, slow, None));
+        assert_eq!(ordinary.frame().patience, 11);
+        assert!(ordinary.advance_clock(SECOND * 2., slow, None));
+        assert_eq!(ordinary.frame().patience, 10);
+
+        assert!(!clip.advance_clock(10., timing, Some(&read)));
+        assert!(clip.reply.is_some());
+        assert_eq!(clip.frame().patience, 12);
+        assert!(!clip.advance_clock(0.2, timing, Some(&fast)));
+        assert!(clip.reply.is_none());
+        assert_eq!(clip.elapsed, 0.);
+        assert!(clip.advance_clock(CONTACT, timing, Some(&fast)));
+        assert_eq!(clip.frame().patience, 11);
+        assert!(clip.advance_clock(SECOND, timing, Some(&fast)));
+        assert_eq!(clip.frame().patience, 10);
     }
 }

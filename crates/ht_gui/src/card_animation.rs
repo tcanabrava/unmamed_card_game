@@ -41,7 +41,7 @@ pub(crate) fn departing_cards(
             Phase::Encounter(e) => Some(e),
             _ => None,
         };
-        let width = combat_slot(size, 0, state.game.hand.len() + 1).2;
+        let width = combat_fan(size).card_width;
         let height = combat_height(size);
         commands
             .spawn((

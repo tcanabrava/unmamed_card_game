@@ -80,6 +80,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             Update,
             (
                 input
+                    .run_if(crate::battle_options::controls_enabled)
                     .after(BattleInputSystems)
                     .before(MapViewSystems::LoadCity),
                 map::city_source.before(MapViewSystems::LoadCity),
@@ -357,8 +358,8 @@ fn input(
             if matches!(action, Action::Pass | Action::Card(_))
                 && let Screen::Play(run) = &mut session.screen
             {
-                for (name, play) in run.last_plays.drain(..) {
-                    playback.motion.push(name, play);
+                for (id, play) in run.last_plays.drain(..) {
+                    playback.motion.push(&id, play, &run.data, |m| m.english());
                 }
             }
             if matches!(action, Action::Roll)
@@ -405,6 +406,11 @@ mod tests {
         session.apply(Action::Card(0));
         let plays = &session.play().unwrap().last_plays;
         assert!(plays.len() > 1);
+        for (id, play) in &plays[1..] {
+            let card = &session.data.enemy_cards[id];
+            assert_eq!(play.card, card.battle);
+            assert!(!card.text.is_empty());
+        }
         assert_eq!(plays[0].1.side, ht_battle::Side::Player);
         assert!(
             plays[1..]

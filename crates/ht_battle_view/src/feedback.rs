@@ -56,6 +56,8 @@ fn toggle_motion(keys: Option<Res<ButtonInput<KeyCode>>>, mut reduced: ResMut<Re
 pub struct FeedbackTheme {
     pub font: Handle<Font>,
     pub viewport: Vec2,
+    /// Synchronizes hit flashes and floating numbers with the host animation clock.
+    pub animation_speed: f32,
     pub top: f32,
 }
 impl Default for FeedbackTheme {
@@ -63,6 +65,7 @@ impl Default for FeedbackTheme {
         Self {
             font: default(),
             viewport: Vec2::new(1000., 800.),
+            animation_speed: 1.,
             top: 30.,
         }
     }
@@ -122,7 +125,7 @@ fn animate(
 ) {
     let still = reduced.is_some_and(|r| r.0);
     for (entity, mut number, mut node, mut color) in &mut numbers {
-        number.elapsed += time.delta_secs();
+        number.elapsed += time.delta_secs() * theme.animation_speed;
         let t = (number.elapsed / 0.65).clamp(0., 1.);
         node.top = Val::Px(number.origin.y - if still { 0. } else { 65. * t });
         color.0 = color.0.with_alpha(((1. - t) * 2.).min(1.));
@@ -230,7 +233,7 @@ fn animate(
         ));
     }
     for value in &mut flashes.remaining {
-        *value = (*value - time.delta_secs()).max(0.);
+        *value = (*value - time.delta_secs() * theme.animation_speed).max(0.);
     }
     for (actor, handle, mut pose) in &mut actors {
         let index = actor.index();

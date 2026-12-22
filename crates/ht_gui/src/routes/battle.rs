@@ -12,10 +12,16 @@ use ht_routes::{Battle, Run};
 
 pub(super) fn advance(
     time: Res<Time>,
+    options: Res<crate::battle_options::BattleOptions>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut playback: ResMut<BattlePlayback>,
     mut impacts: MessageWriter<ht_battle_view::BattleImpact>,
 ) {
-    playback.motion.advance(time.delta_secs(), &mut impacts);
+    if !options.open {
+        playback
+            .motion
+            .advance(time.delta_secs(), options.timing, Some(&keys), &mut impacts);
+    }
 }
 
 pub(super) fn describe(
@@ -124,11 +130,12 @@ pub(super) fn cards(
         regular: ui.fonts.regular.clone(),
         bold: ui.fonts.bold.clone(),
     };
+    let layout = crate::cards::combat_fan(size);
     root.spawn((Node::default(), GlobalZIndex(10), Pickable::IGNORE))
         .with_children(|row| {
             for (index, id) in battle.hand.iter().enumerate() {
-                let (left, top, width) = crate::cards::combat_slot(size, index, battle.hand.len());
-                let rest = UiTransform::IDENTITY;
+                let (left, top, angle) = layout.position(index, battle.hand.len());
+                let rest = UiTransform::from_rotation(Rot2::radians(angle));
                 let key = format!(
                     "{}:{id}:{}",
                     run.visited,
@@ -143,7 +150,7 @@ pub(super) fn cards(
                     transform: rest,
                 });
                 let mut item = row.spawn((
-                    crate::cards::combat_node(size, battle.hand.len(), pose.left, pose.top, 2.),
+                    crate::cards::combat_node(&layout, pose.left, pose.top, 2.),
                     BackgroundColor(if battle.fight.cards_left > 0 {
                         crate::palette::CARD_FACE
                     } else {
@@ -156,12 +163,12 @@ pub(super) fn cards(
                     CardTween { key, left, top },
                     FanCard {
                         rest,
-                        hover: crate::cards::combat_hover(),
+                        hover: crate::cards::combat_focus(false),
                         z: index as i32,
                         hovered: false,
                     },
                 ));
-                if battle.fight.cards_left > 0 {
+                if battle.fight.cards_left > 0 && index >= battle.fight.locked_slots() {
                     item.insert(ActionButton {
                         action: Action::Card(index),
                         revision: ui.revision,
@@ -173,9 +180,12 @@ pub(super) fn cards(
                         &fonts,
                         &run.data.cards[id],
                         run.card(id),
-                        Some((&battle.fight.player_state, width)),
+                        Some((&battle.fight.player_state, layout.card_width)),
                         |_| {},
-                    )
+                    );
+                    if index < battle.fight.locked_slots() {
+                        crate::cards::held_overlay(face, &fonts);
+                    }
                 });
             }
         });

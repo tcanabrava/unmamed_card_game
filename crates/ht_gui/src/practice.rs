@@ -10,12 +10,41 @@ struct Practice {
     enemy: String,
     seed: u64,
     error: Option<String>,
+    hand: Option<String>,
 }
 
 impl Practice {
+    fn deal(&self, data: Arc<GameData>) -> Result<Game, String> {
+        let mut game = Game::practice_battle(data, self.seed, &self.enemy)?;
+        if let Some(cards) = &self.hand {
+            let ids: Vec<_> = cards.split(',').map(str::trim).collect();
+            if ids.len() != game.hand.len() {
+                return Err(format!(
+                    "--hand needs {} comma-separated card IDs",
+                    game.hand.len()
+                ));
+            }
+            for (i, id) in ids.into_iter().enumerate() {
+                if !game.data.cards.contains_key(id) {
+                    return Err(format!("Unknown student card '{id}'"));
+                }
+                // Reorder starter cards when possible. A non-starter replaces
+                // one card in this practice deck only.
+                if let Some(j) = game.hand[i..].iter().position(|c| c == id) {
+                    game.hand.swap(i, i + j);
+                } else if let Some(c) = game.deck.draw.iter_mut().find(|c| *c == id) {
+                    std::mem::swap(&mut game.hand[i], c);
+                } else {
+                    game.hand[i] = id.to_owned();
+                }
+            }
+        }
+        Ok(game)
+    }
+
     fn load(&self) -> Result<(Game, FightActions), String> {
         let data = GameData::load(self.assets.join("data")).map_err(|errors| errors.join("\n"))?;
-        let game = Game::practice_battle(Arc::new(data), self.seed, &self.enemy)?;
+        let game = self.deal(Arc::new(data))?;
         let actions = FightActions::load(self.assets.join("battle/actions.json"))?;
         Ok((game, actions))
     }
@@ -26,6 +55,7 @@ pub fn run_practice(
     assets: PathBuf,
     enemy: String,
     seed: u64,
+    hand: Option<String>,
     check: bool,
     screenshot: Option<String>,
 ) -> Result<(), String> {
@@ -34,6 +64,7 @@ pub fn run_practice(
             .canonicalize()
             .map_err(|e| format!("{}: {e}", assets.display()))?,
         enemy,
+        hand,
         seed,
         error: None,
     };
@@ -229,7 +260,8 @@ fn shortcuts(
 }
 
 fn restart(practice: &mut Practice, state: &mut UiState) {
-    let game = Game::practice_battle(state.data.clone(), practice.seed, &practice.enemy)
+    let game = practice
+        .deal(state.data.clone())
         .expect("opponent from the loaded roster");
     state.replace_run(game);
     practice.error = None;
@@ -254,6 +286,7 @@ mod tests {
             assets: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets"),
             enemy: "bad_professor".into(),
             seed: 1867,
+            hand: None,
             error: None,
         };
         let (game, actions) = practice.load().unwrap();
@@ -272,6 +305,25 @@ mod tests {
         let mut keys = ButtonInput::default();
         keys.press(key);
         app.insert_resource(keys).update();
+    }
+
+    #[test]
+    fn practice_hand_survives_restarts_and_rejects_bad_ids() {
+        let mut app = practice_app();
+        let data = app.world().resource::<UiState>().data.clone();
+        let ids = "polite_excuse,deep_breath,show_student_card,third_coffee,ask_nicely";
+        app.world_mut().resource_mut::<Practice>().hand = Some(ids.into());
+        press(&mut app, KeyCode::Backspace);
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.game.hand, ids.split(',').collect::<Vec<_>>());
+        assert_eq!(
+            state.game.deck.draw.len() + state.game.hand.len(),
+            data.config.starting_deck.len()
+        );
+        let mut practice = app.world_mut().resource_mut::<Practice>();
+        practice.hand =
+            Some("unknown,deep_breath,show_student_card,third_coffee,ask_nicely".into());
+        assert!(practice.deal(data).is_err());
     }
 
     #[test]
@@ -313,6 +365,7 @@ mod tests {
             })
             .init_resource::<ButtonInput<KeyCode>>()
             .init_resource::<FeedbackTheme>()
+            .init_resource::<crate::battle_options::BattleOptions>()
             .init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<StandardMaterial>>()

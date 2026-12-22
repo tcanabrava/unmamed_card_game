@@ -1,0 +1,16 @@
+Hostile Takeover route-mode handoff, 2026-12-01
+
+User requested a graphical default for hostile_takeover_routes using the existing map, battle and graphics crates. User asked to stop and save state for a later session. All changes remain in the working tree, including untracked files. There is no commit.
+
+Implementation
+- cargo run --release --bin hostile_takeover_routes -- --seed 42 opens the new Bevy window. --text or --no-default-features retains the terminal mode.
+- crates/ht_gui/src/routes/ contains the graphical adapter. It uses ht_map_view with the existing baked Luxembourg map and numbered stops, ht_battle_view with the shared campaign stage artwork, ht_cards_view for clickable card faces, and ht_dice_view for the D4.
+- crates/ht_routes owns the shared rules and four route definitions. Both front ends use the same Run, country profiles and battle rules. The GUI has a country picker, selectable route previews, map-marker and itinerary movement, rest, housing and study choices, battle and ending screens.
+- CODEMAP.md describes the entry points.
+
+Verified
+- RUSTC_WRAPPER= cargo build --release --offline --bin hostile_takeover_routes succeeded.
+- RUSTC_WRAPPER= cargo test --release --offline -p ht_routes -p ht_gui --lib passed 64 tests (61 GUI and 3 route rules).
+- The GUI opened on X11/Vulkan with seed 42. Avelune selection and the graphical route picker rendered. A test screenshot is /tmp/ht-routes-second-route.png if still present.
+- The GUI click-through remains incomplete. The X11/OCR harness at /tmp/ht-routes-graphics-smoke.py expected The University Circuit after clicking its text but saw From the Valley to Campus. Investigate the harness coordinates and frame timing before assuming a game bug. It issues mousemove and click without a delay. Use a short delay, verify pointer and window coordinate origin, and inspect screenshots before testing map-marker movement, housing, D4 and card clicks. The route and battle rules are already covered by release tests.
+- No active test window process was found when checking at the handoff.

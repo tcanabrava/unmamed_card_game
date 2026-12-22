@@ -299,6 +299,15 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
             "Next strike bonus +{} · weakened by {}",
             fight.player_state.combo, fight.player_state.weak
         )?;
+        let m = &fight.player_state;
+        writeln!(
+            self.output,
+            "Files {} · Allies {} · Weak next round {} · Held cards {}",
+            m.files,
+            m.allies,
+            m.debt,
+            fight.locked_slots()
+        )?;
         if let Some(perk) = ht_core::message::battle_passive(fight.passive) {
             writeln!(self.output, "{}", perk.english())?;
         }
@@ -382,5 +391,9 @@ fn card_text(card: Card) -> String {
         CardKind::PowerTrip => "attack per future round",
         CardKind::WebSearch => "attack this turn",
     };
-    format!("{} {kind}", card.power)
+    let label = format!("{} {kind}", card.power);
+    match ht_core::message::battle_twist(card.twist) {
+        Some((_, rule)) => format!("{label} · {}", rule.english()),
+        None => label,
+    }
 }

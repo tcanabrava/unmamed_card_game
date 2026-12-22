@@ -65,6 +65,8 @@ pub(crate) fn combat_face(
         let [first, second] = mods.attack_hits(battle);
         let value = if battle.kind.is_attack() {
             first.unwrap_or_default()
+        } else if battle.kind == Defense {
+            battle.guard()
         } else {
             battle.power
         };
@@ -111,7 +113,12 @@ pub(crate) fn combat_face(
             ))
             .with_child(bold(
                 fonts,
-                crate::battle_view::move_label(battle.kind),
+                match ht_core::message::battle_twist(battle.twist) {
+                    Some((tag, _)) => msg("battle-twisted-role")
+                        .arg("role", crate::battle_view::move_label(battle.kind))
+                        .arg("twist", tag),
+                    None => crate::battle_view::move_label(battle.kind),
+                },
                 12. * scale,
                 Color::WHITE,
             ));
@@ -123,7 +130,8 @@ pub(crate) fn combat_face(
             let mut badge = art.spawn((
                 Node {
                     position_type: PositionType::Absolute,
-                    right: Val::Px(0.),
+                    // The next card in the fan covers the right edge.
+                    left: Val::Px(0.),
                     bottom: Val::Px(0.),
                     padding: UiRect::axes(Val::Px(8. * scale), Val::Px(2.)),
                     ..default()
@@ -147,7 +155,10 @@ pub(crate) fn combat_face(
                 flex_grow: 1.,
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::SpaceEvenly,
-                padding: UiRect::axes(Val::Px(8. * scale), Val::Px(2.)),
+                padding: UiRect {
+                    right: Val::Percent(19.),
+                    ..UiRect::axes(Val::Px(8. * scale), Val::Px(2.))
+                },
                 ..default()
             },
             Pickable::IGNORE,
@@ -219,11 +230,30 @@ pub(crate) fn combat_face(
                     ))
                     .with_children(|body| {
                         body.spawn(bold(fonts, battle_card_text(preview), 15., ink));
+                        if let Some((_, rule)) = ht_core::message::battle_twist(battle.twist) {
+                            body.spawn(bold(fonts, rule, 13., ink));
+                        }
                         extra(body);
                     });
             });
         },
     );
+}
+
+pub(crate) fn held_overlay(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
+    c.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            width: Val::Percent(100.),
+            height: Val::Percent(100.),
+            padding: UiRect::all(Val::Px(14.)),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.06, 0.07, 0.15, 0.82)),
+        Pickable::IGNORE,
+    ))
+    .with_child(bold(fonts, msg("battle-impounded"), 15., GOLD));
 }
 
 /// A free-standing card (e.g. in the draft), not part of the fan.
@@ -273,20 +303,19 @@ pub(crate) fn hand_fan(
     {
         return;
     }
-    let layout = fan_layout(size);
     let battle = match &g.phase {
         Phase::Encounter(e) => Some(e),
         _ => None,
     };
+    let layout = if battle.is_some() {
+        combat_fan(size)
+    } else {
+        fan_layout(size)
+    };
     for (i, id) in g.hand.iter().enumerate() {
         let card = &state.data.cards[id];
-        let (left, top, angle) = if battle.is_some() {
-            let (left, top, _) = combat_slot(size, i, n);
-            (left, top, 0.)
-        } else {
-            layout.position(i, n)
-        };
-        let cx = left + CARD_W / 2.;
+        let (left, top, angle) = layout.position(i, n);
+        let cx = left + layout.card_width / 2.;
 
         let picked = state.picked == Some(i);
         let selected = state.selected.contains(&i);
@@ -294,7 +323,7 @@ pub(crate) fn hand_fan(
         let playable = card_unavailable(&g.phase, card).is_none();
 
         let rest = if picked && battle.is_some() {
-            UiTransform::from_translation(Val2::px(0., -13.))
+            combat_focus(true)
         } else if picked {
             // Lifted out of the fan: straight, centred and fully visible.
             let lift = top + CARD_H / 2. - size.y / 2.;
@@ -314,12 +343,10 @@ pub(crate) fn hand_fan(
         };
         let hover = if picked || selected {
             rest
+        } else if battle.is_some() {
+            combat_focus(false)
         } else {
-            if battle.is_some() {
-                combat_hover()
-            } else {
-                fan_hover(angle)
-            }
+            fan_hover(angle)
         };
         let z = if picked { 2000 } else { i as i32 };
         let border = if picked || selected {
@@ -349,7 +376,7 @@ pub(crate) fn hand_fan(
         root.spawn((
             CardTween { key, left, top },
             if battle.is_some() {
-                combat_node(size, n, pose.left, pose.top, if picked { 4. } else { 2. })
+                combat_node(&layout, pose.left, pose.top, if picked { 4. } else { 2. })
             } else {
                 fan_card_node(
                     pose.left,
@@ -380,9 +407,12 @@ pub(crate) fn hand_fan(
                     fonts,
                     card,
                     card.battle,
-                    Some((&enc.player_state, combat_slot(size, i, n).2)),
+                    Some((&enc.player_state, layout.card_width)),
                     |_| {},
                 );
+                if i < enc.locked_slots() {
+                    held_overlay(c, fonts);
+                }
             } else {
                 card_face(c, fonts, state, id)
             }
@@ -450,24 +480,88 @@ pub(crate) fn fan_card_node(left: f32, top: f32, border: f32) -> Node {
 }
 
 pub(crate) fn combat_height(size: Vec2) -> f32 {
-    (size.y * 0.215).clamp(156., 212.)
+    (size.y * 0.205).clamp(154., 214.)
 }
-pub(crate) fn combat_slot(size: Vec2, i: usize, n: usize) -> (f32, f32, f32) {
-    let gap = 10.;
-    let available = (size.x - 255.).max(150.);
-    let width = ((available + gap) / n.max(1) as f32 - gap).clamp(132., 235.);
-    let step = ((available - width) / n.saturating_sub(1).max(1) as f32).min(width + gap);
-    let left = (size.x - width) / 2. + step * (i as f32 - n.saturating_sub(1) as f32 * 0.5);
-    (left, size.y - combat_height(size) - 12., width)
+
+/// Use the same arc as the map hand, with tighter spacing and enough room for
+/// the entire tilted card. Keep the centre fixed as the hand empties.
+pub(crate) fn combat_fan(size: Vec2) -> ht_cards_view::FanLayout {
+    let height = combat_height(size);
+    // Five cards between the draw and discard piles. Extra cards overlap more.
+    let available = (size.x - 280.).max(0.);
+    let step = 0.88;
+    let width = height.min((available / (1. + 4. * step)).max(136.));
+    let spacing = width * step;
+    let radius = width * 7.5;
+    let spread = (available - width).clamp(0., 4. * spacing);
+    let angle = spread / (2. * radius);
+    let drop = radius * (1. - angle.cos()) + width * angle.sin() * 0.5;
+    ht_cards_view::FanLayout {
+        viewport: size,
+        card_width: width,
+        radius,
+        peek: height + drop + 6.,
+        side_padding: size.x - width - spread,
+        max_spacing: spacing,
+    }
 }
-pub(crate) fn combat_hover() -> UiTransform {
-    UiTransform::from_translation(Val2::px(0., -9.))
+
+pub(crate) fn combat_focus(picked: bool) -> UiTransform {
+    UiTransform {
+        translation: Val2::px(0., if picked { -18. } else { -10. }),
+        scale: Vec2::splat(1.10),
+        ..UiTransform::IDENTITY
+    }
 }
-pub(crate) fn combat_node(size: Vec2, n: usize, left: f32, top: f32, border: f32) -> Node {
+
+pub(crate) fn combat_node(
+    layout: &ht_cards_view::FanLayout,
+    left: f32,
+    top: f32,
+    border: f32,
+) -> Node {
     Node {
-        width: Val::Px(combat_slot(size, 0, n).2),
-        height: Val::Px(combat_height(size)),
-        border_radius: BorderRadius::all(Val::Px(6.)),
+        width: Val::Px(layout.card_width),
+        height: Val::Px(combat_height(layout.viewport)),
+        border_radius: BorderRadius::all(Val::Px(10.)),
         ..fan_card_node(left, top, border)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn battle_fan_keeps_the_arc_clear_of_piles_and_controls() {
+        for size in [
+            Vec2::new(960., 700.),
+            Vec2::new(1280., 720.),
+            Vec2::new(1440., 900.),
+            Vec2::new(1920., 1080.),
+        ] {
+            let fan = combat_fan(size);
+            let w = fan.card_width;
+            let h = combat_height(size);
+            let (left, top, tilt) = fan.position(0, 5);
+            let (right, _, other) = fan.position(4, 5);
+            let (center, peak, angle) = fan.position(2, 5);
+            assert!(tilt < -0.15 && top > peak && other == -tilt);
+            assert!((left + right + w - size.x).abs() < 0.01);
+            assert_eq!(angle, 0.);
+            assert_eq!(fan.position(0, 1), (center, peak, angle));
+            assert!(fan.position(1, 5).0 < left + w);
+            for n in 1..=8 {
+                for i in 0..n {
+                    let (x, y, angle) = fan.position(i, n);
+                    let half_width = (w * angle.cos() + h * angle.sin().abs()) / 2.;
+                    let half_height = (h * angle.cos() + w * angle.sin().abs()) / 2.;
+                    assert!(x + w / 2. - half_width > 120.);
+                    assert!(x + w / 2. + half_width < size.x - 120.);
+                    assert!(y + h / 2. + half_height < size.y);
+                    assert!(y + h / 2. - half_height > peak - 30.);
+                }
+            }
+        }
     }
 }

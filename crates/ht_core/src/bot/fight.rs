@@ -22,6 +22,7 @@ pub(crate) fn act(game: &mut Game) -> ActionResult {
         .hand
         .iter()
         .enumerate()
+        .skip(enc.locked_slots())
         .map(|(i, id)| {
             let c = game.data.cards[id].battle;
             let score = match c.kind {
@@ -37,7 +38,7 @@ pub(crate) fn act(game: &mut Game) -> ActionResult {
                         }
                 }
                 CardKind::Defense => {
-                    c.power.min(incoming) as f32 * if enc.patience <= incoming { 2. } else { 0.8 }
+                    c.guard().min(incoming) as f32 * if enc.patience <= incoming { 2. } else { 0.8 }
                 }
                 CardKind::PowerTrip => {
                     if enc.round < 4 && enc.resolve > 4 {

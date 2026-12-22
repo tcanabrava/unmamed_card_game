@@ -72,6 +72,14 @@ pub(crate) fn play(game: &mut Game) {
                     "Round {} · {} card plays left · opening locked: {}",
                     enc.round, enc.cards_left, enc.opening_locked
                 );
+                let m = &enc.player_state;
+                println!(
+                    "Files {} · Allies {} · Weak next round {} · Held cards {}",
+                    m.files,
+                    m.allies,
+                    m.debt,
+                    enc.locked_slots()
+                );
                 if let Some(perk) = ht_core::message::battle_passive(enc.passive) {
                     println!("{}", perk.english());
                 }

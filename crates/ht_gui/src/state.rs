@@ -247,6 +247,9 @@ impl UiState {
     /// First click lifts a card out of the fan; clicking it again plays it.
     pub(crate) fn hand_click(&mut self, i: usize) -> Result<(), UiText> {
         self.game.hand.get(i).ok_or(msg("ui-no-such-card"))?;
+        if matches!(&self.game.phase, Phase::Encounter(enc) if i < enc.locked_slots()) {
+            return Err(msg("discourse-impounded"));
+        }
         if self.picked == Some(i) {
             self.play(i)
         } else {

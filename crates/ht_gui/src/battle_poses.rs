@@ -9,14 +9,20 @@ use ht_battle_view::{
 pub(crate) struct ShowcasePlugin;
 impl Plugin for ShowcasePlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<crate::battle_sound::Muted>()
+        app.add_plugins(crate::battle_options::BattleOptionsPlugin)
+            .init_resource::<crate::battle_sound::Muted>()
             .add_systems(
                 PreUpdate,
                 crate::battle_sound::toggle.after(bevy::input::InputSystems),
             )
             .add_systems(
                 Update,
-                (animate, crate::battle_fx::draw, crate::battle_sound::play)
+                (
+                    animate,
+                    crate::battle_fx::draw,
+                    crate::battle_sound::play,
+                    crate::enemy_card::show,
+                )
                     .after(BattleViewSystems),
             )
             .add_systems(
@@ -48,6 +54,13 @@ fn outcome(actor: Side, winner: Side) -> Pose {
 }
 
 fn movement(actor: Side, clip: &Clip, reduced: bool) -> Pose {
+    if let Some(face) = &clip.reply {
+        return if !reduced && actor == Side::Enemy && face.age < crate::enemy_card::DEAL {
+            Pose::Reach
+        } else {
+            Pose::Ready
+        };
+    }
     let t = clip.elapsed;
     let play = &clip.play;
     if t >= clip.last_contact() + 0.18 {
@@ -132,8 +145,14 @@ fn animate(
     let dim = playback
         .motion
         .active()
-        .filter(|a| a.finisher().is_some() && !reduced.0)
+        .filter(|_| !reduced.0)
         .map_or(0., |a| {
+            if let Some(face) = &a.reply {
+                return 0.62 * face.focus();
+            }
+            if a.finisher().is_none() {
+                return 0.;
+            }
             (a.elapsed / 0.18).min(1.) * (1. - (a.elapsed - a.last_contact()) / 0.35).clamp(0., 1.)
         });
     let tint = Color::srgb(0.86 - 0.44 * dim, 0.84 - 0.48 * dim, 0.92 - 0.32 * dim);
@@ -227,16 +246,11 @@ mod tests {
         fight.prepare_round(&mut rng);
         fight.enemy_state.shield = 1;
         let play = fight
-            .play_recorded(
-                Side::Player,
-                Card {
-                    kind: CardKind::DoubleStrike,
-                    power: 1,
-                },
-            )
+            .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 1))
             .unwrap();
         let mut clip = Clip {
             name: String::new(),
+            reply: None,
             play,
             elapsed: 0.,
         };

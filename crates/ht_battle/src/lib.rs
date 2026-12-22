@@ -23,7 +23,7 @@
 //!     let mut fight = Fight::start("opponent", 12, 10, vec!["reply".into()], &mut rng);
 //!     fight.prepare_round(&mut rng);
 //!     let allowance = fight.roll_player(&mut rng)?;
-//!     let result = fight.play(Side::Player, Card { kind: CardKind::Attack, power: 2 })?;
+//!     let result = fight.play(Side::Player, Card::new(CardKind::Attack, 2))?;
 //!     println!("D4 allowance: {allowance}, damage: {}", result.damage);
 //!     // On pass, call begin_enemy_turn(), apply Side::Enemy cards, then prepare
 //!     // the next round if standing() is still Standing::Continues.
@@ -56,6 +56,14 @@ pub enum Passive {
     Deposit,
     Overtime,
     Surcharge,
+    Impound,
+    BrokenPromise,
+    CreditTheft,
+    Hangover,
+    Silence,
+    TouristPrice,
+    Review,
+    Viva,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +72,8 @@ pub struct Fight {
     pub passive: Passive,
     pub enemy: String,
     pub resolve: i32,
+    #[serde(default)]
+    pub initial_resolve: i32,
     pub patience: i32,
     pub player_state: Modifiers,
     pub enemy_state: Modifiers,
@@ -90,6 +100,7 @@ impl Fight {
             passive: Passive::None,
             enemy: enemy.into(),
             resolve,
+            initial_resolve: resolve,
             patience,
             deck,
             player_state: Modifiers::default(),
@@ -124,6 +135,49 @@ pub enum CardKind {
 pub struct Card {
     pub kind: CardKind,
     pub power: i32,
+    #[serde(default)]
+    pub twist: Twist,
+}
+
+/// A secondary rule on a card. Unlike an opponent's passive, it follows
+/// the card when it is drafted, upgraded or moved between decks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Twist {
+    #[default]
+    None,
+    File,
+    Appeal,
+    Espresso,
+    Recover,
+    Credit,
+    Plagiarise,
+    Recruit,
+    Rally,
+}
+
+impl Card {
+    pub const fn new(kind: CardKind, power: i32) -> Self {
+        Self {
+            kind,
+            power,
+            twist: Twist::None,
+        }
+    }
+
+    pub fn valid_twist(self) -> bool {
+        match self.twist {
+            Twist::None | Twist::Plagiarise | Twist::Recover => true,
+            Twist::Appeal | Twist::Rally => self.kind.is_attack(),
+            Twist::Recruit | Twist::File => !self.kind.is_attack(),
+            Twist::Espresso => self.kind == CardKind::WebSearch,
+            Twist::Credit => self.kind == CardKind::Defense,
+        }
+    }
+
+    pub fn guard(self) -> i32 {
+        self.power + if self.twist == Twist::Credit { 2 } else { 0 }
+    }
 }
 impl CardKind {
     pub fn is_attack(self) -> bool {
@@ -132,10 +186,7 @@ impl CardKind {
 }
 impl Default for Card {
     fn default() -> Self {
-        Self {
-            kind: CardKind::Attack,
-            power: 1,
-        }
+        Self::new(CardKind::Attack, 1)
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,7 +195,17 @@ pub enum Side {
     Enemy,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Modifiers {
+    pub files: i32,
+    pub allies: i32,
+    /// Weakness due at the start of the next round.
+    pub debt: i32,
+    /// Captured before the shield and Rush expire, spent on the first reply.
+    pub reply_bonus: i32,
+    pub caffeinated: bool,
+    pub attacked: bool,
+    pub actions_used: u32,
     pub shield: i32,
     pub power: i32,
     /// Attack power gained at the beginning of every subsequent round.
@@ -187,6 +248,10 @@ pub struct Resolution {
     pub growth: i32,
     pub temporary: i32,
     pub weakened: i32,
+    pub stolen: i32,
+    pub bonus_damage: i32,
+    pub self_weak: i32,
+    pub phase_shield: i32,
 }
 impl Fight {
     pub fn standing(&self) -> Standing {
@@ -207,13 +272,31 @@ impl Fight {
         self.opening_locked = true;
         Ok(roll)
     }
+    /// The host owns the hand. A held card stays in slot zero until released.
+    pub fn locked_slots(&self) -> usize {
+        usize::from(self.passive == Passive::Impound && self.round.is_multiple_of(2))
+    }
+
+    pub fn next_actions(&self) -> u32 {
+        if self.passive == Passive::Overtime && self.player_state.actions_used >= 3 {
+            2
+        } else {
+            3
+        }
+    }
+
     pub fn prepare_round(&mut self, rng: &mut Rng) {
         self.round += 1;
         self.opening_locked = self.round != 1;
-        self.cards_left = 3;
+        self.cards_left = self.next_actions();
         self.enemy_cards_left = rng.die(4);
-        self.player_state.shield = 0;
+        self.player_state.shield = self.player_state.allies;
         for state in [&mut self.player_state, &mut self.enemy_state] {
+            state.weak = state.weak.saturating_add(std::mem::take(&mut state.debt));
+            state.reply_bonus = 0;
+            state.attacked = false;
+            state.actions_used = 0;
+            state.caffeinated = false;
             state.temporary = 0;
             state.combo = 0;
             state.power = state.power.saturating_add(state.growth);
@@ -253,6 +336,9 @@ impl Fight {
         if card.power <= 0 || card.power > 20 {
             return Err("Card power must be between 1 and 20");
         }
+        if !card.valid_twist() {
+            return Err("Invalid twist for this move");
+        }
         let (remaining, source, target, health) = match side {
             Side::Player => (
                 &mut self.cards_left,
@@ -271,31 +357,27 @@ impl Fight {
             return Err("No actions left. End your turn");
         }
         *remaining -= 1;
+        source.actions_used += 1;
         if side == Side::Player {
             self.opening_locked = true;
         }
         let mut result = Resolution::default();
+        source.apply_twist(card.twist, target, &mut result);
         if side == Side::Enemy {
-            result.triggered = match (self.passive, card.kind) {
-                (Passive::Tenure, CardKind::PowerTrip) | (Passive::RedTape, CardKind::Expose) => {
-                    result.shield = 1;
-                    self.passive
-                }
-                (Passive::Deposit, CardKind::Defense)
-                | (Passive::Overtime, CardKind::WebSearch) => {
-                    result.combo_gained = 1;
-                    self.passive
-                }
-                (Passive::Surcharge, kind) if kind.is_attack() && target.weak > 0 => {
-                    source.combo += 1;
-                    self.passive
-                }
-                _ => Passive::None,
-            };
+            self.passive
+                .apply(self.round, card.kind, source, target, &mut result);
         }
         match card.kind {
             CardKind::Attack | CardKind::CashIn | CardKind::DoubleStrike => {
                 let amounts = source.attack_hits(card);
+                source.attacked = true;
+                result.bonus_damage = source.twist_bonus(card);
+                if card.twist == Twist::Appeal {
+                    source.files = 0;
+                }
+                if source.caffeinated {
+                    result.combo_gained += 1;
+                }
                 if card.kind == CardKind::CashIn {
                     result.shield_spent = std::mem::take(&mut source.shield);
                 }
@@ -313,9 +395,24 @@ impl Fight {
                         break;
                     }
                 }
+                if side == Side::Enemy && self.passive == Passive::Hangover && result.blocked > 0 {
+                    result.triggered = self.passive;
+                    result.self_weak = 2;
+                    source.weak += 2;
+                }
+                if side == Side::Player
+                    && self.passive == Passive::Review
+                    && *health > 0
+                    && *health <= self.initial_resolve / 2
+                {
+                    result.triggered = self.passive;
+                    self.passive = Passive::Viva;
+                    result.phase_shield = 3;
+                    target.shield += result.phase_shield;
+                }
             }
             CardKind::Defense => {
-                result.shield = card.power;
+                result.shield = card.guard();
                 result.combo_gained += 1;
             }
             CardKind::Expose => {
@@ -338,6 +435,13 @@ impl Fight {
     }
     /// Enemy shields expire immediately before its response, after protecting it from the player.
     pub fn begin_enemy_turn(&mut self) {
+        // A promise is broken only if the player left some of last turn's Guard intact.
+        if self.passive == Passive::BrokenPromise && self.enemy_state.shield > 0 {
+            self.enemy_state.reply_bonus = 2;
+        }
+        if self.passive == Passive::CreditTheft {
+            self.enemy_state.reply_bonus = self.player_state.temporary;
+        }
         self.enemy_state.shield = 0;
         self.player_state.temporary = 0;
         self.player_state.combo = 0;
@@ -346,7 +450,81 @@ impl Fight {
     }
 }
 
+impl Passive {
+    fn apply(
+        self,
+        round: u32,
+        kind: CardKind,
+        source: &mut Modifiers,
+        target: &mut Modifiers,
+        result: &mut Resolution,
+    ) {
+        result.triggered = match (self, kind) {
+            (Passive::Tenure, CardKind::PowerTrip) | (Passive::RedTape, CardKind::Expose) => {
+                result.shield = 1;
+                self
+            }
+            (Passive::Deposit, CardKind::Defense) | (Passive::Overtime, CardKind::WebSearch) => {
+                result.combo_gained = 1;
+                self
+            }
+            (Passive::Silence, CardKind::Defense) => {
+                target.weak += 1;
+                result.weakened = 1;
+                self
+            }
+            (_, kind) if kind.is_attack() => {
+                let first = !source.attacked;
+                let bonus = match self {
+                    Passive::CreditTheft | Passive::BrokenPromise if first => {
+                        std::mem::take(&mut source.reply_bonus)
+                    }
+                    Passive::Surcharge if target.weak > 0 => 1,
+                    Passive::Tenure if first && round > 1 && !target.attacked => 2,
+                    Passive::Deposit if first => (round.saturating_sub(1) / 2).min(2) as i32,
+                    Passive::TouristPrice if first && target.shield == 0 => 1,
+                    Passive::Viva if source.weak == 0 => 1,
+                    _ => 0,
+                };
+                source.combo += bonus;
+                if bonus > 0 { self } else { Passive::None }
+            }
+            _ => Passive::None,
+        };
+    }
+}
+
 impl Modifiers {
+    fn apply_twist(&mut self, twist: Twist, target: &mut Modifiers, result: &mut Resolution) {
+        match twist {
+            Twist::File => self.files = (self.files + 1).min(3),
+            Twist::Recruit => self.allies = (self.allies + 1).min(2),
+            Twist::Espresso => {
+                self.caffeinated = true;
+                self.debt += 1;
+            }
+            Twist::Credit => self.debt += 1,
+            Twist::Recover => {
+                self.weak = 0;
+                self.debt = 0;
+            }
+            Twist::Plagiarise => {
+                result.stolen = target.shield.min(2);
+                target.shield -= result.stolen;
+                self.shield += result.stolen;
+            }
+            Twist::None | Twist::Appeal | Twist::Rally => {}
+        }
+    }
+
+    fn twist_bonus(&self, card: Card) -> i32 {
+        match card.twist {
+            Twist::Appeal => self.files * 2,
+            Twist::Rally => self.allies,
+            _ => 0,
+        }
+    }
+
     pub fn attack(&self, card: Card) -> i32 {
         self.attack_hits(card)
             .into_iter()
@@ -368,6 +546,7 @@ impl Modifiers {
         let first = base
             .saturating_add(self.combo)
             .saturating_add(cash)
+            .saturating_add(self.twist_bonus(card))
             .saturating_sub(self.weak)
             .max(0);
         [
@@ -389,7 +568,7 @@ mod tests {
         f
     }
     fn card(kind: CardKind, power: i32) -> Card {
-        Card { kind, power }
+        Card::new(kind, power)
     }
     #[test]
     fn perks_apply_only_to_the_enemy_and_match_the_forecast() {
@@ -609,5 +788,144 @@ mod tests {
         );
         assert_eq!(f.standing(), Standing::Won);
         assert!(f.play(Side::Enemy, card(CardKind::Attack, 1)).is_err());
+    }
+    fn twisted(kind: CardKind, power: i32, twist: Twist) -> Card {
+        Card { kind, power, twist }
+    }
+
+    #[test]
+    fn files_survive_rounds_and_pay_out_on_only_the_first_contact() {
+        use CardKind::*;
+        let mut f = fight();
+        for _ in 0..4 {
+            f.play(Side::Player, twisted(Defense, 2, Twist::File))
+                .unwrap();
+        }
+        f.begin_enemy_turn();
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.player_state.files, 3);
+        let appeal = twisted(DoubleStrike, 1, Twist::Appeal);
+        assert_eq!(f.player_state.attack_hits(appeal), [Some(7), Some(1)]);
+        assert_eq!(f.play(Side::Player, appeal).unwrap().damage, 8);
+        assert_eq!(f.play(Side::Player, appeal).unwrap().damage, 2);
+    }
+
+    #[test]
+    fn rally_keeps_allies_and_their_shield_can_be_cashed_in() {
+        use CardKind::*;
+        let mut f = fight();
+        for _ in 0..3 {
+            f.play(Side::Player, twisted(Defense, 2, Twist::Recruit))
+                .unwrap();
+        }
+        f.prepare_round(&mut Rng::new(1));
+        let reply = f
+            .play(Side::Player, twisted(CashIn, 2, Twist::Rally))
+            .unwrap();
+        assert_eq!((reply.shield_spent, reply.damage), (2, 6));
+        assert_eq!(f.player_state.shield, 0);
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.player_state.shield, 2);
+    }
+
+    #[test]
+    fn recovery_cancels_the_crash_or_removes_it_after_it_lands() {
+        use CardKind::*;
+        let mut f = fight();
+        let credit = twisted(Defense, 2, Twist::Credit);
+        let recover = twisted(Expose, 2, Twist::Recover);
+        assert_eq!(f.play(Side::Player, credit).unwrap().shield, 4);
+        f.play(Side::Player, twisted(WebSearch, 2, Twist::Espresso))
+            .unwrap();
+        let hit = card(Attack, 2);
+        assert_eq!(f.play(Side::Player, hit).unwrap().damage, 5);
+        assert_eq!(f.play(Side::Player, hit).unwrap().damage, 5);
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.player_state.weak, 2);
+        assert!(!f.player_state.caffeinated);
+        f.play(Side::Player, credit).unwrap();
+        f.play(Side::Player, recover).unwrap();
+        assert_eq!((f.player_state.debt, f.player_state.weak), (0, 0));
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.play(Side::Player, hit).unwrap().damage, 2);
+    }
+
+    #[test]
+    fn stealing_the_last_shield_prevents_a_broken_promise() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::BrokenPromise;
+        f.enemy_state.shield = 2;
+        let reply = [card(Attack, 3); 2];
+        assert_eq!(f.incoming_damage(reply), 8);
+        let stolen = f
+            .play(Side::Player, twisted(Attack, 1, Twist::Plagiarise))
+            .unwrap();
+        assert_eq!((stolen.stolen, stolen.damage), (2, 1));
+        assert_eq!(f.incoming_damage(reply), 4);
+    }
+
+    #[test]
+    fn conditional_first_hit_perks_match_the_visible_plan() {
+        use CardKind::*;
+        for (perk, expected) in [
+            (Passive::Tenure, 5),
+            (Passive::CreditTheft, 6),
+            (Passive::Deposit, 5),
+            (Passive::TouristPrice, 4),
+            (Passive::BrokenPromise, 5),
+        ] {
+            let mut f = fight();
+            f.passive = perk;
+            f.round = 5;
+            f.player_state.temporary = 3;
+            f.enemy_state.shield = 1;
+            let plan = [card(Attack, 3); 2];
+            let preview = f.forecast(plan).collect::<Vec<_>>();
+            assert_eq!(preview[0].triggered, perk);
+            assert_eq!((preview[0].damage, preview[1].damage), (expected, 3));
+            f.begin_enemy_turn();
+            for (play, expected) in plan.into_iter().zip(preview) {
+                assert_eq!(f.play(Side::Enemy, play).unwrap(), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn silence_hangover_and_overtime_have_distinct_costs() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::Silence;
+        f.play(Side::Enemy, card(Defense, 1)).unwrap();
+        assert_eq!(f.player_state.weak, 1);
+        let mut f = fight();
+        f.passive = Passive::Hangover;
+        f.player_state.shield = 1;
+        assert_eq!(f.incoming_damage([card(Attack, 3); 2]), 3);
+        let mut f = fight();
+        f.passive = Passive::Overtime;
+        for _ in 0..3 {
+            f.play(Side::Player, card(Defense, 1)).unwrap();
+        }
+        f.begin_enemy_turn();
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.cards_left, 2);
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.cards_left, 3);
+    }
+
+    #[test]
+    fn viva_starts_after_both_hits_and_weakness_counters_its_bonus() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::Review;
+        let play = f.play(Side::Player, card(DoubleStrike, 8)).unwrap();
+        assert_eq!((play.damage, play.phase_shield), (16, 3));
+        assert_eq!(f.passive, Passive::Viva);
+        assert_eq!(f.incoming_damage([card(Attack, 3)]), 4);
+        f.play(Side::Player, card(Expose, 2)).unwrap();
+        assert_eq!(f.incoming_damage([card(Attack, 3)]), 1);
+        let last = f.play(Side::Player, card(Attack, 3)).unwrap();
+        assert_eq!((last.blocked, last.phase_shield), (3, 0));
     }
 }

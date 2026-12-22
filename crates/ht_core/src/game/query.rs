@@ -212,7 +212,7 @@ impl Game {
         let Some(c) = self.data.cards.get(id) else {
             return id.to_string();
         };
-        message("discourse-card-label")
+        let label = message("discourse-card-label")
             .arg("name", content("card", id, "name", &c.name))
             .arg(
                 "kind",
@@ -227,7 +227,11 @@ impl Game {
                 }),
             )
             .arg("power", c.battle.power)
-            .english()
+            .english();
+        match crate::message::battle_twist(c.battle.twist) {
+            Some((_, rule)) => format!("{label} · {}", rule.english()),
+            None => label,
+        }
     }
 
     pub fn status(&self) -> String {

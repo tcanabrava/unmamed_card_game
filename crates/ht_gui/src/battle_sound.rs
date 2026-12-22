@@ -159,16 +159,11 @@ mod tests {
         fight.player_state.combo = 3;
         fight.enemy_state.shield = 4;
         let play = fight
-            .play_recorded(
-                Side::Player,
-                Card {
-                    kind: CardKind::DoubleStrike,
-                    power: 1,
-                },
-            )
+            .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 1))
             .unwrap();
         let mut clip = Clip {
             name: String::new(),
+            reply: None,
             play,
             elapsed: 0.,
         };

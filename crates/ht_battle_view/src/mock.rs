@@ -246,6 +246,7 @@ impl MockBattle {
             opponent_ratio: stage.opponent_ratio,
             top: 0.,
             size,
+            bottom_clearance: 0.,
         })
     }
     pub fn dialog(&self, size: Vec2, regular: Handle<Font>, bold: Handle<Font>) -> Dialog {
