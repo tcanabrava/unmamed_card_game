@@ -6,38 +6,38 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Polite Excuse",
-    "text": "Acknowledge the complaint and ask for another chance."
+    "name": "Plead Insolvency",
+    "text": "Turn out both pockets. Let the lint testify."
   },
   {
     "id": "pretend_no_french",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Play Confused",
-    "text": "Make the demand harder to pursue by asking them to explain it again."
+    "name": "Demand French, Slowly",
+    "text": "Make them explain the fee until even they find it ridiculous."
   },
   {
     "id": "show_student_card",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     },
     "kind": "action",
-    "name": "Show Your Credentials",
-    "text": "Use proof of your status to challenge a demand."
+    "name": "Flash the Poverty Pass",
+    "text": "Slide your student ID across the table. Demand the discount."
   },
   {
     "id": "ask_nicely",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Calm Appeal",
-    "text": "Ask them to reconsider without escalating the dispute."
+    "name": "Invoice the Insult",
+    "text": "Ask where to send the bill for your wasted afternoon."
   },
   {
     "id": "bureaucratic_form",
@@ -46,8 +46,8 @@
       "power": 4
     },
     "kind": "action",
-    "name": "Submit the Evidence",
-    "text": "Support your position with the right paperwork."
+    "name": "Build a Paper Bunker",
+    "text": "Duck behind three certified copies of your empty bank statement."
   },
   {
     "id": "cry_a_little",
@@ -56,8 +56,8 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Honest Emotion",
-    "text": "Let them see how much pressure you are under."
+    "name": "Cry in Triplicate",
+    "text": "Keep one tear for your records."
   },
   {
     "id": "bus_cancelled",
@@ -66,8 +66,8 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Explain the Delay",
-    "text": "Give a reasonable explanation for missing an obligation."
+    "name": "Blame the Belval Bus",
+    "text": "Produce the timetable. Read it aloud as a work of fiction."
   },
   {
     "id": "third_coffee",
@@ -76,19 +76,19 @@
       "power": 2
     },
     "kind": "modifier",
-    "name": "Fact Check",
-    "text": "Find a reliable fact that strengthens your next arguments.",
+    "name": "Mainline Canteen Coffee",
+    "text": "Trade the next eight hours of sleep for a pulse.",
     "roll_bonus": 2
   },
   {
     "id": "deep_breath",
     "battle": {
-      "kind": "web_search",
+      "kind": "expose",
       "power": 2
     },
     "kind": "modifier",
-    "name": "Find a Source",
-    "text": "Look up a source you can use in this exchange.",
+    "name": "Inhale Free Samples",
+    "text": "Make a meal of the perfume counter at Kirchberg.",
     "roll_bonus": 2
   },
   {
@@ -98,8 +98,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Conviction",
-    "text": "Build the confidence to press your case more strongly each round.",
+    "name": "Weaponise Mum’s Guilt",
+    "text": "She sold her car. You will finish this degree.",
     "roll_bonus": 3
   },
   {
@@ -109,8 +109,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Reassurance",
-    "text": "Support gives you room to withstand the pressure.",
+    "name": "Hide Behind a Wire Transfer",
+    "text": "A month of savings back home buys you until Thursday.",
     "good": {
       "text": "€100. Converted from home, it was a fortune. Here, it's two pizzas.",
       "effects": [
@@ -128,8 +128,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Friendly Conversation",
-    "text": "Make a personal connection to soften their position.",
+    "name": "Summon the Café Regulars",
+    "text": "Start an argument in Bonnevoie. Let the entire terrace finish it.",
     "good": {
       "text": "You feel human for ten minutes.",
       "effects": [
@@ -151,28 +151,28 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Find Common Ground",
-    "text": "Use a shared language or familiar greeting to win goodwill."
+    "name": "Deploy One Deadly Moien",
+    "text": "Open in Luxembourgish. Close in fluent outrage."
   },
   {
     "id": "office_hours",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     },
     "kind": "action",
-    "name": "Talk It Through",
-    "text": "Ask for a direct conversation to work through the disagreement."
+    "name": "Occupy Office Hours",
+    "text": "Sit down at 11:59. Unfold a list."
   },
   {
     "id": "cite_the_law",
     "battle": {
-      "kind": "attack",
-      "power": 3
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Know Your Rights",
-    "text": "Challenge an unfair demand with the rules that protect you."
+    "name": "Read the Fine Print Back",
+    "text": "Ask who signed the clause they just broke."
   },
   {
     "id": "pretend_tourist",
@@ -181,28 +181,28 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Play the Outsider",
-    "text": "Present yourself as unfamiliar with the rules and ask for leniency."
+    "name": "Plead Tourist Immunity",
+    "text": "Point at the map upside down. Ask for the embassy."
   },
   {
     "id": "quote_the_syllabus",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Quote the Agreement",
-    "text": "Point to the written terms instead of arguing from memory."
+    "name": "Quote the Holy Syllabus",
+    "text": "Recite their own words with the reverence due a threat."
   },
   {
     "id": "cheap_compliment",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Disarm with Kindness",
-    "text": "Use a sincere compliment to lower the tension."
+    "name": "Compliment the Inheritance",
+    "text": "Ask how many generations it took to earn that watch."
   },
   {
     "id": "group_chat_support",
@@ -211,8 +211,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Moral Support",
-    "text": "Let trusted voices help you hold your ground.",
+    "name": "Summon the Group Chat",
+    "text": "Six witnesses. One working phone.",
     "good": {
       "text": "Shared misery is half the misery.",
       "effects": [
@@ -230,8 +230,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Small Advantage",
-    "text": "Use a little breathing room to protect your position.",
+    "name": "Raise the Emergency Euro",
+    "text": "Hold up your last coin like a riot shield.",
     "good": {
       "text": "Lunch is solved. Dinner remains a mystery.",
       "effects": [
@@ -253,8 +253,8 @@
       "power": 3
     },
     "kind": "modifier",
-    "name": "Find the Exception",
-    "text": "Search the rules for an exception that helps your case.",
+    "name": "Ride the Tram to Nowhere",
+    "text": "Free heating and forty minutes to rehearse your comeback.",
     "bus_bonus": 3
   },
   {
@@ -264,8 +264,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Quick Lookup",
-    "text": "Find one useful detail before responding.",
+    "name": "Pedal Past Bankruptcy",
+    "text": "Outrun the overdraft on a borrowed bike.",
     "bus_bonus": 2,
     "roll_bonus": 1
   },
@@ -276,8 +276,8 @@
       "power": 3
     },
     "kind": "modifier",
-    "name": "Focused Search",
-    "text": "Gather strong supporting evidence for this exchange.",
+    "name": "Crack Open Liquid Debt",
+    "text": "Spend the grocery budget on a can with a warning label.",
     "roll_bonus": 4
   },
   {
@@ -287,8 +287,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Shared Preparation",
-    "text": "Go over the difficult points with people you trust.",
+    "name": "Form a Cram Cartel",
+    "text": "Pool three minds and half a functioning pen.",
     "good": {
       "text": "Somehow, you learned something.",
       "effects": [
@@ -310,8 +310,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Growing Confidence",
-    "text": "Each round, become more certain of your position.",
+    "name": "Toast the Overdraft",
+    "text": "Let the Christmas market wine negotiate on your behalf.",
     "roll_bonus": 3
   },
   {
@@ -321,8 +321,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "An Ally's Support",
-    "text": "Someone stands by you while the pressure builds.",
+    "name": "Call in Erasmus Backup",
+    "text": "Recruit a witness who leaves the country tomorrow.",
     "good": {
       "text": "They drag you to a party. You meet people. Humans!",
       "effects": [
@@ -344,8 +344,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Prepared Notes",
-    "text": "Use organised notes to answer a challenge clearly."
+    "name": "Highlight the Threat",
+    "text": "Turn the incriminating sentence radioactive yellow."
   },
   {
     "id": "doctors_note",
@@ -354,8 +354,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Valid Explanation",
-    "text": "Give a credible reason for needing some breathing room.",
+    "name": "Produce a Sick Note",
+    "text": "Have a doctor confirm that rent makes you ill.",
     "good": {
       "text": "Officially sick. Officially excused.",
       "effects": [
@@ -377,18 +377,18 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Confident Bluff",
-    "text": "Sound well informed without having checked every detail."
+    "name": "Cite an Unread Footnote",
+    "text": "Bet your degree they skipped it too."
   },
   {
     "id": "ask_a_chatbot",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Quick Research",
-    "text": "Look up an answer before responding. Check it if you can."
+    "name": "Summon a Fake Expert",
+    "text": "Ask the chatbot for a source. Watch it invent a university."
   },
   {
     "id": "thermal_underwear",
@@ -397,8 +397,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Check the Details",
-    "text": "Look up the small detail that makes your argument stronger.",
+    "name": "Armour Up in Thermals",
+    "text": "One more layer between you and the heating bill.",
     "roll_bonus": 1,
     "bus_bonus": 2
   },
@@ -409,8 +409,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Take a Quiet Moment",
-    "text": "Step back, collect your thoughts and return with a clearer argument."
+    "name": "Unleash the Librarian",
+    "text": "Whisper that someone has been talking."
   },
   {
     "id": "been_there_before",
@@ -419,8 +419,8 @@
       "power": 1
     },
     "kind": "help",
-    "name": "Experience",
-    "text": "Draw on past experience to build a stronger case over time.",
+    "name": "Flash Last Year’s Scars",
+    "text": "You survived this queue once. You kept the ticket.",
     "good": {
       "text": "You know what is coming. Look at the next three cards.",
       "effects": [
@@ -434,12 +434,12 @@
   {
     "id": "paper_trail",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     },
     "kind": "action",
-    "name": "Written Record",
-    "text": "Use saved correspondence to show what was already agreed."
+    "name": "Reply All, Attach All",
+    "text": "Send the entire chain to everyone with a title."
   },
   {
     "id": "ask_in_writing",
@@ -448,48 +448,48 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Put It in Writing",
-    "text": "Ask for a written explanation of the demand."
+    "name": "Demand a Signed Threat",
+    "text": "Hand over a pen and watch the tone improve."
   },
   {
     "id": "renters_meeting",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Bring Allies",
-    "text": "Have people with the same concern support your argument."
+    "name": "Unionise the Mattress",
+    "text": "Give every tenant of the same bed a vote."
   },
   {
     "id": "dated_photos",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Dated Evidence",
-    "text": "Use a dated record to challenge a disputed claim."
+    "name": "Exhibit A, the Mould",
+    "text": "Show the move-in photos. The fungus predates your degree."
   },
   {
     "id": "shared_flat_viewing",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     },
     "kind": "action",
-    "name": "Make a Joint Case",
-    "text": "Share the task of presenting your case with someone you trust."
+    "name": "Call the Other Twelve Tenants",
+    "text": "Ask everyone renting the same studio to stand up."
   },
   {
     "id": "compare_receipts",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Check the Figures",
-    "text": "Compare the demand with the amount already recorded."
+    "name": "Audit the Bread Basket",
+    "text": "Compare the receipt to the number of crumbs."
   },
   {
     "id": "ask_for_tap_water",
@@ -498,58 +498,58 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Decline the Extras",
-    "text": "State what you actually need and refuse unnecessary additions."
+    "name": "Order Château du Tap",
+    "text": "Decline the imported water with a straight face."
   },
   {
     "id": "separate_the_bill",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Challenge Your Share",
-    "text": "Ask them to separate your responsibility from somebody else's."
+    "name": "Split the Bill to the Cent",
+    "text": "Make the banker pay for his own truffle fries."
   },
   {
     "id": "bring_a_witness",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Bring a Witness",
-    "text": "Have someone else hear the exchange and confirm what happened."
+    "name": "Subpoena Your Flatmate",
+    "text": "Promise them the good half of the sofa."
   },
   {
     "id": "appointment_receipt",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Show Confirmation",
-    "text": "Produce written proof that your arrangements were accepted."
+    "name": "Wave Ticket 404",
+    "text": "Prove you had an appointment before the office disappeared."
   },
   {
     "id": "version_history",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     },
     "kind": "action",
-    "name": "Show the Record",
-    "text": "Use a dated history to prove who did what and when."
+    "name": "Resurrect Deleted Slides",
+    "text": "Restore the file with your name still on it."
   },
   {
     "id": "meeting_minutes",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     },
     "kind": "action",
-    "name": "Confirm the Details",
-    "text": "Read back the agreed details so they cannot quietly change them."
+    "name": "Read the Last Rites of “We”",
+    "text": "Read aloud who actually did the work."
   },
   {
     "id": "test_run",
@@ -558,18 +558,18 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Rehearse Your Case",
-    "text": "Practise your explanation before delivering it under pressure."
+    "name": "Rehearse the Meltdown",
+    "text": "Find out which slide kills the projector."
   },
   {
     "id": "worked_example",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     },
     "kind": "action",
-    "name": "Show Your Reasoning",
-    "text": "Walk through the evidence step by step instead of trading claims."
+    "name": "Show the Bloody Maths",
+    "text": "Calculate the hourly wage of an unpaid intern."
   },
   {
     "id": "print_it_twice",
@@ -578,8 +578,8 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Keep a Backup",
-    "text": "Produce a spare copy when the original is missing or unavailable."
+    "name": "Print a Spare Alibi",
+    "text": "One copy for the clerk. One for the shredder."
   },
   {
     "id": "revision_plan",
@@ -588,8 +588,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Agree on Next Steps",
-    "text": "Turn a vague objection into a short list of agreed changes."
+    "name": "Bury Them in Revisions",
+    "text": "Submit final_final_funeral.pdf."
   },
   {
     "id": "scope_agreement",
@@ -598,68 +598,68 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Hold to the Terms",
-    "text": "Bring the conversation back to the original agreement."
+    "name": "Weaponise the Signature",
+    "text": "Point to the agreed scope before it grows another head."
   },
   {
     "id": "ask_for_feedback",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Ask a Precise Question",
-    "text": "Replace a vague criticism with one question they can answer."
+    "name": "Demand Useful Feedback",
+    "text": "Ask which part of “bad” goes in the bibliography."
   },
   {
     "id": "change_the_subject",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Lower the Tension",
-    "text": "Find a harmless shared interest to interrupt an argument."
+    "name": "Ask About Their Pension",
+    "text": "Change the subject to something you will never see."
   },
   {
     "id": "return_the_glass",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "cash_in",
+      "power": 2
     },
     "kind": "action",
-    "name": "Claim What Is Owed",
-    "text": "Ask for a small refundable charge or overpayment to be returned."
+    "name": "Cash In the Corpse of a Pint",
+    "text": "Return the empty glass and demand your deposit."
   },
   {
     "id": "queue_together",
     "battle": {
-      "kind": "attack",
+      "kind": "cash_in",
       "power": 2
     },
     "kind": "action",
-    "name": "Share the Wait",
-    "text": "Ask someone to help you keep your place and prepare your response."
+    "name": "Mutiny at the Ticket Machine",
+    "text": "Get the whole queue chanting your number."
   },
   {
     "id": "ask_for_a_translation",
     "battle": {
-      "kind": "attack",
-      "power": 1
+      "kind": "expose",
+      "power": 2
     },
     "kind": "action",
-    "name": "Ask for Clarity",
-    "text": "Get help understanding the words before accepting the demand."
+    "name": "Request a Fourth Language",
+    "text": "Make the bad news do another lap of the Grand Duchy."
   },
   {
     "id": "show_the_budget",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     },
     "kind": "action",
-    "name": "State Your Limits",
-    "text": "Explain what you can afford and offer a realistic compromise."
+    "name": "Project the Autopsy of €800",
+    "text": "Show the rent line. End the presentation."
   },
   {
     "id": "offer_a_swap",
@@ -668,8 +668,8 @@
       "power": 1
     },
     "kind": "action",
-    "name": "Offer an Alternative",
-    "text": "Propose an exchange instead of accepting the original demand."
+    "name": "Barter Your Last Saturday",
+    "text": "Offer a shift swap before they take both days."
   },
   {
     "id": "hold_the_boundary",
@@ -678,8 +678,8 @@
       "power": 4
     },
     "kind": "action",
-    "name": "Set a Firm Boundary",
-    "text": "State clearly which demand you will not accept."
+    "name": "Invoke the Right to Leave",
+    "text": "Stand up. Leave the unpaid overtime on the table."
   },
   {
     "id": "check_the_office_door",
@@ -688,8 +688,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Check the Procedure",
-    "text": "Find the current instructions before challenging a delay."
+    "name": "Check the Tombstone Hours",
+    "text": "Read the brass plaque. Open Tuesdays from ten to ten past."
   },
   {
     "id": "shared_soup",
@@ -698,8 +698,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "A Moment to Recover",
-    "text": "Accept support and steady yourself for the next argument.",
+    "name": "Stretch a Soup to Payday",
+    "text": "Divide one potato among the survivors of exam week.",
     "good": {
       "text": "You help with the groceries and stay at the table.",
       "effects": [
@@ -721,8 +721,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Emergency Support",
-    "text": "Call on help when the pressure is becoming too much.",
+    "name": "Beg for Disaster Relief",
+    "text": "Submit a photo of your fridge as evidence.",
     "good": {
       "text": "Sixty euros arrive without another appointment.",
       "effects": [
@@ -744,8 +744,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Borrowed Expertise",
-    "text": "Use someone else's knowledge to protect your position.",
+    "name": "Loot the Book Exchange",
+    "text": "Use a previous victim’s textbook as armour.",
     "good": {
       "text": "You sell the old edition and borrow the right one.",
       "effects": [
@@ -767,8 +767,8 @@
       "power": 1
     },
     "kind": "help",
-    "name": "Lasting Advice",
-    "text": "Put good advice into practice with increasing confidence.",
+    "name": "Consult a Survivor",
+    "text": "Find a second-year student with a pulse.",
     "good": {
       "text": "You go over the next step together.",
       "effects": [
@@ -786,12 +786,12 @@
   {
     "id": "student_union_appointment",
     "battle": {
-      "kind": "defense",
+      "kind": "expose",
       "power": 2
     },
     "kind": "help",
-    "name": "Trusted Advocate",
-    "text": "Bring someone who can help you stand your ground.",
+    "name": "Bring the Union Rep",
+    "text": "Set a second chair beside you and stop apologising.",
     "good": {
       "text": "Having another person in the room changes the conversation.",
       "effects": [
@@ -813,8 +813,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Pause and Regroup",
-    "text": "Take a moment to organise your response instead of reacting.",
+    "name": "Retreat to the Stacks",
+    "text": "Take cover in a section nobody can afford to cite.",
     "good": {
       "text": "You read the message again. It seems smaller now.",
       "effects": [
@@ -840,8 +840,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Keep Your Options",
-    "text": "Stay prepared when the conversation takes an unexpected turn.",
+    "name": "Borrow Life Support",
+    "text": "Plug your dying phone into a stranger’s charger.",
     "good": {
       "text": "Your phone comes back. So do your options.",
       "effects": [
@@ -859,8 +859,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Steady Support",
-    "text": "Rely on a little practical support to stay composed.",
+    "name": "Claim Sofa Asylum",
+    "text": "Hide behind your host’s most expensive cushion.",
     "good": {
       "text": "You leave with a packed sandwich and the money you would have spent.",
       "effects": [
@@ -882,8 +882,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "A Backup Plan",
-    "text": "Have another way forward if the discussion goes badly.",
+    "name": "Deploy the Rust Bucket",
+    "text": "Put a second-hand bicycle between you and the fare collector.",
     "good": {
       "text": "Twenty euros, then you ride past the queue at the stop.",
       "effects": [
@@ -905,8 +905,8 @@
       "power": 2
     },
     "kind": "help",
-    "name": "Prepare Together",
-    "text": "Work through the objections together before you face them.",
+    "name": "Barricade the Study Room",
+    "text": "Reserve the only warm room left on campus.",
     "good": {
       "text": "You split the cost of dinner and finally understand the exercise.",
       "effects": [
@@ -936,8 +936,8 @@
       "power": 3
     },
     "kind": "modifier",
-    "name": "Search the Archive",
-    "text": "Find previous decisions that strengthen your arguments.",
+    "name": "March for Free",
+    "text": "Rehearse the argument all the way up from the Grund.",
     "bus_bonus": 4
   },
   {
@@ -947,8 +947,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Build Momentum",
-    "text": "Turn preparation into an advantage that grows each round.",
+    "name": "Time the Last Escape",
+    "text": "Memorise the last train out of Belval.",
     "roll_bonus": 2,
     "bus_bonus": 2
   },
@@ -959,8 +959,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Organized Case",
-    "text": "Keep your evidence in order and build on it round after round.",
+    "name": "Index Their Sins",
+    "text": "Give each broken promise its own coloured tab.",
     "roll_bonus": 3,
     "bus_bonus": 1
   }

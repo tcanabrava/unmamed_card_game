@@ -7,6 +7,7 @@ pub(crate) fn departing_cards(
     fonts: &Fonts,
     state: &UiState,
     poses: &CardPoses,
+    size: Vec2,
 ) {
     let keys: std::collections::BTreeSet<_> = state
         .game
@@ -36,10 +37,19 @@ pub(crate) fn departing_cards(
         else {
             continue;
         };
+        let battle = match &state.game.phase {
+            Phase::Encounter(e) => Some(e),
+            _ => None,
+        };
+        let width = combat_slot(size, 0, state.game.hand.len() + 1).2;
+        let height = combat_height(size);
         commands
             .spawn((
                 CardExit {
                     elapsed: 0.,
+                    destination: battle.map(|_| {
+                        Vec2::new(size.x * 0.25 - width / 2., size.y * 0.52 - height / 2.)
+                    }),
                     left: pose.left,
                     top: pose.top,
                     transform: pose.transform,
@@ -48,8 +58,9 @@ pub(crate) fn departing_cards(
                     position_type: PositionType::Absolute,
                     left: Val::Px(pose.left),
                     top: Val::Px(pose.top),
-                    width: Val::Px(CARD_W),
-                    height: Val::Px(CARD_H),
+                    width: Val::Px(if battle.is_some() { width } else { CARD_W }),
+                    height: Val::Px(if battle.is_some() { height } else { CARD_H }),
+                    flex_direction: FlexDirection::Column,
                     border_radius: BorderRadius::all(Val::Px(14.)),
                     overflow: Overflow::clip(),
                     ..default()
@@ -59,6 +70,20 @@ pub(crate) fn departing_cards(
                 GlobalZIndex(60),
                 Pickable::IGNORE,
             ))
-            .with_children(|c| card_face(c, fonts, state, id));
+            .with_children(|c| {
+                if let Some(enc) = battle {
+                    let card = &state.data.cards[id];
+                    combat_face(
+                        c,
+                        fonts,
+                        card,
+                        card.battle,
+                        Some((&enc.player_state, width)),
+                        |_| {},
+                    );
+                } else {
+                    card_face(c, fonts, state, id)
+                }
+            });
     }
 }

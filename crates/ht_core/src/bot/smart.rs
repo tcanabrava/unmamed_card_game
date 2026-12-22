@@ -152,8 +152,12 @@ fn draft(game: &mut Game) -> ActionResult {
     let score = |id: &String| {
         let c = &data.cards[id];
         match c.battle.kind {
-            ht_battle::CardKind::Attack => 12. + c.battle.power as f32 * 3.,
-            ht_battle::CardKind::Defense => 10. + c.battle.power as f32 * 2.,
+            ht_battle::CardKind::CashIn
+            | ht_battle::CardKind::DoubleStrike
+            | ht_battle::CardKind::Attack => 12. + c.battle.power as f32 * 3.,
+            ht_battle::CardKind::Expose | ht_battle::CardKind::Defense => {
+                10. + c.battle.power as f32 * 2.
+            }
             ht_battle::CardKind::PowerTrip => 14. + c.battle.power as f32 * 2.,
             ht_battle::CardKind::WebSearch => 10. + c.battle.power as f32 * 2.,
         }

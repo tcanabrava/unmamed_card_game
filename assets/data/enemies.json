@@ -1,9 +1,10 @@
 [
   {
     "id": "bad_professor",
+    "passive": "tenure",
     "name": "Prof. Dr. Dr. Schmit",
     "text": "Has two doctorates and no patience. Thinks the bus timetable is a moral failing.",
-    "resolve": 12,
+    "resolve": 20,
     "patience": 5,
     "deck": [
       "you_are_late",
@@ -11,8 +12,8 @@
       "read_my_book",
       "unannounced_quiz",
       "broken_projector",
-      "firm_reply",
-      "firm_reply"
+      "read_my_book",
+      "you_are_late"
     ],
     "win": [
       {
@@ -48,16 +49,17 @@
   },
   {
     "id": "sabotaging_colleague",
+    "passive": "overtime",
     "name": "Sabotaging Colleague",
     "text": "Group project partner. Has a trust fund and your slides.",
-    "resolve": 10,
+    "resolve": 16,
     "patience": 6,
     "deck": [
       "steal_credit",
       "skip_meeting",
       "group_ignores_you",
       "deadline_changed",
-      "firm_reply",
+      "steal_credit",
       "firm_reply"
     ],
     "win": [
@@ -97,9 +99,10 @@
   },
   {
     "id": "landlord",
+    "passive": "deposit",
     "name": "The Landlord",
     "text": "Owns six flats. Lives in none of them. 'Investor'.",
-    "resolve": 14,
+    "resolve": 23,
     "patience": 7,
     "deck": [
       "three_months_deposit",
@@ -107,8 +110,8 @@
       "forty_in_the_queue",
       "bank_guarantor",
       "damp_is_normal",
-      "firm_reply",
-      "firm_reply"
+      "three_months_deposit",
+      "only_luxembourgish"
     ],
     "lose": [
       {
@@ -132,9 +135,10 @@
   },
   {
     "id": "housing_office",
+    "passive": "red_tape",
     "name": "University Housing Office",
     "text": "Open Tuesdays and Thursdays, 10:00 to 11:30, except when closed.",
-    "resolve": 15,
+    "resolve": 25,
     "patience": 8,
     "deck": [
       "missing_document",
@@ -142,8 +146,8 @@
       "waiting_list",
       "renewal_pending",
       "wrong_form",
-      "firm_reply",
-      "firm_reply"
+      "come_back_monday",
+      "wrong_form"
     ],
     "lose": [
       {
@@ -167,16 +171,18 @@
   },
   {
     "id": "police",
+    "passive": "surcharge",
     "name": "Police Patrol",
     "text": "Two officers with a lot of time and a lot of questions.",
-    "resolve": 14,
+    "resolve": 23,
     "patience": 5,
     "deck": [
       "papers_please",
       "fine_for_loitering",
       "you_match_a_description",
-      "firm_reply",
-      "firm_reply"
+      "fine_for_loitering",
+      "papers_please",
+      "fine_for_loitering"
     ],
     "win": [
       {
@@ -209,9 +215,10 @@
   },
   {
     "id": "aggressive_drunk",
+    "passive": "overtime",
     "name": "Aggressive Drunk",
     "text": "Fourth glass of Crémant. Fifth opinion about immigrants.",
-    "resolve": 10,
+    "resolve": 16,
     "patience": 4,
     "deck": [
       "spilled_cremant",
@@ -252,17 +259,18 @@
   },
   {
     "id": "expensive_waiter",
+    "passive": "surcharge",
     "name": "Ville Haute Waiter",
     "text": "Has seen your shoes. Has judged your shoes.",
-    "resolve": 10,
+    "resolve": 16,
     "patience": 4,
     "deck": [
       "bread_is_extra",
       "mandatory_tip",
       "call_the_manager",
       "menu_mismatch",
-      "firm_reply",
-      "firm_reply"
+      "mandatory_tip",
+      "call_the_manager"
     ],
     "win": [
       {
@@ -295,17 +303,18 @@
   },
   {
     "id": "exam_proctor",
+    "passive": "red_tape",
     "name": "Exam Proctor",
     "text": "Walks between the rows like a prison guard who loves the job.",
-    "resolve": 13,
+    "resolve": 21,
     "patience": 6,
     "deck": [
       "phones_in_the_box",
       "silence_please",
       "expired_student_card",
       "printer_jam",
-      "firm_reply",
-      "firm_reply"
+      "phones_in_the_box",
+      "silence_please"
     ],
     "win": [
       {
@@ -340,9 +349,10 @@
   },
   {
     "id": "christmas_vendor",
+    "passive": "deposit",
     "name": "Christmas Market Vendor",
     "text": "Sells Glühwein, Gromperekichelcher and your last €20.",
-    "resolve": 9,
+    "resolve": 15,
     "patience": 4,
     "deck": [
       "gluhwein_price",
@@ -379,9 +389,10 @@
   },
   {
     "id": "thesis_supervisor",
+    "passive": "tenure",
     "name": "Thesis Supervisor",
     "text": "Answers emails every three weeks, always with one line and no capital letters.",
-    "resolve": 18,
+    "resolve": 30,
     "patience": 7,
     "deck": [
       "rewrite_chapter",
@@ -425,6 +436,76 @@
     "memory": {
       "question": "What did your thesis supervisor ask you to do with chapter two?",
       "answer": "Rewrite it, but as a different chapter."
+    }
+  },
+  {
+    "id": "politician",
+    "passive": "red_tape",
+    "name": "The housing councillor",
+    "text": "Owns six flats and a deep concern about affordability.",
+    "resolve": 10,
+    "patience": 5,
+    "deck": [
+      "rent_vote",
+      "subcommittee",
+      "means_test",
+      "campaign",
+      "rent_vote",
+      "subcommittee"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "renters_meeting"
+    ],
+    "memory": {
+      "question": "What replaced your bedroom?",
+      "answer": "A parking space."
+    }
+  },
+  {
+    "id": "shift_manager",
+    "passive": "overtime",
+    "name": "The shift manager",
+    "text": "Pays in experience. The landlord prefers euros.",
+    "resolve": 10,
+    "patience": 5,
+    "deck": [
+      "unpaid_trial",
+      "clock_out",
+      "family",
+      "zero_hours",
+      "unpaid_trial",
+      "clock_out"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "hold_the_boundary"
+    ],
+    "memory": {
+      "question": "How did the manager pay overtime?",
+      "answer": "In experience."
     }
   }
 ]

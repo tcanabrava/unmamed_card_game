@@ -77,7 +77,8 @@ pub(crate) fn present_dice(
         return;
     };
     let key = (state.game.seed, roll.sequence);
-    if presentation.observed != Some(key) {
+    let just_started = presentation.observed != Some(key);
+    if just_started {
         // Loaded results are already observed; only a new rules event rolls here.
         presentation.observed = Some(key);
         presentation.active = true;
@@ -194,7 +195,8 @@ pub(crate) fn present_dice(
         roller.stop();
         return;
     }
-    if advance || clicked {
+    // The key that requested a roll must not also skip its animation.
+    if !just_started && (advance || clicked) {
         if presentation.awaiting_command {
             presentation.awaiting_command = false;
             roller.start(roll.sides, roll.value);
@@ -416,21 +418,13 @@ pub(crate) fn dice_dock(
     let (Some(fonts), Some(scene)) = (fonts, scene) else {
         return;
     };
-    let shown = !presentation.active
-        && matches!(
-            state.game.phase,
-            Phase::Bus | Phase::Move { .. } | Phase::Encounter(_)
-        );
+    let shown = !presentation.active && matches!(state.game.phase, Phase::Bus | Phase::Move { .. });
     let key = format!(
         "{:?}",
         (shown, &state.game.phase, state.picked, state.game.seed)
     );
     if shown {
-        let sides = if matches!(state.game.phase, Phase::Encounter(_)) {
-            4
-        } else {
-            6
-        };
+        let sides = 6;
         let value = state
             .game
             .dice_roll
@@ -449,13 +443,7 @@ pub(crate) fn dice_dock(
     if !shown {
         return;
     }
-    let action = if matches!(state.game.phase, Phase::Bus) {
-        Some(UiAction::RollBus)
-    } else if let Phase::Encounter(enc) = &state.game.phase {
-        (!enc.rolled).then_some(UiAction::RollBattle)
-    } else {
-        None
-    };
+    let action = matches!(state.game.phase, Phase::Bus).then_some(UiAction::RollBus);
     let mut dock = commands.spawn((
         DiceDock,
         MapUiBlocker,
@@ -488,13 +476,7 @@ pub(crate) fn dice_dock(
             if let Phase::Move { steps } = state.game.phase {
                 msg("movement-budget").arg("count", steps)
             } else {
-                msg(if matches!(state.game.phase, Phase::Bus) {
-                    "movement-die-roll"
-                } else if action.is_some() {
-                    "ux-dice-roll-command"
-                } else {
-                    "battle-d4-spent"
-                })
+                msg("movement-die-roll")
             },
             12.,
             GOLD,

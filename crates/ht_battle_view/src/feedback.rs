@@ -18,6 +18,9 @@ impl Combatant {
 pub struct HitFlashMaterial {
     #[uniform(0)]
     pub color: Vec4,
+    /// Normalized atlas origin and extent, or (0,0,1,1) for a standalone sprite.
+    #[uniform(0)]
+    pub region: Vec4,
     #[texture(1)]
     #[sampler(2)]
     pub image: Handle<Image>,
@@ -36,9 +39,18 @@ pub struct BattleImpact {
 }
 #[derive(Message, Clone, Debug)]
 pub struct BattleOutcome {
+    pub duration: f32,
     pub title: String,
     pub detail: String,
     pub positive: bool,
+}
+#[derive(Resource, Default)]
+pub struct ReducedMotion(pub bool);
+
+fn toggle_motion(keys: Option<Res<ButtonInput<KeyCode>>>, mut reduced: ResMut<ReducedMotion>) {
+    if keys.is_some_and(|k| k.just_pressed(KeyCode::F8)) {
+        reduced.0 = !reduced.0;
+    }
 }
 #[derive(Resource)]
 pub struct FeedbackTheme {
@@ -64,7 +76,7 @@ struct FloatingNumber {
 }
 #[derive(Component)]
 struct OutcomeBanner {
-    elapsed: f32,
+    remaining: f32,
 }
 #[derive(Default)]
 struct Flashes {
@@ -80,6 +92,8 @@ pub(crate) fn install(app: &mut App) {
         .add_message::<BattleImpact>()
         .add_message::<BattleOutcome>()
         .init_resource::<FeedbackTheme>()
+        .init_resource::<ReducedMotion>()
+        .add_systems(Update, toggle_motion)
         .init_resource::<ActorAnchors>()
         .add_systems(
             Update,
@@ -90,47 +104,60 @@ pub(crate) fn install(app: &mut App) {
 }
 fn animate(
     mut commands: Commands,
+    reduced: Option<Res<ReducedMotion>>,
     time: Res<Time>,
     theme: Res<FeedbackTheme>,
     anchors: Res<ActorAnchors>,
     mut impacts: MessageReader<BattleImpact>,
     mut outcomes: MessageReader<BattleOutcome>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
-    actors: Query<(&Combatant, &MaterialNode<HitFlashMaterial>)>,
+    mut actors: Query<(
+        &Combatant,
+        &MaterialNode<HitFlashMaterial>,
+        &mut UiTransform,
+    )>,
     mut flashes: Local<Flashes>,
     mut numbers: Query<(Entity, &mut FloatingNumber, &mut Node, &mut TextColor)>,
     mut banners: Query<(Entity, &mut OutcomeBanner, &mut TextColor), Without<FloatingNumber>>,
 ) {
+    let still = reduced.is_some_and(|r| r.0);
     for (entity, mut number, mut node, mut color) in &mut numbers {
         number.elapsed += time.delta_secs();
-        let t = (number.elapsed / 1.6).clamp(0., 1.);
-        node.top = Val::Px(number.origin.y - 75. * t);
-        color.0 = color.0.with_alpha((1. - t).min(1.));
+        let t = (number.elapsed / 0.65).clamp(0., 1.);
+        node.top = Val::Px(number.origin.y - if still { 0. } else { 65. * t });
+        color.0 = color.0.with_alpha(((1. - t) * 2.).min(1.));
         if t >= 1. {
             commands.entity(entity).despawn();
         }
     }
     for (entity, mut banner, mut color) in &mut banners {
-        banner.elapsed += time.delta_secs();
-        if banner.elapsed > 2.5 {
-            color.0 = color.0.with_alpha(((3.2 - banner.elapsed) / 0.7).max(0.));
-        }
-        if banner.elapsed >= 3.2 {
+        banner.remaining -= time.delta_secs();
+        color.0 = color.0.with_alpha((banner.remaining / 0.28).clamp(0., 1.));
+        if banner.remaining <= 0. {
             commands.entity(entity).despawn();
         }
     }
     let mut lanes = [0_usize; 2];
+    for (_, number, _, _) in &numbers {
+        if number.elapsed < 0.24 {
+            lanes[usize::from(number.origin.x > theme.viewport.x / 2.)] += 1;
+        }
+    }
     for impact in impacts.read() {
-        if impact.amount == 0 {
+        if impact.amount == 0 && impact.label.is_empty() {
             continue;
         }
         let index = impact.target.index();
-        flashes.remaining[index] = 0.65;
+        flashes.remaining[index] = if still || (!impact.harmful && impact.amount <= 0) {
+            0.
+        } else {
+            0.16
+        };
         flashes.harmful[index] = impact.harmful;
         let color = if impact.harmful {
-            Color::srgb(1., 0.22, 0.18)
+            Color::srgb(1., 0.8, 0.55)
         } else {
-            Color::srgb(0.25, 1., 0.5)
+            Color::srgb(0.39, 0.91, 1.)
         };
         let anchor = if anchors.0[index] == Vec2::ZERO {
             Vec2::new(
@@ -140,7 +167,11 @@ fn animate(
         } else {
             anchors.0[index]
         };
-        let origin = anchor + Vec2::new(-70., -25. - lanes[index] as f32 * 34.);
+        let origin = anchor
+            + Vec2::new(
+                -28. + lanes[index] as f32 * 44.,
+                -85. + lanes[index] as f32 * 22.,
+            );
         lanes[index] += 1;
         commands.spawn((
             FloatingNumber {
@@ -149,8 +180,14 @@ fn animate(
             },
             GlobalZIndex(950),
             Pickable::IGNORE,
-            Text::new(format!("{:+} {}", impact.amount, impact.label)),
-            TextFont::from_font_size(28.).with_font(theme.font.clone()),
+            Text::new(if impact.amount == 0 {
+                impact.label.clone()
+            } else {
+                format!("{:+} {}", impact.amount, impact.label)
+                    .trim_end()
+                    .to_owned()
+            }),
+            TextFont::from_font_size(34.).with_font(theme.font.clone()),
             TextColor(color),
             TextShadow::default(),
             Node {
@@ -165,24 +202,29 @@ fn animate(
         for (entity, _, _) in &banners {
             commands.entity(entity).despawn();
         }
+        let width = (theme.viewport.x * 0.45).min(510.);
         commands.spawn((
-            OutcomeBanner { elapsed: 0. },
+            OutcomeBanner {
+                remaining: outcome.duration,
+            },
             GlobalZIndex(960),
             Pickable::IGNORE,
             Text::new(format!("{}\n{}", outcome.title, outcome.detail)),
-            TextFont::from_font_size(26.).with_font(theme.font.clone()),
+            TextFont::from_font_size(20.).with_font(theme.font.clone()),
             TextColor(if outcome.positive {
                 Color::srgb(0.3, 1., 0.55)
             } else {
                 Color::srgb(1., 0.3, 0.22)
             }),
+            BackgroundColor(Color::srgba(0.035, 0.03, 0.11, 0.92)),
             TextLayout::justify(Justify::Center),
             TextShadow::default(),
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px((theme.viewport.x - 540.).max(0.) / 2.),
-                top: Val::Px(theme.top + 26.),
-                width: Val::Px(540_f32.min(theme.viewport.x)),
+                left: Val::Px((theme.viewport.x - width) / 2.),
+                top: Val::Px(theme.top + (theme.viewport.y - theme.top) * 0.36),
+                width: Val::Px(width),
+                padding: UiRect::all(Val::Px(10.)),
                 ..default()
             },
         ));
@@ -190,18 +232,26 @@ fn animate(
     for value in &mut flashes.remaining {
         *value = (*value - time.delta_secs()).max(0.);
     }
-    for (actor, handle) in &actors {
+    for (actor, handle, mut pose) in &mut actors {
         let index = actor.index();
+        let direction = if index == 0 { 1. } else { -1. };
+        let t = (flashes.remaining[index] / 0.16).clamp(0., 1.);
+        let recoil = if flashes.harmful[index] {
+            (t * 1.5).min(1.)
+        } else {
+            0.
+        };
+        pose.translation = Val2::px(-direction * 14. * recoil, -3. * recoil);
         if let Some(mut material) = materials.get_mut(handle) {
             let tint = if flashes.harmful[index] {
                 Color::srgb(1., 0.05, 0.03)
             } else {
                 Color::srgb(0.1, 1., 0.35)
             };
-            let strength = (flashes.remaining[index] * 35.).sin().abs()
-                * (flashes.remaining[index] / 0.65)
-                * 0.9;
-            material.color = tint.to_linear().to_vec4().with_w(strength);
+            let strength = ((t - 0.25) * 1.6).clamp(0., 1.);
+            if material.color.w != strength {
+                material.color = tint.to_linear().to_vec4().with_w(strength);
+            }
         }
     }
 }
@@ -224,6 +274,7 @@ mod tests {
             .resource_mut::<Assets<HitFlashMaterial>>()
             .add(HitFlashMaterial {
                 color: Vec4::ZERO,
+                region: Vec4::new(0., 0., 1., 1.),
                 image: default(),
             });
         let opponent = app
@@ -231,6 +282,7 @@ mod tests {
             .resource_mut::<Assets<HitFlashMaterial>>()
             .add(HitFlashMaterial {
                 color: Vec4::ZERO,
+                region: Vec4::new(0., 0., 1., 1.),
                 image: default(),
             });
         app.world_mut()

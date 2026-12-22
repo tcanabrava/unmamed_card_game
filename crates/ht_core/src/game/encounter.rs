@@ -3,14 +3,28 @@ use super::*;
 use ht_battle::{CardKind as BattleKind, Side, Standing};
 
 impl Game {
+    /// Start a reproducible fight with the normal starting deck and enemy AI.
+    pub fn practice_battle(data: Arc<GameData>, seed: u64, enemy: &str) -> Result<Self, String> {
+        if !data.enemies.contains_key(enemy) {
+            return Err(format!(
+                "Unknown opponent '{enemy}'. Choose from {}",
+                data.enemies.keys().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        }
+        let mut game = Self::new(data, seed);
+        game.start_encounter(enemy, Context::Practice, Source::Action(Vec::new()));
+        Ok(game)
+    }
+
     fn record_battle(
         &mut self,
         enc: &Encounter,
         id: String,
         opponent: bool,
         card: ht_battle::Card,
-        result: ht_battle::Resolution,
+        play: ht_battle::PlayedCard,
     ) {
+        let result = &play.result;
         let mut changes = if result.damage > 0 {
             vec![BattleChange {
                 stat: if opponent {
@@ -54,9 +68,12 @@ impl Game {
             }
         }
         let detail = match card.kind {
-            BattleKind::Attack => message("discourse-hit")
-                .arg("damage", result.damage)
-                .arg("blocked", result.blocked),
+            BattleKind::CashIn | BattleKind::DoubleStrike | BattleKind::Attack => {
+                message("discourse-hit")
+                    .arg("damage", result.damage)
+                    .arg("blocked", result.blocked)
+            }
+            BattleKind::Expose => message("discourse-expose").arg("power", result.weakened),
             BattleKind::Defense => message("discourse-shield").arg("power", result.shield),
             BattleKind::PowerTrip => message("discourse-growth").arg("power", result.growth),
             BattleKind::WebSearch => message("discourse-search").arg("power", result.temporary),
@@ -84,6 +101,7 @@ impl Game {
         );
         self.battle_feedback.push(BattleExchange {
             enemy: enc.enemy.clone(),
+            play: Some(play),
             card: Some(id),
             success: Some(true),
             roll_sequence: None,
@@ -104,7 +122,7 @@ impl Game {
         self.say(text);
         Ok(())
     }
-    /// Every discourse card is played independently and spends one D4 allowance.
+    /// Every discourse card is played independently and spends one action.
     pub fn encounter_play(&mut self, card_index: usize, modifiers: &[usize]) -> ActionResult {
         let Phase::Encounter(enc) = &self.phase else {
             return Err(message("core-encounter-error-you-are-not-in-an-encounter"));
@@ -123,7 +141,7 @@ impl Game {
             unreachable!()
         };
         // Validated content guarantees this cannot fail after taking the phase.
-        let result = match enc.play(Side::Player, card) {
+        let result = match enc.play_recorded(Side::Player, card) {
             Ok(result) => result,
             Err(error) => {
                 self.phase = Phase::Encounter(enc);
@@ -152,7 +170,7 @@ impl Game {
         for id in enc.enemy_plan.clone() {
             let card = self.data.enemy_cards[&id].battle;
             let result = enc
-                .play(Side::Enemy, card)
+                .play_recorded(Side::Enemy, card)
                 .expect("validated enemy plan and allowance");
             let index = enc
                 .enemy_hand
@@ -184,6 +202,7 @@ impl Game {
         };
         self.battle_feedback.push(BattleExchange {
             enemy: enc.enemy.clone(),
+            play: None,
             card: None,
             success: None,
             roll_sequence: None,
@@ -207,6 +226,7 @@ impl Game {
             enemy.deck.clone(),
             &mut self.rng,
         );
+        fight.passive = enemy.passive;
         fight.prepare_round(&mut self.rng);
         self.say(
             message("core-encounter-")
@@ -236,7 +256,7 @@ impl Game {
             .enemy_hand
             .iter()
             .enumerate()
-            .filter(|(_, id)| self.data.enemy_cards[*id].battle.kind == BattleKind::Attack)
+            .filter(|(_, id)| self.data.enemy_cards[*id].battle.kind.is_attack())
             .max_by_key(|(_, id)| self.data.enemy_cards[*id].battle.power)
             .map(|(i, _)| i);
         let mut others: Vec<usize> = (0..enc.enemy_hand.len())
@@ -248,8 +268,8 @@ impl Game {
                 match c.kind {
                     BattleKind::PowerTrip => 0,
                     BattleKind::WebSearch => 1,
-                    BattleKind::Defense => 2,
-                    BattleKind::Attack => 3,
+                    BattleKind::Expose | BattleKind::Defense => 2,
+                    BattleKind::CashIn | BattleKind::DoubleStrike | BattleKind::Attack => 3,
                 },
                 -c.power,
             )
@@ -268,6 +288,13 @@ impl Game {
     }
     pub(crate) fn end_encounter(&mut self, enc: Encounter, result: EncounterResult) {
         let data = Arc::clone(&self.data);
+        if enc.context == Context::Practice {
+            if let Some(event) = self.battle_feedback.last_mut() {
+                event.result = Some(result);
+            }
+            // The caller already took the encounter out of the phase.
+            return;
+        }
         let enemy = &data.enemies[&enc.enemy];
         let before = self.student.clone();
         match result {
@@ -337,6 +364,7 @@ impl Game {
             Context::Arrival if result == EncounterResult::Won => self.phase = Phase::Node,
             Context::Arrival | Context::NodeAction => self.system_turn(),
             Context::SystemTurn => self.start_round(),
+            Context::Practice => unreachable!("practice stops before campaign effects"),
         }
     }
 }
@@ -371,10 +399,30 @@ mod discourse_tests {
         g
     }
     #[test]
-    fn play_requires_a_d4_and_each_card_spends_one_allowance() {
+    fn practice_supports_every_opponent_and_ends_without_advancing_the_world() {
+        let data = game().data;
+        assert!(Game::practice_battle(data.clone(), 42, "unknown").is_err());
+        for id in data.enemies.keys() {
+            let mut g = Game::practice_battle(data.clone(), 42, id).unwrap();
+            assert!(matches!(&g.phase,Phase::Encounter(e) if &e.enemy == id && e.cards_left == 3));
+            let round = g.round;
+            g.encounter_flee().unwrap();
+            assert_eq!(round, g.round);
+            assert!(matches!(g.phase, Phase::Node));
+            assert_eq!(
+                g.drain_battle_feedback().last().unwrap().result,
+                Some(EncounterResult::Fled)
+            );
+        }
+    }
+    #[test]
+    fn play_allows_an_opening_d4_and_each_card_spends_one_allowance() {
         let mut g = game();
         g.hand = vec!["ask_nicely".into(); 5];
-        assert!(g.encounter_play(0, &[]).is_err());
+        let mut safe = g.clone();
+        safe.encounter_play(0, &[]).unwrap();
+        assert!(safe.encounter_roll().is_err());
+        assert!(matches!(&safe.phase,Phase::Encounter(e) if e.cards_left==2));
         g.encounter_roll().unwrap();
         let allowance = if let Phase::Encounter(e) = &g.phase {
             e.cards_left
@@ -390,7 +438,9 @@ mod discourse_tests {
         assert!(g.encounter_play(0, &[]).is_err());
         assert!(matches!(&g.phase,Phase::Encounter(e) if e.round==1 && e.cards_left==0));
         g.encounter_pass().unwrap();
-        assert!(matches!(&g.phase,Phase::Encounter(e) if e.round==2 && !e.rolled));
+        assert!(
+            matches!(&g.phase,Phase::Encounter(e) if e.round==2 && e.cards_left==3 && e.opening_locked)
+        );
     }
     #[test]
     fn enemy_response_uses_its_deck_and_composure_instead_of_student_resources() {

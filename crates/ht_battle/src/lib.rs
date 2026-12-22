@@ -1,5 +1,4 @@
-//! Game rules for symmetric battles with Attack, Defense, PowerTrip, and
-//! WebSearch cards. Both sides use D4 turn allowances.
+//! Turn-based composure battles. Guards and debuffs set up the next strike.
 //!
 //! The host owns card identities, draw piles, hands, opponent decisions, and
 //! rewards. The [`Fight`] tracks composure (`resolve` for the opponent and
@@ -8,7 +7,7 @@
 //! # Run a round
 //!
 //! 1. Start a fight with a nonempty enemy deck and call [`Fight::prepare_round`].
-//! 2. Call [`Fight::roll_player`], validate card ownership in the host, and pass
+//! 2. Optionally call [`Fight::roll_player`], validate card ownership in the host, and pass
 //!    the chosen card effect to [`Fight::play`]. Use the [`Resolution`] to
 //!    present damage, blocks, and modifiers.
 //! 3. On pass, call [`Fight::begin_enemy_turn`] and apply the enemy's cards.
@@ -46,8 +45,23 @@ pub enum Standing {
     Continues,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Enemy perks modify the same resolution used for forecasts and playback.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Passive {
+    #[default]
+    None,
+    Tenure,
+    RedTape,
+    Deposit,
+    Overtime,
+    Surcharge,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fight {
+    #[serde(default)]
+    pub passive: Passive,
     pub enemy: String,
     pub resolve: i32,
     pub patience: i32,
@@ -55,7 +69,7 @@ pub struct Fight {
     pub enemy_state: Modifiers,
     pub cards_left: u32,
     pub enemy_cards_left: u32,
-    pub rolled: bool,
+    pub opening_locked: bool,
     pub round: u32,
     deck: Vec<String>,
 }
@@ -73,6 +87,7 @@ impl Fight {
         assert!(!deck.is_empty(), "an enemy needs at least one intent");
         rng.shuffle(&mut deck);
         Fight {
+            passive: Passive::None,
             enemy: enemy.into(),
             resolve,
             patience,
@@ -81,7 +96,7 @@ impl Fight {
             enemy_state: Modifiers::default(),
             cards_left: 0,
             enemy_cards_left: 0,
-            rolled: false,
+            opening_locked: false,
             round: 0,
         }
     }
@@ -97,15 +112,23 @@ impl Fight {
 #[serde(rename_all = "snake_case")]
 pub enum CardKind {
     Attack,
+    CashIn,
+    DoubleStrike,
     Defense,
     PowerTrip,
     WebSearch,
+    Expose,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Card {
     pub kind: CardKind,
     pub power: i32,
+}
+impl CardKind {
+    pub fn is_attack(self) -> bool {
+        matches!(self, Self::Attack | Self::CashIn | Self::DoubleStrike)
+    }
 }
 impl Default for Card {
     fn default() -> Self {
@@ -120,7 +143,7 @@ pub enum Side {
     Player,
     Enemy,
 }
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Modifiers {
     pub shield: i32,
     pub power: i32,
@@ -128,14 +151,38 @@ pub struct Modifiers {
     pub growth: i32,
     /// Extra attack power, expiring at the end of this side's turn.
     pub temporary: i32,
+    /// Guard and Expose bank damage for one attack this turn.
+    pub combo: i32,
+    /// Reduction applied to the next attack, even in a later round.
+    pub weak: i32,
 }
+/// One contact, capped by the shield and health remaining at that instant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Hit {
+    pub damage: i32,
+    pub blocked: i32,
+}
+
+/// Optional presentation record. Forecasting and simulations use play directly.
+#[derive(Debug, Clone)]
+pub struct PlayedCard {
+    pub side: Side,
+    pub card: Card,
+    pub before: Fight,
+    pub after: Fight,
+    pub result: Resolution,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resolution {
+    pub hits: Vec<Hit>,
+    pub shield_spent: i32,
     pub damage: i32,
     pub blocked: i32,
     pub shield: i32,
     pub growth: i32,
     pub temporary: i32,
+    pub weakened: i32,
 }
 impl Fight {
     pub fn standing(&self) -> Standing {
@@ -148,25 +195,53 @@ impl Fight {
         }
     }
     pub fn roll_player(&mut self, rng: &mut Rng) -> Result<u32, &'static str> {
-        if self.rolled {
-            return Err("You have already rolled this turn");
+        if self.round != 1 || self.opening_locked || self.cards_left != 3 {
+            return Err("Only before your first card can you risk the opening three actions");
         }
         let roll = rng.die(4);
         self.cards_left = roll;
-        self.rolled = true;
+        self.opening_locked = true;
         Ok(roll)
     }
     pub fn prepare_round(&mut self, rng: &mut Rng) {
         self.round += 1;
-        self.rolled = false;
-        self.cards_left = 0;
+        self.opening_locked = self.round != 1;
+        self.cards_left = 3;
         self.enemy_cards_left = rng.die(4);
         self.player_state.shield = 0;
         for state in [&mut self.player_state, &mut self.enemy_state] {
             state.temporary = 0;
+            state.combo = 0;
             state.power = state.power.saturating_add(state.growth);
         }
     }
+    /// Simulate the visible plan without drawing cards or advancing the RNG.
+    /// The forecast includes shield, combo bonuses, weakness and lethal hits.
+    pub fn incoming_damage(&self, plan: impl IntoIterator<Item = Card>) -> i32 {
+        self.forecast(plan).map(|result| result.damage).sum()
+    }
+    pub fn forecast(
+        &self,
+        plan: impl IntoIterator<Item = Card>,
+    ) -> impl Iterator<Item = Resolution> {
+        let mut preview = self.clone();
+        preview.begin_enemy_turn();
+        plan.into_iter()
+            .map_while(move |card| preview.play(Side::Enemy, card).ok())
+    }
+
+    pub fn play_recorded(&mut self, side: Side, card: Card) -> Result<PlayedCard, &'static str> {
+        let before = self.clone();
+        let result = self.play(side, card)?;
+        Ok(PlayedCard {
+            side,
+            card,
+            before,
+            after: self.clone(),
+            result,
+        })
+    }
+
     pub fn play(&mut self, side: Side, card: Card) -> Result<Resolution, &'static str> {
         if self.standing() != Standing::Continues {
             return Err("The battle has ended");
@@ -189,24 +264,59 @@ impl Fight {
             ),
         };
         if *remaining == 0 {
-            return Err("Roll your D4 before playing, or end your turn");
+            return Err("No actions left. End your turn");
         }
         *remaining -= 1;
+        if side == Side::Player {
+            self.opening_locked = true;
+        }
         let mut result = Resolution::default();
+        if side == Side::Enemy {
+            match (self.passive, card.kind) {
+                (Passive::Tenure, CardKind::PowerTrip) | (Passive::RedTape, CardKind::Expose) => {
+                    source.shield = source.shield.saturating_add(1);
+                    result.shield = 1;
+                }
+                (Passive::Deposit, CardKind::Defense)
+                | (Passive::Overtime, CardKind::WebSearch) => {
+                    source.combo += 1;
+                }
+                (Passive::Surcharge, kind) if kind.is_attack() && target.weak > 0 => {
+                    source.combo += 1;
+                }
+                _ => {}
+            }
+        }
         match card.kind {
-            CardKind::Attack => {
-                let amount = card
-                    .power
-                    .saturating_add(source.power)
-                    .saturating_add(source.temporary);
-                result.blocked = amount.min(target.shield);
-                target.shield -= result.blocked;
-                result.damage = (amount - result.blocked).min((*health).max(0));
-                *health -= result.damage;
+            CardKind::Attack | CardKind::CashIn | CardKind::DoubleStrike => {
+                let amounts = source.attack_hits(card);
+                if card.kind == CardKind::CashIn {
+                    result.shield_spent = std::mem::take(&mut source.shield);
+                }
+                source.combo = 0;
+                source.weak = 0;
+                for amount in amounts.into_iter().flatten() {
+                    let blocked = amount.min(target.shield);
+                    target.shield -= blocked;
+                    let damage = (amount - blocked).min(*health);
+                    *health -= damage;
+                    result.blocked += blocked;
+                    result.damage += damage;
+                    result.hits.push(Hit { damage, blocked });
+                    if *health == 0 {
+                        break;
+                    }
+                }
             }
             CardKind::Defense => {
                 source.shield = source.shield.saturating_add(card.power);
                 result.shield = card.power;
+                source.combo += 1;
+            }
+            CardKind::Expose => {
+                source.combo += 2;
+                target.weak = target.weak.saturating_add(card.power);
+                result.weakened = card.power;
             }
             CardKind::PowerTrip => {
                 source.growth = source.growth.saturating_add(card.power);
@@ -223,6 +333,40 @@ impl Fight {
     pub fn begin_enemy_turn(&mut self) {
         self.enemy_state.shield = 0;
         self.player_state.temporary = 0;
+        self.player_state.combo = 0;
+        self.cards_left = 0;
+        self.opening_locked = true;
+    }
+}
+
+impl Modifiers {
+    pub fn attack(&self, card: Card) -> i32 {
+        self.attack_hits(card)
+            .into_iter()
+            .flatten()
+            .fold(0, i32::saturating_add)
+    }
+
+    /// The second hit repeats persistent bonuses, never weakness or chain.
+    pub fn attack_hits(&self, card: Card) -> [Option<i32>; 2] {
+        let base = card
+            .power
+            .saturating_add(self.power)
+            .saturating_add(self.temporary);
+        let cash = if card.kind == CardKind::CashIn {
+            self.shield
+        } else {
+            0
+        };
+        let first = base
+            .saturating_add(self.combo)
+            .saturating_add(cash)
+            .saturating_sub(self.weak)
+            .max(0);
+        [
+            Some(first),
+            (card.kind == CardKind::DoubleStrike).then_some(base),
+        ]
     }
 }
 
@@ -233,13 +377,47 @@ mod tests {
         let mut f = Fight::start("opponent", 30, 30, vec!["card".into()], &mut Rng::new(1));
         f.prepare_round(&mut Rng::new(2));
         f.cards_left = 4;
-        f.rolled = true;
+        f.opening_locked = true;
         f.enemy_cards_left = 4;
         f
     }
     fn card(kind: CardKind, power: i32) -> Card {
         Card { kind, power }
     }
+    #[test]
+    fn perks_apply_only_to_the_enemy_and_match_the_forecast() {
+        use CardKind::*;
+        for (passive, setup, shield, damage) in [
+            (Passive::Tenure, PowerTrip, 1, 2),
+            (Passive::RedTape, Expose, 1, 4),
+            (Passive::Deposit, Defense, 1, 4),
+            (Passive::Overtime, WebSearch, 0, 4),
+            (Passive::Surcharge, Expose, 0, 5),
+        ] {
+            let mut f = fight();
+            let mut plain = f.clone();
+            f.passive = passive;
+            let plan = [card(setup, 1), card(Attack, 2)];
+            for action in plan {
+                assert_eq!(
+                    f.play(Side::Player, action),
+                    plain.play(Side::Player, action)
+                );
+            }
+            assert_eq!(f.player_state, plain.player_state);
+            let mut f = fight();
+            f.passive = passive;
+            let preview = f.forecast(plan).collect::<Vec<_>>();
+            assert_eq!((preview[0].shield, preview[1].damage), (shield, damage));
+            f.begin_enemy_turn();
+            for (action, expected) in plan.into_iter().zip(preview) {
+                assert_eq!(f.play(Side::Enemy, action).unwrap(), expected);
+            }
+            assert_eq!(f.enemy_state.shield, shield);
+            assert_eq!(f.enemy_state.combo, 0);
+        }
+    }
+
     #[test]
     fn defense_absorbs_damage_identically_for_both_sides() {
         for (defender, attacker) in [(Side::Player, Side::Enemy), (Side::Enemy, Side::Player)] {
@@ -278,9 +456,8 @@ mod tests {
         let mut seen = std::collections::BTreeSet::new();
         for seed in 0..50 {
             let mut f = fight();
-            f.rolled = false;
-            f.cards_left = 0;
-            assert!(f.play(Side::Player, card(CardKind::Defense, 1)).is_err());
+            f.opening_locked = false;
+            f.cards_left = 3;
             let allowance = f.roll_player(&mut Rng::new(seed)).unwrap();
             seen.insert(allowance);
             assert!(f.roll_player(&mut Rng::new(seed + 1)).is_err());
@@ -306,7 +483,7 @@ mod tests {
         f.prepare_round(&mut Rng::new(3));
         assert_eq!(f.player_state.shield, 0);
         assert_eq!(f.enemy_state.shield, 4);
-        f.roll_player(&mut Rng::new(5)).unwrap();
+        assert!(f.roll_player(&mut Rng::new(5)).is_err());
         assert_eq!(
             f.play(Side::Player, card(CardKind::Attack, 3))
                 .unwrap()
@@ -316,6 +493,97 @@ mod tests {
         f.begin_enemy_turn();
         assert_eq!(f.enemy_state.shield, 0);
     }
+    #[test]
+    fn guard_expose_and_strike_consume_bonuses_once() {
+        let mut f = fight();
+        f.play(Side::Player, card(CardKind::Defense, 1)).unwrap();
+        f.play(Side::Player, card(CardKind::Expose, 2)).unwrap();
+        assert_eq!(
+            f.play(Side::Player, card(CardKind::Attack, 2))
+                .unwrap()
+                .damage,
+            5
+        );
+        assert_eq!(
+            f.play(Side::Player, card(CardKind::Attack, 2))
+                .unwrap()
+                .damage,
+            2
+        );
+        f.begin_enemy_turn();
+        assert_eq!(
+            f.play(Side::Enemy, card(CardKind::Attack, 4))
+                .unwrap()
+                .damage,
+            1
+        );
+        assert_eq!(
+            f.play(Side::Enemy, card(CardKind::Attack, 4))
+                .unwrap()
+                .damage,
+            4
+        );
+    }
+    #[test]
+    fn cash_in_spends_guard_and_double_strike_repeats_rush_only() {
+        let mut f = fight();
+        f.play(Side::Player, card(CardKind::Defense, 3)).unwrap();
+        let cash = card(CardKind::CashIn, 1);
+        assert_eq!(f.player_state.attack(cash), 5);
+        assert_eq!(f.play(Side::Player, cash).unwrap().damage, 5);
+        assert_eq!(f.player_state.shield, 0);
+        f.play(Side::Player, card(CardKind::WebSearch, 2)).unwrap();
+        f.player_state.combo = 1;
+        f.player_state.weak = 2;
+        let double = card(CardKind::DoubleStrike, 1);
+        assert_eq!(f.play(Side::Player, double).unwrap().damage, 5);
+    }
+    #[test]
+    fn forecast_includes_enemy_combos_without_spending_them() {
+        let mut f = fight();
+        f.player_state.shield = 1;
+        f.enemy_state.weak = 2;
+        let plan = [
+            card(CardKind::Defense, 3),
+            card(CardKind::Expose, 1),
+            card(CardKind::CashIn, 2),
+        ];
+        assert_eq!(f.incoming_damage(plan), 5);
+        assert_eq!(f.enemy_state.weak, 2);
+        assert_eq!(f.patience, 30);
+        f.begin_enemy_turn();
+        for c in plan {
+            f.play(Side::Enemy, c).unwrap();
+        }
+        assert_eq!(f.patience, 25);
+        assert_eq!(f.player_state.weak, 1);
+    }
+    #[test]
+    fn double_preserves_contacts_and_stops_on_lethal() {
+        let mut f = fight();
+        f.player_state.combo = 3;
+        f.enemy_state.shield = 4;
+        let double = card(CardKind::DoubleStrike, 1);
+        let play = f.play_recorded(Side::Player, double).unwrap();
+        assert_eq!(
+            play.result.hits,
+            [
+                Hit {
+                    blocked: 4,
+                    damage: 0
+                },
+                Hit {
+                    blocked: 0,
+                    damage: 1
+                },
+            ]
+        );
+        assert_eq!(play.before.player_state.combo, 3);
+        assert_eq!(play.after.player_state.combo, 0);
+        f.resolve = 1;
+        assert_eq!(f.play(Side::Player, double).unwrap().hits.len(), 1);
+    }
+
     #[test]
     fn lethal_damage_is_clamped_and_ends_play() {
         let mut f = fight();

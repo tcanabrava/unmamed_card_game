@@ -45,7 +45,7 @@ ui-inspect-a-building-first-travel-here-confirms-the-move = Inspect a building f
 ui-at-this-stop = At this stop
 ui-choose-an-action-here-or-end-your-turn = Choose an action here, or end your turn.
 ui-choose-your-answer = Choose your answer
-ui-read-their-intent-pick-a-card-then-click-it-again-to-respond = Roll D4. Play your cards. Prepare defense before ending your turn.
+ui-read-their-intent-pick-a-card-then-click-it-again-to-respond = Guard or Expose before striking. Click once to inspect and again to play.
 ui-chapter-reward = Chapter reward
 ui-choose-one-new-card-to-keep = Choose one new card to keep.
 ui-the-defence = The defence
@@ -407,35 +407,80 @@ card-defense-help = Defense: blocks “{ $intent }” without a roll.
 card-current-counter = ★ { $bonus } to roll against this intent
 card-any-opponent = Usable against any opponent
 
-battle-card-cost = 1 card allowance · no accuracy roll
-battle-card-attack = ATTACK · { $power } composure damage
-battle-card-defense = DEFENSE · absorb { $power } damage through the opposing turn
-battle-card-power-trip = POWER-TRIP · +{ $power } attack power every round, starting next round
-battle-card-web-search = WEB SEARCH · +{ $power } attack power for this turn
-battle-roll-first = Roll your D4, then choose up to that many cards.
+battle-card-cost = 1 ACTION
+battle-card-attack = STRIKE   /   { $power } damage before shield
+battle-card-defense = GUARD   /   { $power } shield. Next hit +1 this turn.
+battle-card-power-trip = GRIT   /   Gain +{ $power } attack each future round.
+battle-card-web-search = RUSH   /   All attacks +{ $power } this turn.
+battle-roll-first = Play with three actions or risk the opening D4.
 battle-d4-spent = End your turn to face the enemy response.
 battle-card-play = { $count } plays left · Click again to play
-battle-enemy-status = Composure { $health }/{ $max } · Defense { $shield }
-    Power +{ $power } · Growth +{ $growth }/round
-battle-player-status = Your composure { $health }/{ $max } · Defense { $shield } · Power +{ $power } · Growth +{ $growth }/round · Search +{ $temporary }
-battle-enemy-response = Enemy response · { $count } cards after your turn
-battle-plan-attack = ATTACK · { $power } damage before defense
+battle-enemy-status = HP { $health }/{ $max } · Shield { $shield } · Power +{ $power } · Grit +{ $growth } · Weak { $weak }
+battle-player-status = STUDENT  /  HP { $health }/{ $max } · Shield { $shield } · Power +{ $power }
+    Grit +{ $growth } · Rush +{ $temporary } · Chain +{ $combo } · Weak { $weak }
+battle-enemy-response = INCOMING   /   { $loss } HP loss after shield   ·   { $count } cards
+battle-plan-attack = Strike for { $power } HP
 battle-plan-card = { $card }: { $effect }
-battle-turn-budget = Round { $round } · { $count } cards left
-battle-turn-roll = Round { $round } · Roll D4 for your card allowance
-battle-roll-d4 = Roll D4
+battle-turn-budget = ROUND { $round }   /   { $count } actions left
+battle-turn-roll = ROUND { $round }   /   3 actions or risk 1–4
+battle-roll-d4 = Risk D4 (1–4)
 battle-play-selected = Play “{ $card }”
 battle-end-turn = End turn
 battle-stat-composure = Composure
 battle-result-blocked = BLOCKED
 battle-result-attack = ARGUMENT LANDED
 battle-result-defense = DEFENSE READY
-battle-result-power-trip = POWER-TRIP ACTIVE
-battle-result-web-search = SEARCH BOOST READY
+battle-result-power-trip = GRIT
+battle-result-web-search = RUSH
 battle-card-result = { $card } · { $effect }
 
-battle-d4-title = Your card allowance · D4
+battle-d4-title = Opening gamble · D4
 battle-world-utility = Outside battle: { $effects }
 battle-stat-shield = Defense
 battle-stat-growth = Power/round
 battle-stat-power = Power this turn
+battle-card-expose = EXPOSE   /   Their next hit −{ $power }. Yours +2 this turn.
+battle-result-expose = WEAKENED
+battle-card-double = DOUBLE   /   { $power } total damage. Rush and Grit apply twice.
+battle-card-cash = CASH IN   /   { $power } damage. Spends all shield as damage, included above.
+battle-plan-double = Double for { $power } HP
+battle-plan-cash = Cash in shield for { $power } HP
+battle-quick-tip = Hold F1 for the enemy plan    ·    Click twice to play    ·    F8 reduced motion
+battle-passive-tenure = Tenure · Grit adds 1 shield
+battle-passive-deposit = Deposit · Guard banks +2 instead of +1
+battle-passive-red-tape = Red tape · Expose adds 1 shield
+battle-passive-overtime = Overtime · Rush adds +1 to next hit
+battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
+battle-compact-student = Student
+battle-compact-incoming = ROUND { $round }     /     { $loss ->
+    [0] NO HP LOSS
+   *[other] INCOMING  −{ $loss } HP
+    }
+battle-compact-actions = { $count ->
+    [one] 1 action
+   *[other] { $count } actions
+    }
+battle-compact-reply = Enemy turn
+battle-compact-strike = Strike
+battle-compact-cash = Cash In
+battle-compact-double = Double
+battle-compact-defense = Guard
+battle-compact-expose = Expose
+battle-compact-power = Grit
+battle-compact-rush = Rush
+battle-compact-shield = Shield { $n }
+battle-compact-chain = Next hit +{ $n }
+battle-compact-weak = Weak { $n }
+battle-compact-grit = Grit +{ $n }
+battle-compact-boost = Rush +{ $n }
+battle-compact-attack = Power +{ $n }
+battle-short-strike = { $n } damage
+battle-short-double = { $n } + { $second } damage
+battle-short-cash = { $n } damage · Spend shield
+battle-short-defense = { $n } shield · Next hit +1
+battle-short-expose = Weaken { $n } · Next hit +2
+battle-short-rush = +{ $n } per hit this turn
+battle-short-grit = +{ $n } power each new round
+battle-finisher-tax = The Luxembourg Tax Loophole
+battle-finisher-coffee = Double Espresso
+battle-finisher-paperwork = Weaponised Bureaucracy

@@ -12,6 +12,9 @@ pub struct Dialog {
     /// Host token used to reject input from an obsolete fight/selection.
     pub revision: u64,
     pub in_scene: bool,
+    /// Remaining fractions for the left and right fighters.
+    pub meters: Option<[f32; 2]>,
+    pub scene: Option<SceneHud>,
     pub left: f32,
     pub top: f32,
     pub width: f32,
@@ -25,6 +28,32 @@ pub struct Dialog {
     pub controls: Vec<DialogControl>,
     pub footer: Vec<DialogText>,
 }
+#[derive(Clone, PartialEq)]
+pub struct SceneHud {
+    pub projected_loss: f32,
+    pub actions: u32,
+    pub budget: String,
+    pub primary: Option<u32>,
+    pub caption: Option<DialogText>,
+}
+#[derive(Component)]
+struct PlanDetails;
+fn inspect_plan(
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    panels: Query<&Hovered>,
+    mut details: Query<(&ChildOf, &mut Node), With<PlanDetails>>,
+) {
+    for (parent, mut node) in &mut details {
+        node.display = if keys.as_ref().is_some_and(|keys| keys.pressed(KeyCode::F1))
+            || panels.get(parent.parent()).is_ok_and(|hover| hover.get())
+        {
+            Display::Flex
+        } else {
+            Display::None
+        };
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct DialogText {
     pub text: String,
@@ -53,6 +82,7 @@ struct Control {
     revision: u64,
     action: u32,
     enabled: bool,
+    primary: bool,
 }
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BattleInputSystems;
@@ -60,7 +90,10 @@ pub struct BattleInputSystems;
 pub(crate) fn install(app: &mut App) {
     app.init_resource::<BattleDialog>()
         .add_message::<BattleAction>()
-        .add_systems(Update, (controls, scroll).in_set(BattleInputSystems))
+        .add_systems(
+            Update,
+            (controls, scroll, inspect_plan).in_set(BattleInputSystems),
+        )
         .add_systems(Update, render.in_set(crate::BattleViewSystems));
 }
 fn controls(
@@ -94,6 +127,12 @@ fn controls(
     for (control, hovered, mut color) in &mut colors {
         color.0 = if !control.enabled {
             Color::srgb(0.13, 0.13, 0.15)
+        } else if control.primary {
+            if hovered.get() {
+                Color::srgb(1., 0.9, 0.65)
+            } else {
+                Color::srgb(1., 0.8, 0.37)
+            }
         } else if hovered.get() {
             Color::srgb(0.30, 0.32, 0.40)
         } else {
@@ -135,8 +174,14 @@ fn text_node(
             dialog.regular.clone()
         }),
         TextColor(value.color),
-        TextShadow::default(),
-        TextLayout::linebreak(bevy::text::LineBreak::WordOrCharacter),
+        TextLayout::new(
+            if dialog.in_scene && width == Val::Percent(100.) {
+                Justify::Center
+            } else {
+                Justify::Left
+            },
+            bevy::text::LineBreak::WordOrCharacter,
+        ),
         Node {
             width,
             min_width: Val::Px(0.),
@@ -228,6 +273,10 @@ fn render(
                             revision: dialog.revision,
                             action: control.action,
                             enabled: control.enabled,
+                            primary: dialog
+                                .scene
+                                .as_ref()
+                                .is_some_and(|h| h.primary == Some(control.action)),
                         },
                         Hovered::default(),
                         Node {
@@ -293,6 +342,8 @@ mod tests {
         Dialog {
             revision: 7,
             in_scene: false,
+            meters: None,
+            scene: None,
             left: 10.,
             top: 10.,
             width: 400.,
@@ -389,6 +440,23 @@ mod tests {
         dialog.max_height = 500.;
         dialog.regular = font.clone();
         dialog.bold = font;
+        let label = |s: &str| DialogText {
+            text: s.into(),
+            size: 15.,
+            color: Color::WHITE,
+            bold: true,
+        };
+        dialog.scene = Some(SceneHud {
+            projected_loss: 0.6,
+            actions: 3,
+            budget: "3 actions".into(),
+            primary: Some(42),
+            caption: Some(label("Invoice the Insult")),
+        });
+        dialog.intent = vec![
+            label("ROUND 1   /   INCOMING −10 HP"),
+            label("Grit 1  ›  Expose 2  ›  6  ›  4"),
+        ];
         app.insert_resource(BattleDialog(Some(dialog)))
             .add_systems(Update, render);
         app.world_mut().spawn((
@@ -427,6 +495,24 @@ mod tests {
                     count += 1;
                 }
                 assert_eq!(count, 2);
+                if in_scene && width >= 900. {
+                    for label in [
+                        "3 actions",
+                        "Invoice the Insult",
+                        "ROUND 1   /   INCOMING −10 HP",
+                    ] {
+                        let (_, node) = world
+                            .query::<(&Text, &ComputedNode)>()
+                            .iter(world)
+                            .find(|(text, _)| text.0 == label)
+                            .expect("visible HUD label");
+                        assert!(
+                            node.size().x > 50. && node.size().y > 10. && node.size().y < 30.,
+                            "{label} should fit one line, got {:?}",
+                            node.size()
+                        );
+                    }
+                }
             }
         }
     }
@@ -519,51 +605,225 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
             },
         ))
         .with_children(|root| {
+            let panel = Color::srgba(0.035, 0.03, 0.11, 0.92);
+            let center = (dialog.width * 0.37).min(515.);
+            let wing = (dialog.width - center) / 2. - 10.;
+            for (index, values, tint) in [
+                (0, &dialog.details, Color::srgb(0.16, 0.92, 0.83)),
+                (1, &dialog.heading, Color::srgb(1., 0.33, 0.32)),
+            ] {
+                root.spawn((
+                    BattleUiBlocker,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: Val::Px(if index == 0 { 0. } else { dialog.width - wing }),
+                        width: Val::Px(wing),
+                        padding: UiRect::all(Val::Px(12.)),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: Val::Px(6.),
+                        border: UiRect::top(Val::Px(3.)),
+                        ..default()
+                    },
+                    BackgroundColor(panel),
+                    BorderColor::all(tint),
+                ))
+                .with_children(|side| {
+                    if let Some(first) = values.first() {
+                        line(side, dialog, first);
+                    }
+                    if let Some(meters) = dialog.meters {
+                        let life = meters[index].clamp(0., 1.);
+                        let loss = if index == 0 {
+                            dialog
+                                .scene
+                                .as_ref()
+                                .map_or(0., |h| h.projected_loss.clamp(0., life))
+                        } else {
+                            0.
+                        };
+                        side.spawn((
+                            Node {
+                                height: Val::Px(12.),
+                                width: Val::Percent(100.),
+                                justify_content: if index == 0 {
+                                    JustifyContent::Start
+                                } else {
+                                    JustifyContent::End
+                                },
+                                ..default()
+                            },
+                            BackgroundColor(Color::srgb(0.21, 0.15, 0.28)),
+                        ))
+                        .with_child((
+                            Node {
+                                width: Val::Percent(100. * (life - loss)),
+                                height: Val::Percent(100.),
+                                ..default()
+                            },
+                            BackgroundColor(tint),
+                        ))
+                        .with_children(|bar| {
+                            if loss > 0. {
+                                bar.spawn((
+                                    Node {
+                                        width: Val::Percent(100. * loss),
+                                        height: Val::Percent(100.),
+                                        overflow: Overflow::clip(),
+                                        ..default()
+                                    },
+                                    BackgroundColor(Color::srgb(0.52, 0.19, 0.27)),
+                                ))
+                                .with_children(|stripes| {
+                                    for _ in 0..(wing * loss / 10.).ceil() as usize + 1 {
+                                        stripes.spawn((
+                                            Node {
+                                                width: Val::Px(5.),
+                                                height: Val::Px(18.),
+                                                margin: UiRect::right(Val::Px(5.)),
+                                                flex_shrink: 0.,
+                                                ..default()
+                                            },
+                                            UiTransform::from_rotation(Rot2::degrees(25.)),
+                                            BackgroundColor(Color::srgb(1., 0.52, 0.41)),
+                                        ));
+                                    }
+                                });
+                            }
+                        });
+                    }
+                    for value in values.iter().skip(1) {
+                        line(side, dialog, value);
+                    }
+                });
+            }
             root.spawn((
                 BattleUiBlocker,
+                Hovered::default(),
                 Node {
                     position_type: PositionType::Absolute,
-                    right: Val::Px(12.),
-                    top: Val::Px(4.),
-                    width: Val::Px(300_f32.min(dialog.width * 0.28)),
+                    left: Val::Px((dialog.width - center) / 2.),
+                    width: Val::Px(center),
+                    padding: UiRect::all(Val::Px(12.)),
                     flex_direction: FlexDirection::Column,
                     row_gap: Val::Px(5.),
+                    border: UiRect::top(Val::Px(3.)),
                     ..default()
                 },
-            ))
-            .with_children(|heading| {
-                for value in &dialog.heading {
-                    line(heading, dialog, value);
-                }
-            });
-            let width = 440_f32.min(dialog.width * 0.4);
-            root.spawn((
-                BattleUiBlocker,
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px((dialog.width - width) / 2.),
-                    top: Val::Px(100.),
-                    width: Val::Px(width),
-                    padding: UiRect::all(Val::Px(10.)),
-                    flex_direction: FlexDirection::Column,
-                    border_radius: BorderRadius::all(Val::Px(12.)),
-                    row_gap: Val::Px(4.),
-                    ..default()
-                },
-                BackgroundColor(Color::srgba(0.04, 0.02, 0.03, 0.75)),
+                BackgroundColor(panel),
+                BorderColor::all(dialog.accent),
             ))
             .with_children(|intent| {
                 for value in &dialog.intent {
-                    line(intent, dialog, value);
+                    text_node(
+                        intent,
+                        dialog,
+                        value,
+                        Val::Percent(100.),
+                        Val::Percent(100.),
+                    );
+                }
+                if !dialog.footer.is_empty() {
+                    intent
+                        .spawn((
+                            PlanDetails,
+                            Node {
+                                display: Display::None,
+                                flex_direction: FlexDirection::Column,
+                                row_gap: Val::Px(5.),
+                                ..default()
+                            },
+                            Pickable::IGNORE,
+                        ))
+                        .with_children(|list| {
+                            for value in &dialog.footer {
+                                line(list, dialog, value);
+                            }
+                        });
                 }
             });
+            if let Some(hud) = &dialog.scene {
+                if let Some(caption) = &hud.caption {
+                    root.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            top: Val::Percent(25.),
+                            width: Val::Percent(100.),
+                            justify_content: JustifyContent::Center,
+                            ..default()
+                        },
+                        Pickable::IGNORE,
+                    ))
+                    .with_children(|row| {
+                        let width = (caption.text.chars().count() as f32 * caption.size * 0.67
+                            + 30.)
+                            .min(dialog.width * 0.52);
+                        row.spawn((
+                            Node {
+                                padding: UiRect::all(Val::Px(8.)),
+                                width: Val::Px(width),
+                                ..default()
+                            },
+                            BackgroundColor(panel),
+                            Pickable::IGNORE,
+                        ))
+                        .with_children(|label| {
+                            text_node(
+                                label,
+                                dialog,
+                                caption,
+                                Val::Percent(100.),
+                                Val::Percent(100.),
+                            )
+                        });
+                    });
+                }
+                root.spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        bottom: Val::Px(8.),
+                        left: Val::Px(0.),
+                        padding: UiRect::all(Val::Px(10.)),
+                        column_gap: Val::Px(6.),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(panel),
+                    Pickable::IGNORE,
+                ))
+                .with_children(|bar| {
+                    for i in 0..3.max(hud.actions) {
+                        bar.spawn((
+                            Node {
+                                width: Val::Px(10.),
+                                height: Val::Px(10.),
+                                margin: UiRect::all(Val::Px(2.)),
+                                ..default()
+                            },
+                            BackgroundColor(if i < hud.actions {
+                                dialog.accent
+                            } else {
+                                Color::srgb(0.29, 0.25, 0.38)
+                            }),
+                            UiTransform::from_rotation(Rot2::degrees(45.)),
+                            Pickable::IGNORE,
+                        ));
+                    }
+                    bar.spawn((
+                        Text::new(hud.budget.clone()),
+                        TextFont::from_font_size(14.).with_font(dialog.bold.clone()),
+                        TextColor(Color::WHITE),
+                        TextLayout::no_wrap(),
+                        Pickable::IGNORE,
+                    ));
+                });
+            }
             root.spawn((
                 BattleUiBlocker,
                 Node {
                     position_type: PositionType::Absolute,
-                    left: Val::Px(dialog.width * 0.2),
+                    right: Val::Px(0.),
                     bottom: Val::Px(8.),
-                    width: Val::Px(dialog.width * 0.6),
+                    width: Val::Px(dialog.width * 0.73),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
                     row_gap: Val::Px(8.),
@@ -571,34 +831,54 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                 },
             ))
             .with_children(|bar| {
-                for value in &dialog.details {
-                    line(bar, dialog, value);
-                }
                 bar.spawn(Node {
                     width: Val::Percent(100.),
                     column_gap: Val::Px(12.),
                     row_gap: Val::Px(8.),
                     flex_wrap: FlexWrap::Wrap,
-                    justify_content: JustifyContent::Center,
+                    justify_content: JustifyContent::End,
                     ..default()
                 })
                 .with_children(|row| {
                     for control in &dialog.controls {
+                        let primary = dialog
+                            .scene
+                            .as_ref()
+                            .is_some_and(|h| h.primary == Some(control.action));
                         row.spawn((
                             Control {
                                 revision: dialog.revision,
                                 action: control.action,
                                 enabled: control.enabled,
+                                primary,
                             },
                             Hovered::default(),
                             Node {
                                 padding: UiRect::axes(Val::Px(16.), Val::Px(10.)),
-                                width: Val::Px(180_f32.min(dialog.width * 0.6)),
+                                width: Val::Px(if dialog.scene.is_some() {
+                                    (dialog.width * 0.73 / dialog.controls.len() as f32 - 12.)
+                                        .clamp(
+                                            112.,
+                                            if control.label.chars().count() > 16 {
+                                                285.
+                                            } else {
+                                                160.
+                                            },
+                                        )
+                                } else {
+                                    (dialog.width * 0.6).min(200.)
+                                }),
+                                border: UiRect::bottom(Val::Px(3.)),
                                 flex_shrink: 0.,
-                                border_radius: BorderRadius::all(Val::Px(10.)),
+                                border_radius: BorderRadius::all(Val::Px(4.)),
                                 ..default()
                             },
-                            BackgroundColor(Color::srgb(0.18, 0.20, 0.26)),
+                            BackgroundColor(if primary {
+                                dialog.accent
+                            } else {
+                                Color::srgb(0.10, 0.08, 0.19)
+                            }),
+                            BorderColor::all(dialog.accent),
                         ))
                         .with_children(|button| {
                             control_label(
@@ -607,12 +887,14 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                                 &DialogText {
                                     text: control.label.clone(),
                                     size: 15.,
-                                    color: if control.enabled {
+                                    color: if primary && control.enabled {
+                                        Color::srgb(0.1, 0.07, 0.14)
+                                    } else if control.enabled {
                                         Color::WHITE
                                     } else {
                                         Color::srgb(0.45, 0.45, 0.45)
                                     },
-                                    bold: false,
+                                    bold: primary,
                                 },
                             )
                         });

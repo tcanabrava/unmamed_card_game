@@ -86,10 +86,15 @@ pub(crate) fn rebuild_ui(
         ))
         .with_children(|root| {
             hud(root, &fonts, state, &pal, &assets);
-            root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(12.), ..default() })
-                .with_children(|button_root| button(button_root, &fonts, msg("ui-menu"), Some(UiAction::ToggleMenu)));
-            root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
-                .with_children(|filters| place_filters(filters, &fonts, state));
+            if matches!(g.phase, Phase::Encounter(_)) {
+                root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
+                    .with_child(text(&fonts,msg("battle-quick-tip"),14.,GOLD));
+            } else {
+                root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(12.), ..default() })
+                    .with_children(|button_root| button(button_root, &fonts, msg("ui-menu"), Some(UiAction::ToggleMenu)));
+                root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
+                    .with_children(|filters| place_filters(filters, &fonts, state));
+            }
             if matches!(state.game.phase, Phase::Node) {
                 if let Some(index) = state.game.node_options().iter().position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave)) {
                     root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(62.), ..default() })

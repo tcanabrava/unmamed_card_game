@@ -1,59 +1,40 @@
-# Card catalog
+# Luxembourg battles
 
-The catalog has 72 student cards: 43 Actions, 18 Help cards and 11 Modifiers.
-Enemies use 40 intent cards. Card text stays in `assets/data/cards.json` and
-`enemy_cards.json`; Fluent translations override the same stable content IDs
-used by existing cards. No card text is embedded in Rust.
+Play up to three cards each round. Before the first card of a fight, **Risk D4** replaces the opening three actions with the face rolled. A four gives one extra action, a three breaks even, and a one or two costs actions. Playing or passing closes the offer. Unused actions expire.
 
-## How new cards enter a run
+The opponent shows its plan first. **Incoming** is the actual HP you would lose if you ended the turn now. It includes your shield, their bonuses, weakness and the order of their cards. Attack numbers on your cards include your current bonuses, before enemy shield. Both sides use the same seven moves.
 
-Starting decks remain twelve cards, with the four fictional countries' support
-and funding differences preserved. Winning encounters awards a random card from
-that enemy's themed reward pool. Clearing a chapter still offers three cards
-from the full student catalog.
+| Move | Effect |
+| --- | --- |
+| Strike | Deal the displayed damage. |
+| Guard | Block damage through the opposing turn. Add 1 to your next hit this turn. |
+| Expose | Weaken their next hit by the printed amount. Add 2 to your next hit this turn. |
+| Cash In | Spend all your shield for that much extra damage. The preview already includes it. |
+| Double | Hit twice. Rush and accumulated Grit apply to both hits. Weakness and the chain bonus apply only to the first. |
+| Rush | Add power to every hit this turn. |
+| Grit | Increase attack power at the start of every subsequent round. |
 
-Every student card has a starting-deck or encounter-reward source; none requires
-waiting for a chapter draft to become available. Every enemy intent is used in
-an encounter deck and has at least one specialist Action counter. These are
-checked by `ht_core/tests/card_catalog.rs`.
+Guard and Expose bonuses stack until the first hit or the end of the turn. Weakness stacks until the weakened fighter attacks, even across rounds. Shield absorbs damage before composure drops. A blocked strike still spends its one-hit modifiers.
 
-## New choices
+## Enemy perks
 
-| Situation | Examples | Decisions |
+The line under the opponent’s health describes their perk. Incoming already accounts for it.
+
+| Perk | Opponents | Effect |
 | --- | --- | --- |
-| Housing and paperwork | The Entire Email Chain, Photos from Moving Day, Apply Together, Put That in Writing | Counter document/deposit demands; choose small reliable answers or stronger replies with money/social risks. |
-| Class and group work | Open Version History, Send the Minutes, Show Your Working, Rehearse in the Empty Room | Counter stolen work or changed deadlines; earn small academic benefits while answering. |
-| Thesis | The Signed Proposal, Agree on the Next Revision, One Specific Question | Trade safer small replies for stronger, riskier resolve damage. |
-| Food and money | Keep the Receipt, Just Tap Water, Separate Bills, Please, Trade, Do Not Buy | Challenge specific charges, recover small amounts, or risk a bigger bill. |
-| Social encounters | Ask About the Dog, That Was Not the Agreement, Save a Place in the Queue | Deflect, draw another option, or make a difficult strong reply. |
-| Support | There Is Enough Soup, Someone Comes With You, The Spare Charger, A Student One Year Ahead | Guaranteed outcomes: recovery, card draw, help with resolve, or a peek at the next two cards. Some cost money. |
-| Preparation | You Know the Way on Foot, A Practised Commute, The Folder with the Coloured Tabs | Choose movement-only strength or a flexible bonus that could be saved for an encounter. |
+| Tenure | Professor, supervisor | Grit also grants 1 shield. |
+| Red tape | Housing office, councillor, proctor | Expose also grants 1 shield. |
+| Deposit | Landlord, market vendor | Guard banks 2 points for the next hit, up from 1. |
+| Overtime | Shift manager, colleague, drunk | Rush also banks 1 point for the next hit this turn. |
+| Surcharge | Police, waiter | Each attack gets 1 extra damage on its first hit while you’re Weak. Spend Weak on an attack before passing to avoid the fee if their plan has no new Expose. |
 
-The expansion adds 39 student cards (26 Actions, 10 Help, 3 Modifiers) and twelve
-intents, including a local-salary guarantor demand, a changed deadline, a wrong
-form, an unannounced quiz, a broken projector, printer trouble and thesis scope
-creep. Existing enemy resolve, patience, victory/loss rewards and starting decks
-are unchanged. The new intents vary what must be answered, not the number of
-exchanges allowed.
+## Try these hands
 
-Adding card and enemy data changes the save compatibility signature. Start a new
-run for this catalog; existing campaign unlocks remain available. Developer
-playtest fixtures should be regenerated with `--prepare-playtests`.
+* **Keep the shield.** Play *Plead Insolvency* for 3 shield, *Inhale Free Samples* to weaken the next opposing hit by 2, then *Blame the Belval Bus*. Its 3 becomes 6. You still have the shield.
+* **Spend the shield.** Replace that last card with *Flash the Poverty Pass*. Its 2 becomes 8, but now only the weakness protects you.
+* **Take the caffeine.** *Mainline Canteen Coffee* adds 2 to each hit of *Invoice the Insult*. That turns two hits of 1 into 6 total. You still have one action.
+* **Read the opponent.** The professor can spring a quiz before taking attendance. The shift manager can invoke family loyalty to boost two wage deductions. The councillor can hide in committee to build shield and prime a strike. A landlord can cash in that shield instead.
 
-Card names and types stay visible while the body scrolls, so longer outcomes and
-counter lists fit the playing-card frame. This also accommodates translations
-that need more space.
+The campaign and Routes share 72 player cards and 51 enemy cards across 12 opponent decks. Routes uses the councillor at housing council meetings and the shift manager at mini-jobs. The thesis supervisor is the Routes boss. The campaign's memory-based final exam remains separate.
 
-Peek effects preserve the largest prefix already revealed, without adding their
-counts together. A two-card peek after a three-card peek keeps those three visible;
-an actual draw still ends the reveal.
-
-## Regression sample
-
-A Smart-bot comparison on Normal, using the same seeds 0–999 and the unchanged
-baseline starting deck, completed all 1,000 runs before and after this expansion.
-Graduations were 54 before and 39 after; broke endings fell from 168 to 122, while
-burnout rose from 343 to 382. The bot does not play the GUI nationality campaigns
-or model player discovery through fog. These are regression measurements, not
-human win-rate or enjoyment estimates. The expanded pools still need human
-playtesting; starting resources were not retuned to fit this sample.
+Starting decks, travel utility, encounter rewards and chapter drafts still use the original card IDs. Updated content changes the save signature. Start a fresh run or regenerate development fixtures with `--prepare-playtests`.

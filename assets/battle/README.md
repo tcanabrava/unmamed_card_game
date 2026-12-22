@@ -1,60 +1,43 @@
-# Discourse battles
+# Battle assets and rules
 
-Both sides play Attack, Defense, Power-Trip and Web Search cards using the same
-arithmetic in the game-agnostic `ht_battle` crate. There are no elemental symbols,
-counter matchups, accuracy rolls or automatic blocks from unrelated cards.
+See [the card guide](../../CARDS.md) for action costs, examples and combo timing.
 
-At the start of a battle round, the opponent rolls D4 and prepares a visible
-response from its hand. The player rolls a 3D D4 for their own allowance, then
-plays cards individually in any order. Each card costs one allowance. Unused
-allowance is lost when ending the turn. The opponent then executes its planned
-cards; the player can prepare defense before committing to that response.
+The game loads student and enemy moves from `assets/data/cards.json` and `enemy_cards.json`. The `battle` object accepts a power from 1 to 20 and a kind from the following table.
 
-- Attack removes composure equal to card power plus permanent and temporary
-  attack bonuses, reduced by the defender's remaining shield. Damage consumes
-  shield first and is clamped to actual remaining composure.
-- Defense adds shield until the next opposing turn has finished. It does not
-  stack indefinitely across turns.
-- Power-Trip adds attack growth. A +1 card grants +1 permanent attack power at
-  the beginning of every subsequent battle round; several cards stack.
-- Web Search adds temporary attack power for the rest of the current turn.
+| Data kind | On screen |
+| --- | --- |
+| attack | Strike |
+| defense | Guard |
+| expose | Expose |
+| cash_in | Cash In |
+| double_strike | Double |
+| web_search | Rush |
+| power_trip | Grit |
 
-An attack reaching zero enemy composure wins immediately. Zero player composure
-loses. Leaving a battle resets battle-only modifiers; the normal game rewards,
-loss penalties and world-turn flow still apply. The final thesis defense remains
-a separate memory-based d20 event.
+The engine in `ht_battle` resolves either side and simulates the plan for the HP forecast. Enemy allowances still use a D4 each round. Player allowances reset to three each round. The opening choice, shields, growth, weakness and combo bonuses are part of the campaign save. Rolling, playing a card or passing closes the opening choice.
 
-## Data
+The campaign draws up to `encounter_refill` from the world deck and prepares a response from the enemy's five-card hand. Routes uses a five-card student hand and draws the opposing plan directly from the opponent's pile. Both hosts order setup cards before attacks. World Help and movement effects are separate.
 
-Each entry in `assets/data/cards.json` and `enemy_cards.json` has:
+Schmit and the housing councillor meet you in Grund. [The stage selector](../../crates/ht_gui/src/battle_view.rs) assigns the other fights to the classroom, empty flat, café, market, street or office. F8 freezes the market snow and Grund reflections. The memory exam retains its own jury and campus. The campaign buttons are configured by `actions.json`. Combat legality lives in Rust.
 
-```json
-"battle": { "kind": "attack", "power": 3 }
+The student and all twelve card opponents use transparent nine-pose sheets. Their source rectangles and foot positions are in [frames.rs](../../crates/ht_gui/src/battle_poses/frames.rs). The proctor and supervisor use one sheet. The five sheets in `cards/` are 1536 × 1024 with three columns and five rows. Assign each new student card ID a unique sheet and cell in [battle_art.rs](../../crates/ht_gui/src/battle_art.rs). Custom cards without a mapping get an illustration for their move type. See [the student, Schmit and cards](showcase-prompts.md) and [the other opponents](opponent-prompts.md) for all sheets and generation prompts.
+
+Run the game with the regenerated `04-encounter-normal` fixture described in [PLAYTEST.md](../../PLAYTEST.md) to inspect the campaign battle.
+
+## Battle audio
+
+The game loads 18 stereo Ogg Vorbis files from `sounds/`. F7 toggles combat audio independently of reduced motion. [The cue scheduler](../../crates/ht_gui/src/battle_sound.rs) follows the recorded actions. Enemy strikes use the same prop as the animation. The cash coin leaves at 130 ms, other projectiles at 95 ms. Contacts land at 310 ms and 460 ms. A finisher rings just after the first damaging hit. The final sting starts 300 ms after the last contact.
+
+### Recreate the mix
+
+The effects were rendered locally with [Stable Audio 3 Small SFX](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) and the CPU build of [sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp/tree/37b91ddc7416b127111f313593347da5ddd6fffa). Playing the game requires only the Ogg files. To reproduce the recordings, use that revision of the runner, Python with NumPy and SciPy, and FFmpeg with libvorbis. The following commands assume the source is checked out at `target/battle-review/sa3-source`. The models script downloads the weights.
+
+```sh
+work=target/battle-review
+cmake -S "$work/sa3-source" -B "$work/sa3-build" -DCMAKE_BUILD_TYPE=Release -DSA3_CUDA=OFF
+cmake --build "$work/sa3-build" --target sa3-generate -j 4
+bash "$work/sa3-source/models.sh" --variant small-sfx --encoding q8_0 --t5-encoding q8_0 --ae-encoding f16 --out "$PWD/$work/sa3-models"
+python3 tools/battle_sounds.py --render
 ```
 
-Kinds are `attack`, `defense`, `power_trip`, `web_search`; power is 1–20.
-Enemy `deck` arrays in `enemies.json` refer to enemy card IDs; repeated IDs are
-multiple copies. Stronger opponents carry more powerful cards. `resolve` is the
-starting enemy composure. The legacy enemy `patience` field is no longer used;
-`config.json` sets `battle_composure` for the player.
-
-The player's normal draw/discard pile supplies their hand, refilled to
-`encounter_refill` at each battle round. The opponent has its own serialized
-hand and recyclable draw/discard pile, refilling to five. Neither side creates
-extra card copies. The enemy plan orders modifiers before its strongest attack.
-
-Student `kind`/`good` and bus bonuses describe world utility. Older
-roll/counter fields are accepted for data loading but are not combat rules. In battle only
-`battle` is used. Outside battles, Help/movement utility continues to use the
-normal world rules. System roll spoilers no longer affect discourse attacks.
-
-`assets/battle/actions.json` configures host controls (`roll`, `play_selected`,
-`pass` meaning end turn, `flee`). It does not change card arithmetic.
-
-Battle saves are version 2 and include hands, draw/discard order, visible enemy
-plan, modifiers and allowances. Old save versions/content signatures are rejected.
-Animation feedback is transient and never consumes the gameplay RNG.
-
-The generic screen storyboard can be launched with the command in
-`crates/ht_battle_view/README.md`. Real gameplay can be exercised with the
-existing prepared `04-encounter-normal` GUI save fixture.
+[The mix script](../../tools/battle_sounds.py) keeps raw takes under `target/battle-review/foley` and writes audition copies to `target/battle-review/mix`. Override the locations with `--runner`, `--models`, `--takes` and `--out`. Only missing takes are rendered. If you change a prompt, use a fresh take directory or a new seed. Check the edit points by ear after changing the renderer, seed or prompt. To install an approved mix from cached takes, run `python3 tools/battle_sounds.py --out assets/battle/sounds`.

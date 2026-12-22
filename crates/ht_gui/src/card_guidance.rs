@@ -21,7 +21,10 @@ pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<UiText> {
 pub(crate) fn battle_card_text(card: ht_battle::Card) -> UiText {
     use ht_battle::CardKind::*;
     msg(match card.kind {
+        CashIn => "battle-card-cash",
+        DoubleStrike => "battle-card-double",
         Attack => "battle-card-attack",
+        Expose => "battle-card-expose",
         Defense => "battle-card-defense",
         PowerTrip => "battle-card-power-trip",
         WebSearch => "battle-card-web-search",
@@ -33,7 +36,6 @@ pub(crate) fn card_hint(state: &UiState, card: &Card) -> UiText {
         return msg("card-read-only").arg("reason", reason);
     }
     match (&state.game.phase, card.kind) {
-        (Phase::Encounter(enc), _) if !enc.rolled => msg("battle-roll-first"),
         (Phase::Encounter(enc), _) if enc.cards_left == 0 => msg("battle-d4-spent"),
         (Phase::Encounter(enc), _) => msg("battle-card-play").arg("count", enc.cards_left),
         (Phase::Bus, CardKind::Help) => msg("ui-no-roll-click-to-play"),

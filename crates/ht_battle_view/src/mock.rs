@@ -264,6 +264,8 @@ impl MockBattle {
         Dialog {
             revision: self.revision,
             in_scene: self.scenario.in_scene,
+            meters: None,
+            scene: None,
             left: 24.,
             top: 24.,
             width: if self.scenario.in_scene {

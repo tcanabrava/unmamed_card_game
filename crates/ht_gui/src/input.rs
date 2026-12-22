@@ -225,17 +225,6 @@ pub(crate) fn handle_keys(
         }
         return;
     }
-    let digits = [
-        KeyCode::Digit1,
-        KeyCode::Digit2,
-        KeyCode::Digit3,
-        KeyCode::Digit4,
-        KeyCode::Digit5,
-        KeyCode::Digit6,
-        KeyCode::Digit7,
-        KeyCode::Digit8,
-        KeyCode::Digit9,
-    ];
     if keys.just_pressed(KeyCode::Escape) && state.inspected.is_some() {
         state.dispatch(UiAction::CloseInspection);
     }
@@ -247,19 +236,13 @@ pub(crate) fn handle_keys(
         state.dirty = true;
         return;
     }
-    let digit = digits.iter().position(|k| keys.just_pressed(*k));
-    let enter = keys.just_pressed(KeyCode::Enter) && state.picked.is_some();
+    let digit = hand_digit(&keys);
     let action = match &state.game.phase {
-        Phase::Encounter(enc)
-            if !enc.rolled
-                && (keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space)) =>
-        {
-            Some(UiAction::RollBattle)
+        Phase::Encounter(_) => battle_shortcut(&state, &keys),
+        _ if keys.just_pressed(KeyCode::Enter) && state.picked.is_some() => {
+            Some(UiAction::PlayPicked)
         }
-        _ if enter => Some(UiAction::PlayPicked),
         Phase::Bus if keys.just_pressed(KeyCode::Space) => Some(UiAction::RollBus),
-        Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyP) => Some(UiAction::Pass),
-        Phase::Encounter(_) if keys.just_pressed(KeyCode::KeyF) => Some(UiAction::Flee),
         Phase::Node
             if state
                 .inspected
@@ -276,6 +259,46 @@ pub(crate) fn handle_keys(
     if let Some(a) = action {
         state.dispatch(a);
     }
+}
+
+fn hand_digit(keys: &ButtonInput<KeyCode>) -> Option<usize> {
+    let digits = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+    ];
+    digits.iter().position(|k| keys.just_pressed(*k))
+}
+
+/// Campaign and standalone practice share combat keys. Selecting a card is
+/// always safe, even when it would spend the final action.
+pub(crate) fn battle_shortcut(state: &UiState, keys: &ButtonInput<KeyCode>) -> Option<UiAction> {
+    let Phase::Encounter(enc) = &state.game.phase else {
+        return None;
+    };
+    if keys.just_pressed(KeyCode::Enter) && state.picked.is_some() {
+        return (enc.cards_left > 0).then_some(UiAction::PlayPicked);
+    }
+    if !enc.opening_locked
+        && (keys.just_pressed(KeyCode::Space) || keys.just_pressed(KeyCode::Enter))
+    {
+        return Some(UiAction::RollBattle);
+    }
+    if keys.just_pressed(KeyCode::KeyP) {
+        return Some(UiAction::Pass);
+    }
+    if keys.just_pressed(KeyCode::KeyF) {
+        return Some(UiAction::Flee);
+    }
+    hand_digit(keys)
+        .filter(|&i| i < state.game.hand.len() && state.picked != Some(i))
+        .map(UiAction::Hand)
 }
 
 /// Is the mouse over a UI panel/card (rather than the bare map)?

@@ -87,7 +87,7 @@ impl Encounter {
             },
             Self::MiniJob => Opponent {
                 name: "The shift manager",
-                deck: "expensive_waiter",
+                deck: "shift_manager",
                 resolve: 7,
             },
             Self::Police => Opponent {
@@ -96,8 +96,8 @@ impl Encounter {
                 resolve: 11,
             },
             Self::Politics => Opponent {
-                name: "The council aide",
-                deck: "housing_office",
+                name: "The housing councillor",
+                deck: "politician",
                 resolve: 10,
             },
             Self::Boss => Opponent {

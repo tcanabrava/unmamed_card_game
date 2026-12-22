@@ -86,6 +86,8 @@ pub struct Run {
     pub composure: i32,
     pub phase: Phase,
     pub log: Vec<String>,
+    /// Presentation events from the last successful card or pass.
+    pub last_plays: Vec<(String, ht_battle::PlayedCard)>,
     lodging: Lodging,
     street_next: bool,
     boss_shield: i32,
@@ -131,6 +133,7 @@ impl Run {
             data,
             phase: Phase::Travel,
             log: Vec::new(),
+            last_plays: Vec::new(),
             lodging: STREET,
             street_next: false,
             boss_shield: 0,
@@ -316,8 +319,11 @@ impl Run {
             unreachable!();
         };
         let result = battle.play(index, card)?;
-        self.log
-            .push(format!("You play {name}. {}", describe(&result, card.kind)));
+        self.log.push(format!(
+            "You play {name}. {}",
+            describe(&result.result, card.kind)
+        ));
+        self.last_plays = vec![(name.clone(), result)];
         self.settle_battle();
         Ok(())
     }
@@ -326,12 +332,14 @@ impl Run {
         let Phase::Battle(battle) = &mut self.phase else {
             return;
         };
+        self.last_plays.clear();
         for (name, kind, result) in battle.respond(&self.data, &mut self.rng) {
             self.log.push(format!(
                 "{} plays {name}. {}",
                 battle.fight.enemy,
-                describe(&result, kind)
+                describe(&result.result, kind)
             ));
+            self.last_plays.push((name, result));
         }
         self.settle_battle();
     }
@@ -395,8 +403,14 @@ impl Run {
 
 fn describe(result: &Resolution, kind: CardKind) -> String {
     match kind {
-        CardKind::Attack => format!("{} damage, {} blocked.", result.damage, result.blocked),
-        CardKind::Defense => format!("+{} shield.", result.shield),
+        CardKind::CashIn | CardKind::DoubleStrike | CardKind::Attack => {
+            format!("{} damage, {} blocked.", result.damage, result.blocked)
+        }
+        CardKind::Expose => format!(
+            "Next opposing hit -{}, next strike +2 this turn.",
+            result.weakened
+        ),
+        CardKind::Defense => format!("+{} shield, next strike +1 this turn.", result.shield),
         CardKind::PowerTrip => format!("+{} attack power per future round.", result.growth),
         CardKind::WebSearch => format!("+{} attack power this turn.", result.temporary),
     }
@@ -437,6 +451,46 @@ mod tests {
                     Kind::Fight(Encounter::Boss)
                 ));
             }
+        }
+    }
+
+    #[test]
+    fn opening_choice_and_forecasts_work_for_every_route_opponent() {
+        for enemy in [
+            Encounter::Politics,
+            Encounter::MiniJob,
+            Encounter::Professor,
+            Encounter::Police,
+            Encounter::Boss,
+        ] {
+            let mut run = new_run(0, Nationality::Avelune);
+            run.start_battle(Stakes::Encounter(enemy), enemy.opponent());
+            let Phase::Battle(battle) = &mut run.phase else {
+                panic!()
+            };
+            assert_eq!(battle.fight.cards_left, 3);
+            battle.fight.patience = 50;
+            battle.hand = vec![
+                "polite_excuse".into(),
+                "deep_breath".into(),
+                "ask_nicely".into(),
+            ];
+            run.play_card(0).unwrap();
+            assert!(run.roll().is_err());
+            run.play_card(0).unwrap();
+            let Phase::Battle(battle) = &run.phase else {
+                panic!()
+            };
+            assert_eq!(battle.fight.player_state.combo, 3);
+            let remaining = 50 - battle.incoming_damage(&run.data);
+            run.pass();
+            assert!(run.roll().is_err());
+            let Phase::Battle(battle) = &run.phase else {
+                panic!()
+            };
+            assert_eq!(battle.fight.patience, remaining);
+            assert_eq!(battle.fight.player_state.combo, 0);
+            assert_eq!(battle.fight.cards_left, 3);
         }
     }
 

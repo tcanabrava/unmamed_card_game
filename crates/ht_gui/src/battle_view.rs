@@ -12,6 +12,7 @@ impl Plugin for BattlePlugin {
         app.add_plugins(BattleViewPlugin)
             .init_resource::<FightActions>()
             .init_resource::<crate::battle_feedback::BattlePlayback>()
+            .add_plugins(crate::battle_poses::ShowcasePlugin)
             .configure_sets(Update, BattleViewSystems.in_set(UiStage::Presentation))
             .add_systems(
                 Update,
@@ -39,7 +40,8 @@ impl Plugin for BattlePlugin {
             .add_systems(
                 Update,
                 describe_dialog
-                    .in_set(UiStage::Panels)
+                    .in_set(UiStage::Presentation)
+                    .after(crate::battle_feedback::present)
                     .before(BattleViewSystems),
             )
             .add_systems(
@@ -52,15 +54,25 @@ impl Plugin for BattlePlugin {
 }
 fn art(enemy: &str) -> (&'static str, &str) {
     let background = match enemy {
-        "landlord" => "housing",
-        "housing_office" => "office",
+        "jury" | "exam_proctor" | "thesis_supervisor" | "sabotaging_colleague" => "campus",
         "police" => "street",
-        "aggressive_drunk" | "expensive_waiter" => "cafe",
+        "landlord" => "housing",
+        "housing_office" | "shift_manager" => "office",
         "christmas_vendor" => "market",
-        _ => "campus",
+        "expensive_waiter" | "aggressive_drunk" => "cafe",
+        _ => "grund",
     };
     (background, enemy)
 }
+pub(crate) fn stage_top(state: &UiState) -> f32 {
+    if matches!(&state.game.phase, Phase::Encounter(e) if e.context == ht_core::game::Context::Practice)
+    {
+        40.
+    } else {
+        TOP
+    }
+}
+
 fn battle_stage(
     state: Res<UiState>,
     motion: Res<TravelMotion>,
@@ -77,11 +89,16 @@ fn battle_stage(
             _ => playback.enemy.as_deref(),
         }
     };
+    let top = if playback.busy() {
+        playback.top
+    } else {
+        stage_top(&state)
+    };
     let size = Vec2::new(
         (window.width() - RIGHT).max(0.),
-        (window.height() - TOP).max(0.),
+        (window.height() - top).max(0.),
     );
-    view.stage = enemy.map(|enemy| stage_for(enemy, TOP, size));
+    view.stage = enemy.map(|enemy| stage_for(enemy, top, size));
 }
 
 pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
@@ -91,12 +108,8 @@ pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
         player: "battle/characters/student.png".into(),
         opponent: format!("battle/characters/{character}.png"),
         background_ratio: 1672. / 941.,
-        player_ratio: 2. / 3.,
-        opponent_ratio: if enemy == "jury" {
-            1217. / 1293.
-        } else {
-            2. / 3.
-        },
+        player_ratio: 1.,
+        opponent_ratio: if enemy == "jury" { 1217. / 1293. } else { 1. },
         top,
         size,
     }
@@ -189,7 +202,9 @@ fn describe_dialog(
     presentation: Option<Res<Presentation>>,
     roller: Option<Res<DiceRoller>>,
 ) {
-    if let (Some(playback), Some(presentation), Some(roller)) = (playback, presentation, roller) {
+    if let (Some(playback), Some(presentation), Some(roller)) =
+        (playback.as_ref(), presentation, roller)
+    {
         if playback.waits_for_roll(&presentation, &roller) {
             return;
         }
@@ -198,14 +213,10 @@ fn describe_dialog(
     let Some(fonts) = fonts else {
         return;
     };
-    let Phase::Encounter(enc) = &state.game.phase else {
-        return;
-    };
     if motion.busy() {
         return;
     }
     let game = &state.game;
-    let enemy = &state.data.enemies[&enc.enemy];
     let translate = |message: UiText| {
         catalog
             .as_ref()
@@ -219,93 +230,45 @@ fn describe_dialog(
                 },
             )
     };
-    let line = |message: UiText, size, color, bold| DialogText {
-        text: translate(message),
-        size,
-        color,
-        bold,
-    };
-    let heading = vec![
-        line(
-            content("enemy", &enc.enemy, "name", &enemy.name),
-            24.,
-            BAD,
-            true,
-        ),
-        line(
-            msg("battle-enemy-status")
-                .arg("health", enc.resolve)
-                .arg("max", enemy.resolve)
-                .arg("shield", enc.enemy_state.shield)
-                .arg("power", enc.enemy_state.power)
-                .arg("growth", enc.enemy_state.growth),
-            15.,
-            TEXT,
-            true,
-        ),
-    ];
-    let mut intent_lines = vec![line(
-        msg("battle-enemy-response").arg("count", enc.enemy_plan.len()),
-        16.,
-        TEXT,
-        true,
-    )];
-    let mut temporary = 0;
-    for id in &enc.enemy_plan {
-        let card = &state.data.enemy_cards[id];
-        let effect = if card.battle.kind == ht_battle::CardKind::Attack {
-            msg("battle-plan-attack").arg(
-                "power",
-                card.battle.power + enc.enemy_state.power + temporary,
-            )
-        } else {
-            battle_card_text(card.battle)
-        };
-        if card.battle.kind == ht_battle::CardKind::WebSearch {
-            temporary += card.battle.power;
-        }
-        intent_lines.push(line(
-            msg("battle-plan-card")
-                .arg("card", content("intent", id, "name", &card.name))
-                .arg("effect", effect),
-            13.,
-            TEXT,
-            false,
+    if let Some(p) = playback.as_ref()
+        && let Some(clip) = p.motion.active()
+    {
+        let before = &clip.play.before;
+        let enemy = &state.data.enemies[&before.enemy];
+        view.0 = Some(fight_dialog(
+            before,
+            &p.motion.plan,
+            &state.data,
+            enemy.resolve,
+            translate(content("enemy", &before.enemy, "name", &enemy.name)),
+            Some(&p.motion),
+            &fonts,
+            Vec2::new(window.width(), window.height()),
+            p.top,
+            revision(&state),
+            vec![],
+            None,
+            translate,
         ));
+        return;
     }
-    let details = vec![
-        line(
-            msg("battle-player-status")
-                .arg("health", enc.patience)
-                .arg("max", state.data.config.battle_composure)
-                .arg("shield", enc.player_state.shield)
-                .arg("power", enc.player_state.power)
-                .arg("growth", enc.player_state.growth)
-                .arg("temporary", enc.player_state.temporary),
-            15.,
-            TEXT,
-            true,
-        ),
-        line(
-            if enc.rolled {
-                msg("battle-turn-budget")
-                    .arg("round", enc.round)
-                    .arg("count", enc.cards_left)
-            } else {
-                msg("battle-turn-roll").arg("round", enc.round)
-            },
-            14.,
-            GOLD,
-            true,
-        ),
-    ];
+    let Phase::Encounter(enc) = &game.phase else {
+        return;
+    };
+    let enemy = &state.data.enemies[&enc.enemy];
+    let top = stage_top(&state);
+    let primary = actions
+        .0
+        .iter()
+        .find(|a| matches!(a.command, FightCommand::Pass))
+        .map(|a| a.id);
     let controls = actions
         .0
         .iter()
         .filter_map(|action| {
             let default_label = match action.command {
                 FightCommand::Roll => {
-                    if enc.rolled {
+                    if enc.opening_locked {
                         return None;
                     }
                     msg("battle-roll-d4")
@@ -330,22 +293,219 @@ fn describe_dialog(
             })
         })
         .collect();
-    view.0 = Some(Dialog {
-        revision: revision(&state),
+    view.0 = Some(fight_dialog(
+        &enc.fight,
+        &enc.enemy_plan,
+        &state.data,
+        enemy.resolve,
+        translate(content("enemy", &enc.enemy, "name", &enemy.name)),
+        None,
+        &fonts,
+        Vec2::new(window.width(), window.height()),
+        top,
+        revision(&state),
+        controls,
+        primary,
+        translate,
+    ));
+}
+
+pub(crate) fn move_label(kind: ht_battle::CardKind) -> UiText {
+    use ht_battle::CardKind::*;
+    msg(match kind {
+        Attack => "battle-compact-strike",
+        Defense => "battle-compact-defense",
+        CashIn => "battle-compact-cash",
+        DoubleStrike => "battle-compact-double",
+        PowerTrip => "battle-compact-power",
+        WebSearch => "battle-compact-rush",
+        Expose => "battle-compact-expose",
+    })
+}
+
+pub(crate) fn fight_dialog(
+    live: &ht_battle::Fight,
+    plan: &[String],
+    data: &GameData,
+    max_enemy: i32,
+    name: String,
+    motion: Option<&crate::battle_feedback::Motion>,
+    fonts: &Fonts,
+    size: Vec2,
+    top: f32,
+    revision: u64,
+    mut controls: Vec<DialogControl>,
+    primary: Option<u32>,
+    tr: impl Fn(UiText) -> String,
+) -> Dialog {
+    use ht_battle::{CardKind, Side};
+    let active = motion.and_then(|m| m.active());
+    let frame = active.map(|a| a.frame());
+    let fight = frame.as_ref().unwrap_or(live);
+    let replying = active.is_some_and(|a| a.play.side == Side::Enemy);
+    if active.is_some() {
+        controls.clear();
+    }
+    let line = |text: String, size, color, bold| DialogText {
+        text,
+        size,
+        color,
+        bold,
+    };
+    let scale = (size.x / 1280.).clamp(0.78, 1.08);
+    let side = |name: String, hp, max_hp, m: &ht_battle::Modifiers| {
+        let heading = if size.x < 1100. {
+            format!("{name}  {hp}/{max_hp}")
+        } else {
+            format!("{name}    {hp} / {max_hp}")
+        };
+        let heading_size = (size.x / 1280.).clamp(0.69, 1.08) * 18.;
+        let mut lines = vec![line(heading, heading_size, TEXT, true)];
+        let stats = [
+            ("battle-compact-shield", m.shield),
+            ("battle-compact-chain", m.combo),
+            ("battle-compact-weak", m.weak),
+            ("battle-compact-boost", m.temporary),
+            ("battle-compact-grit", m.growth),
+            ("battle-compact-attack", m.power),
+        ]
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(key, n)| tr(msg(key).arg("n", n)))
+        .collect::<Vec<_>>();
+        if !stats.is_empty() {
+            lines.push(line(stats.join("   ·   "), 15. * scale, GOLD, true));
+        }
+        lines
+    };
+    let (plan, preview, index) = match motion {
+        Some(m) if replying => (
+            m.plan.as_slice(),
+            m.opening.as_ref().unwrap_or(fight),
+            m.completed,
+        ),
+        _ => (plan, fight, 0),
+    };
+    let mut footer = Vec::new();
+    let mut tokens = Vec::new();
+    let mut loss = 0;
+    for (i, (id, r)) in plan
+        .iter()
+        .zip(preview.forecast(plan.iter().map(|id| data.enemy_cards[id].battle)))
+        .enumerate()
+    {
+        let card = &data.enemy_cards[id];
+        let k = card.battle.kind;
+        let mut amount = card.battle.power.to_string();
+        if k.is_attack() {
+            amount = r
+                .hits
+                .iter()
+                .map(|h| (h.damage + h.blocked).to_string())
+                .collect::<Vec<_>>()
+                .join("+");
+        }
+        let label = if k == CardKind::Attack {
+            "✦".to_owned()
+        } else {
+            tr(move_label(k))
+        };
+        let prefix = if replying && index == i { "▶ " } else { "" };
+        tokens.push(if i < index {
+            "✓".to_owned()
+        } else {
+            format!("{prefix}{label} {amount}")
+        });
+        loss += r.damage;
+        let title = tr(content("intent", id, "name", &card.name));
+        let detail = if k.is_attack() {
+            format!("{label} {amount}")
+        } else {
+            tr(battle_card_text(card.battle))
+        };
+        footer.push(line(
+            format!("{title} · {detail}"),
+            13. * scale,
+            TEXT,
+            false,
+        ));
+    }
+    loss = (loss - (preview.patience - fight.patience)).max(0);
+    let max_hp = data.config.battle_composure;
+    let intent = vec![
+        line(
+            tr(msg("battle-compact-incoming")
+                .arg("round", fight.round)
+                .arg("loss", loss)),
+            16. * scale,
+            GOLD,
+            true,
+        ),
+        line(tokens.join("   ›   "), 15. * scale, TEXT, true),
+    ];
+    let budget = if replying {
+        tr(msg("battle-compact-reply"))
+    } else {
+        tr(msg("battle-compact-actions").arg("count", fight.cards_left))
+    };
+    let mut heading = side(name, fight.resolve, max_enemy, &fight.enemy_state);
+    if let Some(perk) = ht_core::message::battle_passive(fight.passive) {
+        heading.push(line(tr(perk), 14. * scale, TEXT, false));
+    }
+    Dialog {
+        revision,
         in_scene: true,
+        meters: Some([
+            fight.patience as f32 / max_hp as f32,
+            fight.resolve as f32 / max_enemy as f32,
+        ]),
+        scene: Some(ht_battle_view::SceneHud {
+            projected_loss: loss as f32 / max_hp as f32,
+            actions: fight.cards_left,
+            budget,
+            primary,
+            caption: active.map(|a| {
+                let finisher = a.finisher().filter(|_| {
+                    a.first_damage_index().is_some_and(|i| {
+                        a.elapsed
+                            >= crate::battle_feedback::CONTACT
+                                + i as f32 * crate::battle_feedback::SECOND
+                    })
+                });
+                line(
+                    finisher.map_or_else(|| a.name.clone(), |key| tr(msg(key))),
+                    if finisher.is_some() {
+                        22. * scale
+                    } else {
+                        18. * scale
+                    },
+                    if replying {
+                        Color::srgb(1., 0.6, 0.5)
+                    } else {
+                        GOLD
+                    },
+                    true,
+                )
+            }),
+        }),
         left: 16.,
-        top: TOP + 20.,
-        width: (window.width() - 32.).max(120.),
-        max_height: (window.height() - TOP - CARD_PEEK - 40.).max(120.),
+        top: top + 16.,
+        width: (size.x - 32.).max(120.),
+        max_height: (size.y - top - combat_height(size) - 36.).max(120.),
         regular: fonts.regular.clone(),
         bold: fonts.bold.clone(),
-        accent: palette(&game.season().id).accent,
+        accent: GOLD,
         heading,
-        intent: intent_lines,
-        details,
+        details: side(
+            tr(msg("battle-compact-student")),
+            fight.patience,
+            max_hp,
+            &fight.player_state,
+        ),
+        intent,
         controls,
-        footer: vec![],
-    });
+        footer,
+    }
 }
 
 #[cfg(test)]

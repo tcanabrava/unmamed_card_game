@@ -110,19 +110,23 @@ core-travel-mode-error-before-travelling = Choose travel mode before travelling.
 core-travel-mode-error-no-transit = No cached transit connections for this map.
 
 discourse-hit = { $damage } composure lost · { $blocked } blocked
-discourse-shield = Defense +{ $power } · lasts through the next opposing turn
-discourse-growth = Power-Trip +{ $power } attack power each round, starting next round
-discourse-search = Web Search +{ $power } attack power this turn
+discourse-shield = Shield +{ $power } · Next strike +1 this turn
+discourse-growth = Grit +{ $power } attack each future round
+discourse-search = Rush +{ $power } attack this turn
 discourse-roll = D4: you may play { $count } cards this turn
-discourse-separate-cards = Play each card separately. Each costs one of your D4 allowance.
-discourse-roll-first = Roll your D4 first. If you have used your allowance, end your turn.
+discourse-separate-cards = Play each card separately for one action.
+discourse-roll-first = No actions left. End your turn.
 discourse-enemy-plan = The opponent is preparing { $count } cards. Defend before ending your turn.
 
 discourse-card-label = { $name } · { $kind } { $power }
 discourse-kind-attack = Attack
-discourse-kind-defense = Defense
-discourse-kind-power-trip = Power-Trip
-discourse-kind-web-search = Web Search
+discourse-kind-defense = Guard
+discourse-kind-power-trip = Grit
+discourse-kind-web-search = Rush
 
 discourse-you = You
 discourse-play = { $actor }: { $card } · { $effect }
+discourse-kind-expose = Expose
+discourse-expose = Next opposing hit −{ $power } · Next strike +2 this turn
+discourse-kind-double = Double strike ×2 at
+discourse-kind-cash = Cash in all shield plus

@@ -46,7 +46,7 @@ pub fn step(game: &mut Game, rng: &mut Rng) -> bool {
             game.choose_option(choice)
         }
         Phase::Encounter(enc) => {
-            if !enc.rolled {
+            if !enc.opening_locked && rng.chance(25) {
                 game.encounter_roll()
             } else if rng.chance(5) {
                 game.encounter_flee()

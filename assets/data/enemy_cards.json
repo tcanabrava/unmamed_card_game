@@ -1,16 +1,16 @@
 [
   {
     "id": "you_are_late",
-    "name": "You Are Late",
+    "name": "Deduct Seven Minutes of Life",
     "text": "Class started at 8:00. It's 8:07. The bus said 7:52.",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "double_strike",
+      "power": 1
     }
   },
   {
     "id": "attendance_mandatory",
-    "name": "Attendance Is Mandatory",
+    "name": "Make Dawn Compulsory",
     "text": "Including the 7:45 lecture in Belval. You live in the city.",
     "battle": {
       "kind": "power_trip",
@@ -19,52 +19,52 @@
   },
   {
     "id": "read_my_book",
-    "name": "Read My Book",
+    "name": "Prescribe My €45 Memoir",
     "text": "The required textbook is the professor's own. €45. No PDF.",
+    "battle": {
+      "kind": "attack",
+      "power": 4
+    }
+  },
+  {
+    "id": "steal_credit",
+    "name": "Nationalise Your Slides",
+    "text": "\"As I said in my slides...\" They were your slides.",
     "battle": {
       "kind": "attack",
       "power": 3
     }
   },
   {
-    "id": "steal_credit",
-    "name": "Steals Your Slides",
-    "text": "\"As I said in my slides...\" They were your slides.",
-    "battle": {
-      "kind": "attack",
-      "power": 2
-    }
-  },
-  {
     "id": "skip_meeting",
-    "name": "Meeting Moved Without Telling You",
+    "name": "Move the Meeting to Yesterday",
     "text": "It's now at 7 a.m. in Kirchberg. It was in the WhatsApp group you're not in.",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "web_search",
+      "power": 1
     }
   },
   {
     "id": "group_ignores_you",
-    "name": "The Group Ignores You",
+    "name": "Mute the Working Class",
     "text": "They're speaking Luxembourgish now. They weren't before.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "three_months_deposit",
-    "name": "Three Months' Deposit",
+    "name": "Demand Three Kidneys Up Front",
     "text": "Plus agency fee. Plus a bank guarantee. Plus a kidney. You do the maths in your head and feel very small.",
     "battle": {
-      "kind": "attack",
-      "power": 2
+      "kind": "cash_in",
+      "power": 3
     }
   },
   {
     "id": "only_luxembourgish",
-    "name": "Preferably Luxembourgish-Speaking Tenant",
+    "name": "Hide Behind Fluent Moien",
     "text": "\"It's not discrimination. It's a preference.\"",
     "battle": {
       "kind": "defense",
@@ -73,34 +73,34 @@
   },
   {
     "id": "forty_in_the_queue",
-    "name": "Forty People at the Viewing",
+    "name": "Auction the Broom Cupboard",
     "text": "Fifteen square metres. One window. Forty applicants. Two of them are bankers.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
     "id": "missing_document",
-    "name": "Missing Document",
+    "name": "Lose Your Birth Certificate",
     "text": "You need a certificat de résidence. To get one, you need a residence.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "come_back_monday",
-    "name": "Come Back Monday",
+    "name": "Declare Monday a Moving Target",
     "text": "Monday is a public holiday.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
     "id": "waiting_list",
-    "name": "The Waiting List",
+    "name": "Wait for a Tenant to Die",
     "text": "You are number 412. Graduation is in 9 months.",
     "battle": {
       "kind": "power_trip",
@@ -109,7 +109,7 @@
   },
   {
     "id": "papers_please",
-    "name": "Papers, Please",
+    "name": "Demand ID for the ID",
     "text": "Your residence permit is 'in process'. It has been in process since March.",
     "battle": {
       "kind": "defense",
@@ -118,25 +118,25 @@
   },
   {
     "id": "fine_for_loitering",
-    "name": "Fine for Loitering",
+    "name": "Fine You for Standing Still",
     "text": "Sitting on a bench is loitering if you look poor.",
-    "battle": {
-      "kind": "attack",
-      "power": 2
-    }
-  },
-  {
-    "id": "you_match_a_description",
-    "name": "You Match a Description",
-    "text": "The description: 'young, foreign, tired'.",
     "battle": {
       "kind": "attack",
       "power": 3
     }
   },
   {
+    "id": "you_match_a_description",
+    "name": "Profile the Backpack",
+    "text": "The description: 'young, foreign, tired'.",
+    "battle": {
+      "kind": "expose",
+      "power": 2
+    }
+  },
+  {
     "id": "spilled_cremant",
-    "name": "Spilled Crémant on You",
+    "name": "Bill You for Spilled Crémant",
     "text": "Your only nice shirt now smells of sparkling wine.",
     "battle": {
       "kind": "attack",
@@ -145,7 +145,7 @@
   },
   {
     "id": "wants_to_fight",
-    "name": "Wants to Fight About Football",
+    "name": "Settle It Behind the Tram",
     "text": "You don't even know which team. That's worse.",
     "battle": {
       "kind": "attack",
@@ -154,7 +154,7 @@
   },
   {
     "id": "bread_is_extra",
-    "name": "Bread Is Extra",
+    "name": "Charge Per Breadcrumb",
     "text": "So is water. So is the chair.",
     "battle": {
       "kind": "attack",
@@ -163,16 +163,16 @@
   },
   {
     "id": "mandatory_tip",
-    "name": "'Service Not Included'",
+    "name": "Tip Myself Generously",
     "text": "The waiter stands next to the card machine and stares.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
     "id": "call_the_manager",
-    "name": "Calls the Manager",
+    "name": "Summon Middle Management",
     "text": "The manager is the waiter's cousin. Also the owner.",
     "battle": {
       "kind": "attack",
@@ -181,16 +181,16 @@
   },
   {
     "id": "phones_in_the_box",
-    "name": "Phones in the Box",
+    "name": "Confiscate External Brains",
     "text": "Your phone, your calculator, your dignity. In the box.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
     "id": "silence_please",
-    "name": "Silence, Please",
+    "name": "Weaponise the Shush",
     "text": "You sneezed. That counts as cheating now.",
     "battle": {
       "kind": "defense",
@@ -199,16 +199,16 @@
   },
   {
     "id": "expired_student_card",
-    "name": "Your Card Expired Yesterday",
+    "name": "Expire Your Identity",
     "text": "No card, no exam. The office opens after the exam.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "gluhwein_price",
-    "name": "Glühwein: €6, Cup Deposit: €3",
+    "name": "Mortgage the Mulled Wine",
     "text": "The cup has a reindeer on it. You will keep it. Everyone keeps it.",
     "battle": {
       "kind": "attack",
@@ -217,34 +217,34 @@
   },
   {
     "id": "tourist_crowd",
-    "name": "Tourist Crowd",
+    "name": "Release the Tour Buses",
     "text": "Four busloads from Trier, all stopping exactly in front of you.",
     "battle": {
-      "kind": "attack",
+      "kind": "defense",
       "power": 2
     }
   },
   {
     "id": "rewrite_chapter",
-    "name": "Rewrite Chapter Two",
+    "name": "Amputate Chapter Two",
     "text": "\"It's good, but it should be a different chapter.\"",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 4
     }
   },
   {
     "id": "im_on_sabbatical",
-    "name": "I'm on Sabbatical",
+    "name": "Vanish on Full Salary",
     "text": "Automatic reply from a beach. Back in October. Your defence is in June.",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 4
     }
   },
   {
     "id": "cite_my_paper",
-    "name": "Cite My Paper",
+    "name": "Cite Me or Perish",
     "text": "Seven times. In the introduction.",
     "battle": {
       "kind": "web_search",
@@ -253,7 +253,7 @@
   },
   {
     "id": "bank_guarantor",
-    "name": "A Guarantor with a Local Salary",
+    "name": "Demand a Solvent Ancestor",
     "text": "Your scholarship is real. They would prefer somebody else's payslip.",
     "battle": {
       "kind": "power_trip",
@@ -262,25 +262,25 @@
   },
   {
     "id": "damp_is_normal",
-    "name": "It Is Just the Weather",
+    "name": "Classify Mould as a Flatmate",
     "text": "The wall is wet. The window is open. Somehow this is your responsibility.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "renewal_pending",
-    "name": "Still Waiting for the Renewal",
+    "name": "Hold the Lease Hostage",
     "text": "The permit needs the address. The address needs the permit.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
     "id": "wrong_form",
-    "name": "The Other Version of the Form",
+    "name": "Reject the Shade of Blue",
     "text": "Same title. A slightly different box in the bottom corner.",
     "battle": {
       "kind": "defense",
@@ -289,7 +289,7 @@
   },
   {
     "id": "deadline_changed",
-    "name": "The Deadline Was Yesterday",
+    "name": "Backdate the Deadline",
     "text": "It moved forward in a message sent to everyone except you.",
     "battle": {
       "kind": "attack",
@@ -298,16 +298,16 @@
   },
   {
     "id": "attachment_missing",
-    "name": "I Cannot See the Attachment",
+    "name": "Forget the Attachment",
     "text": "It is attached to the email they have just replied to.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "scope_creep",
-    "name": "Just One More Experiment",
+    "name": "Add a Second Thesis",
     "text": "It would make a lovely second thesis. You are still writing the first.",
     "battle": {
       "kind": "power_trip",
@@ -316,7 +316,7 @@
   },
   {
     "id": "unannounced_quiz",
-    "name": "A Short Unannounced Quiz",
+    "name": "Ambush the Sleep-Deprived",
     "text": "Only ten minutes. It is worth rather more than ten minutes.",
     "battle": {
       "kind": "web_search",
@@ -325,16 +325,16 @@
   },
   {
     "id": "broken_projector",
-    "name": "The Projector Is Not Working",
+    "name": "Grade the Broken Projector",
     "text": "Your slides are ready. The blue screen is having its own presentation.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "printer_jam",
-    "name": "The Printer Ate the Last Page",
+    "name": "Feed the Printer Your Future",
     "text": "You can see one corner. Pulling makes the noise worse.",
     "battle": {
       "kind": "attack",
@@ -343,16 +343,16 @@
   },
   {
     "id": "menu_mismatch",
-    "name": "That Price Was for Lunch",
+    "name": "Reprice Lunch Mid-Bite",
     "text": "The menu outside did not mention that lunch ended seven minutes ago.",
     "battle": {
-      "kind": "attack",
+      "kind": "expose",
       "power": 2
     }
   },
   {
     "id": "unsolicited_debate",
-    "name": "Let Me Tell You About Your Country",
+    "name": "Explain the Economy at Volume",
     "text": "They have never been. This has not slowed them down.",
     "battle": {
       "kind": "web_search",
@@ -361,7 +361,7 @@
   },
   {
     "id": "measured_reply",
-    "name": "Measured Reply",
+    "name": "Deliver a Cheap Shot",
     "text": "An argument that keeps the pressure on.",
     "battle": {
       "kind": "attack",
@@ -370,8 +370,8 @@
   },
   {
     "id": "firm_reply",
-    "name": "Firm Reply",
-    "text": "A forceful argument, stated without hesitation.",
+    "name": "CC the Dean and Your Mum",
+    "text": "You are a legal adult until you ask for credit.",
     "battle": {
       "kind": "attack",
       "power": 3
@@ -379,11 +379,83 @@
   },
   {
     "id": "overwhelming_case",
-    "name": "Overwhelming Case",
+    "name": "Fail You With Distinction",
     "text": "A well prepared argument with little room to evade.",
     "battle": {
       "kind": "attack",
       "power": 4
+    }
+  },
+  {
+    "id": "rent_vote",
+    "name": "Vote Down Your Bedroom",
+    "text": "The spare room has been rezoned as a parking space.",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    }
+  },
+  {
+    "id": "subcommittee",
+    "name": "Bury It in Committee",
+    "text": "The motion to discuss your motion carries.",
+    "battle": {
+      "kind": "defense",
+      "power": 3
+    }
+  },
+  {
+    "id": "means_test",
+    "name": "Means-Test Your Sandwich",
+    "text": "That slice of cheese puts you above the threshold.",
+    "battle": {
+      "kind": "expose",
+      "power": 2
+    }
+  },
+  {
+    "id": "campaign",
+    "name": "Campaign on Your Misery",
+    "text": "Each eviction is another photo opportunity.",
+    "battle": {
+      "kind": "power_trip",
+      "power": 1
+    }
+  },
+  {
+    "id": "unpaid_trial",
+    "name": "Extend the Unpaid Trial",
+    "text": "Congratulations on six months of potential.",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    }
+  },
+  {
+    "id": "clock_out",
+    "name": "Clock You Out at Noon",
+    "text": "The till says you went home. Your feet disagree.",
+    "battle": {
+      "kind": "double_strike",
+      "power": 1
+    }
+  },
+  {
+    "id": "family",
+    "name": "Call This Place a Family",
+    "text": "Families work weekends for free.",
+    "battle": {
+      "kind": "web_search",
+      "power": 2
+    }
+  },
+  {
+    "id": "zero_hours",
+    "name": "Cancel Tomorrow’s Shift",
+    "text": "You wanted flexibility.",
+    "battle": {
+      "kind": "expose",
+      "power": 1
     }
   }
 ]

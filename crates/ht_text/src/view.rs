@@ -82,9 +82,10 @@ pub(crate) fn show_map(game: &Game) {
 pub(crate) fn print_help() {
     println!(
         "Each round: roll the bus (1d6 stops), travel, then act at the node.\n\
-         Battles: roll D4 for your card allowance, then play cards one at a time.\n\
-         Attack lowers composure; Defense absorbs damage through the enemy turn.\n\
-         Power-Trip adds attack power each round; Web Search boosts this turn.\n\
+         Play three cards per turn. Before the first play, 'r' risks your three actions on a D4.\n\
+         Guard adds shield and +1 to your next hit this turn. Expose weakens their next hit and adds +2 to yours this turn.\n\
+         Cash In spends all shield as damage. Double Strike applies Rush and Grit twice.\n\
+         Grit adds attack power each future round. Rush boosts all hits this turn.\n\
          Read the enemy response, then end your turn with 'p'.\n\
          Commands anywhere: 'm' map, 'h' hand with details, 'help', 'q' quit."
     );

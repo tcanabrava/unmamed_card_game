@@ -48,6 +48,25 @@ pub struct Stage {
     pub top: f32,
     pub size: Vec2,
 }
+impl Stage {
+    pub fn ground_offset(&self) -> f32 {
+        // Leave the bottom row of controls clear even at the minimum hand height.
+        (self.size.y * 0.30).max(225.).min(self.size.y * 0.37)
+    }
+    pub fn actor_height(&self, ratio: f32) -> f32 {
+        (self.size.y * 0.42).min(self.size.x * 0.32 / ratio)
+    }
+    /// Attachment points for projectiles in stage-local pixels.
+    pub fn casting_points(&self) -> [Vec2; 2] {
+        let ground = self.size.y - self.ground_offset();
+        let left = self.actor_height(self.player_ratio);
+        let right = self.actor_height(self.opponent_ratio);
+        [
+            Vec2::new(self.size.x * 0.19 + left * 0.34, ground - left * 0.66),
+            Vec2::new(self.size.x * 0.81 - right * 0.34, ground - right * 0.66),
+        ]
+    }
+}
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BattleViewSystems;
 pub struct BattleViewPlugin;
@@ -61,6 +80,9 @@ impl Plugin for BattleViewPlugin {
 }
 #[derive(Component)]
 struct BattleStage;
+
+#[derive(Component)]
+pub struct BattleBackdrop;
 fn render(
     mut commands: Commands,
     view: Res<BattleView>,
@@ -104,8 +126,10 @@ fn render(
         .with_children(|root| {
             root.spawn((
                 Pickable::IGNORE,
+                BattleBackdrop,
                 ImageNode {
                     image: assets.load(background.clone()),
+                    color: Color::srgb(0.86, 0.84, 0.92),
                     image_mode: NodeImageMode::Stretch,
                     ..default()
                 },
@@ -118,31 +142,50 @@ fn render(
                     ..default()
                 },
             ));
-            for (actor, file, ratio, left, right, width, bottom) in [
-                (Combatant::Player, stage.player.as_str(), stage.player_ratio, Val::Px(25.), Val::Auto, 230., 75.),
-                (Combatant::Opponent, character.as_str(), stage.opponent_ratio, Val::Auto, Val::Px(25.), 310., 155.),
+            let bottom = stage.ground_offset();
+            for (actor, file, ratio, fraction) in [
+                (
+                    Combatant::Player,
+                    stage.player.as_str(),
+                    stage.player_ratio,
+                    0.19,
+                ),
+                (
+                    Combatant::Opponent,
+                    character.as_str(),
+                    stage.opponent_ratio,
+                    0.81,
+                ),
             ] {
-                let height = (width / ratio).min(area.y * 0.58);
+                let height = stage.actor_height(ratio);
+                let x = area.x * fraction;
+                let left = Val::Px(x - height * ratio / 2.);
                 let index = if actor == Combatant::Player { 0 } else { 1 };
-                anchors.0[index] = Vec2::new(
-                    if index == 0 {
-                        25. + height * ratio / 2.
-                    } else {
-                        area.x - 25. - height * ratio / 2.
+                anchors.0[index] = Vec2::new(x, stage.top + area.y - bottom - height * 0.7);
+                root.spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left,
+                        bottom: Val::Px(bottom + height * 0.011),
+                        width: Val::Px(height * ratio),
+                        height: Val::Px(height * 0.075),
+                        border_radius: BorderRadius::MAX,
+                        ..default()
                     },
-                    stage.top + area.y - bottom - height * 0.7,
-                );
+                    BackgroundColor(Color::srgba(0.035, 0.02, 0.09, 0.65)),
+                ));
                 root.spawn((
                     actor,
                     Pickable::IGNORE,
                     MaterialNode(materials.add(HitFlashMaterial {
                         image: assets.load(file.to_owned()),
                         color: Vec4::ZERO,
+                        region: Vec4::new(0., 0., 1., 1.),
                     })),
                     Node {
                         position_type: PositionType::Absolute,
                         left,
-                        right,
                         bottom: Val::Px(bottom),
                         width: Val::Px(height * ratio),
                         height: Val::Px(height),

@@ -36,10 +36,14 @@ pub(super) fn render(
     fonts: Res<RouteFonts>,
     roots: Query<Entity, With<Layout>>,
     mut drawn: Local<Option<(u64, Vec2)>>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
     window: Single<&Window>,
     poses: Res<ht_cards_view::animation::CardPoses>,
 ) {
     let size = Vec2::new(window.width(), window.height());
+    if playback.busy() {
+        return;
+    }
     let key = (session.revision, size);
     if *drawn == Some(key) {
         return;
@@ -394,7 +398,7 @@ fn choice(
                         }
                     },
                     |face| {
-                        crate::cards::combat_face(face, &fonts, card_data, battle, |body| {
+                        crate::cards::combat_face(face, &fonts, card_data, battle, None, |body| {
                             ui.label(
                                 body,
                                 &card_data.text,

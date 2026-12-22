@@ -262,10 +262,11 @@ impl GameSnapshot {
                 if e.cards_left > 4
                     || !(1..=4).contains(&e.enemy_cards_left)
                     || e.round == 0
-                    || (!e.rolled && e.cards_left != 0)
+                    || (!e.opening_locked && (e.round != 1 || e.cards_left != 3))
+                    || (e.round > 1 && e.cards_left > 3)
                     || e.enemy_plan.len() > e.enemy_cards_left as usize
                     || [&e.player_state, &e.enemy_state].iter().any(|s| {
-                        [s.shield, s.power, s.growth, s.temporary]
+                        [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
                             .iter()
                             .any(|v| !(0..=10_000).contains(v))
                     })

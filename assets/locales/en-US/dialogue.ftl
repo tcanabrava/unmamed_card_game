@@ -46,9 +46,9 @@ moment-3-speaker = Your first encounter
 moment-3-title = Choose your words.
 moment-3-body = { $enemy } isn’t letting this go.
     
-    Both sides have decks. Roll D4 to see how many cards you can play. Click a card to read it, then click again to play it.
+    You get three actions each round. Before your first card only, you can gamble those three on a D4 (1–4). Click a card to read it, then click again to play it.
     
-    Attack lowers composure. Defense blocks damage. Power-Trip builds attack power each round; Web Search boosts this turn. Read their planned cards before ending your turn. Flee returns you to the previous place.
+    Guard blocks damage and adds 1 to your next hit this turn. Expose weakens their next attack and adds 2 to yours this turn. Stack both before a strike for +3. Watch their plan. They can do it too. Flee returns you to the previous place.
 moment-3-action = Hear them out
 moment-4-speaker = The dissertation defence
 moment-4-title = Your name is called.

@@ -291,10 +291,18 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         )?;
         writeln!(
             self.output,
-            "Enemy reply · {} damage before shield",
+            "Enemy reply · {} damage after shield",
             battle.incoming_damage(&run.data)
         )?;
-        if !fight.rolled {
+        writeln!(
+            self.output,
+            "Next strike bonus +{} · weakened by {}",
+            fight.player_state.combo, fight.player_state.weak
+        )?;
+        if let Some(perk) = ht_core::message::battle_passive(fight.passive) {
+            writeln!(self.output, "{}", perk.english())?;
+        }
+        {
             writeln!(self.output, "Incoming moves")?;
             for id in &battle.intents {
                 let intent = &run.data.enemy_cards[id];
@@ -305,7 +313,6 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
                     card_text(intent.battle)
                 )?;
             }
-            return Ok(());
         }
         writeln!(self.output, "{} card plays left", fight.cards_left)?;
         for (index, id) in battle.hand.iter().enumerate() {
@@ -324,18 +331,19 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         let Phase::Battle(battle) = &run.phase else {
             unreachable!()
         };
-        if !battle.fight.rolled {
-            match self.prompt("[Enter] Roll a D4")?.as_deref() {
-                Some("") => run.roll().expect("the player has not rolled this round"),
-                Some(_) => writeln!(self.output, "Press Enter to roll for your card allowance.")?,
-                None => return Ok(false),
-            }
-            return Ok(true);
-        }
-        let Some(choice) = self.prompt("Card number / [Enter] End turn")? else {
+        let prompt = if battle.fight.opening_locked {
+            "Card number / [Enter] End turn"
+        } else {
+            "Play a card or [r] replace 3 actions with D4 (1–4) / [Enter] End turn"
+        };
+        let Some(choice) = self.prompt(prompt)? else {
             return Ok(false);
         };
-        if choice.is_empty() {
+        if choice == "r" {
+            if let Err(error) = run.roll() {
+                writeln!(self.output, "{error}")?;
+            }
+        } else if choice.is_empty() {
             run.pass();
         } else if let Some(index) = number(&choice) {
             match run.play_card(index) {
@@ -362,8 +370,11 @@ fn number(answer: &str) -> Option<usize> {
 
 fn card_text(card: Card) -> String {
     let kind = match card.kind {
+        CardKind::CashIn => "damage plus all spent shield",
+        CardKind::DoubleStrike => "damage twice",
         CardKind::Attack => "damage",
-        CardKind::Defense => "shield",
+        CardKind::Defense => "shield, next strike +1 this turn",
+        CardKind::Expose => "weakness on next enemy attack, next strike +2 this turn",
         CardKind::PowerTrip => "attack per future round",
         CardKind::WebSearch => "attack this turn",
     };

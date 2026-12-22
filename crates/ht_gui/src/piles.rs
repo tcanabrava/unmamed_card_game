@@ -119,6 +119,9 @@ pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state:
                 27.,
                 if left { TEXT } else { INK },
             ));
+            if matches!(state.game.phase, Phase::Encounter(_)) {
+                return;
+            }
             stack.spawn(text(
                 fonts,
                 match pile {

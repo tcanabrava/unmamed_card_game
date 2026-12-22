@@ -3204,6 +3204,7 @@ name = "ht_battle_view"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "ht_gui",
  "naga",
  "serde",
  "serde_json",

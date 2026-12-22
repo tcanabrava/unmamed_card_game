@@ -57,6 +57,8 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             study_selection: 0,
         })
         .init_resource::<map::Journey>()
+        .init_resource::<crate::battle_feedback::BattlePlayback>()
+        .add_plugins(crate::battle_poses::ShowcasePlugin)
         .init_resource::<ht_cards_view::animation::CardPoses>()
         .add_systems(
             Update,
@@ -89,6 +91,10 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
                     .chain()
                     .after(map::click)
                     .before(MapViewSystems::DriveCamera),
+                battle::advance
+                    .after(input)
+                    .before(ui::render)
+                    .before(battle::describe),
                 (ui::render, battle::describe)
                     .after(map::click)
                     .before(BattleViewSystems),
@@ -225,10 +231,10 @@ impl Session {
                         self.study_selection = 0;
                         true
                     }
-                    (Phase::Battle(battle), Action::Roll) if !battle.fight.rolled => {
+                    (Phase::Battle(battle), Action::Roll) if !battle.fight.opening_locked => {
                         run.roll().is_ok()
                     }
-                    (Phase::Battle(battle), Action::Pass) if battle.fight.rolled => {
+                    (Phase::Battle(_), Action::Pass) => {
                         run.pass();
                         true
                     }
@@ -237,7 +243,10 @@ impl Session {
                         if played
                             && matches!(&run.phase, Phase::Battle(next) if next.fight.cards_left == 0)
                         {
+                            let mut player = std::mem::take(&mut run.last_plays);
                             run.pass();
+                            player.append(&mut run.last_plays);
+                            run.last_plays = player;
                         }
                         played
                     }
@@ -288,6 +297,7 @@ fn input(
     keys: Res<ButtonInput<KeyCode>>,
     mut battle: MessageReader<BattleAction>,
     mut dice: ResMut<DiceRoller>,
+    mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
 ) {
     let mut action = None;
     for (state, mut border) in &mut hover {
@@ -335,20 +345,22 @@ fn input(
     if action.is_none() {
         action = match session.play().map(|run| &run.phase) {
             Some(Phase::Travel) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Rest),
-            Some(Phase::Battle(battle)) if keys.just_pressed(KeyCode::Enter) => {
-                Some(if battle.fight.rolled {
-                    Action::Pass
-                } else {
-                    Action::Roll
-                })
-            }
+            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::Enter) => Some(Action::Pass),
+            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Roll),
             _ => None,
         };
     }
-    if let Some(action) = action.filter(|_| !journey.busy()) {
+    if let Some(action) = action.filter(|_| !journey.busy() && !playback.busy() && !dice.busy()) {
         let previous = session.revision;
         session.apply(action);
         if session.revision != previous {
+            if matches!(action, Action::Pass | Action::Card(_))
+                && let Screen::Play(run) = &mut session.screen
+            {
+                for (name, play) in run.last_plays.drain(..) {
+                    playback.motion.push(name, play);
+                }
+            }
             if matches!(action, Action::Roll)
                 && let Some(Phase::Battle(battle)) = session.play().map(|run| &run.phase)
             {
@@ -367,6 +379,44 @@ fn input(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn automatic_pass_keeps_the_final_card_before_the_reply() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut run = Run::new(data.clone(), &ROUTES[0], Nationality::Avelune, 42).unwrap();
+        run.visited = 1;
+        run.advance();
+        let Phase::Battle(battle) = &mut run.phase else {
+            panic!("expected the café mini-job")
+        };
+        battle.fight.cards_left = 1;
+        battle.fight.resolve = 20;
+        let mut session = Session {
+            data,
+            seed: 42,
+            screen: Screen::Play(Box::new(run)),
+            country: Nationality::Avelune,
+            revision: 1,
+            recent: Vec::new(),
+            study_selection: 0,
+        };
+        session.apply(Action::Card(0));
+        let plays = &session.play().unwrap().last_plays;
+        assert!(plays.len() > 1);
+        assert_eq!(plays[0].1.side, ht_battle::Side::Player);
+        assert!(
+            plays[1..]
+                .iter()
+                .all(|(_, play)| play.side == ht_battle::Side::Enemy)
+        );
+        assert_eq!(plays[0].1.after.resolve, plays[1].1.before.resolve);
+        assert_eq!(
+            plays[0].1.after.player_state.shield,
+            plays[1].1.before.player_state.shield
+        );
+    }
 
     #[test]
     fn shared_first_stop_keeps_both_authored_continuations_available() {

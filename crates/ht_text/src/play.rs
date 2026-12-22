@@ -69,9 +69,12 @@ pub(crate) fn play(game: &mut Game) {
                     enemy.name, enc.resolve, enc.patience
                 );
                 println!(
-                    "Round {} · {} card plays left · rolled: {}",
-                    enc.round, enc.cards_left, enc.rolled
+                    "Round {} · {} card plays left · opening locked: {}",
+                    enc.round, enc.cards_left, enc.opening_locked
                 );
+                if let Some(perk) = ht_core::message::battle_passive(enc.passive) {
+                    println!("{}", perk.english());
+                }
                 for id in &enc.enemy_plan {
                     let c = &game.data.enemy_cards[id];
                     println!(
@@ -81,7 +84,26 @@ pub(crate) fn play(game: &mut Game) {
                 }
                 println!("{}", game.status());
                 show_hand(game);
-                prompt("[r]oll D4, card number, [p] end turn, [f]lee")
+                println!(
+                    "Shield {} · bonus +{} · next hit +{} · weakened by {} · incoming {} after shield",
+                    enc.player_state.shield,
+                    enc.player_state.power + enc.player_state.temporary,
+                    enc.player_state.combo,
+                    enc.player_state.weak,
+                    enc.incoming_damage(
+                        enc.enemy_plan
+                            .iter()
+                            .map(|id| game.data.enemy_cards[id].battle)
+                    )
+                );
+                println!(
+                    "Guard adds 1 and Expose adds 2 to your next hit this turn. Expose also weakens their next attack."
+                );
+                prompt(if enc.opening_locked {
+                    "Card number, [p] end turn, [f]lee"
+                } else {
+                    "Card number, [r] replace 3 actions with 1–4, [p] end turn, [f]lee"
+                })
             }
             Phase::Draft { choices } => {
                 for (i, c) in choices.iter().enumerate() {

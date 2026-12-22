@@ -81,6 +81,7 @@ mod tests {
 
 #[derive(Component)]
 pub struct CardExit {
+    pub destination: Option<Vec2>,
     pub elapsed: f32,
     pub left: f32,
     pub top: f32,
@@ -93,10 +94,19 @@ pub fn animate_departing_cards(
 ) {
     for (entity, mut exit, mut node, mut transform) in &mut cards {
         exit.elapsed += time.delta_secs();
-        let t = (exit.elapsed / 0.4).min(1.);
+        let t = (exit.elapsed
+            / if exit.destination.is_some() {
+                0.16
+            } else {
+                0.4
+            })
+        .min(1.);
         let ease = t * t * (3. - 2. * t);
-        node.left = Val::Px(exit.left + ease * 180.);
-        node.top = Val::Px(exit.top + ease * 240.);
+        let start = Vec2::new(exit.left, exit.top);
+        let to = exit.destination.unwrap_or(start + Vec2::new(180., 240.));
+        let position = start.lerp(to, ease);
+        node.left = Val::Px(position.x);
+        node.top = Val::Px(position.y);
         transform.translation = exit.transform.translation;
         transform.rotation = exit.transform.rotation.slerp(Rot2::degrees(30.), ease);
         transform.scale = exit.transform.scale.lerp(Vec2::splat(0.15), ease);

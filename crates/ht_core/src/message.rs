@@ -60,6 +60,18 @@ impl From<&Message> for Message {
         value.clone()
     }
 }
+pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
+    use ht_battle::Passive;
+    Some(msg(match passive {
+        Passive::None => return None,
+        Passive::Tenure => "battle-passive-tenure",
+        Passive::Deposit => "battle-passive-deposit",
+        Passive::RedTape => "battle-passive-red-tape",
+        Passive::Overtime => "battle-passive-overtime",
+        Passive::Surcharge => "battle-passive-surcharge",
+    }))
+}
+
 pub fn msg(id: impl Into<String>) -> Message {
     Message::Message {
         id: id.into(),

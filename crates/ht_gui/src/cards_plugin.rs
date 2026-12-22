@@ -15,7 +15,10 @@ impl Plugin for CardsPlugin {
             .add_systems(Update, render_pile_browser.in_set(UiStage::Dialogs))
             .add_systems(
                 Update,
-                rebuild_hand.in_set(UiStage::Panels).after(rebuild_ui),
+                rebuild_hand
+                    .in_set(UiStage::Panels)
+                    .after(rebuild_ui)
+                    .after(crate::battle_feedback::capture),
             )
             .add_systems(
                 Update,
@@ -35,10 +38,15 @@ fn rebuild_hand(
     window: Single<&Window>,
     roots: Query<Entity, With<HandRoot>>,
     mut previous: Local<String>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
 ) {
     let Some(fonts) = fonts else {
         return;
     };
+    // Keep the current hand until the reply and any finishing blow have landed.
+    if playback.as_ref().is_some_and(|p| p.hold_hand()) {
+        return;
+    }
     let size = Vec2::new(window.width(), window.height());
     let key = format!(
         "{:?}",
@@ -61,7 +69,7 @@ fn rebuild_hand(
         return;
     }
     *previous = key;
-    departing_cards(&mut commands, &fonts, &state, &motion);
+    departing_cards(&mut commands, &fonts, &state, &motion, size);
     for root in &roots {
         commands.entity(root).despawn();
     }

@@ -1,30 +1,22 @@
-//! Pick useful discourse cards, respecting the same D4 allowance as human players.
+//! Pick useful discourse cards, respecting the same action budget as human players.
 use crate::game::{ActionResult, Game, Phase};
 use ht_battle::CardKind;
 pub(crate) fn act(game: &mut Game) -> ActionResult {
     let Phase::Encounter(enc) = &game.phase else {
         return Err("not in a battle".into());
     };
-    if !enc.rolled {
-        return game.encounter_roll();
-    }
     if enc.cards_left == 0 || game.hand.is_empty() {
         return game.encounter_pass();
     }
-    let mut temporary = 0;
-    let mut incoming = 0;
-    for id in &enc.enemy_plan {
-        let card = game.data.enemy_cards[id].battle;
-        match card.kind {
-            CardKind::WebSearch => temporary += card.power,
-            CardKind::Attack => incoming += card.power + enc.enemy_state.power + temporary,
-            _ => {}
-        }
-    }
+    let incoming = enc.incoming_damage(
+        enc.enemy_plan
+            .iter()
+            .map(|id| game.data.enemy_cards[id].battle),
+    );
     let attacks = game
         .hand
         .iter()
-        .filter(|id| game.data.cards[*id].battle.kind == CardKind::Attack)
+        .filter(|id| game.data.cards[*id].battle.kind.is_attack())
         .count();
     let best = game
         .hand
@@ -33,15 +25,19 @@ pub(crate) fn act(game: &mut Game) -> ActionResult {
         .map(|(i, id)| {
             let c = game.data.cards[id].battle;
             let score = match c.kind {
-                CardKind::Attack => {
-                    (c.power + enc.player_state.power + enc.player_state.temporary
-                        - enc.enemy_state.shield)
-                        .max(0) as f32
-                        + 0.5
+                CardKind::CashIn | CardKind::DoubleStrike | CardKind::Attack => {
+                    (enc.player_state.attack(c) - enc.enemy_state.shield).max(0) as f32 + 0.5
+                }
+                CardKind::Expose => {
+                    c.power.min(incoming) as f32
+                        + if attacks > 0 && enc.cards_left > 1 {
+                            2.
+                        } else {
+                            0.
+                        }
                 }
                 CardKind::Defense => {
-                    c.power.min((incoming - enc.player_state.shield).max(0)) as f32
-                        * if enc.patience <= incoming { 2. } else { 0.8 }
+                    c.power.min(incoming) as f32 * if enc.patience <= incoming { 2. } else { 0.8 }
                 }
                 CardKind::PowerTrip => {
                     if enc.round < 4 && enc.resolve > 4 {

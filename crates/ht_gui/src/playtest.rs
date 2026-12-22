@@ -2,7 +2,7 @@
 use crate::prelude::*;
 use std::path::{Path, PathBuf};
 
-fn state_for(game: Game) -> UiState {
+pub(crate) fn state_for(game: Game) -> UiState {
     let data = game.data.clone();
     let mut state = UiState {
         game,

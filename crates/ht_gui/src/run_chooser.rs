@@ -424,7 +424,7 @@ mod tests {
         let (mut state, chooser, exploration) = setup();
         state.game.roll_bus().unwrap();
         state.game.travel("rue_strasbourg").unwrap();
-        assert!(matches!(&state.game.phase,Phase::Encounter(enc) if !enc.rolled));
+        assert!(matches!(&state.game.phase,Phase::Encounter(enc) if !enc.opening_locked));
         let mut motion = TravelMotion::default();
         motion.start(vec![Vec3::ZERO, Vec3::X * 100.]);
         let target = Vec2::new(10., 20.);
@@ -468,7 +468,7 @@ mod tests {
         app.update();
         assert_eq!(app.world().resource::<CameraControl>().zoom, 0.8);
         assert!(
-            matches!(&app.world().resource::<UiState>().game.phase,Phase::Encounter(enc) if !enc.rolled)
+            matches!(&app.world().resource::<UiState>().game.phase,Phase::Encounter(enc) if !enc.opening_locked)
         );
         assert!(app.world().resource::<MapPointer>().enabled);
         assert!(app.world().resource::<MapPointer>().zoom_only);

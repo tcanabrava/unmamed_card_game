@@ -25,6 +25,8 @@ pub use ht_cards::Pile;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Context {
+    /// Isolated fight without campaign rewards or world turns.
+    Practice,
     /// Something was waiting on the node the student arrived at.
     Arrival,
     /// The student chose a node action that is a fight.
@@ -162,6 +164,7 @@ pub struct BattleChange {
 }
 #[derive(Debug, Clone)]
 pub struct BattleExchange {
+    pub play: Option<ht_battle::PlayedCard>,
     pub enemy: String,
     pub card: Option<String>,
     pub success: Option<bool>,

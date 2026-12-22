@@ -1,0 +1,385 @@
+//! Standalone campaign battle harness used by the mock_battle example.
+use crate::battle_actions::FightActions;
+use crate::battle_feedback::BattlePlayback;
+use crate::prelude::*;
+use std::path::PathBuf;
+
+#[derive(Resource)]
+struct Practice {
+    assets: PathBuf,
+    enemy: String,
+    seed: u64,
+    error: Option<String>,
+}
+
+impl Practice {
+    fn load(&self) -> Result<(Game, FightActions), String> {
+        let data = GameData::load(self.assets.join("data")).map_err(|errors| errors.join("\n"))?;
+        let game = Game::practice_battle(Arc::new(data), self.seed, &self.enemy)?;
+        let actions = FightActions::load(self.assets.join("battle/actions.json"))?;
+        Ok((game, actions))
+    }
+}
+
+/// Run the game UI without a city, campaign progress, or save slot.
+pub fn run_practice(
+    assets: PathBuf,
+    enemy: String,
+    seed: u64,
+    check: bool,
+    screenshot: Option<String>,
+) -> Result<(), String> {
+    let practice = Practice {
+        assets: assets
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", assets.display()))?,
+        enemy,
+        seed,
+        error: None,
+    };
+    let (game, actions) = practice.load()?;
+    if check {
+        for id in game.data.enemies.keys() {
+            Game::practice_battle(game.data.clone(), seed, id)?;
+            if !practice
+                .assets
+                .join(format!("battle/characters/{id}.png"))
+                .is_file()
+            {
+                return Err(format!("Missing sprite for {id}"));
+            }
+        }
+        println!(
+            "Playable opponents: {}",
+            game.data
+                .enemies
+                .keys()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        return Ok(());
+    }
+    let state = crate::playtest::state_for(game);
+    let mut app = App::new();
+    app.add_plugins(
+        DefaultPlugins
+            .set(AssetPlugin {
+                file_path: practice.assets.to_string_lossy().into_owned(),
+                ..default()
+            })
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: "Hostile Takeover · Battle practice".into(),
+                    resolution: (1440u32, 900u32).into(),
+                    ..default()
+                }),
+                ..default()
+            }),
+    )
+    .insert_resource(RunChooser::new(&state, practice.assets.join("data")))
+    .insert_resource(state)
+    .insert_resource(practice)
+    .insert_resource(actions)
+    .insert_resource(ClearColor(Color::srgb(0.035, 0.03, 0.09)))
+    .init_resource::<TravelMotion>()
+    .init_resource::<Exploration>()
+    .init_resource::<CameraControl>()
+    .init_resource::<SaveSession>()
+    .configure_sets(
+        Update,
+        (
+            UiStage::Input,
+            UiStage::Panels,
+            UiStage::Presentation,
+            UiStage::Dialogs,
+        )
+            .chain(),
+    )
+    .add_plugins((
+        GameLocalizationPlugin,
+        crate::battle_view::BattlePlugin,
+        DicePlugin,
+        CardsPlugin,
+    ))
+    .add_systems(Startup, setup_practice)
+    .add_systems(
+        Update,
+        (handle_clicks, handle_hover, scroll_panels, shortcuts)
+            .chain()
+            .in_set(UiStage::Input),
+    )
+    .add_systems(Update, header.in_set(UiStage::Panels))
+    .add_systems(Last, rematch);
+    if let Some(path) = screenshot {
+        app.insert_resource(DevScreenshot { path, frame: 0 })
+            .add_systems(Update, dev_screenshot);
+    }
+    if app.run().is_success() {
+        Ok(())
+    } else {
+        Err("Battle practice exited with an error".into())
+    }
+}
+
+#[derive(Component)]
+struct Status;
+
+fn setup_practice(mut commands: Commands, assets: Res<AssetServer>) {
+    commands.spawn((Camera2d, IsDefaultUiCamera));
+    let fonts = Fonts {
+        regular: assets.load("fonts/DejaVuSans.ttf"),
+        bold: assets.load("fonts/DejaVuSans-Bold.ttf"),
+    };
+    commands.spawn((
+        Status,
+        Text::default(),
+        TextFont::from_font_size(15.).with_font(fonts.bold.clone()),
+        TextColor(GOLD),
+        GlobalZIndex(20),
+        Pickable::IGNORE,
+        Node {
+            position_type: PositionType::Absolute,
+            top: Val::Px(10.),
+            left: Val::Px(20.),
+            ..default()
+        },
+    ));
+    commands.insert_resource(fonts);
+}
+
+fn header(
+    practice: Res<Practice>,
+    keys: Res<ButtonInput<KeyCode>>,
+    muted: Res<crate::battle_sound::Muted>,
+    mut status: Single<&mut Text, With<Status>>,
+) {
+    if keys.pressed(KeyCode::F1) {
+        status.0 = "1–9 Inspect  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
+    } else if practice.is_changed() || muted.is_changed() || keys.just_released(KeyCode::F1) {
+        status.0 = practice.error.clone().unwrap_or_else(|| {
+            format!(
+                "PRACTICE / {} · Seed {}  ← → Opponent  Backspace Replay  N Deal  F1 Help{}",
+                practice.enemy,
+                practice.seed,
+                if muted.0 { "   MUTED" } else { "" }
+            )
+        });
+    }
+}
+
+fn shortcuts(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut state: ResMut<UiState>,
+    mut practice: ResMut<Practice>,
+    playback: Res<BattlePlayback>,
+    presentation: Res<Presentation>,
+    mut browser: ResMut<PileBrowser>,
+    mut actions: ResMut<FightActions>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    if keys.just_pressed(KeyCode::Escape) {
+        if browser.open.take().is_none() && state.picked.take().is_none() {
+            exit.write(AppExit::Success);
+        }
+        return;
+    }
+    if playback.busy()
+        || presentation.busy()
+        || browser.open.is_some()
+        || !matches!(state.game.phase, Phase::Encounter(_))
+    {
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyR) {
+        match practice.load() {
+            Ok((game, new_actions)) => {
+                *actions = new_actions;
+                state.replace_run(game);
+                practice.error = None;
+            }
+            Err(error) => {
+                error!("{error}");
+                practice.error = Some(format!(
+                    "Reload failed · {}",
+                    error.lines().next().unwrap_or_default()
+                ));
+            }
+        }
+        return;
+    }
+    if keys.just_pressed(KeyCode::ArrowLeft) || keys.just_pressed(KeyCode::ArrowRight) {
+        let ids: Vec<_> = state.data.enemies.keys().collect();
+        let index = ids.iter().position(|id| **id == practice.enemy).unwrap();
+        let step = if keys.just_pressed(KeyCode::ArrowLeft) {
+            ids.len() - 1
+        } else {
+            1
+        };
+        practice.enemy = ids[(index + step) % ids.len()].clone();
+    } else if keys.just_pressed(KeyCode::KeyN) {
+        practice.seed = practice.seed.wrapping_add(1);
+    } else if !keys.just_pressed(KeyCode::Backspace) {
+        if let Some(action) = battle_shortcut(&state, &keys) {
+            state.dispatch(action);
+        }
+        return;
+    }
+    restart(&mut practice, &mut state);
+}
+
+fn restart(practice: &mut Practice, state: &mut UiState) {
+    let game = Game::practice_battle(state.data.clone(), practice.seed, &practice.enemy)
+        .expect("opponent from the loaded roster");
+    state.replace_run(game);
+    practice.error = None;
+}
+
+fn rematch(
+    mut practice: ResMut<Practice>,
+    mut state: ResMut<UiState>,
+    playback: Res<BattlePlayback>,
+) {
+    if !matches!(state.game.phase, Phase::Encounter(_)) && !playback.busy() {
+        restart(&mut practice, &mut state);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn practice_app() -> App {
+        let practice = Practice {
+            assets: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets"),
+            enemy: "bad_professor".into(),
+            seed: 1867,
+            error: None,
+        };
+        let (game, actions) = practice.load().unwrap();
+        let mut app = App::new();
+        app.insert_resource(practice)
+            .insert_resource(actions)
+            .insert_resource(crate::playtest::state_for(game))
+            .init_resource::<BattlePlayback>()
+            .init_resource::<Presentation>()
+            .init_resource::<PileBrowser>()
+            .add_systems(Update, shortcuts);
+        app
+    }
+
+    fn press(app: &mut App, key: KeyCode) {
+        let mut keys = ButtonInput::default();
+        keys.press(key);
+        app.insert_resource(keys).update();
+    }
+
+    #[test]
+    fn replay_restores_the_same_deal_after_playing_and_switching_enemy() {
+        let mut app = practice_app();
+        let initial = app.world().resource::<UiState>().game.hand.clone();
+        press(&mut app, KeyCode::ArrowRight);
+        assert_ne!(app.world().resource::<Practice>().enemy, "bad_professor");
+        press(&mut app, KeyCode::KeyN);
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.game.seed, 1868);
+        let deal = state.game.hand.clone();
+        assert_ne!(initial, deal);
+        press(&mut app, KeyCode::Digit1);
+        press(&mut app, KeyCode::Digit1);
+        assert_eq!(app.world().resource::<UiState>().picked, Some(0));
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(
+            app.world().resource::<UiState>().game.hand.len(),
+            deal.len() - 1
+        );
+        press(&mut app, KeyCode::Backspace);
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.game.hand, deal);
+        assert!(
+            matches!(&state.game.phase,Phase::Encounter(e) if !e.opening_locked && e.cards_left == 3)
+        );
+    }
+
+    #[test]
+    fn dice_and_battle_feedback_block_input_until_the_rematch() {
+        use crate::battle_feedback::{capture, present};
+        use ht_battle_view::{BattleImpact, BattleOutcome, FeedbackTheme};
+        let mut app = practice_app();
+        app.insert_resource(Time::<()>::default())
+            .insert_resource(Fonts {
+                regular: default(),
+                bold: default(),
+            })
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<FeedbackTheme>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .add_message::<PointerPress>()
+            .add_message::<BattleOutcome>()
+            .add_message::<BattleImpact>()
+            .add_plugins(ht_dice_view::DiceViewPlugin::default())
+            .add_systems(
+                Update,
+                (capture, present_dice)
+                    .chain()
+                    .after(shortcuts)
+                    .before(ht_dice_view::DiceViewSystems),
+            )
+            .add_systems(Update, present.after(ht_dice_view::DiceViewSystems))
+            .add_systems(Last, rematch);
+        app.world_mut().spawn(Window::default());
+        app.update();
+        let initial = app.world().resource::<UiState>().game.hand.clone();
+        let advance = |app: &mut App, seconds: u64| {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_secs(seconds));
+            app.world_mut()
+                .resource_mut::<ButtonInput<KeyCode>>()
+                .clear();
+            app.update();
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::ZERO);
+        };
+        press(&mut app, KeyCode::Space);
+        assert!(app.world().resource::<Presentation>().busy());
+        assert!(app.world().resource::<DiceRoller>().busy());
+        let roll = app
+            .world()
+            .resource::<UiState>()
+            .game
+            .dice_roll
+            .as_ref()
+            .unwrap();
+        assert_eq!(roll.sides, 4);
+        let budget = roll.value;
+        press(&mut app, KeyCode::Digit1);
+        assert!(app.world().resource::<UiState>().picked.is_none());
+        advance(&mut app, 3);
+        press(&mut app, KeyCode::Enter);
+        assert!(!app.world().resource::<Presentation>().busy());
+        press(&mut app, KeyCode::Digit1);
+        press(&mut app, KeyCode::Enter);
+        assert!(app.world().resource::<BattlePlayback>().busy());
+        press(&mut app, KeyCode::KeyP);
+        assert!(
+            matches!(&app.world().resource::<UiState>().game.phase, Phase::Encounter(e) if e.round==1 && e.cards_left==budget-1)
+        );
+        advance(&mut app, 2);
+        press(&mut app, KeyCode::KeyF);
+        assert!(matches!(
+            app.world().resource::<UiState>().game.phase,
+            Phase::Node
+        ));
+        advance(&mut app, 4);
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.game.hand, initial);
+        assert!(state.game.dice_roll.is_none());
+        assert!(
+            matches!(&state.game.phase,Phase::Encounter(e) if e.cards_left==3 && !e.opening_locked)
+        );
+    }
+}

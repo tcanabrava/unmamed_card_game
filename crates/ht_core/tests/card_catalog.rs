@@ -54,7 +54,7 @@ fn every_enemy_card_is_used_and_decks_have_attacks() {
             enemy
                 .deck
                 .iter()
-                .any(|id| data.enemy_cards[id].battle.kind == ht_battle::CardKind::Attack)
+                .any(|id| data.enemy_cards[id].battle.kind.is_attack())
         );
     }
     let average = |id: &str| {

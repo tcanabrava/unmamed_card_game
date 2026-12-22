@@ -217,7 +217,10 @@ impl Game {
             .arg(
                 "kind",
                 message(match c.battle.kind {
+                    ht_battle::CardKind::CashIn => "discourse-kind-cash",
+                    ht_battle::CardKind::DoubleStrike => "discourse-kind-double",
                     ht_battle::CardKind::Attack => "discourse-kind-attack",
+                    ht_battle::CardKind::Expose => "discourse-kind-expose",
                     ht_battle::CardKind::Defense => "discourse-kind-defense",
                     ht_battle::CardKind::PowerTrip => "discourse-kind-power-trip",
                     ht_battle::CardKind::WebSearch => "discourse-kind-web-search",

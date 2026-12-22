@@ -63,6 +63,8 @@ pub struct EnemyCard {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enemy {
+    #[serde(default)]
+    pub passive: ht_battle::Passive,
     pub id: String,
     pub name: String,
     pub text: String,

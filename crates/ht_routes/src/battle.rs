@@ -1,5 +1,5 @@
 use crate::places::{Encounter, Opponent, Shelter};
-use ht_battle::{Card, CardKind, Fight, Resolution, Side, Standing};
+use ht_battle::{Card, CardKind, Fight, PlayedCard, Side, Standing};
 use ht_cards::Pile;
 use ht_core::GameData;
 use ht_dice::Rng;
@@ -16,6 +16,7 @@ pub struct Battle {
     pub(crate) stakes: Stakes,
     pub art_key: &'static str,
     pub fight: Fight,
+    pub initial_resolve: i32,
     pub hand: Vec<String>,
     pub intents: Vec<String>,
     deck: Pile,
@@ -35,6 +36,7 @@ impl Battle {
         let mut battle = Self {
             stakes,
             art_key: opponent.deck,
+            initial_resolve: opponent.resolve,
             fight: Fight::start(
                 opponent.name,
                 opponent.resolve,
@@ -47,6 +49,7 @@ impl Battle {
             deck: Pile::new(deck, rng),
             enemy_deck: Pile::new(enemy_cards.clone(), rng),
         };
+        battle.fight.passive = data.enemies[opponent.deck].passive;
         battle.prepare_round(data, rng);
         battle
     }
@@ -64,44 +67,35 @@ impl Battle {
             .collect();
         self.intents
             .sort_by_key(|id| match data.enemy_cards[id].battle.kind {
-                CardKind::PowerTrip | CardKind::Defense => 0,
+                CardKind::Expose | CardKind::PowerTrip | CardKind::Defense => 0,
                 CardKind::WebSearch => 1,
-                CardKind::Attack => 2,
+                CardKind::CashIn | CardKind::DoubleStrike | CardKind::Attack => 2,
             });
     }
 
-    pub(crate) fn play(&mut self, index: usize, card: Card) -> Result<Resolution, &'static str> {
-        let result = self.fight.play(Side::Player, card)?;
+    pub(crate) fn play(&mut self, index: usize, card: Card) -> Result<PlayedCard, &'static str> {
+        let result = self.fight.play_recorded(Side::Player, card)?;
         self.deck.discard.push(self.hand.remove(index));
         Ok(result)
     }
 
     pub fn incoming_damage(&self, data: &GameData) -> i32 {
-        let mut attack_bonus = self.fight.enemy_state.power;
-        let mut damage = 0;
-        for id in &self.intents {
-            let card = data.enemy_cards[id].battle;
-            match card.kind {
-                CardKind::WebSearch => attack_bonus += card.power,
-                CardKind::Attack => damage += card.power + attack_bonus,
-                _ => {}
-            }
-        }
-        damage
+        self.fight
+            .incoming_damage(self.intents.iter().map(|id| data.enemy_cards[id].battle))
     }
 
     pub(crate) fn respond(
         &mut self,
         data: &GameData,
         rng: &mut Rng,
-    ) -> Vec<(String, CardKind, Resolution)> {
+    ) -> Vec<(String, CardKind, PlayedCard)> {
         self.fight.begin_enemy_turn();
         let mut moves = Vec::new();
         for id in self.intents.drain(..) {
             let card = &data.enemy_cards[&id];
             let result = self
                 .fight
-                .play(Side::Enemy, card.battle)
+                .play_recorded(Side::Enemy, card.battle)
                 .expect("validated enemy card and allowance");
             self.enemy_deck.discard.push(id);
             moves.push((card.name.clone(), card.battle.kind, result));

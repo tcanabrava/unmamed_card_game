@@ -1,16 +1,76 @@
-# Battle view prototypes
+# Battle practice
 
-`ht_battle_view` renders host-supplied dialogs and emits `BattleAction` messages.
-It has no dependency on Hostile Takeover's rules or content.
-
-Launch a mock without starting the game:
+From the workspace root, open a playable fight against Prof. Schmit with the
+campaign starting deck, enemy AI, card effects, opening D4 and pixel art.
 
 ```sh
 cargo run --release -p ht_battle_view --example mock_battle
+```
+
+The example keeps every fight in memory. Winning, losing or fleeing replays the
+same opening after the result animation. It never loads or writes a campaign save.
+
+| Control | Effect |
+| --- | --- |
+| Click a card, then click it again or press Enter | Inspect and play |
+| 1–9, then Enter | Select a card by its position, then play it |
+| Space or Risk D4 | Replace the opening three actions with a roll of 1–4 |
+| P | End the turn |
+| F | Flee and restart after the result |
+| Left / Right | Change opponent with the same seed |
+| Backspace | Replay the same fight |
+| N | Advance the seed for a fresh deal |
+| R | Reload game data and action buttons, keeping the previous fight if validation fails |
+| Hold F1 or hover the plan | Read the enemy cards in order |
+| F7 | Mute or unmute battle sounds for the session |
+| F8 | Toggle reduced motion for combat effects |
+| Escape | Close a pile, cancel card selection or quit |
+
+For a repeatable combo, start with the default seed **1867**. Press **5** then
+**Enter** for Cry in Triplicate, **3** then **Enter** for Inhale Free Samples and
+**2** then **Enter** for Invoice the Insult. Wait for the controls to return
+after each move. The striped health forecast drops from 10 to 7 to 5. The first
+receipt spends all three gold pips for 4 damage and triggers **Weaponised
+Bureaucracy**, then the second deals 1. F8 keeps the poses, caption and
+damage numbers while suppressing the burst and backdrop dimming.
+Press **P** to watch the professor's reply. Round two starts at 7 HP against 15.
+
+Use the arrow keys to try the other fighters. Each has an idle gesture, windup,
+release, guard, hit reaction and outcome poses. The proctor shares the thesis
+supervisor's drawings. A full block plays a clang. If a hit also costs HP,
+you hear both the block and the impact. A combo chime plays once, on the first
+hit that gets through.
+
+For a two-round win against the housing councillor, start with
+`target/release/examples/mock_battle --enemy politician --seed 115`.
+Keep the three actions, press Enter after each number and wait for each move.
+
+| Round | Keys | What to watch for |
+| --- | --- | --- |
+| 1 | 4, 3, 1, then P | Coffee boosts both receipts of Double Espresso. The paper bunker absorbs the reply. |
+| 2 | 3, 2, 1 | Guard and Expose set up The Luxembourg Tax Loophole. Cash In spends the shield and ends the fight. |
+
+Choose an opponent and seed or list the available opponent IDs without opening a window.
+
+```sh
+target/release/examples/mock_battle --enemy police --seed 42
+target/release/examples/mock_battle --check
+```
+
+Use `--assets DIR` to point to a complete alternate assets directory.
+Use `--screenshot FILE.png` to capture the opening and quit.
+
+## JSON storyboards
+
+The view library stays independent of game rules. Only the example uses the GUI
+host as a development dependency. Pass a JSON path to run a fixed storyboard.
+
+```sh
+cargo run --release -p ht_battle_view --example mock_battle -- crates/ht_battle_view/fixtures/negotiation.json
 cargo run --release -p ht_battle_view --example mock_battle -- crates/ht_battle_view/fixtures/crowded.json
 ```
 
-The default is `fixtures/negotiation.json`: a four-state encounter with different
+`fixtures/negotiation.json` is a four-state encounter with different
 choices, a disabled option, victory and retreat. `crowded.json` exercises long
 labels, extra controls, scrolling and smaller windows.
 

@@ -65,7 +65,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_cards_view` | Bevy card-face layout and card animation. |
 | `crates/ht_battle_view` | Bevy battle stages, retained dialogs, scrolling, controls and action messages. |
 | `crates/ht_core` | The rules. Plain Rust + serde. |
-| `crates/ht_battle` | Symmetric discourse combat: composure, defense, growing/temporary attack power and D4 allowances. Plain Rust + serde. |
+| `crates/ht_battle` | Symmetric discourse combat: composure, defense, combo effects, forecasts and action budgets. Plain Rust + serde. |
 | `crates/ht_dice` | `Rng` (SplitMix64) and the d20 check rule. Plain Rust + serde. |
 | `crates/ht_dice_view` | Bevy 3D dice: meshes, numeral atlas, off-screen scene, roll clock. |
 | `tmz_map` | City graph: nodes, edges, districts, street navigation, transit. Plain Rust + serde. |
@@ -106,7 +106,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `types.rs` | `Phase` (Bus → Move → Node / Encounter / Draft / FinalExam / GameOver), `Student`, `Pile` (re-exported from `ht_cards`, draw + discard), `Encounter`, `Context`, `Source`, `Exam`, `NodeOption`, `ActiveLaw`, `ActionResult`. |
 | `query.rs` | Read-only: `map`, `season`, `destinations`, `node_options`, `objective_met/text`, `status`, `card_label`... |
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
-| `encounter.rs` | `encounter_roll` (D4 allowance), independent `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
+| `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
 | `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
 | `turn.rs` | Round flow: `start_round` (upkeep: draw, rent, season, depression, deadline), `arrive` (laws, police, node enemies), `system_turn` (event card, politician + law, police chase). |
@@ -119,7 +119,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/random.rs` | `bot::step`: random legal moves (smoke tests, `--auto`). |
 | `bot/smart.rs` | `bot::smart_step`: goal-directed play: walks to what it needs, scores node options, remembers 75% of exam answers. Used by balance tests, the `sim` example, `--bot-steps`. |
 | `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
-| `bot/fight.rs` | Discourse card choice: attack, useful defense, growth and temporary boosts under the D4 budget. |
+| `bot/fight.rs` | Discourse card choice: attack, useful defense, growth and temporary boosts under the action budget. |
 | `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. |
 | `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
@@ -128,13 +128,13 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 
 ## `ht_battle` — fight mechanics
 
-`lib.rs`: `Fight`, `Card`, `CardKind::{Attack, Defense, PowerTrip, WebSearch}`,
-`Side`, `Modifiers`, `Resolution` and `Standing`. Both sides use identical card
-arithmetic, shield absorption and D4 allowances. Power-Trip builds attack power
-on subsequent rounds; Web Search expires after the current turn. The host owns
-decks/hands, enemy plans and rewards. Serialized legacy `resolve`/`patience`
-fields mean enemy/player composure, not a turn countdown. See
-`assets/battle/README.md` for turn order and JSON power configuration.
+Both sides use the same seven card effects in `Fight::play`. The player starts
+with three actions and can risk a D4 before the first play. The enemy rolls
+each round. `Fight::forecast` simulates the plan on a copy, including shield
+spending, weakness and multi-hit attacks. The host owns decks, hands, enemy
+plans and rewards. The serialized `resolve` and `patience` fields hold enemy
+and player composure. See [the card guide](CARDS.md) for examples and
+[the battle assets guide](assets/battle/README.md) for data fields.
 
 ## `ht_dice` — randomness and checks
 
@@ -286,7 +286,7 @@ Phase::Encounter  encounter_play / pass / flee    (encounter.rs) → back to the
 | Add a card, enemy, event, law, ending | The JSON in `assets/data/` (validated on load). |
 | Change a number (rent, hand size, police speed...) | `assets/data/config.json`. |
 | Add a new kind of effect | `data/effect.rs` (variant) → `game/effects.rs` (apply) → `data/validate.rs` (check ids) → `ht_gui/widgets.rs::effects_text`. |
-| Change how fights work | `ht_core/src/game/encounter.rs` (cards, effects, flow); `ht_battle` (composure, shield, growth, temporary power, D4 card allowances). |
+| Change how fights work | `ht_core/src/game/encounter.rs` (cards, effects, flow); `ht_battle` (composure, shield, growth, temporary power, combos and the opening gamble). |
 | Check the balance after changing data | `cargo run --release -p ht_core --example sim -- 2000`, then `cargo test --release --workspace` (balance guard). |
 | Change the city layout | `tools/gen_luxembourg.py` (districts, links, rivers, forests), then run it. |
 | Change how the map is drawn (pieces, labels, camera, fog) | `ht_map_view`. What is shown for this game: `ht_gui/src/map_view.rs::rebuild_map`. |
@@ -401,8 +401,7 @@ are omitted; the checklist and short phase cue remain, with travel details on ho
 The map uses the whole window; the right menu is a hidden-by-default overlay,
 toggled from the header (Escape closes it). Category toggles live in the header.
 `HistoryView::menu_open` is view state, independent of game rules. `ht_dice_view`
-provides a static 3D preview as well as rolling; the game docks a d6/d4 near the
-bottom right and animates it into the center presentation. The D4 allowance animates after the player commands the roll. The separate
+docks a d6 preview near the bottom right during travel. The optional opening D4 animates when selected. The separate
 Final Exam retains its explicit d20 reveal command.
 Sandbox checks use `CARGO_CACHE_RUSTC_INFO=0 RUSTC_WRAPPER=` to avoid caching a
 sandbox-denied compiler probe into the user's normal Cargo build.
@@ -437,7 +436,13 @@ loads and validates it at startup; `battle_view.rs` uses the same definitions to
 build controls and dispatch their events. This is a UI configuration, not a new
 rule/effect interpreter.
 
-`ht_battle_view::mock` provides strict JSON mock states, styled text and action
+Run `cargo run --release -p ht_battle_view --example mock_battle` for a playable
+fight. `ht_gui/src/practice.rs` hosts the campaign battle, dice and hand plugins
+without the city or a save file. `Game::practice_battle` skips campaign rewards
+and world turns. Use `--check` to list opponents and `--enemy ID --seed N` to
+reproduce a deal.
+
+With an explicit fixture path, `ht_battle_view::mock` provides JSON states and action
 transitions with stale-event protection. `examples/mock_battle.rs` runs these
 through the real battle dialog; R reloads valid JSON, Backspace resets, and
 `--check` validates without creating a window. `fixtures/negotiation.json` and
@@ -457,7 +462,7 @@ the stage instead of in a side panel. The `screen-feedback.json` mock exercises
 these visuals with JSON-defined outcomes and artwork (see the crate README).
 
 The discourse redesign uses version-2 game saves. Enemy hand, recyclable pile,
-visible response plan, both sides' shields/modifiers and D4 allowance are saved;
+visible response plan, both sides' modifiers, remaining actions and opening choice are saved.
 restore validates plan membership and deck conservation. Battle animation queues
 serialize individual card outcomes and block further input during feedback.
 The `discourse.json` generic mock is a fixed-value UX storyboard, not a rules

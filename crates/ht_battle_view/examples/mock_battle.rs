@@ -1,4 +1,5 @@
-//! Run with `cargo run --release -p ht_battle_view --example mock_battle -- FILE.json`.
+//! Run `cargo run --release -p ht_battle_view --example mock_battle` for practice.
+//! Supply a JSON fixture to exercise a scripted dialog instead.
 use bevy::prelude::*;
 use ht_battle_view::{
     BattleAction, BattleDialog, BattleImpact, BattleInputSystems, BattleOutcome, BattleView,
@@ -11,14 +12,40 @@ struct Source {
     path: PathBuf,
     error: Option<String>,
 }
+fn usage_error(message: &str) -> ! {
+    eprintln!("{message}");
+    std::process::exit(2)
+}
 fn main() {
     let mut path = None;
     let mut check = false;
     let mut assets = None;
+    let mut enemy = None;
+    let mut seed = None;
+    let mut screenshot = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--check" => check = true,
+            "--enemy" => {
+                enemy = Some(
+                    args.next()
+                        .unwrap_or_else(|| usage_error("--enemy needs an opponent ID")),
+                )
+            }
+            "--seed" => {
+                seed = Some(
+                    args.next()
+                        .and_then(|s| s.parse::<u64>().ok())
+                        .unwrap_or_else(|| usage_error("--seed needs a nonnegative integer")),
+                )
+            }
+            "--screenshot" => {
+                screenshot = Some(
+                    args.next()
+                        .unwrap_or_else(|| usage_error("--screenshot needs a path")),
+                )
+            }
             "--assets" => {
                 assets = Some(PathBuf::from(args.next().unwrap_or_else(|| {
                     eprintln!("--assets needs a directory");
@@ -27,7 +54,7 @@ fn main() {
             }
             "--help" | "-h" => {
                 println!(
-                    "mock_battle [--check] [--assets DIR] [FILE.json]\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
+                    "mock_battle [--assets DIR] [--check] [--enemy ID] [--seed N] [--screenshot FILE]\nLeft/Right: switch opponents, N: new deal, Backspace: replay, R: reload data, Escape: quit\n\nStoryboard mode: mock_battle [--check] [--assets DIR] FILE.json\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
                 );
                 return;
             }
@@ -38,9 +65,24 @@ fn main() {
             }
         }
     }
-    let path = path.unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/negotiation.json")
-    });
+    let assets =
+        assets.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets"));
+    let Some(path) = path else {
+        if let Err(error) = ht_gui::run_practice(
+            assets,
+            enemy.unwrap_or_else(|| "bad_professor".into()),
+            seed.unwrap_or(1867),
+            check,
+            screenshot,
+        ) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    };
+    if enemy.is_some() || seed.is_some() || screenshot.is_some() {
+        usage_error("--enemy, --seed and --screenshot are for playable battles only");
+    }
     let scenario = match MockScenario::load(&path) {
         Ok(scenario) => scenario,
         Err(error) => {
@@ -60,10 +102,7 @@ fn main() {
         .add_plugins(
             DefaultPlugins
                 .set(AssetPlugin {
-                    file_path: assets
-                        .unwrap_or_else(|| PathBuf::from("assets"))
-                        .to_string_lossy()
-                        .into_owned(),
+                    file_path: assets.to_string_lossy().into_owned(),
                     ..default()
                 })
                 .set(WindowPlugin {
@@ -122,6 +161,7 @@ fn preview(
         if battle.act(*event) {
             if let Some(feedback) = feedback {
                 outcomes.write(BattleOutcome {
+                    duration: 3.2,
                     title: feedback.title,
                     detail: feedback.detail,
                     positive: feedback.positive,
