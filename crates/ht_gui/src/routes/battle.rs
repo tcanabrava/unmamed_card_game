@@ -3,6 +3,7 @@ use super::{
     ui::{self, RouteFonts, Ui},
 };
 use crate::battle_feedback::BattlePlayback;
+use crate::battle_view::BattleFrame;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use ht_battle_view::{BattleDialog, BattleView, DialogControl};
@@ -25,6 +26,7 @@ pub(super) fn describe(
     mut view: ResMut<BattleView>,
     mut playback: ResMut<BattlePlayback>,
     mut theme: ResMut<ht_battle_view::FeedbackTheme>,
+    hand: Query<(&Hovered, &ActionButton), With<ht_cards_view::animation::FanCard>>,
 ) {
     let size = Vec2::new(window.width(), window.height());
     let Some(run) = session.play() else {
@@ -44,7 +46,7 @@ pub(super) fn describe(
             &run.data,
             playback.motion.max_enemy,
             before.enemy.clone(),
-            Some(&playback.motion),
+            BattleFrame::Playing(&playback.motion),
             &fonts,
             size,
             62.,
@@ -85,13 +87,19 @@ pub(super) fn describe(
         label: "End turn".into(),
         enabled: true,
     });
+    let candidate = hand.iter().find_map(|(hover, button)| match button.action {
+        Action::Card(index) if hover.get() && button.revision == session.revision => {
+            battle.hand.get(index).map(|id| run.card(id))
+        }
+        _ => None,
+    });
     dialog.0 = Some(crate::battle_view::fight_dialog(
         fight,
         &battle.intents,
         &run.data,
         battle.initial_resolve,
         fight.enemy.clone(),
-        None,
+        BattleFrame::Hand(candidate),
         &fonts,
         size,
         62.,

@@ -60,6 +60,32 @@ impl From<&Message> for Message {
         value.clone()
     }
 }
+
+/// Shared by the forecast, campaign narration and Routes. A card's printed
+/// power alone cannot describe blocks, overkill or the opponent's perk.
+pub fn battle_effect(kind: ht_battle::CardKind, result: &ht_battle::Resolution) -> Message {
+    use ht_battle::CardKind::*;
+    let mut effect = match kind {
+        CashIn | DoubleStrike | Attack => msg("discourse-hit")
+            .arg("damage", result.damage)
+            .arg("blocked", result.blocked),
+        Expose => msg("discourse-expose").arg("power", result.weakened),
+        Defense => msg("discourse-shield").arg("power", result.shield),
+        PowerTrip => msg("discourse-growth").arg("power", result.growth),
+        WebSearch => msg("discourse-search").arg("power", result.temporary),
+    };
+    if result.combo_gained > 0 {
+        effect = msg("discourse-chain").arg("effect", effect).arg("bonus", result.combo_gained);
+    }
+    if kind != Defense && result.shield > 0 {
+        effect = msg("discourse-bonus-shield").arg("effect", effect).arg("shield", result.shield);
+    }
+    if result.triggered == ht_battle::Passive::Surcharge {
+        effect = msg("discourse-surcharge").arg("effect", effect);
+    }
+    effect
+}
+
 pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
     use ht_battle::Passive;
     Some(msg(match passive {

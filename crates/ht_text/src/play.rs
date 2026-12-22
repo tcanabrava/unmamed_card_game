@@ -75,11 +75,16 @@ pub(crate) fn play(game: &mut Game) {
                 if let Some(perk) = ht_core::message::battle_passive(enc.passive) {
                     println!("{}", perk.english());
                 }
-                for id in &enc.enemy_plan {
+                let plan = enc
+                    .enemy_plan
+                    .iter()
+                    .map(|id| game.data.enemy_cards[id].battle);
+                for (id, result) in enc.enemy_plan.iter().zip(enc.forecast(plan)) {
                     let c = &game.data.enemy_cards[id];
                     println!(
-                        "Incoming: {} · {:?} {}",
-                        c.name, c.battle.kind, c.battle.power
+                        "Incoming: {} · {}",
+                        c.name,
+                        ht_core::message::battle_effect(c.battle.kind, &result).english()
                     );
                 }
                 println!("{}", game.status());

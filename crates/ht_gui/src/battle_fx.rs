@@ -308,6 +308,24 @@ impl Canvas<'_> {
         };
         let kind = play.card.kind;
         let t = clip.elapsed;
+        // A perk spark follows the extra shield or next-hit pip at contact.
+        if play.result.triggered != ht_battle::Passive::None {
+            let (offset, color) = if play.result.shield > 0 {
+                (Vec2::new(-7., 24.), BLUE)
+            } else {
+                (Vec2::new(-10., -8.), GOLD)
+            };
+            let age = (t - CONTACT) / 0.3;
+            if (0.0..1.0).contains(&age) {
+                for i in 0..8 {
+                    let dir = Vec2::from_angle(i as f32 * std::f32::consts::FRAC_PI_4);
+                    let pos = source + offset + dir * (12. + age * 20.);
+                    let r = (3. * (1. - age)).ceil() as i32;
+                    self.rect(pos - Vec2::X * r as f32, 2 * r + 1, 1, color);
+                    self.rect(pos - Vec2::Y * r as f32, 1, 2 * r + 1, color);
+                }
+            }
+        }
         let ink = match kind {
             Defense => BLUE,
             Expose => PINK,

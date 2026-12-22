@@ -12,7 +12,8 @@ same opening after the result animation. It never loads or writes a campaign sav
 
 | Control | Effect |
 | --- | --- |
-| Click a card, then click it again or press Enter | Inspect and play |
+| Hover a card | Preview its effect and the reply |
+| Click a card, then click it again or press Enter | Lock the preview and play |
 | 1–9, then Enter | Select a card by its position, then play it |
 | Space or Risk D4 | Replace the opening three actions with a roll of 1–4 |
 | P | End the turn |
@@ -25,6 +26,13 @@ same opening after the result animation. It never loads or writes a campaign sav
 | F7 | Mute or unmute battle sounds for the session |
 | F8 | Toggle reduced motion for combat effects |
 | Escape | Close a pile, cancel card selection or quit |
+
+The preview assumes you play that card and then end your turn. Orange stripes
+show the HP you would lose. Gold stripes show the HP your card takes from
+your opponent after their shield. Arrows show how the move changes your
+stats. Press Escape to cancel a selection. No action is spent until you play.
+Hold F1 to see the response in detail. Gold lines include an enemy perk.
+When a perk activates, its description lights up under the enemy’s health.
 
 For a repeatable combo, start with the default seed **1867**. Press **5** then
 **Enter** for Cry in Triplicate, **3** then **Enter** for Inhale Free Samples and
@@ -49,6 +57,11 @@ Keep the three actions, press Enter after each number and wait for each move.
 | --- | --- | --- |
 | 1 | 4, 3, 1, then P | Coffee boosts both receipts of Double Espresso. The paper bunker absorbs the reply. |
 | 2 | 3, 2, 1 | Guard and Expose set up The Luxembourg Tax Loophole. Cash In spends the shield and ends the fight. |
+
+To compare two plays, restart the councillor fight with Backspace. Play **3**
+then **Enter** to build the paper bunker. Select **2** to preview Cash In.
+It spends all four shield and leaves you open to four damage. Switch to
+**1** to preview the double strike. It keeps your shield and blocks the reply.
 
 Choose an opponent and seed or list the available opponent IDs without opening a window.
 

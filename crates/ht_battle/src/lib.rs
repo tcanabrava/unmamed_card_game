@@ -175,6 +175,10 @@ pub struct PlayedCard {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Resolution {
+    /// Perk applied by this card, including a conditional Surcharge.
+    pub triggered: Passive,
+    /// Bonus banked for a later strike by this card alone.
+    pub combo_gained: i32,
     pub hits: Vec<Hit>,
     pub shield_spent: i32,
     pub damage: i32,
@@ -272,20 +276,22 @@ impl Fight {
         }
         let mut result = Resolution::default();
         if side == Side::Enemy {
-            match (self.passive, card.kind) {
+            result.triggered = match (self.passive, card.kind) {
                 (Passive::Tenure, CardKind::PowerTrip) | (Passive::RedTape, CardKind::Expose) => {
-                    source.shield = source.shield.saturating_add(1);
                     result.shield = 1;
+                    self.passive
                 }
                 (Passive::Deposit, CardKind::Defense)
                 | (Passive::Overtime, CardKind::WebSearch) => {
-                    source.combo += 1;
+                    result.combo_gained = 1;
+                    self.passive
                 }
                 (Passive::Surcharge, kind) if kind.is_attack() && target.weak > 0 => {
                     source.combo += 1;
+                    self.passive
                 }
-                _ => {}
-            }
+                _ => Passive::None,
+            };
         }
         match card.kind {
             CardKind::Attack | CardKind::CashIn | CardKind::DoubleStrike => {
@@ -309,12 +315,11 @@ impl Fight {
                 }
             }
             CardKind::Defense => {
-                source.shield = source.shield.saturating_add(card.power);
                 result.shield = card.power;
-                source.combo += 1;
+                result.combo_gained += 1;
             }
             CardKind::Expose => {
-                source.combo += 2;
+                result.combo_gained = 2;
                 target.weak = target.weak.saturating_add(card.power);
                 result.weakened = card.power;
             }
@@ -327,6 +332,8 @@ impl Fight {
                 result.temporary = card.power;
             }
         }
+        source.shield = source.shield.saturating_add(result.shield);
+        source.combo += result.combo_gained;
         Ok(result)
     }
     /// Enemy shields expire immediately before its response, after protecting it from the player.
@@ -409,6 +416,12 @@ mod tests {
             f.passive = passive;
             let preview = f.forecast(plan).collect::<Vec<_>>();
             assert_eq!((preview[0].shield, preview[1].damage), (shield, damage));
+            let trigger = usize::from(passive == Passive::Surcharge);
+            assert_eq!(preview[trigger].triggered, passive);
+            assert_eq!(preview[1 - trigger].triggered, Passive::None);
+            if passive == Passive::Deposit {
+                assert_eq!(preview[0].combo_gained, 2);
+            }
             f.begin_enemy_turn();
             for (action, expected) in plan.into_iter().zip(preview) {
                 assert_eq!(f.play(Side::Enemy, action).unwrap(), expected);

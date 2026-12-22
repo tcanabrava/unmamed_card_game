@@ -30,7 +30,8 @@ pub struct Dialog {
 }
 #[derive(Clone, PartialEq)]
 pub struct SceneHud {
-    pub projected_loss: f32,
+    /// Fractions of the two maximum HP totals at risk in the preview.
+    pub projected_loss: [f32; 2],
     pub actions: u32,
     pub budget: String,
     pub primary: Option<u32>,
@@ -447,7 +448,7 @@ mod tests {
             bold: true,
         };
         dialog.scene = Some(SceneHud {
-            projected_loss: 0.6,
+            projected_loss: [0.6, 0.3],
             actions: 3,
             budget: "3 actions".into(),
             primary: Some(42),
@@ -633,22 +634,19 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                     }
                     if let Some(meters) = dialog.meters {
                         let life = meters[index].clamp(0., 1.);
-                        let loss = if index == 0 {
-                            dialog
-                                .scene
-                                .as_ref()
-                                .map_or(0., |h| h.projected_loss.clamp(0., life))
-                        } else {
-                            0.
-                        };
+                        let loss = dialog
+                            .scene
+                            .as_ref()
+                            .map_or(0., |h| h.projected_loss[index].clamp(0., life));
                         side.spawn((
                             Node {
                                 height: Val::Px(12.),
                                 width: Val::Percent(100.),
-                                justify_content: if index == 0 {
-                                    JustifyContent::Start
+                                // Keep solid HP anchored to the outside of either bar.
+                                flex_direction: if index == 0 {
+                                    FlexDirection::Row
                                 } else {
-                                    JustifyContent::End
+                                    FlexDirection::RowReverse
                                 },
                                 ..default()
                             },
@@ -684,7 +682,11 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                                                 ..default()
                                             },
                                             UiTransform::from_rotation(Rot2::degrees(25.)),
-                                            BackgroundColor(Color::srgb(1., 0.52, 0.41)),
+                                            BackgroundColor(if index == 0 {
+                                                Color::srgb(1., 0.52, 0.41)
+                                            } else {
+                                                dialog.accent
+                                            }),
                                         ));
                                     }
                                 });

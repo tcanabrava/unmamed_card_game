@@ -1,8 +1,9 @@
 use crate::battle::{Battle, Stakes};
 use crate::places::{Encounter, Kind, Opponent, Route, Shelter, Stop};
-use ht_battle::{Card, CardKind, Resolution, Standing};
+use ht_battle::{Card, Standing};
 use ht_core::GameData;
 use ht_core::game::Nationality;
+use ht_core::message::battle_effect;
 use ht_dice::Rng;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -321,7 +322,7 @@ impl Run {
         let result = battle.play(index, card)?;
         self.log.push(format!(
             "You play {name}. {}",
-            describe(&result.result, card.kind)
+            battle_effect(card.kind, &result.result).english()
         ));
         self.last_plays = vec![(name.clone(), result)];
         self.settle_battle();
@@ -337,7 +338,7 @@ impl Run {
             self.log.push(format!(
                 "{} plays {name}. {}",
                 battle.fight.enemy,
-                describe(&result.result, kind)
+                battle_effect(kind, &result.result).english()
             ));
             self.last_plays.push((name, result));
         }
@@ -398,21 +399,6 @@ impl Run {
             ));
         }
         self.phase = Phase::Travel;
-    }
-}
-
-fn describe(result: &Resolution, kind: CardKind) -> String {
-    match kind {
-        CardKind::CashIn | CardKind::DoubleStrike | CardKind::Attack => {
-            format!("{} damage, {} blocked.", result.damage, result.blocked)
-        }
-        CardKind::Expose => format!(
-            "Next opposing hit -{}, next strike +2 this turn.",
-            result.weakened
-        ),
-        CardKind::Defense => format!("+{} shield, next strike +1 this turn.", result.shield),
-        CardKind::PowerTrip => format!("+{} attack power per future round.", result.growth),
-        CardKind::WebSearch => format!("+{} attack power this turn.", result.temporary),
     }
 }
 

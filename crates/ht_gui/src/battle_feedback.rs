@@ -232,6 +232,9 @@ impl Clip {
         if self.finisher().is_some() {
             return self.last_contact() + 0.49;
         }
+        if self.play.result.triggered != ht_battle::Passive::None {
+            return self.last_contact() + 0.4;
+        }
         0.53 + if self.play.result.hits.len() > 1 {
             SECOND
         } else {

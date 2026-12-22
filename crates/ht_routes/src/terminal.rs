@@ -304,13 +304,17 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         }
         {
             writeln!(self.output, "Incoming moves")?;
-            for id in &battle.intents {
+            let plan = battle
+                .intents
+                .iter()
+                .map(|id| run.data.enemy_cards[id].battle);
+            for (id, result) in battle.intents.iter().zip(fight.forecast(plan)) {
                 let intent = &run.data.enemy_cards[id];
                 writeln!(
                     self.output,
                     "  {} ({})",
                     intent.name,
-                    card_text(intent.battle)
+                    ht_core::message::battle_effect(intent.battle.kind, &result).english()
                 )?;
             }
         }

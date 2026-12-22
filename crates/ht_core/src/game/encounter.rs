@@ -67,17 +67,7 @@ impl Game {
                 changes.push(BattleChange { stat, amount });
             }
         }
-        let detail = match card.kind {
-            BattleKind::CashIn | BattleKind::DoubleStrike | BattleKind::Attack => {
-                message("discourse-hit")
-                    .arg("damage", result.damage)
-                    .arg("blocked", result.blocked)
-            }
-            BattleKind::Expose => message("discourse-expose").arg("power", result.weakened),
-            BattleKind::Defense => message("discourse-shield").arg("power", result.shield),
-            BattleKind::PowerTrip => message("discourse-growth").arg("power", result.growth),
-            BattleKind::WebSearch => message("discourse-search").arg("power", result.temporary),
-        };
+        let detail = crate::message::battle_effect(card.kind, result);
         let name = if opponent {
             content("intent", &id, "name", &self.data.enemy_cards[&id].name)
         } else {

@@ -451,6 +451,10 @@ battle-passive-deposit = Deposit · Guard banks +2 instead of +1
 battle-passive-red-tape = Red tape · Expose adds 1 shield
 battle-passive-overtime = Overtime · Rush adds +1 to next hit
 battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
+battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
+battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
+battle-preview-win = FINISHER   /   NO REPLY
+battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
 battle-compact-student = Student
 battle-compact-incoming = ROUND { $round }     /     { $loss ->
     [0] NO HP LOSS

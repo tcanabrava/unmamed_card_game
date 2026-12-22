@@ -4,6 +4,8 @@ Play up to three cards each round. Before the first card of a fight, **Risk D4**
 
 The opponent shows its plan first. **Incoming** is the actual HP you would lose if you ended the turn now. It includes your shield, their bonuses, weakness and the order of their cards. Attack numbers on your cards include your current bonuses, before enemy shield. Both sides use the same seven moves.
 
+Hover a card to preview playing it and then ending your turn. The student’s striped bar shows the cost of the reply. Gold stripes on the opponent’s bar show damage after shield. Previewing a winning card removes the reply. In campaign and practice, selecting a card locks the preview until you play, cancel or select another card.
+
 | Move | Effect |
 | --- | --- |
 | Strike | Deal the displayed damage. |
