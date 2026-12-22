@@ -358,6 +358,7 @@ impl Motion {
                         &play.result,
                     )),
                     age: 0.,
+                    waiting: false,
                 };
                 (name, Some(reply))
             }
@@ -380,6 +381,9 @@ impl Motion {
     }
     pub fn active(&self) -> Option<&Clip> {
         self.clips.front()
+    }
+    pub fn current_reply_mut(&mut self) -> Option<&mut crate::enemy_card::Face> {
+        self.clips.front_mut()?.reply.as_mut()
     }
     pub fn advance(
         &mut self,
@@ -590,7 +594,7 @@ mod tests {
         normal.push(id, clip.play.clone(), &data, |m| m.english());
         let timing = Timing {
             speed_percent: 100,
-            read_seconds: 1,
+            read_seconds: Some(1),
         };
         let ordinary = normal.clips.front_mut().unwrap();
         assert!(!ordinary.advance_clock(crate::enemy_card::DEAL, timing, None));
@@ -602,7 +606,7 @@ mod tests {
         assert!(ordinary.reply.is_none());
         let slow = Timing {
             speed_percent: 50,
-            read_seconds: 5,
+            read_seconds: Some(5),
         };
         assert!(ordinary.advance_clock(CONTACT, slow, None));
         assert_eq!(ordinary.frame().patience, 12);

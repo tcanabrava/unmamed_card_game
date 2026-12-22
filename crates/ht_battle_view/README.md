@@ -24,7 +24,8 @@ same opening after the result animation. It never loads or writes a campaign sav
 | R | Reload game data and action buttons, keeping the previous fight if validation fails |
 | Hold F1 or hover the plan | Read the enemy plan in order |
 | Hold F1 during an enemy play | Keep the current card visible until you release the key |
-| Hold Space during the reply | Shorten the reading time while keeping every hit and sound |
+| Hold Space during a timed reply | Shorten the reading time while keeping every hit and sound |
+| Click the enemy card or tap Space in Wait mode | Dismiss one centered card and let the move begin |
 | Options or F6 | Pause the card sequence and adjust battle speed |
 | F7 | Mute or unmute battle sounds for the session |
 | F8 | Toggle reduced motion for combat effects |
@@ -33,8 +34,10 @@ same opening after the result animation. It never loads or writes a campaign sav
 Press **P** at the start of the default fight to see the professor’s cards. Each card flies from the opponent to the center of the arena, stays still for two seconds by default, then clears before the move begins. The card shows the joke, move type, order and effect. Hold **F1** for more reading time, or hold **Space** to speed through the cards. **F8** keeps the cards stationary.
 
 In **Battle options**, use ← / → for animation speed (0.5×, 0.75×, 1× or 1.5×)
-and ↓ / ↑ for enemy card reading time (1, 2, 3 or 5 seconds). You can also
-click the values. Press Esc, Enter or F6 to resume. The default speed is 0.75×.
+and ↓ / ↑ for enemy card reading time (1, 2, 3 or 5 seconds, or **Wait**).
+You can also click the values. Press Esc, Enter or F6 to resume. The default
+speed is 0.75×. In **Wait** mode, each card stays in the center until you
+click it or tap Space. Holding Space won’t skip the next card.
 Practice, campaign and Routes share these settings in `battle-options.json`
 beside the default campaign save, independently of any run.
 

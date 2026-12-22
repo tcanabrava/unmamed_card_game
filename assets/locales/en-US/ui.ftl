@@ -515,3 +515,7 @@ battle-options-speed = Animation speed   ← →
 battle-options-read = Enemy card reading time   ↓ ↑
 battle-options-resume = Resume   ·   Esc
 battle-options-session = Couldn’t save changes. They’ll last for this session.
+battle-options-wait = Wait
+battle-reply-continue =
+    Click the card or
+    press Space to continue

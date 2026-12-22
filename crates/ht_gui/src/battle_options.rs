@@ -6,20 +6,21 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 const SPEEDS: [u16; 4] = [50, 75, 100, 150];
-const HOLDS: [u8; 4] = [1, 2, 3, 5];
+const HOLDS: [Option<u8>; 5] = [Some(1), Some(2), Some(3), Some(5), None];
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Timing {
     pub speed_percent: u16,
-    pub read_seconds: u8,
+    /// None keeps each card centered until the player acknowledges it.
+    pub read_seconds: Option<u8>,
 }
 
 impl Default for Timing {
     fn default() -> Self {
         Self {
             speed_percent: 75,
-            read_seconds: 2,
+            read_seconds: Some(2),
         }
     }
 }
@@ -49,28 +50,37 @@ impl Timing {
 pub(crate) struct BattleOptions {
     pub timing: Timing,
     pub open: bool,
-    block_input: bool,
+    pub block_input: bool,
     save_failed: bool,
     path: PathBuf,
 }
 
-pub(crate) fn controls_enabled(options: Res<BattleOptions>) -> bool {
+fn controls_enabled(options: Res<BattleOptions>) -> bool {
     !options.block_input
 }
 
-pub(crate) struct BattleOptionsPlugin;
+pub(crate) struct BattleOptionsPlugin(pub PathBuf);
+
+impl Default for BattleOptionsPlugin {
+    fn default() -> Self {
+        Self(SaveSession::default_path().with_file_name("battle-options.json"))
+    }
+}
+
 impl Plugin for BattleOptionsPlugin {
     fn build(&self, app: &mut App) {
-        let path = SaveSession::default_path().with_file_name("battle-options.json");
         app.insert_resource(BattleOptions {
-            timing: Timing::load(&path),
-            path,
+            timing: Timing::load(&self.0),
+            path: self.0.clone(),
             ..default()
         })
         .configure_sets(Update, UiStage::Input.run_if(controls_enabled))
         .add_systems(
             Update,
-            input.before(UiStage::Input).before(BattleInputSystems),
+            (input, crate::enemy_card::confirm)
+                .chain()
+                .before(UiStage::Input)
+                .before(BattleInputSystems),
         )
         .add_systems(Update, (render, highlight).chain().after(BattleViewSystems));
     }
@@ -80,7 +90,7 @@ impl Plugin for BattleOptionsPlugin {
 enum Choice {
     Toggle,
     Speed(u16),
-    Hold(u8),
+    Hold(Option<u8>),
 }
 
 fn input(
@@ -259,7 +269,11 @@ fn render(
                         })
                         .with_children(|row| {
                             for n in HOLDS {
-                                choice(row, &fonts, Choice::Hold(n), format!("{n} s").into());
+                                let label = match n {
+                                    Some(seconds) => format!("{seconds} s").into(),
+                                    None => msg("battle-options-wait"),
+                                };
+                                choice(row, &fonts, Choice::Hold(n), label);
                             }
                         });
                     if options.save_failed {

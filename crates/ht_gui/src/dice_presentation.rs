@@ -314,7 +314,7 @@ mod tests {
             .query_filtered::<Entity, With<DiceRoot>>()
             .single(app.world())
             .unwrap();
-        app.world_mut().write_message(press(background));
+        app.world_mut().write_message(test_press(background));
         app.update();
         assert!(
             app.world().resource::<Presentation>().busy(),
@@ -348,7 +348,7 @@ mod tests {
             .query_filtered::<Entity, With<DiceAdvance>>()
             .single(app.world())
             .unwrap();
-        app.world_mut().write_message(press(button));
+        app.world_mut().write_message(test_press(button));
         app.update();
         assert!(!app.world().resource::<Presentation>().busy());
         {
@@ -376,30 +376,6 @@ mod tests {
         app.update();
         assert!(!app.world().resource::<Presentation>().awaiting_command);
         assert!(app.world().resource::<DiceRoller>().busy());
-    }
-    fn press(entity: Entity) -> PointerPress {
-        PointerPress {
-            entity,
-            pointer: bevy::picking::events::Pointer::new(
-                PointerId::Mouse,
-                bevy::picking::pointer::Location {
-                    target: bevy::camera::NormalizedRenderTarget::None {
-                        width: 1,
-                        height: 1,
-                    },
-                    position: Vec2::ZERO,
-                },
-            ),
-            button: PointerButton::Primary,
-            hit: bevy::picking::backend::HitData {
-                camera: Entity::PLACEHOLDER,
-                depth: 0.,
-                position: None,
-                normal: None,
-                extra: None,
-            },
-            count: 1,
-        }
     }
 }
 

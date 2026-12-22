@@ -1,6 +1,7 @@
 //! Enemy cards travel from the casting hand to the middle of the viewport.
 use crate::battle_feedback::BattlePlayback;
-use crate::battle_options::Timing;
+use crate::battle_options::{BattleOptions, Timing};
+use bevy::picking::prelude::{PointerButton, PointerPress};
 use bevy::prelude::*;
 use ht_battle::CardKind;
 use ht_battle_view::{BattleDialog, BattleView, ReducedMotion};
@@ -10,6 +11,7 @@ pub(crate) struct Face {
     pub joke: String,
     pub effect: String,
     pub age: f32,
+    pub waiting: bool,
 }
 
 pub(crate) const DEAL: f32 = 0.28;
@@ -25,16 +27,21 @@ impl Face {
         keys: Option<&ButtonInput<KeyCode>>,
     ) -> bool {
         let hold = keys.is_some_and(|k| k.pressed(KeyCode::F1)) && self.age <= READ_END;
-        let fast = keys.is_some_and(|k| k.pressed(KeyCode::Space));
+        self.waiting = false;
+        let fast = timing.read_seconds.is_some() && keys.is_some_and(|k| k.pressed(KeyCode::Space));
         let mut seconds = dt * if fast && !hold { 4. } else { 1. };
         // Keep the pose timeline normalized. A frame crossing a phase boundary
         // spends only its remaining real time at the next phase's rate.
         for (end, rate) in [
-            (DEAL, timing.rate()),
-            (READ_END, 1. / timing.read_seconds as f32),
-            (READ_END + CLEAR, timing.rate()),
+            (DEAL, Some(timing.rate())),
+            (READ_END, timing.read_seconds.map(|n| 1. / n as f32)),
+            (READ_END + CLEAR, Some(timing.rate())),
         ] {
             if self.age < end {
+                let Some(rate) = rate else {
+                    self.waiting = true;
+                    return false;
+                };
                 let remaining = (end - self.age) / rate;
                 if seconds < remaining {
                     self.age += seconds * rate;
@@ -50,6 +57,17 @@ impl Face {
         true
     }
 
+    pub fn acknowledge(&mut self) {
+        if self.waiting {
+            self.age = READ_END;
+            self.waiting = false;
+        }
+    }
+
+    pub fn centered(&self) -> bool {
+        (DEAL..=READ_END).contains(&self.age)
+    }
+
     pub fn focus(&self) -> f32 {
         (self.age / DEAL).min(1.) * (1. - (self.age - READ_END) / CLEAR).clamp(0., 1.)
     }
@@ -59,6 +77,28 @@ impl Face {
 pub(crate) struct ReplyCard {
     index: usize,
     size: Vec2,
+}
+
+/// A held key or a press during the flight must never skip the next joke.
+pub(crate) fn confirm(
+    options: Res<BattleOptions>,
+    mut playback: ResMut<BattlePlayback>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut presses: MessageReader<PointerPress>,
+    cards: Query<(), With<ReplyCard>>,
+) {
+    if options.block_input {
+        presses.clear();
+        return;
+    }
+    let clicked = presses
+        .read()
+        .any(|press| press.button == PointerButton::Primary && cards.contains(press.entity));
+    if (clicked || keys.just_pressed(KeyCode::Space))
+        && let Some(face) = playback.motion.current_reply_mut()
+    {
+        face.acknowledge();
+    }
 }
 
 fn accent(kind: CardKind) -> Color {
@@ -183,7 +223,7 @@ pub(crate) fn show(
                 px(8.),
             ),
             GlobalZIndex(65),
-            Pickable::IGNORE,
+            Pickable::default(),
         ))
         .with_children(|card| {
             // A window onto the same arena, with the opponent in close-up.
@@ -293,10 +333,11 @@ mod tests {
                     joke: String::new(),
                     effect: String::new(),
                     age: 0.,
+                    waiting: false,
                 };
                 let timing = Timing {
                     speed_percent,
-                    read_seconds,
+                    read_seconds: Some(read_seconds),
                 };
                 let flight = DEAL / timing.rate();
                 assert!(!face.advance(flight + 0.1, timing, None));

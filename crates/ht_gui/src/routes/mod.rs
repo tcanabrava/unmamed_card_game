@@ -80,7 +80,6 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             Update,
             (
                 input
-                    .run_if(crate::battle_options::controls_enabled)
                     .after(BattleInputSystems)
                     .before(MapViewSystems::LoadCity),
                 map::city_source.before(MapViewSystems::LoadCity),
@@ -288,6 +287,7 @@ struct ActionButton {
 }
 
 fn input(
+    options: Res<crate::battle_options::BattleOptions>,
     mut session: ResMut<Session>,
     journey: Res<map::Journey>,
     buttons: Query<&ActionButton>,
@@ -300,6 +300,12 @@ fn input(
     mut dice: ResMut<DiceRoller>,
     mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
 ) {
+    // A skipped reader can replay a click from the closing frame on the next turn.
+    if options.block_input {
+        clicks.clear();
+        battle.clear();
+        return;
+    }
     let mut action = None;
     for (state, mut border) in &mut hover {
         *border = BorderColor::all(if state.get() { ui::GOLD } else { ui::BORDER });
@@ -380,6 +386,175 @@ fn input(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn options_and_manual_replies_keep_route_controls_separate() {
+        use crate::battle_feedback::BattlePlayback;
+        use crate::battle_options::{BattleOptions, BattleOptionsPlugin};
+        use crate::enemy_card::ReplyCard;
+        use KeyCode::*;
+        use ht_battle_view::{
+            BattleDialog, BattleImpact, BattleView, FeedbackTheme, ReducedMotion,
+        };
+
+        let mut session = Session {
+            data: Arc::new(
+                GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+            ),
+            seed: 2,
+            screen: Screen::Country,
+            country: Nationality::Avelune,
+            revision: 1,
+            recent: Vec::new(),
+            study_selection: 0,
+        };
+        session.apply(Action::Start);
+        session.apply(Action::Walk(0));
+        session.apply(Action::Housing(true));
+        let Phase::Battle(battle) = &session.play().unwrap().phase else {
+            panic!("expected the Bonnevoie couch negotiation");
+        };
+        assert_eq!(battle.intents.len(), 3);
+        let revision = session.revision;
+        let path =
+            std::env::temp_dir().join(format!("ht-route-options-{}.json", std::process::id()));
+        std::fs::write(&path, r#"{"speed_percent":50,"read_seconds":5}"#).unwrap();
+
+        let mut app = App::new();
+        app.add_plugins((
+            bevy::app::TaskPoolPlugin::default(),
+            AssetPlugin::default(),
+            BattleOptionsPlugin(path.clone()),
+        ))
+        .insert_resource(session)
+        .insert_resource(ui::RouteFonts {
+            regular: default(),
+            bold: default(),
+        })
+        .init_asset::<Image>()
+        .init_resource::<Time>()
+        .init_resource::<ButtonInput<KeyCode>>()
+        .init_resource::<map::Journey>()
+        .init_resource::<DiceRoller>()
+        .init_resource::<BattlePlayback>()
+        .init_resource::<BattleDialog>()
+        .init_resource::<BattleView>()
+        .init_resource::<FeedbackTheme>()
+        .init_resource::<ReducedMotion>()
+        .add_message::<PointerPress>()
+        .add_message::<BattleAction>()
+        .add_message::<BattleImpact>()
+        .add_systems(
+            Update,
+            (
+                input.after(BattleInputSystems),
+                battle::advance,
+                battle::describe.before(BattleViewSystems),
+            )
+                .chain(),
+        )
+        .add_systems(Update, crate::enemy_card::show.after(BattleViewSystems));
+        app.world_mut().spawn(Window::default());
+        let tick = |app: &mut App, seconds: f32, key: Option<KeyCode>| {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_secs_f32(seconds));
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            if let Some(key) = key {
+                keys.press(key);
+            }
+            app.update();
+        };
+        tick(&mut app, 0., None);
+        let options = app.world().resource::<BattleOptions>();
+        assert_eq!(options.timing.rate(), 0.5);
+        assert_eq!(options.timing.read_seconds, Some(5));
+        tick(&mut app, 0., Some(F6));
+        tick(&mut app, 0., Some(ArrowUp));
+        assert!(
+            app.world()
+                .resource::<BattleOptions>()
+                .timing
+                .read_seconds
+                .is_none()
+        );
+        std::fs::remove_file(path).unwrap();
+
+        // Enter closes the dialog. A coincident click on the hand must not be
+        // buffered and played on the next frame.
+        let card = app
+            .world_mut()
+            .spawn(ActionButton {
+                action: Action::Card(0),
+                revision,
+            })
+            .id();
+        app.world_mut()
+            .write_message(crate::input::test_press(card));
+        tick(&mut app, 0., Some(Enter));
+        tick(&mut app, 0., None);
+        assert!(!app.world().resource::<BattleOptions>().open);
+        assert_eq!(app.world().resource::<Session>().revision, revision);
+        tick(&mut app, 0., Some(Enter));
+        assert_eq!(app.world().resource::<Session>().revision, revision + 1);
+
+        // Space during flight, or with the dialog open, cannot acknowledge a card.
+        let face = |app: &App| {
+            app.world()
+                .resource::<BattlePlayback>()
+                .motion
+                .active()
+                .unwrap()
+                .reply
+                .as_ref()
+                .map(|f| (f.age, f.waiting))
+        };
+        tick(&mut app, 0.2, Some(Space));
+        let before = face(&app).unwrap();
+        assert!((before.0 - 0.1).abs() < 0.001 && !before.1);
+        tick(&mut app, 8., Some(F6));
+        assert_eq!(face(&app), Some(before));
+        tick(&mut app, 1., Some(Escape));
+        let centered = Some((crate::enemy_card::DEAL, true));
+        assert_eq!(face(&app), centered);
+        tick(&mut app, 30., None);
+        assert_eq!(face(&app), centered);
+        tick(&mut app, 0., Some(F6));
+        tick(&mut app, 1., Some(Space));
+        tick(&mut app, 1., Some(Enter));
+        assert_eq!(face(&app), centered);
+
+        let shown = app
+            .world_mut()
+            .query_filtered::<Entity, With<ReplyCard>>()
+            .single(app.world())
+            .unwrap();
+        app.world_mut()
+            .write_message(crate::input::test_press(shown));
+        tick(&mut app, 0.4, None);
+        assert_eq!(face(&app), None);
+        tick(&mut app, 3., None);
+        tick(&mut app, 30., None);
+        assert_eq!(face(&app), centered);
+        tick(&mut app, 0.4, Some(Space));
+        assert_eq!(face(&app), None);
+
+        // A held Space must leave the following card suspended until a fresh press.
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_secs(8));
+        app.update();
+        app.update();
+        assert_eq!(face(&app), centered);
+        tick(&mut app, 0.4, Some(Space));
+        tick(&mut app, 3., None);
+        assert!(!app.world().resource::<BattlePlayback>().busy());
+        assert_eq!(app.world().resource::<Session>().revision, revision + 1);
+    }
 
     #[test]
     fn automatic_pass_keeps_the_final_card_before_the_reply() {

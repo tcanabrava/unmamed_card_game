@@ -419,3 +419,29 @@ pub(crate) fn handle_hover(
         }
     }
 }
+
+#[cfg(test)]
+pub(crate) fn test_press(entity: Entity) -> PointerPress {
+    PointerPress {
+        entity,
+        pointer: bevy::picking::events::Pointer::new(
+            PointerId::Mouse,
+            bevy::picking::pointer::Location {
+                target: bevy::camera::NormalizedRenderTarget::None {
+                    width: 1,
+                    height: 1,
+                },
+                position: Vec2::ZERO,
+            },
+        ),
+        button: PointerButton::Primary,
+        hit: bevy::picking::backend::HitData {
+            camera: Entity::PLACEHOLDER,
+            depth: 0.,
+            position: None,
+            normal: None,
+            extra: None,
+        },
+        count: 1,
+    }
+}

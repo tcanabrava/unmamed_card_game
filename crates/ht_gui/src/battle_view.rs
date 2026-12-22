@@ -517,10 +517,16 @@ pub(crate) fn fight_dialog(
     if !tokens.is_empty() {
         intent.push(line(tokens.join("   ›   "), 15. * scale, TEXT, true));
     }
-    let budget = if active.is_some_and(|a| a.reply.is_some()) {
+    let budget = if let Some(face) = active.and_then(|a| a.reply.as_ref()) {
         // F1 holds the card here. The expanded forecast belongs to hand inspection.
         footer.clear();
-        tr(msg("battle-reply-keys"))
+        tr(msg(if !face.centered() {
+            "battle-compact-reply"
+        } else if face.waiting {
+            "battle-reply-continue"
+        } else {
+            "battle-reply-keys"
+        }))
     } else if replying {
         tr(msg("battle-compact-reply"))
     } else {

@@ -9,7 +9,7 @@ use ht_battle_view::{
 pub(crate) struct ShowcasePlugin;
 impl Plugin for ShowcasePlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(crate::battle_options::BattleOptionsPlugin)
+        app.add_plugins(crate::battle_options::BattleOptionsPlugin::default())
             .init_resource::<crate::battle_sound::Muted>()
             .add_systems(
                 PreUpdate,
