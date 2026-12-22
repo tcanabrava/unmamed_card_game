@@ -171,7 +171,7 @@ impl Canvas<'_> {
         let ink = match kind {
             Tax => GOLD,
             Coffee => PAPER,
-            Paperwork => RED,
+            Enemy(_) | Paperwork => RED,
             Appeal => PINK,
             Rally => GREEN,
         };
@@ -189,13 +189,15 @@ impl Canvas<'_> {
                     -18. - (104. - 22. * k.abs()) * flight.sqrt(),
                     (k * 53. - 35.) * flight + 89. * flight * flight,
                 );
-            if flight > 0.82 {
+            if flight > 0.82 && !matches!(kind, Enemy(_)) {
                 let r = ((1. - flight) * 28.).ceil() as i32;
                 self.rect(p - Vec2::X * r as f32, 2 * r, 1, ink);
                 self.rect(p - Vec2::Y * r as f32, 1, 2 * r, PAPER);
                 continue;
             }
             match kind {
+                // Enemy throws already carry a unique prop. Frame the hit in scarlet.
+                Enemy(_) => return,
                 Tax => self.coin(p),
                 Paperwork => self.receipt(p, RED),
                 Appeal => {

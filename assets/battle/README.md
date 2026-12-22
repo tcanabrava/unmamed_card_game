@@ -16,7 +16,7 @@ The game loads student and enemy moves from `assets/data/cards.json` and `enemy_
 
 The engine in `ht_battle` resolves either side and simulates the plan for the HP forecast. Enemy allowances still use a D4 each round. Player allowances reset to three each round. The opening choice, shields, growth, weakness and combo bonuses are part of the campaign save. Rolling, playing a card or passing closes the opening choice.
 
-The campaign draws up to `encounter_refill` from the world deck and prepares a response from the enemy's five-card hand. Routes uses a five-card student hand and draws the opposing plan directly from the opponent's pile. Both hosts order setup cards before attacks. World Help and movement effects are separate.
+The campaign draws up to `encounter_refill` from the world deck and prepares a response from the enemy's five-card hand. Routes uses a five-card student hand and draws the opposing plan directly from the opponent's pile. Both hosts use the [same planner](../../crates/ht_core/src/game/tactics.rs). When both cards of an opponent’s signature pair are available and the D4 allows two moves, the planner puts them together. A spare Guard can follow the landlord’s Cash In to protect the next turn. Planning uses no additional draws or dice rolls. World Help and movement effects are separate.
 
 Schmit and the housing councillor meet you in Grund. [The stage selector](../../crates/ht_gui/src/battle_view.rs) assigns the other fights to the classroom, empty flat, café, market, street or office. F8 freezes the market snow and Grund reflections. The memory exam retains its own jury and campus. The campaign buttons are configured by `actions.json`. Combat legality lives in Rust.
 

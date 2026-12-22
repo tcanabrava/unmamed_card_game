@@ -1,6 +1,6 @@
 //! Symmetric discourse battles. The host owns decks and rewards; ht_battle owns card arithmetic.
 use super::*;
-use ht_battle::{CardKind as BattleKind, Side, Standing};
+use ht_battle::{Side, Standing};
 
 impl Game {
     /// Start a reproducible fight with the normal starting deck and enemy AI.
@@ -245,35 +245,7 @@ impl Game {
             };
             enc.enemy_hand.push(id);
         }
-        let attack = enc
-            .enemy_hand
-            .iter()
-            .enumerate()
-            .filter(|(_, id)| self.data.enemy_cards[*id].battle.kind.is_attack())
-            .max_by_key(|(_, id)| self.data.enemy_cards[*id].battle.power)
-            .map(|(i, _)| i);
-        let mut others: Vec<usize> = (0..enc.enemy_hand.len())
-            .filter(|i| Some(*i) != attack)
-            .collect();
-        others.sort_by_key(|i| {
-            let c = self.data.enemy_cards[&enc.enemy_hand[*i]].battle;
-            (
-                match c.kind {
-                    BattleKind::PowerTrip => 0,
-                    BattleKind::WebSearch => 1,
-                    BattleKind::Expose | BattleKind::Defense => 2,
-                    BattleKind::CashIn | BattleKind::DoubleStrike | BattleKind::Attack => 3,
-                },
-                -c.power,
-            )
-        });
-        let take = enc.enemy_cards_left as usize - usize::from(attack.is_some());
-        enc.enemy_plan = others
-            .into_iter()
-            .take(take)
-            .chain(attack)
-            .map(|i| enc.enemy_hand[i].clone())
-            .collect();
+        enc.enemy_plan = enemy_plan(&self.data, &enc.fight, &enc.enemy_hand);
         self.announce_intent(enc);
     }
     pub(crate) fn announce_intent(&mut self, enc: &Encounter) {

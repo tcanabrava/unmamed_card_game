@@ -113,7 +113,7 @@ fn place_number(
         area.x - edge - width
     };
     node.left = px(x);
-    node.top = px(y + (number.row as f32 * 46. - 16. - rise) * scale);
+    node.top = px(y + (number.row as f32 * 46. + 24. - rise) * scale);
     node.width = px(width);
     let size = number.text_size * scale;
     node.padding = UiRect::vertical(px((34. * scale - size * 1.2) / 2.));

@@ -83,6 +83,37 @@ three to each hit. Press **Enter**, then play the leftmost card twice with
 9 damage. A named combo briefly pauses on the first hit that deals HP damage.
 **F8** keeps the hints and captions while disabling the pulse, pause and particles.
 
+### Block an enemy combo
+
+```sh
+target/release/examples/mock_battle --enemy bad_professor --seed 1867 \
+  --hand polite_excuse,cry_a_little,ask_nicely,deep_breath,polite_excuse
+```
+
+Hold **F1** and look for the arrow from Expose to the first book attack.
+Press **P** to see Paywall to Graduation take 6 HP, then another book take 4.
+Press **Backspace** after the reply. Play the leftmost card twice using
+**1** and **Enter** to build 6 shield, then press **P**. The first book
+now shows **Combo denied!** and the second still costs 4 HP.
+
+For a shorter example, run `target/release/examples/mock_battle --enemy police --seed 12`
+and press **P**. Each deal below opens with just the signature pair.
+
+| Opponent | Seed | Combo |
+| --- | ---: | --- |
+| `aggressive_drunk` | 12 | Happy Hour, Visiting Hours |
+| `bad_professor` | 8 | Paywall to Graduation |
+| `christmas_vendor` | 0 | Christmas on Credit |
+| `exam_proctor` | 6 | Academic Gag Order |
+| `expensive_waiter` | 6 | Gratuity at Gunpoint |
+| `housing_office` | 9 | Homeless Pending Approval |
+| `landlord` | 8 | Kidney-Backed Mortgage |
+| `police` | 12 | Guilty of Being Outdoors |
+| `politician` | 6 | Eviction by Consensus |
+| `sabotaging_colleague` | 6 | Posthumous Co-Author |
+| `shift_manager` | 12 | Overtime at Your Funeral |
+| `thesis_supervisor` | 9 | Death by Revision |
+
 ### Choose the opening hand
 
 Use five comma-separated student IDs from `assets/data/cards.json`. Backspace restores them. Switching opponents or changing seed keeps the requested hand. Extra cards replace starter cards for this practice session only.

@@ -3,7 +3,7 @@ use crate::battle_options::{BattleOptions, Timing};
 use crate::prelude::*;
 use bevy_fluent::Localization;
 use ht_battle_view::{BattleImpact, BattleOutcome, Combatant, FeedbackTheme};
-use ht_core::game::{BattleExchange, BattleStat, EncounterResult};
+use ht_core::game::{BattleExchange, BattleStat, EncounterResult, Signature};
 #[derive(Resource, Default)]
 pub(crate) struct BattlePlayback {
     pub enemy: Option<String>,
@@ -197,6 +197,7 @@ pub(crate) const SECOND: f32 = 0.15;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Finisher {
+    Enemy(Signature),
     Tax,
     Coffee,
     Paperwork,
@@ -205,18 +206,20 @@ pub(crate) enum Finisher {
 }
 
 impl Finisher {
-    pub fn title(self) -> &'static str {
-        match self {
+    pub fn title(self) -> UiText {
+        msg(match self {
+            Self::Enemy(combo) => return combo.name(),
             Self::Tax => "battle-finisher-tax",
             Self::Coffee => "battle-finisher-coffee",
             Self::Paperwork => "battle-finisher-paperwork",
             Self::Rally => "battle-finisher-rally",
             Self::Appeal => "battle-finisher-appeal",
-        }
+        })
     }
 }
 
 pub(crate) struct Clip {
+    pub signature: Option<Signature>,
     pub name: String,
     pub reply: Option<crate::enemy_card::Face>,
     pub play: PlayedCard,
@@ -231,8 +234,11 @@ impl Clip {
     /// Only call out a combo when the attack actually lands.
     pub fn finisher(&self) -> Option<Finisher> {
         let p = &self.play;
-        if p.side != Side::Player || p.result.damage == 0 {
+        if p.result.damage == 0 {
             return None;
+        }
+        if p.side == Side::Enemy {
+            return self.signature.map(Finisher::Enemy);
         }
         let m = &p.before.player_state;
         match p.card.kind {
@@ -298,7 +304,7 @@ impl Clip {
         if self.play.after.standing() != Standing::Continues {
             return self.last_contact() + 0.90;
         }
-        if self.finisher().is_some() {
+        if self.signature.is_some() || self.finisher().is_some() {
             return self.last_contact() + 0.49;
         }
         if self.play.result.triggered != ht_battle::Passive::None {
@@ -491,7 +497,20 @@ impl Motion {
         {
             self.opening = Some(play.before.clone());
         }
+        // Routes queues the whole reply at once, campaign queues one move
+        // at a time. The recorded action number is identical in both.
+        let signature = if play.side == Side::Enemy {
+            Signature::find(play.before.passive, &self.plan)
+                .filter(|(index, _)| {
+                    *index == play.before.enemy_state.actions_used as usize
+                        && self.plan[*index] == id
+                })
+                .map(|(_, combo)| combo)
+        } else {
+            None
+        };
         self.clips.push_back(Clip {
+            signature,
             name,
             reply,
             play,
@@ -568,6 +587,7 @@ mod tests {
         f.player_state.shield = 2;
         let mut clip = Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play: f
                 .play_recorded(Side::Enemy, Card::new(CardKind::DoubleStrike, 1))
@@ -597,6 +617,7 @@ mod tests {
         card.twist = ht_battle::Twist::File;
         let mut play = || Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play: f.play_recorded(Side::Player, card).unwrap(),
             elapsed: CONTACT,
@@ -622,6 +643,7 @@ mod tests {
             f.enemy_state.shield = block;
             Clip {
                 name: String::new(),
+                signature: None,
                 reply: None,
                 play: f.play_recorded(Side::Player, Card::new(kind, 1)).unwrap(),
                 elapsed: 0.,
@@ -651,6 +673,7 @@ mod tests {
         f.enemy_state.shield = 4;
         let mut clip = Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play: f
                 .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 1))
@@ -693,6 +716,7 @@ mod tests {
         fight.passive = ht_battle::Passive::Review;
         let mut clip = Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play: fight
                 .play_recorded(Side::Player, Card::new(CardKind::DoubleStrike, 5))
@@ -728,6 +752,7 @@ mod tests {
             .unwrap();
         let mut clip = Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play,
             elapsed: 0.,
@@ -765,6 +790,38 @@ mod tests {
         assert_eq!(second_hit, [(Combatant::Opponent, -1, "HP".into())]);
         assert_eq!(notices(&clip, 0.), [first_hit, second_hit].concat());
         assert!(notices(&clip, clip.elapsed).is_empty());
+    }
+
+    #[test]
+    fn only_a_landed_signature_payoff_plays_the_finisher() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut rng = ht_core::rng::Rng::new(1);
+        let plan = vec!["broken_projector".into(), "read_my_book".into()];
+        for shield in [0, 6] {
+            let mut f = Fight::start("test", 20, 12, plan.clone(), &mut rng);
+            f.prepare_round(&mut rng);
+            f.passive = ht_battle::Passive::Tenure;
+            f.enemy_cards_left = 2;
+            f.player_state.shield = shield;
+            let mut motion = Motion::default();
+            motion.remember(&f, &plan, 20);
+            f.begin_enemy_turn();
+            for id in &plan {
+                let play = f
+                    .play_recorded(Side::Enemy, data.enemy_cards[id].battle)
+                    .unwrap();
+                motion.push(id, play, &data, |m| m.english());
+            }
+            assert!(motion.clips[0].signature.is_none());
+            let payoff = &motion.clips[1];
+            assert!(payoff.signature.is_some());
+            assert_eq!(payoff.play.result.damage, 6 - shield);
+            assert_eq!(
+                matches!(payoff.finisher(), Some(Finisher::Enemy(_))),
+                shield == 0
+            );
+        }
     }
 
     #[test]

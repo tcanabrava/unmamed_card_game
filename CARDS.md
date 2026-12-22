@@ -30,6 +30,21 @@ Read the second tag on the card. Hover or select it to see the rule and the reso
 | Academic fraud | **Plagiarise** takes up to 2 enemy shield before the move. | Keep the stolen shield for defense or spend it on Cash In. Steal the last point from the councillor to avert a U-turn. |
 | Collective action | **Recruit** gains one ally, up to two. | **Rally** adds 1 per ally to the first hit. Each ally also gives 1 shield at the start of each subsequent round. |
 
+## Enemy combos
+
+An arrow in the plan links a signature pair. Hold **F1** or hover over the
+plan for its name and a way to counter it. The opponent commits to the order
+before you play. Changing your shield or weakening the opponent changes the
+forecast while the cards stay put.
+
+For example, Schmit’s **Paywall to Graduation** pairs *Grade the Broken
+Projector* with *Prescribe My €45 Memoir*. Expose adds 2 to the book’s 4.
+Block all six and you’ll see **Combo denied!** Later attacks in the plan still
+resolve. The incoming total already includes the combo.
+
+The supervisor switches from **Death by Revision** to **Publish and Perish**
+when Viva starts. The new pair can appear from the next deal.
+
 ## Enemy perks
 
 The line under the opponent’s health describes their perk. Incoming already accounts for it.

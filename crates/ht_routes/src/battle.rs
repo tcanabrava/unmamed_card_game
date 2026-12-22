@@ -62,15 +62,10 @@ impl Battle {
             };
             self.hand.push(card);
         }
-        self.intents = (0..self.fight.enemy_cards_left)
+        let drawn: Vec<_> = (0..self.fight.enemy_cards_left)
             .filter_map(|_| self.enemy_deck.draw(rng))
             .collect();
-        self.intents
-            .sort_by_key(|id| match data.enemy_cards[id].battle.kind {
-                CardKind::Expose | CardKind::PowerTrip | CardKind::Defense => 0,
-                CardKind::WebSearch => 1,
-                CardKind::CashIn | CardKind::DoubleStrike | CardKind::Attack => 2,
-            });
+        self.intents = ht_core::game::enemy_plan(data, &self.fight, &drawn);
     }
 
     pub(crate) fn play(&mut self, index: usize, card: Card) -> Result<PlayedCard, &'static str> {

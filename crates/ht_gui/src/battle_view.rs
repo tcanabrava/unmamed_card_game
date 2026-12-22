@@ -449,8 +449,9 @@ pub(crate) fn fight_dialog(
         ),
         _ => (plan, candidate.as_ref().unwrap_or(fight), 0),
     };
+    let signature = ht_core::game::Signature::find(preview.passive, plan);
     let mut footer = Vec::new();
-    let mut tokens = Vec::new();
+    let mut tokens = String::new();
     let mut loss = 0;
     let intents = || plan.iter().map(|id| data.enemy_cards[id].battle);
     for (i, (id, r)) in plan.iter().zip(preview.forecast(intents())).enumerate() {
@@ -471,11 +472,18 @@ pub(crate) fn fight_dialog(
             tr(move_label(k))
         };
         let prefix = if replying && index == i { "▶ " } else { "" };
-        tokens.push(if i < index {
-            "✓".to_owned()
+        if i > 0 {
+            tokens.push_str(if signature.is_some_and(|(payoff, _)| payoff == i) {
+                " → "
+            } else {
+                "   ›   "
+            });
+        }
+        if i < index {
+            tokens.push('✓');
         } else {
-            format!("{prefix}{label} {amount}")
-        });
+            tokens.push_str(&format!("{prefix}{label} {amount}"));
+        }
         loss += r.damage;
         let title = tr(content("intent", id, "name", &card.name));
         let detail = tr(ht_core::message::battle_effect(k, &r));
@@ -515,7 +523,16 @@ pub(crate) fn fight_dialog(
     };
     let mut intent = vec![line(tr(summary), 16. * scale, tint, true)];
     if !tokens.is_empty() {
-        intent.push(line(tokens.join("   ›   "), 15. * scale, TEXT, true));
+        intent.push(line(tokens, 15. * scale, TEXT, true));
+    }
+    if !replying && let Some((payoff, combo)) = signature.filter(|(i, _)| *i < footer.len()) {
+        footer[payoff].color = GOLD;
+        footer.push(line(
+            format!("{} · {}", tr(combo.name()), tr(combo.counter())),
+            13. * scale,
+            GOLD,
+            true,
+        ));
     }
     let budget = if let Some(face) = active.and_then(|a| a.reply.as_ref()) {
         // F1 holds the card here. The expanded forecast belongs to hand inspection.
@@ -583,25 +600,33 @@ pub(crate) fn fight_dialog(
             actions: fight.cards_left,
             budget,
             primary,
-            caption: active.filter(|_| !replying).map(|a| {
-                let finisher = a.finisher().filter(|_| {
-                    a.first_damage_index().is_some_and(|i| {
-                        a.elapsed
-                            >= crate::battle_feedback::CONTACT
-                                + i as f32 * crate::battle_feedback::SECOND
-                    })
-                });
-                line(
-                    finisher.map_or_else(|| a.name.clone(), |kind| tr(msg(kind.title()))),
-                    if finisher.is_some() {
-                        22. * scale
-                    } else {
-                        18. * scale
-                    },
-                    GOLD,
-                    true,
-                )
-            }),
+            caption: active
+                .filter(|a| !replying || (a.reply.is_none() && a.signature.is_some()))
+                .map(|a| {
+                    if let Some(combo) = a.signature {
+                        if a.elapsed >= a.last_contact() && a.play.result.damage == 0 {
+                            return line(tr(msg("battle-combo-denied")), 22. * scale, GOOD, true);
+                        }
+                        return line(tr(combo.name()), 20. * scale, GOLD, true);
+                    }
+                    let finisher = a.finisher().filter(|_| {
+                        a.first_damage_index().is_some_and(|i| {
+                            a.elapsed
+                                >= crate::battle_feedback::CONTACT
+                                    + i as f32 * crate::battle_feedback::SECOND
+                        })
+                    });
+                    line(
+                        finisher.map_or_else(|| a.name.clone(), |kind| tr(kind.title())),
+                        if finisher.is_some() {
+                            22. * scale
+                        } else {
+                            18. * scale
+                        },
+                        GOLD,
+                        true,
+                    )
+                }),
         }),
         left: 16.,
         top: top + 16.,
@@ -708,6 +733,24 @@ mod dialog_tests {
         assert!(preview.intent[0].text.contains("4 → 5"));
         assert!(preview.intent[2].text.contains("Spend all files"));
         assert_eq!(fight, before);
+    }
+
+    #[test]
+    fn signature_hint_tracks_the_visible_payoff() {
+        use ht_battle::{Card, CardKind, Fight, Passive};
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.passive = Passive::Tenure;
+        f.enemy_cards_left = 2;
+        let plan = ["broken_projector", "read_my_book"];
+        let dialog = inspect(&f, &plan, None);
+        assert!(dialog.intent[1].text.contains('→'));
+        assert_eq!(dialog.footer[1].color, GOLD);
+        assert!(dialog.footer[2].text.contains("Paywall to Graduation"));
+        let win = inspect(&f, &plan, Some(Card::new(CardKind::Attack, 20)));
+        assert!(win.footer.is_empty());
+        assert_eq!(inspect(&f, &["read_my_book"], None).footer.len(), 1);
     }
 
     #[test]

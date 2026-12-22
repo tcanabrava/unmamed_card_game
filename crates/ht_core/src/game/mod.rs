@@ -15,6 +15,8 @@ mod exam;
 mod query;
 mod save;
 pub use save::{GameSave, data_signature};
+mod tactics;
+pub use tactics::{Signature, enemy_plan};
 mod turn;
 mod types;
 

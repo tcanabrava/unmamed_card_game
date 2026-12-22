@@ -163,6 +163,7 @@ mod tests {
             .unwrap();
         let mut clip = Clip {
             name: String::new(),
+            signature: None,
             reply: None,
             play,
             elapsed: 0.,
