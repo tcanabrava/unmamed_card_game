@@ -445,7 +445,7 @@ battle-card-double = DOUBLE   /   { $power } total damage. Rush and Grit apply t
 battle-card-cash = CASH IN   /   { $power } damage. Spends all shield as damage, included above.
 battle-plan-double = Double for { $power } HP
 battle-plan-cash = Cash in shield for { $power } HP
-battle-quick-tip = Hold F1 for the enemy plan    ·    Click twice to play    ·    F8 reduced motion
+battle-quick-tip = Hold Shift to plan    ·    F1 enemy plan    ·    Click twice to play    ·    F8 reduced motion
 battle-passive-tenure = Tenure · Grit adds 1 shield. From R2, attack or face +2
 battle-passive-deposit = Deposit · Guard banks +2. Rent rises in R3 and R5
 battle-passive-red-tape = Red tape · Expose adds 1 shield
@@ -459,6 +459,7 @@ battle-preview-cash-appeal = { $files ->
    *[other] Spend { $shield } shield + { $files } files → +{ $bonus } attack
     }
 battle-preview-cash-rally = Spend { $shield } shield · Allies add +{ $extra }
+battle-rehearsal = Plan { $n }/{ $total }    ·    Click or 1–9    ·    Backspace undo    ·    Release Shift to reset
 battle-preview-win = FINISHER   /   NO REPLY
 battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
 battle-incoming-fatal = ROUND { $round }   /   LETHAL REPLY  −{ $loss } HP

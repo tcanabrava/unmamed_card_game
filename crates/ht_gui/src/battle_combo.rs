@@ -14,11 +14,13 @@ enum Hint {
     Survive(i32),
     Exposed,
     Knockout,
+    Step(usize),
 }
 
 #[derive(Component)]
 pub(crate) struct Slot {
-    index: usize,
+    pub index: usize,
+    pub card: Card,
     picked: bool,
     hints: Hints,
 }
@@ -116,10 +118,11 @@ pub(crate) fn follow_ups(fight: &Fight, hand: &[Card], plan: &[Card]) -> Vec<Hin
     hints
 }
 
-pub(crate) fn slot(hints: Hints, index: usize, picked: bool) -> impl Bundle {
+pub(crate) fn slot(hints: Hints, index: usize, card: Card, picked: bool) -> impl Bundle {
     (
         Slot {
             index,
+            card,
             picked,
             hints,
         },
@@ -196,6 +199,11 @@ pub(crate) fn highlight(
         }
         let hint = match focus {
             _ if playback.busy() => None,
+            _ if playback.rehearsal.is_some() => playback
+                .rehearsal
+                .as_ref()
+                .and_then(|r| r.number(slot.index))
+                .map(Hint::Step),
             Some(i) if i != slot.index => slot.hints.after.get(i).copied().flatten(),
             _ => slot.hints.alone,
         };
@@ -205,6 +213,7 @@ pub(crate) fn highlight(
                 Hint::Survive(_) => BLUE,
                 Hint::Exposed => crate::palette::BAD,
                 Hint::Knockout => crate::palette::GOLD,
+                Hint::Step(_) => crate::battle_rehearsal::VIOLET,
             };
             let color = edge.color.with_alpha(0.64 + 0.14 * pulse);
             if let Some(glow) = shadow.0.first_mut() {
@@ -231,6 +240,7 @@ pub(crate) fn highlight(
                     Hint::Survive(hp) => format!("♥ {hp}"),
                     Hint::Exposed => "♥ 0".into(),
                     Hint::Knockout => "KO".into(),
+                    Hint::Step(n) => format!("#{n}"),
                 };
             } else {
                 node.display = Display::None;

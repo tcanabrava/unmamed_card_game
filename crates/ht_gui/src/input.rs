@@ -33,6 +33,10 @@ pub(crate) fn handle_clicks(
     mut history: Option<ResMut<HistoryView>>,
     motion: Option<Res<TravelMotion>>,
 ) {
+    if playback.as_ref().is_some_and(|p| p.rehearsal.is_some()) {
+        presses.clear();
+        return;
+    }
     if playback.as_ref().is_some_and(|p| p.busy())
         || motion.as_ref().is_some_and(|m| m.busy())
         || presentation.as_ref().is_some_and(|p| p.busy())
@@ -146,6 +150,9 @@ pub(crate) fn handle_keys(
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
 ) {
+    if playback.as_ref().is_some_and(|p| p.rehearsal.is_some()) {
+        return;
+    }
     if keys.just_pressed(KeyCode::Escape)
         && history.as_ref().is_some_and(|history| history.menu_open)
     {
@@ -261,7 +268,7 @@ pub(crate) fn handle_keys(
     }
 }
 
-fn hand_digit(keys: &ButtonInput<KeyCode>) -> Option<usize> {
+pub(crate) fn hand_digit(keys: &ButtonInput<KeyCode>) -> Option<usize> {
     let digits = [
         KeyCode::Digit1,
         KeyCode::Digit2,

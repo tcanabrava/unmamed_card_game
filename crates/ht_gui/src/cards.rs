@@ -417,7 +417,7 @@ pub(crate) fn hand_fan(
             UiAction::Hand(i),
         ));
         if let Some(row) = hints.as_mut().and_then(Iterator::next) {
-            item.insert(crate::battle_combo::slot(row, i, picked));
+            item.insert(crate::battle_combo::slot(row, i, card.battle, picked));
         }
         item.with_children(|c| {
             if let Some(enc) = battle {

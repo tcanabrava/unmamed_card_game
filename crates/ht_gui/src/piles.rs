@@ -151,8 +151,13 @@ pub(crate) fn handle_pile_clicks(
     chooser: Res<RunChooser>,
     state: Res<UiState>,
     presentation: Option<Res<Presentation>>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
 ) {
-    if chooser.open || story_active(&state.game) || presentation.is_some_and(|p| p.busy()) {
+    if playback.is_some_and(|p| p.rehearsal.is_some())
+        || chooser.open
+        || story_active(&state.game)
+        || presentation.is_some_and(|p| p.busy())
+    {
         presses.clear();
         return;
     }

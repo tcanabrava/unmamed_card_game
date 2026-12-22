@@ -6,6 +6,12 @@ The opponent shows its plan first. **Incoming** is the actual HP you would lose 
 
 Hover a card to preview playing it and then ending your turn. The student’s striped bar shows the cost of the reply. Gold stripes on the opponent’s bar show damage after shield. Previewing a winning card removes the reply. In campaign and practice, selecting a card locks the preview until you play, cancel or select another card.
 
+Hold **Shift** and click cards or press **1–9** to rehearse a turn. Violet
+numbers mark the order. The forecast assumes you pass after the last step.
+You can use as many actions as you have left, including a fourth from the D4.
+**Backspace** undoes a step and **Escape** clears the sequence. Release
+**Shift** to return to your hand. Rehearsal never spends or queues cards.
+
 | Move | Effect |
 | --- | --- |
 | Strike | Deal the displayed damage. |

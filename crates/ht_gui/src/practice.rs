@@ -186,11 +186,11 @@ fn header(
     mut status: Single<&mut Text, With<Status>>,
 ) {
     if keys.pressed(KeyCode::F1) {
-        status.0 = "1–9 Inspect  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
+        status.0 = "1–9 Inspect  Shift Plan  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
     } else if practice.is_changed() || muted.is_changed() || keys.just_released(KeyCode::F1) {
         status.0 = practice.error.clone().unwrap_or_else(|| {
             format!(
-                "PRACTICE / {} · Seed {}  ← → Opponent  Backspace Replay  N Deal  F1 Help{}",
+                "PRACTICE / {} · Seed {}  ← → Opponent  Backspace Replay  N Deal  Shift Plan  F1 Help{}",
                 practice.enemy,
                 practice.seed,
                 if muted.0 { "   MUTED" } else { "" }
@@ -209,6 +209,9 @@ fn shortcuts(
     mut actions: ResMut<FightActions>,
     mut exit: MessageWriter<AppExit>,
 ) {
+    if playback.rehearsal.is_some() {
+        return;
+    }
     if keys.just_pressed(KeyCode::Escape) {
         if browser.open.take().is_none() && state.picked.take().is_none() {
             exit.write(AppExit::Success);

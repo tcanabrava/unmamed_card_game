@@ -77,7 +77,11 @@ impl Plugin for BattleOptionsPlugin {
         .configure_sets(Update, UiStage::Input.run_if(controls_enabled))
         .add_systems(
             Update,
-            (input, crate::enemy_card::confirm)
+            (
+                input,
+                crate::enemy_card::confirm,
+                crate::battle_rehearsal::input,
+            )
                 .chain()
                 .before(UiStage::Input)
                 .before(BattleInputSystems),

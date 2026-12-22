@@ -111,7 +111,10 @@ pub(super) fn describe(
         &run.data,
         battle.initial_resolve,
         fight.enemy.clone(),
-        BattleFrame::Hand(candidate),
+        playback
+            .rehearsal
+            .as_ref()
+            .map_or(BattleFrame::Hand(candidate), BattleFrame::Rehearsing),
         &fonts,
         size,
         62.,
@@ -170,7 +173,7 @@ pub(super) fn cards(
                         Color::srgb(0.80, 0.78, 0.73)
                     }),
                     BorderColor::all(ui::BORDER),
-                    crate::battle_combo::slot(row_hints, index, false),
+                    crate::battle_combo::slot(row_hints, index, moves[index], false),
                     pose.transform,
                     ZIndex(index as i32),
                     Hovered::default(),

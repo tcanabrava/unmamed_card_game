@@ -15,6 +15,9 @@ same opening after the result animation. It never loads or writes a campaign sav
 | Hover a card | Preview its effect and the reply |
 | Click a card, then click it again or press Enter | Lock the preview and play |
 | 1–9, then Enter | Select a card by its position, then play it |
+| Hold Shift and click cards or press 1–9 | Rehearse a sequence using the original hand positions |
+| Backspace / Escape while holding Shift | Undo one step / clear the whole preview |
+| Release Shift | Discard the preview and return to your original selection |
 | Space or Risk D4 | Replace the opening three actions with a roll of 1–4 |
 | P | End the turn |
 | F | Flee and restart after the result |
@@ -110,16 +113,25 @@ over the receipts shows that you would spend all five shield. You could hit
 the professor for eight, but the reply would take your last two HP. Press
 **P** to keep the shield and survive.
 
-Try the same attack against the housing councillor.
+### Rehearse a turn
+
+Try two orders against the housing councillor.
 
 ```sh
 target/release/examples/mock_battle --enemy politician --seed 122 \
   --hand polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath
 ```
 
-Play **Plead Insolvency**, then select **Cry in Triplicate**. Look for
-**KO** on **Flash the Poverty Pass**. Play the selected guard, then the
-pass. Six shield, two files and the next-hit bonus bring the attack to 14.
+1. Hold **Shift** and press **1**, **2**, **3**. Violet numbers show the
+   order in the fan. **Plead Insolvency** and **Cry in Triplicate** build
+   six shield, two files and a +2 bonus. **Flash the Poverty Pass** spends
+   them for a 14-damage knockout.
+2. Keep holding **Shift**, press **Escape**, then try **1**, **3**, **2**.
+   The pass deals only 8. The last guard blocks 3 of the 4 coming back.
+3. Release **Shift**. You still have the original hand, three actions and
+   the choice to roll the D4. To play the winning sequence, play the
+   leftmost card three times. Press **1** then **Enter** for each card
+   and wait for its animation before playing the next.
 
 ### Try Double Espresso
 

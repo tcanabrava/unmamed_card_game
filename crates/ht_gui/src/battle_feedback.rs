@@ -6,6 +6,7 @@ use ht_battle_view::{BattleImpact, BattleOutcome, Combatant, FeedbackTheme};
 use ht_core::game::{BattleExchange, BattleStat, EncounterResult, Signature};
 #[derive(Resource, Default)]
 pub(crate) struct BattlePlayback {
+    pub rehearsal: Option<crate::battle_rehearsal::Rehearsal>,
     pub enemy: Option<String>,
     pending: VecDeque<BattleExchange>,
     remaining: f32,

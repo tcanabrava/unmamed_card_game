@@ -12,6 +12,7 @@ mod battle_actions;
 mod battle_feedback;
 mod battle_health;
 mod battle_combo;
+mod battle_rehearsal;
 mod battle_fx;
 mod battle_poses;
 mod battle_options;

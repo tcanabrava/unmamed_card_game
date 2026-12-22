@@ -301,7 +301,7 @@ fn input(
     mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
 ) {
     // A skipped reader can replay a click from the closing frame on the next turn.
-    if options.block_input {
+    if options.block_input || playback.rehearsal.is_some() {
         clicks.clear();
         battle.clear();
         return;
@@ -415,6 +415,8 @@ mod tests {
             panic!("expected the Bonnevoie couch negotiation");
         };
         assert_eq!(battle.intents.len(), 3);
+        let first = session.play().unwrap().card(&battle.hand[0]);
+        let hint = crate::battle_combo::follow_ups(&battle.fight, &[first], &[]).remove(0);
         let revision = session.revision;
         let path =
             std::env::temp_dir().join(format!("ht-route-options-{}.json", std::process::id()));
@@ -485,16 +487,30 @@ mod tests {
         // buffered and played on the next frame.
         let card = app
             .world_mut()
-            .spawn(ActionButton {
-                action: Action::Card(0),
-                revision,
-            })
+            .spawn((
+                ActionButton {
+                    action: Action::Card(0),
+                    revision,
+                },
+                crate::battle_combo::slot(hint, 0, first, false),
+            ))
             .id();
         app.world_mut()
             .write_message(crate::input::test_press(card));
         tick(&mut app, 0., Some(Enter));
         tick(&mut app, 0., None);
         assert!(!app.world().resource::<BattleOptions>().open);
+        assert_eq!(app.world().resource::<Session>().revision, revision);
+
+        // Routes normally plays on a single click. A rehearsal must consume it
+        // even if Shift is released on the very next frame.
+        app.world_mut()
+            .write_message(crate::input::test_press(card));
+        tick(&mut app, 0., Some(ShiftLeft));
+        let playback = app.world().resource::<BattlePlayback>();
+        assert_eq!(playback.rehearsal.as_ref().unwrap().number(0), Some(1));
+        tick(&mut app, 0., None);
+        assert!(app.world().resource::<BattlePlayback>().rehearsal.is_none());
         assert_eq!(app.world().resource::<Session>().revision, revision);
         tick(&mut app, 0., Some(Enter));
         assert_eq!(app.world().resource::<Session>().revision, revision + 1);

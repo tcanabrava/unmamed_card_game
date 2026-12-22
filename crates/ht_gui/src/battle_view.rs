@@ -178,7 +178,9 @@ fn apply_battle_actions(
     for event in events.read() {
         if !matches!(state.game.phase, Phase::Encounter(_))
             || event.revision != revision(&state)
-            || playback.as_ref().is_some_and(|p| p.busy())
+            || playback
+                .as_ref()
+                .is_some_and(|p| p.busy() || p.rehearsal.is_some())
             || presentation.busy()
             || motion.busy()
             || chooser.open
@@ -315,7 +317,10 @@ fn describe_dialog(
         &state.data,
         enemy.resolve,
         translate(content("enemy", &enc.enemy, "name", &enemy.name)),
-        BattleFrame::Hand(candidate),
+        playback
+            .as_ref()
+            .and_then(|p| p.rehearsal.as_ref())
+            .map_or(BattleFrame::Hand(candidate), BattleFrame::Rehearsing),
         &fonts,
         Vec2::new(window.width(), window.height()),
         top,
@@ -341,6 +346,7 @@ pub(crate) fn move_label(kind: ht_battle::CardKind) -> UiText {
 
 pub(crate) enum BattleFrame<'a> {
     Hand(Option<ht_battle::Card>),
+    Rehearsing(&'a crate::battle_rehearsal::Rehearsal),
     Playing(&'a crate::battle_feedback::Motion),
 }
 
@@ -362,24 +368,22 @@ pub(crate) fn fight_dialog(
     use ht_battle::{CardKind, Side};
     // A card preview is a single legal play followed by a pass. Use the same
     // resolution as live combat, without drawing cards or touching the RNG.
+    let single;
+    let rehearsing = matches!(presentation, BattleFrame::Rehearsing(_));
     let (motion, inspected) = match presentation {
         BattleFrame::Playing(m) => (Some(m), None),
-        BattleFrame::Hand(card) => (
-            None,
-            card.and_then(|card| {
-                let mut next = live.clone();
-                next.play(Side::Player, card)
-                    .ok()
-                    .map(|result| (next, card, result))
-            }),
-        ),
+        BattleFrame::Rehearsing(plan) => (None, plan.last()),
+        BattleFrame::Hand(card) => {
+            single = card.and_then(|card| live.clone().play_recorded(Side::Player, card).ok());
+            (None, single.as_ref())
+        }
     };
-    let candidate = inspected.as_ref().map(|(next, _, _)| next);
+    let candidate = inspected.map(|play| &play.after);
     let active = motion.and_then(|m| m.active());
     let frame = active.map(|a| a.frame());
     let fight = frame.as_ref().unwrap_or(live);
     let replying = active.is_some_and(|a| a.play.side == Side::Enemy);
-    if active.is_some() {
+    if active.is_some() || rehearsing {
         controls.clear();
     }
     let line = |text: String, size, color, bold| DialogText {
@@ -542,7 +546,12 @@ pub(crate) fn fight_dialog(
             true,
         ));
     }
-    let budget = if let Some(face) = active.and_then(|a| a.reply.as_ref()) {
+    let after = candidate.unwrap_or(fight);
+    let budget = if rehearsing {
+        tr(msg("battle-rehearsal")
+            .arg("n", fight.cards_left - after.cards_left)
+            .arg("total", fight.cards_left))
+    } else if let Some(face) = active.and_then(|a| a.reply.as_ref()) {
         // F1 holds the card here. The expanded forecast belongs to hand inspection.
         footer.clear();
         tr(msg(if !face.centered() {
@@ -557,8 +566,9 @@ pub(crate) fn fight_dialog(
     } else {
         tr(msg("battle-compact-actions").arg("count", fight.cards_left))
     };
-    let after = candidate.unwrap_or(fight);
-    if let Some((_, card, result)) = &inspected {
+    if let Some(play) = inspected {
+        let result = &play.result;
+        let card = play.card;
         // Use the same row for the actual exchange instead of advertising
         // a generic file or ally bonus that might not apply to this hand.
         let rule = if result.shield_spent > 0 {
@@ -566,7 +576,7 @@ pub(crate) fn fight_dialog(
             let extra = result.bonus_damage;
             let trade = match card.twist {
                 ht_battle::Twist::Appeal if extra > 0 => msg("battle-preview-cash-appeal")
-                    .arg("files", fight.player_state.files)
+                    .arg("files", play.before.player_state.files)
                     .arg("bonus", shield + extra),
                 ht_battle::Twist::Rally if extra > 0 => {
                     msg("battle-preview-cash-rally").arg("extra", extra)
@@ -636,7 +646,11 @@ pub(crate) fn fight_dialog(
                 (fight.resolve - after.resolve) as f32 / max_enemy as f32,
             ],
             projected_shield: candidate.map(|f| f.player_state.shield),
-            actions: fight.cards_left,
+            actions: if rehearsing {
+                after.cards_left
+            } else {
+                fight.cards_left
+            },
             budget,
             primary,
             caption: active
@@ -686,7 +700,11 @@ pub(crate) fn fight_dialog(
         max_height: (size.y - top - combat_fan(size).peek - 38.).max(120.),
         regular: fonts.regular.clone(),
         bold: fonts.bold.clone(),
-        accent: GOLD,
+        accent: if rehearsing {
+            crate::battle_rehearsal::VIOLET
+        } else {
+            GOLD
+        },
         heading,
         details,
         intent,
