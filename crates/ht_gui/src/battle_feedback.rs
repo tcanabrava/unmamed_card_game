@@ -350,16 +350,14 @@ impl Motion {
             Side::Enemy => {
                 let card = &data.enemy_cards[id];
                 let name = tr(content("intent", id, "name", &card.name));
-                let reply = crate::enemy_card::Face {
-                    role: tr(crate::battle_view::move_label(play.card.kind)),
-                    joke: tr(content("intent", id, "text", &card.text)),
-                    effect: tr(ht_core::message::battle_effect(
+                let reply = crate::enemy_card::Face::new(
+                    tr(crate::battle_view::move_label(play.card.kind)),
+                    tr(content("intent", id, "text", &card.text)),
+                    tr(ht_core::message::battle_effect(
                         play.card.kind,
                         &play.result,
                     )),
-                    age: 0.,
-                    waiting: false,
-                };
+                );
                 (name, Some(reply))
             }
         };

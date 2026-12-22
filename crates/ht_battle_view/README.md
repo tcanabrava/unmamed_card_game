@@ -36,8 +36,15 @@ Press **P** at the start of the default fight to see the professor’s cards. Ea
 In **Battle options**, use ← / → for animation speed (0.5×, 0.75×, 1× or 1.5×)
 and ↓ / ↑ for enemy card reading time (1, 2, 3 or 5 seconds, or **Wait**).
 You can also click the values. Press Esc, Enter or F6 to resume. The default
-speed is 0.75×. In **Wait** mode, each card stays in the center until you
-click it or tap Space. Holding Space won’t skip the next card.
+speed is 0.75×.
+
+A gold line along the bottom of the illustration shows the remaining reading
+time. Changing the reading time while a card is centered gives you the full
+new duration. Changing animation speed alone leaves the timer where it was.
+**F8** hides the line. In **Wait** mode there is no timer, and each card stays
+in the center until you click it or tap Space. Holding Space won’t skip the
+next card.
+
 Practice, campaign and Routes share these settings in `battle-options.json`
 beside the default campaign save, independently of any run.
 

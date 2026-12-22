@@ -508,7 +508,7 @@ mod tests {
                 .unwrap()
                 .reply
                 .as_ref()
-                .map(|f| (f.age, f.waiting))
+                .map(|f| (f.age, f.waiting()))
         };
         tick(&mut app, 0.2, Some(Space));
         let before = face(&app).unwrap();

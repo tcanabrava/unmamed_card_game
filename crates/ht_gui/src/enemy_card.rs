@@ -6,12 +6,13 @@ use bevy::prelude::*;
 use ht_battle::CardKind;
 use ht_battle_view::{BattleDialog, BattleView, ReducedMotion};
 
+#[derive(Default)]
 pub(crate) struct Face {
     pub role: String,
     pub joke: String,
     pub effect: String,
     pub age: f32,
-    pub waiting: bool,
+    read_seconds: Option<u8>,
 }
 
 pub(crate) const DEAL: f32 = 0.28;
@@ -19,6 +20,15 @@ const READ_END: f32 = DEAL + 1.;
 const CLEAR: f32 = 0.14;
 
 impl Face {
+    pub fn new(role: String, joke: String, effect: String) -> Self {
+        Self {
+            role,
+            joke,
+            effect,
+            ..default()
+        }
+    }
+
     /// F1 can hold the fully dealt card, never a half-shrunk transition.
     pub fn advance(
         &mut self,
@@ -26,22 +36,26 @@ impl Face {
         timing: Timing,
         keys: Option<&ButtonInput<KeyCode>>,
     ) -> bool {
-        let hold = keys.is_some_and(|k| k.pressed(KeyCode::F1)) && self.age <= READ_END;
-        self.waiting = false;
-        let fast = timing.read_seconds.is_some() && keys.is_some_and(|k| k.pressed(KeyCode::Space));
+        // A new reading duration applies to the whole centered card. Changing
+        // only the animation speed must preserve both its pose and its timer.
+        if self.read_seconds != timing.read_seconds && self.centered() {
+            self.age = DEAL;
+        }
+        self.read_seconds = timing.read_seconds;
+        let hold = self.read_seconds.is_some()
+            && keys.is_some_and(|k| k.pressed(KeyCode::F1))
+            && self.age <= READ_END;
+        let fast = self.read_seconds.is_some() && keys.is_some_and(|k| k.pressed(KeyCode::Space));
         let mut seconds = dt * if fast && !hold { 4. } else { 1. };
         // Keep the pose timeline normalized. A frame crossing a phase boundary
         // spends only its remaining real time at the next phase's rate.
         for (end, rate) in [
             (DEAL, Some(timing.rate())),
-            (READ_END, timing.read_seconds.map(|n| 1. / n as f32)),
+            (READ_END, self.read_seconds.map(|n| 1. / n as f32)),
             (READ_END + CLEAR, Some(timing.rate())),
         ] {
             if self.age < end {
-                let Some(rate) = rate else {
-                    self.waiting = true;
-                    return false;
-                };
+                let Some(rate) = rate else { return false };
                 let remaining = (end - self.age) / rate;
                 if seconds < remaining {
                     self.age += seconds * rate;
@@ -57,11 +71,21 @@ impl Face {
         true
     }
 
-    pub fn acknowledge(&mut self) {
-        if self.waiting {
+    pub fn waiting(&self) -> bool {
+        self.read_seconds.is_none() && (DEAL..READ_END).contains(&self.age)
+    }
+
+    fn acknowledge(&mut self) {
+        if self.waiting() {
             self.age = READ_END;
-            self.waiting = false;
         }
+    }
+
+    fn timer_width(&self, reduced: bool) -> Val {
+        if reduced || self.read_seconds.is_none() || !self.centered() {
+            return Val::ZERO;
+        }
+        Val::Percent(100. * (READ_END - self.age) / (READ_END - DEAL))
     }
 
     pub fn centered(&self) -> bool {
@@ -78,6 +102,9 @@ pub(crate) struct ReplyCard {
     index: usize,
     size: Vec2,
 }
+
+#[derive(Component)]
+pub(crate) struct ReadingTimer;
 
 /// A held key or a press during the flight must never skip the next joke.
 pub(crate) fn confirm(
@@ -137,6 +164,7 @@ pub(crate) fn show(
     assets: Res<AssetServer>,
     reduced: Res<ReducedMotion>,
     mut cards: Query<(Entity, &ReplyCard, &mut UiTransform)>,
+    mut timers: Query<&mut Node, With<ReadingTimer>>,
 ) {
     let motion = &playback.motion;
     let active = motion.active().and_then(|clip| {
@@ -157,9 +185,15 @@ pub(crate) fn show(
     let center = viewport * 0.5;
     let hand = stage.casting_points()[1] + Vec2::Y * stage.top;
     let transform = pose(face.age, hand - center, reduced.0);
+    let timer_width = face.timer_width(reduced.0);
     for (entity, old, mut pose) in &mut cards {
         if old.index == motion.completed && old.size == viewport {
             *pose = transform;
+            for mut timer in &mut timers {
+                if timer.width != timer_width {
+                    timer.width = timer_width;
+                }
+            }
             return;
         }
         commands.entity(entity).despawn();
@@ -287,6 +321,22 @@ pub(crate) fn show(
                     ))
                     .with_child(label(&text, 15., fg, true));
                 }
+                // Overlay the illustration so long jokes keep their full space.
+                art.spawn((
+                    ReadingTimer,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: Val::ZERO,
+                        bottom: Val::ZERO,
+                        width: timer_width,
+                        height: px(6.),
+                        border: UiRect::top(px(2.)),
+                        ..default()
+                    },
+                    BorderColor::all(ink),
+                    BackgroundColor(gold),
+                    Pickable::IGNORE,
+                ));
             });
             card.spawn((
                 Node {
@@ -325,16 +375,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn changing_reading_time_restarts_the_centered_timer_only() {
+        let mut face = Face::default();
+        let mut timing = Timing {
+            speed_percent: 100,
+            read_seconds: Some(1),
+        };
+        assert!(!face.advance(0.1, timing, None));
+        assert_eq!(face.timer_width(false), Val::ZERO);
+        timing.read_seconds = Some(2);
+        assert!(!face.advance(DEAL - 0.1 + 1., timing, None));
+        assert_eq!(face.timer_width(false), Val::Percent(50.));
+        assert_eq!(face.timer_width(true), Val::ZERO);
+
+        timing.speed_percent = 50;
+        assert!(!face.advance(0., timing, None));
+        assert_eq!(face.timer_width(false), Val::Percent(50.));
+        timing.read_seconds = Some(5);
+        assert!(!face.advance(0., timing, None));
+        assert_eq!(face.timer_width(false), Val::Percent(100.));
+        assert!(!face.advance(4.99, timing, None));
+        assert!(face.centered());
+        assert!(!face.advance(0.05, timing, None));
+        assert!(!face.centered());
+        assert_eq!(face.timer_width(false), Val::ZERO);
+        timing.read_seconds = None;
+        assert!(
+            face.advance(0.3, timing, None),
+            "never revive an exiting card"
+        );
+    }
+
+    #[test]
+    fn wait_can_take_over_an_expired_f1_hold_and_return_to_timed_reading() {
+        let mut face = Face::default();
+        let mut timing = Timing::default();
+        let mut keys = ButtonInput::default();
+        keys.press(KeyCode::F1);
+        assert!(!face.advance(10., timing, Some(&keys)));
+        assert_eq!(face.age, READ_END);
+        timing.read_seconds = None;
+        assert!(!face.advance(30., timing, None));
+        assert!(face.waiting());
+        assert_eq!(face.timer_width(false), Val::ZERO);
+        timing.read_seconds = Some(3);
+        assert!(!face.advance(1.5, timing, None));
+        assert!(!face.waiting());
+        assert_eq!(face.timer_width(false), Val::Percent(50.));
+        assert!(face.advance(2., timing, None));
+    }
+
+    #[test]
     fn reading_time_is_independent_of_flight_speed_even_across_frames() {
         for speed_percent in [50, 75, 100, 150] {
             for read_seconds in [1, 2, 3, 5] {
-                let mut face = Face {
-                    role: String::new(),
-                    joke: String::new(),
-                    effect: String::new(),
-                    age: 0.,
-                    waiting: false,
-                };
+                let mut face = Face::default();
                 let timing = Timing {
                     speed_percent,
                     read_seconds: Some(read_seconds),

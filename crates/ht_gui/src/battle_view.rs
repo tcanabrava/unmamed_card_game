@@ -522,7 +522,7 @@ pub(crate) fn fight_dialog(
         footer.clear();
         tr(msg(if !face.centered() {
             "battle-compact-reply"
-        } else if face.waiting {
+        } else if face.waiting() {
             "battle-reply-continue"
         } else {
             "battle-reply-keys"
