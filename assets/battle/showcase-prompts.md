@@ -85,3 +85,11 @@ ROW FOUR: a rusty bicycle with a broken chain; university classroom door barrica
 ROW FIVE: a stopwatch over a bus route map; a thick manila folder covered in colored index tabs; a blue and gold university crest.
 Use the attached grid only for layout and style. Replace all panels with these new pictures, in that exact order.
 ```
+
+## [characters/student-exhausted.png](characters/student-exhausted.png)
+
+Generated with the built-in imagegen tool using [the student pose sheet](characters/student-poses.png) as the reference.
+
+```text
+Create one square transparent PNG sprite of the same original adult university student shown in the reference sprite sheet. Reference image 1 supplies identity, colors, proportions, outfit and pixel-art style. Draw ONE new full-body exhausted fighting stance facing right. Match the top-left pose's wide planted feet and size of the head. Knees bent, shoulders slumped forward, messy brown hair, dark circles, a single sweat bead, mouth slightly open, determined eyes looking right. One hand braced against his bent front knee catching his breath, the other still gripping the brown takeaway coffee with white lid. Teal backpack full of books on his back, bright golden yellow hoodie, blue cuffed jeans, brown boots. Crisp chunky pixel clusters, hard dark outlines, rich warm pixel shading and the same side-view fighting game camera. Keep both boots fully in frame on the same baseline. Fill the image with a narrow clear margin. Transparent background, no ground, no shadow, no text, no border, no UI, no grid, no other poses.
+```

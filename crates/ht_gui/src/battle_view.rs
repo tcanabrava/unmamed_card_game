@@ -514,11 +514,16 @@ pub(crate) fn fight_dialog(
             (msg("battle-preview-same").arg("loss", loss), GOLD)
         }
     } else {
+        let fatal = loss > 0 && loss >= fight.patience;
         (
-            msg("battle-compact-incoming")
-                .arg("round", fight.round)
-                .arg("loss", loss),
-            GOLD,
+            msg(if fatal {
+                "battle-incoming-fatal"
+            } else {
+                "battle-compact-incoming"
+            })
+            .arg("round", fight.round)
+            .arg("loss", loss),
+            if fatal { BAD } else { GOLD },
         )
     };
     let mut intent = vec![line(tr(summary), 16. * scale, tint, true)];
@@ -585,13 +590,26 @@ pub(crate) fn fight_dialog(
             triggered,
         ));
     }
+    let meters = [
+        fight.patience as f32 / max_hp as f32,
+        fight.resolve as f32 / max_enemy as f32,
+    ];
+    let mut details = side(
+        tr(msg("battle-compact-student")),
+        fight.patience,
+        max_hp,
+        &fight.player_state,
+        fight.patience,
+        &after.player_state,
+    );
+    if crate::battle_health::critical(meters) {
+        details[0].text.insert_str(0, "♥  ");
+        details[0].color = Color::srgb(1., 0.47, 0.42);
+    }
     Dialog {
         revision,
         in_scene: true,
-        meters: Some([
-            fight.patience as f32 / max_hp as f32,
-            fight.resolve as f32 / max_enemy as f32,
-        ]),
+        meters: Some(meters),
         scene: Some(ht_battle_view::SceneHud {
             projected_loss: [
                 loss as f32 / max_hp as f32,
@@ -601,13 +619,26 @@ pub(crate) fn fight_dialog(
             budget,
             primary,
             caption: active
-                .filter(|a| !replying || (a.reply.is_none() && a.signature.is_some()))
+                .filter(|a| {
+                    !replying
+                        || (a.reply.is_none()
+                            && (a.signature.is_some()
+                                || (a.saved_by_shield() && a.elapsed >= a.last_contact())))
+                })
                 .map(|a| {
                     if let Some(combo) = a.signature {
                         if a.elapsed >= a.last_contact() && a.play.result.damage == 0 {
                             return line(tr(msg("battle-combo-denied")), 22. * scale, GOOD, true);
                         }
                         return line(tr(combo.name()), 20. * scale, GOLD, true);
+                    }
+                    if a.saved_by_shield() {
+                        return line(
+                            tr(msg("battle-shield-save")),
+                            22. * scale,
+                            crate::battle_combo::BLUE,
+                            true,
+                        );
                     }
                     let finisher = a.finisher().filter(|_| {
                         a.first_damage_index().is_some_and(|i| {
@@ -636,14 +667,7 @@ pub(crate) fn fight_dialog(
         bold: fonts.bold.clone(),
         accent: GOLD,
         heading,
-        details: side(
-            tr(msg("battle-compact-student")),
-            fight.patience,
-            max_hp,
-            &fight.player_state,
-            fight.patience,
-            &after.player_state,
-        ),
+        details,
         intent,
         controls,
         footer,
@@ -733,6 +757,25 @@ mod dialog_tests {
         assert!(preview.intent[0].text.contains("4 → 5"));
         assert!(preview.intent[2].text.contains("Spend all files"));
         assert_eq!(fight, before);
+    }
+
+    #[test]
+    fn lethal_forecast_and_current_low_health_are_independent() {
+        use ht_battle::{Card, CardKind, Fight};
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 4, vec!["read_my_book".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        let plan = ["read_my_book"];
+        let lethal = inspect(&f, &plan, None);
+        assert!(lethal.intent[0].text.contains("LETHAL REPLY"));
+        assert_eq!(lethal.intent[0].color, BAD);
+        assert!(!lethal.details[0].text.contains('♥'));
+        f.patience = 3;
+        let guard = inspect(&f, &plan, Some(Card::new(CardKind::Defense, 4)));
+        assert!(guard.details[0].text.contains('♥'));
+        assert_eq!(guard.meters.unwrap()[0], 0.25);
+        assert_eq!(guard.intent[0].color, GOOD);
+        assert!(!guard.intent[0].text.contains("LETHAL"));
     }
 
     #[test]

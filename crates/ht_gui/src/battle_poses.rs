@@ -1,5 +1,6 @@
 //! Map the rules timeline to discrete, foot-aligned character drawings.
 use crate::battle_feedback::{BattlePlayback, CONTACT, Clip, SECOND};
+use crate::battle_health::CriticalHealth;
 use bevy::prelude::*;
 use ht_battle::{CardKind, Side, Standing};
 use ht_battle_view::{
@@ -11,6 +12,11 @@ impl Plugin for ShowcasePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(crate::battle_options::BattleOptionsPlugin::default())
             .init_resource::<crate::battle_sound::Muted>()
+            .init_resource::<CriticalHealth>()
+            .add_systems(
+                Update,
+                crate::battle_health::update.after(BattleViewSystems),
+            )
             .add_systems(
                 PreUpdate,
                 crate::battle_sound::toggle.after(bevy::input::InputSystems),
@@ -23,7 +29,7 @@ impl Plugin for ShowcasePlugin {
                     crate::battle_sound::play,
                     crate::enemy_card::show,
                 )
-                    .after(BattleViewSystems),
+                    .after(crate::battle_health::update),
             )
             .add_systems(
                 PostUpdate,
@@ -87,6 +93,9 @@ fn movement(actor: Side, clip: &Clip, reduced: bool) -> Pose {
             _ => Pose::Throw,
         };
     }
+    if clip.saved_by_shield() && (CONTACT - 0.09..clip.last_contact() + 0.42).contains(&t) {
+        return Pose::Guard;
+    }
     for (i, hit) in play.result.hits.iter().enumerate().rev() {
         let age = t - CONTACT - i as f32 * SECOND;
         if (0.0..0.17).contains(&age) && hit.damage > 0 {
@@ -99,14 +108,14 @@ fn movement(actor: Side, clip: &Clip, reduced: bool) -> Pose {
     Pose::Ready
 }
 
-fn pose(actor: Side, playback: &BattlePlayback, now: f32, reduced: bool) -> Pose {
+fn pose(actor: Side, playback: &BattlePlayback, now: f32, reduced: bool, tired: bool) -> Pose {
     if let Some(clip) = playback.motion.active() {
         return movement(actor, clip, reduced);
     }
     if let Some(winner) = playback.winner {
         return outcome(actor, winner);
     }
-    if reduced {
+    if reduced || tired {
         return Pose::Ready;
     }
     // Offset idle gestures so the two characters never drink and check their watch together.
@@ -134,6 +143,8 @@ fn animate(
     assets: Res<AssetServer>,
     images: Res<Assets<Image>>,
     mut sheets: Local<[Sheet; 2]>,
+    mut exhausted: Local<Option<Handle<Image>>>,
+    health: Res<CriticalHealth>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
     mut actors: Query<(&Combatant, &MaterialNode<HitFlashMaterial>, &mut Node)>,
     mut backdrop: Query<&mut ImageNode, With<BattleBackdrop>>,
@@ -159,7 +170,14 @@ fn animate(
             }
             (a.elapsed / 0.18).min(1.) * (1. - (a.elapsed - a.last_contact()) / 0.35).clamp(0., 1.)
         });
-    let tint = Color::srgb(0.86 - 0.44 * dim, 0.84 - 0.48 * dim, 0.92 - 0.32 * dim);
+    let strain = if health.active() { 1. - dim } else { 0. };
+    let tint = Color::srgb(
+        0.86 - 0.44 * dim,
+        0.84 - 0.48 * dim - 0.14 * strain,
+        0.92 - 0.32 * dim - 0.12 * strain,
+    );
+    let tired_sprite =
+        exhausted.get_or_insert_with(|| assets.load("battle/characters/student-exhausted.png"));
     for mut image in &mut backdrop {
         if image.color != tint {
             image.color = tint;
@@ -181,15 +199,33 @@ fn animate(
             sheet.id = id;
             sheet.image = assets.load(format!("battle/characters/{id}-poses.png"));
         }
-        let handle = &sheet.image;
+        let tired = side == Side::Player && health.active();
+        let frame = pose(side, &playback, time.elapsed_secs(), reduced.0, tired);
+        let (handle, [l, t, r, b, pivot], scale) =
+            if tired && frame == Pose::Ready && images.contains(tired_sprite.id()) {
+                // Source bounds and midpoint between the boots, at the same
+                // ground line as the nine atlas poses.
+                (
+                    &*tired_sprite,
+                    [116., 100., 1069., 1179., 558.],
+                    stage.actor_height(1.) * 0.84 / 1079.,
+                )
+            } else {
+                (
+                    &sheet.image,
+                    table[frame as usize].map(|n| n as f32),
+                    stage.actor_height(1.) / 390.,
+                )
+            };
         let Some(image) = images.get(handle) else {
             continue;
         };
-        let frame = pose(side, &playback, time.elapsed_secs(), reduced.0);
-        let [l, t, r, b, pivot] = table[frame as usize].map(|n| n as f32);
         let size = image.size_f32();
         let region = Vec4::new(l / size.x, t / size.y, (r - l) / size.x, (b - t) / size.y);
-        if materials.get(material).is_some_and(|m| m.region == region) {
+        if materials
+            .get(material)
+            .is_some_and(|m| m.region == region && m.image == *handle)
+        {
             continue;
         }
         let Some(mut mat) = materials.get_mut(material) else {
@@ -197,7 +233,6 @@ fn animate(
         };
         mat.image = handle.clone();
         mat.region = region;
-        let scale = stage.actor_height(1.) / 390.;
         node.left = Val::Px((center * stage.size.x - (pivot - l) * scale).round());
         node.bottom = Val::Px(stage.ground_offset().round());
         node.width = Val::Px(((r - l) * scale).round());

@@ -10,6 +10,7 @@
 mod battle_view;
 mod battle_actions;
 mod battle_feedback;
+mod battle_health;
 mod battle_combo;
 mod battle_fx;
 mod battle_poses;

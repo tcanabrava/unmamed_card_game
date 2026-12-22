@@ -29,6 +29,26 @@ pub(crate) fn release_time(kind: ht_battle::CardKind) -> f32 {
 
 struct Canvas<'a>(&'a mut [u8]);
 impl Canvas<'_> {
+    /// Shade just the edges of the arena, behind all text and card artwork.
+    fn vignette(&mut self, pulse: f32) {
+        let width = WIDTH as usize;
+        let height = self.0.len() / (4 * width);
+        for (y, row) in self.0.chunks_exact_mut(4 * width).enumerate() {
+            let vertical = (2. * y as f32 / height as f32 - 1.).abs();
+            let span = 42. + 48. * vertical.powi(3) + 7. * pulse;
+            for x in 0..span as usize {
+                // Dither the boundary between steps on the native pixel grid.
+                let dither = ((x + y) % 2) as f32 * 0.06;
+                let falloff = ((1. - x as f32 / span + dither) * 8.).floor() / 8.;
+                let alpha = (falloff.powi(2) * (168. + 46. * pulse)) as u8;
+                let pixel = [137, 13, 46, alpha];
+                for i in [x, width - x - 1] {
+                    row[i * 4..i * 4 + 4].copy_from_slice(&pixel);
+                }
+            }
+        }
+    }
+
     fn rect(&mut self, p: Vec2, w: i32, h: i32, c: Ink) {
         let x = p.x.round() as i32;
         let y = p.y.round() as i32;
@@ -402,6 +422,43 @@ impl Canvas<'_> {
             }
         }
     }
+    /// Catch a lethal projectile on the binder and kick it back into the gap
+    /// between the fighters. The rebound ends well short of the opponent.
+    fn deflect(&mut self, at: Vec2, age: f32, kind: ht_battle::CardKind, art: &str) {
+        let t = age / 0.46;
+        if !(0.0..1.0).contains(&t) {
+            return;
+        }
+        let edge = at + Vec2::X * (2. + 6. * t);
+        let alpha = (255. * (1. - t * t)) as u8;
+        // A stepped, curved screen with a white leading edge.
+        for y in -35i32..=35 {
+            let inset = (y * y / 92) as f32;
+            let p = edge + Vec2::new(-inset, y as f32);
+            self.rect(p - Vec2::X * 9., 10, 1, [24, 156, 239, alpha / 3]);
+            self.rect(p - Vec2::X * 3., 4, 1, [BLUE[0], BLUE[1], BLUE[2], alpha]);
+            self.rect(p, 1, 1, [255, 255, 233, alpha]);
+        }
+        for i in -3..=3 {
+            let dir = Vec2::from_angle(i as f32 * 0.48);
+            let pos = edge + dir * (12. + (45. + (i % 2) as f32 * 12.) * t.sqrt());
+            let r = ((1. - t) * 4.).ceil() as i32;
+            let color = if i % 2 == 0 { BLUE } else { PAPER };
+            self.rect(pos - Vec2::X * r as f32, 2 * r + 1, 1, color);
+            self.rect(pos - Vec2::Y * r as f32, 1, 2 * r + 1, color);
+        }
+        if t < 0.84 {
+            let p = at + Vec2::new(15. + 97. * t, 122. * t * t - 102. * t);
+            match kind {
+                CashIn => self.coin(p),
+                DoubleStrike => self.receipt(p, RED),
+                _ => self.strike(p, art),
+            }
+        } else {
+            self.burst(at + Vec2::X * 96., (t - 0.84) / 0.16, BLUE);
+        }
+    }
+
     fn action(&mut self, clip: &Clip, points: [Vec2; 2], art: &str) {
         let play = &clip.play;
         let actor = usize::from(play.side == Side::Enemy);
@@ -497,6 +554,10 @@ impl Canvas<'_> {
             let to = target + Vec2::new(if block { 0. } else { dir * 26. }, 10. + i as f32 * 10.);
             if clock >= CONTACT {
                 let age = (clock - CONTACT) / 0.21;
+                if clip.saved_by_shield() && i + 1 == play.result.hits.len() {
+                    self.deflect(to, t - clip.last_contact(), kind, art);
+                    continue;
+                }
                 if let Some(combo) = finisher
                     && clip.first_damage_index() == Some(i)
                 {
@@ -551,6 +612,7 @@ pub(crate) fn draw(
     view: Res<BattleView>,
     playback: Res<BattlePlayback>,
     reduced: Res<ReducedMotion>,
+    health: Res<crate::battle_health::CriticalHealth>,
     mut images: ResMut<Assets<Image>>,
     plane: Query<(Entity, &ImageNode, &Node), With<Overlay>>,
 ) {
@@ -618,6 +680,9 @@ pub(crate) fn draw(
     };
     pixels.fill(0);
     let mut canvas = Canvas(pixels);
+    if health.active() {
+        canvas.vignette(health.pulse);
+    }
     let points = stage.casting_points().map(|p| p * scale);
     let now = if reduced.0 { 0. } else { time.elapsed_secs() };
     if !reduced.0 && stage.background.ends_with("/market.png") {
@@ -679,7 +744,13 @@ pub(crate) fn draw(
             );
         }
         if m.weak > 0 {
-            canvas.stamp(at + Vec2::new(-dir * 26., 10.), 11.);
+            // The exhausted student's face sits where the usual stamp goes.
+            let offset = if i == 0 && health.active() {
+                Vec2::new(-0.74 * stage.actor_height(stage.player_ratio) * scale, -15.)
+            } else {
+                Vec2::new(-dir * 26., 10.)
+            };
+            canvas.stamp(at + offset, 11.);
         }
         if m.growth > 0 {
             canvas.seal(at + Vec2::new(-dir * 66., -17.));

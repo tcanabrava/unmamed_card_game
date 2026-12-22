@@ -61,6 +61,26 @@ shows both, and a double strike adds a separate result for the second hit.
 Green labels show gains such as Shield and Rush. Pink marks Weak. **F8** keeps
 these labels stationary.
 
+### See critical health
+
+Use seed **122** to try a last-minute escape against the professor.
+
+```sh
+target/release/examples/mock_battle --seed 122
+```
+
+1. Press **P** immediately. The student drops to 2 of 12 HP and leans on one
+   knee. Look for a heart beside the HP total and **LETHAL REPLY** in the plan.
+2. Select **Demand French, Slowly**. The preview warns that this card alone
+   leaves you open to defeat. Look for two blue hearts in the fan.
+3. Play the card to steal one shield and weaken the professor. Choose
+   **Build a Paper Bunker** (♥ 2) or **Plead Insolvency** (♥ 1).
+4. Press **P**. The bunker blocks all five damage and sends the professor's
+   book flying back. Insolvency blocks four and leaves you with one HP.
+
+**F7** mutes the heartbeat along with the other sounds. **F8** stops the edge
+pulse. **Backspace** restores the healthy starting pose.
+
 ### Find a combo
 
 With at least two actions left, hover or select a setup card. A mint outline
@@ -69,6 +89,12 @@ The mint **+N** shows extra HP lost by the opponent across all hits, after
 shields and capped at their remaining HP. The gold value on an attack shows
 the strength you already have. The forecast at the top still assumes you play
 only the selected card and pass.
+
+When passing would lose the fight, a blue **♥ N** marks a card that can
+save you. The number is your HP after the entire enemy reply. With no
+card selected, look for a single play that works. Hover a setup to find
+two-card escapes where neither card alone would save you. Play the setup
+first and the follow-up second. The forecast assumes you then pass.
 
 Try **Double Espresso** in practice.
 

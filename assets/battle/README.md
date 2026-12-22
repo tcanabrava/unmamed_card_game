@@ -24,9 +24,28 @@ The student and all twelve card opponents use transparent nine-pose sheets. Thei
 
 Run the game with the regenerated `04-encounter-normal` fixture described in [PLAYTEST.md](../../PLAYTEST.md) to inspect the campaign battle.
 
+## Critical health
+
+At 25% of maximum composure or less, a standing student switches to
+[an exhausted resting pose](characters/student-exhausted.png). A warm tint
+and stepped red edges sit behind the HUD. The warning uses resolved HP at
+each hit. Changing a preview alone cannot trigger it. A lethal reply is
+marked separately in the plan even at higher HP.
+
+When a shield absorbs an entire enemy attack that would have defeated the
+student, the binder deflects the projectile. A double strike waits for its
+second hit before celebrating. The rebound is cosmetic and deals no damage.
+Reduced motion keeps the guard pose and caption and skips the hit pause
+and projectile animation.
+
 ## Battle audio
 
-The game loads 18 stereo Ogg Vorbis files from `sounds/`. F7 toggles combat audio independently of reduced motion. [The cue scheduler](../../crates/ht_gui/src/battle_sound.rs) follows the recorded actions. Enemy strikes use the same prop as the animation. The cash coin leaves at 130 ms, other projectiles at 95 ms. Contacts land at 310 ms and 460 ms. A finisher rings just after the first damaging hit. The final sting starts 300 ms after the last contact.
+The game loads 19 stereo Ogg Vorbis files from `sounds/`. F7 toggles combat audio independently of reduced motion. [The cue scheduler](../../crates/ht_gui/src/battle_sound.rs) follows the recorded actions. Enemy strikes use the same prop as the animation. The cash coin leaves at 130 ms, other projectiles at 95 ms. Contacts land at 310 ms and 460 ms. A finisher rings just after the first damaging hit. The final sting starts 300 ms after the last contact.
+
+The heartbeat uses three short samples of the same double beat when the
+student enters critical health or takes more damage there. It waits for the
+action sequence to finish, pauses in the options menu and respects F7.
+F8 keeps the red edges static.
 
 ### Recreate the mix
 

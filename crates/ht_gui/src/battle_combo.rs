@@ -6,81 +6,154 @@ use ht_battle_view::ReducedMotion;
 use ht_cards_view::animation::FanCard;
 
 const MINT: Color = Color::srgb(0.39, 1., 0.79);
+pub(crate) const BLUE: Color = Color::srgb(0.35, 0.87, 1.);
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Hint {
+    Damage(i32),
+    Survive(i32),
+}
 
 #[derive(Component)]
 pub(crate) struct Slot {
     index: usize,
     picked: bool,
-    // Extra HP removed by this attack for each possible setup slot.
-    gains: Vec<i32>,
+    hints: Hints,
 }
 
 #[derive(Component)]
 pub(crate) struct Bonus {
     index: usize,
-    shown: i32,
+    shown: Option<Hint>,
 }
 
-// Resolve on copies only when the hand is rebuilt. Using actual damage accounts
-// for split hits, weakness, shield theft and overkill without duplicating rules.
-fn gains(fight: &Fight, hand: &[Card], index: usize) -> Vec<i32> {
-    let attack = hand[index];
+#[derive(Clone)]
+pub(crate) struct Hints {
+    alone: Option<Hint>,
+    after: Vec<Option<Hint>>,
+}
+
+/// One row per follow-up, indexed by setup slot. Resolve on copies only when
+/// the hand changes. Identical cards in different slots can form a pair.
+pub(crate) fn follow_ups(fight: &Fight, hand: &[Card], plan: &[Card]) -> Vec<Hints> {
+    let mut hints = vec![
+        Hints {
+            alone: None,
+            after: vec![None; hand.len()]
+        };
+        hand.len()
+    ];
     let locked = fight.locked_slots();
-    if fight.cards_left < 2 || index < locked || !attack.kind.is_attack() {
-        return vec![];
+    if fight.cards_left == 0 {
+        return hints;
     }
-    let Ok(base) = fight.clone().play(Side::Player, attack) else {
-        return vec![];
-    };
-    hand.iter()
+    let remaining = |f: &Fight| f.patience - f.incoming_damage(plan.iter().copied());
+    let danger = remaining(fight) <= 0;
+    let singles: Vec<_> = hand
+        .iter()
         .enumerate()
-        .map(|(i, &setup)| {
-            if i < locked || setup.kind.is_attack() {
-                return 0;
-            }
+        .map(|(i, &card)| {
             let mut next = fight.clone();
-            next.play(Side::Player, setup)
-                .and_then(|_| next.play(Side::Player, attack))
-                .map_or(0, |hit| (hit.damage - base.damage).max(0))
+            if i < locked || next.play(Side::Player, card).is_err() {
+                return None;
+            }
+            if danger && next.resolve > 0 {
+                let hp = remaining(&next);
+                if hp > 0 {
+                    hints[i].alone = Some(Hint::Survive(hp));
+                }
+            }
+            Some(next)
         })
-        .collect()
+        .collect();
+    if fight.cards_left < 2 {
+        return hints;
+    }
+    for (i, first) in singles.iter().enumerate() {
+        let Some(setup) = first else {
+            continue;
+        };
+        for (j, second) in singles.iter().enumerate() {
+            let Some(alone) = second else {
+                continue;
+            };
+            let combo = !hand[i].kind.is_attack() && hand[j].kind.is_attack();
+            // The blue heart is reserved for a genuine two-card escape.
+            let rescue = danger && hints[i].alone.is_none() && hints[j].alone.is_none();
+            if i == j || !(combo || rescue) {
+                continue;
+            }
+            let mut pair = setup.clone();
+            if pair.play(Side::Player, hand[j]).is_err() {
+                continue;
+            }
+            if rescue && pair.resolve > 0 {
+                let hp = remaining(&pair);
+                if hp > 0 {
+                    hints[j].after[i] = Some(Hint::Survive(hp));
+                    continue;
+                }
+            }
+            if combo && pair.resolve < alone.resolve {
+                hints[j].after[i] = Some(Hint::Damage(alone.resolve - pair.resolve));
+            }
+        }
+    }
+    hints
 }
 
-pub(crate) fn slot(fight: &Fight, hand: &[Card], index: usize, picked: bool) -> impl Bundle {
+pub(crate) fn slot(hints: Hints, index: usize, picked: bool) -> impl Bundle {
     (
         Slot {
             index,
             picked,
-            gains: gains(fight, hand, index),
+            hints,
         },
         Outline::new(px(2.), px(0.), Color::NONE),
         BoxShadow::default(),
     )
 }
 
-pub(crate) fn badge(row: &mut ChildSpawnerCommands, fonts: &Fonts, index: usize, width: f32) {
+pub(crate) fn badge(art: &mut ChildSpawnerCommands, fonts: &Fonts, index: usize, width: f32) {
     let scale = (width / 205.).clamp(0.76, 1.05);
-    row.spawn((
-        Bonus { index, shown: 0 },
+    art.spawn((
+        Bonus { index, shown: None },
         Text::default(),
         TextColor(crate::palette::INK),
         TextFont::from_font_size(15. * scale).with_font(fonts.bold.clone()),
         BackgroundColor(MINT),
         Node {
             display: Display::None,
+            position_type: PositionType::Absolute,
+            // Both edges can be covered by neighboring cards in the fan.
+            left: Val::Percent(39.),
+            bottom: px(0.),
+            border: UiRect::all(px(2.)),
             padding: UiRect::axes(px(5. * scale), px(2.)),
             ..default()
         },
+        BorderColor::all(crate::palette::INK),
         Pickable::IGNORE,
     ));
+}
+
+/// Open the overlap to the right of a raised card, where the next title
+/// starts. Taper the shift near the two piles and keep the original arc.
+fn fan_shift(index: usize, count: usize, focus: Option<usize>) -> f32 {
+    let Some(i) = focus.filter(|i| i + 1 < count) else {
+        return 0.;
+    };
+    let from_edge = if index <= i { index } else { count - 1 - index };
+    let gap = 0.06 + 0.04 * from_edge.min(2) as f32;
+    if index <= i { -gap } else { gap }
 }
 
 pub(crate) fn highlight(
     playback: Res<BattlePlayback>,
     reduced: Res<ReducedMotion>,
     time: Res<Time>,
-    mut cards: Query<(&FanCard, &Slot, &mut Outline, &mut BoxShadow)>,
-    mut badges: Query<(&mut Bonus, &mut Text, &mut Node)>,
+    mut cards: Query<(&mut FanCard, &Slot, &mut Outline, &mut BoxShadow, &Node)>,
+    mut badges: Query<(&mut Bonus, &mut Text, &mut Node, &mut BackgroundColor), Without<Slot>>,
 ) {
     let focus = if playback.busy() {
         None
@@ -96,11 +169,28 @@ pub(crate) fn highlight(
     } else {
         (time.elapsed_secs() * 4.).sin()
     };
-    for (_, slot, mut edge, mut shadow) in &mut cards {
-        let gain = focus.and_then(|i| slot.gains.get(i)).copied().unwrap_or(0);
-        if gain > 0 {
-            edge.color = MINT;
-            let color = MINT.with_alpha(0.64 + 0.14 * pulse);
+    for (mut fan, slot, mut edge, mut shadow, node) in &mut cards {
+        if let Val::Px(width) = node.width {
+            let shift = px(width * fan_shift(slot.index, slot.hints.after.len(), focus));
+            if fan.rest.translation.x != shift {
+                fan.rest.translation.x = shift;
+                // Keep a hovered card under the pointer until selection.
+                if slot.picked {
+                    fan.hover.translation.x = shift;
+                }
+            }
+        }
+        let hint = match focus {
+            _ if playback.busy() => None,
+            Some(i) if i != slot.index => slot.hints.after.get(i).copied().flatten(),
+            _ => slot.hints.alone,
+        };
+        if let Some(value) = hint {
+            edge.color = match value {
+                Hint::Damage(_) => MINT,
+                Hint::Survive(_) => BLUE,
+            };
+            let color = edge.color.with_alpha(0.64 + 0.14 * pulse);
             if let Some(glow) = shadow.0.first_mut() {
                 glow.color = color;
             } else {
@@ -112,14 +202,18 @@ pub(crate) fn highlight(
         } else {
             continue;
         }
-        if let Some((mut bonus, mut label, mut node)) = badges
+        if let Some((mut bonus, mut label, mut node, mut fill)) = badges
             .iter_mut()
-            .find(|(b, ..)| b.index == slot.index && b.shown != gain)
+            .find(|(b, ..)| b.index == slot.index && b.shown != hint)
         {
-            bonus.shown = gain;
-            if gain > 0 {
+            bonus.shown = hint;
+            if let Some(value) = hint {
                 node.display = Display::Flex;
-                label.0 = format!("+{gain}");
+                fill.0 = edge.color;
+                label.0 = match value {
+                    Hint::Damage(gain) => format!("+{gain}"),
+                    Hint::Survive(hp) => format!("♥ {hp}"),
+                };
             } else {
                 node.display = Display::None;
             }
@@ -131,6 +225,82 @@ pub(crate) fn highlight(
 mod tests {
     use super::*;
     use ht_battle::{CardKind::*, Passive, Twist};
+
+    #[test]
+    fn spread_only_around_a_card_with_a_right_neighbor() {
+        for i in 0..5 {
+            assert_eq!(fan_shift(i, 5, None), 0.);
+            assert_eq!(fan_shift(i, 5, Some(4)), 0.);
+        }
+        for focus in 0..4 {
+            let shift = |i| fan_shift(i, 5, Some(focus));
+            assert!(shift(focus + 1) - shift(focus) > 0.19);
+            assert!(shift(0).abs() <= 0.06 && shift(4).abs() <= 0.06);
+        }
+    }
+
+    fn gains(f: &Fight, hand: &[Card], index: usize) -> Vec<i32> {
+        follow_ups(f, hand, &[])[index]
+            .after
+            .iter()
+            .map(|hint| match hint {
+                Some(Hint::Damage(n)) => *n,
+                _ => 0,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn both_cards_must_be_needed_to_survive_the_full_reply() {
+        let mut f = fight();
+        f.patience = 2;
+        f.enemy_cards_left = 2;
+        let hand = [
+            Card::new(Defense, 3),
+            Card::new(Expose, 2),
+            Card::new(Defense, 6),
+        ];
+        let plan = [Card::new(PowerTrip, 1), Card::new(Attack, 6)];
+        let before = f.clone();
+        let hints = follow_ups(&f, &hand, &plan);
+        assert_eq!(hints[0].after, [None, Some(Hint::Survive(1)), None]);
+        assert_eq!(hints[1].after, [Some(Hint::Survive(1)), None, None]);
+        assert_eq!(hints[2].after, [None; 3]);
+        assert_eq!(f, before);
+        f.patience = 1;
+        assert_eq!(follow_ups(&f, &hand, &plan)[0].after[1], None);
+        f.patience = 2;
+        f.passive = Passive::Impound;
+        f.round = 2;
+        assert_eq!(follow_ups(&f, &hand, &plan)[1].after[0], None);
+        f.passive = Passive::None;
+        f.cards_left = 1;
+        let last = follow_ups(&f, &hand, &plan);
+        assert_eq!(last[0].after[1], None);
+        assert_eq!(last[0].alone, None);
+        assert_eq!(last[2].alone, Some(Hint::Survive(2)));
+        f.cards_left = 0;
+        assert_eq!(follow_ups(&f, &hand, &plan)[2].alone, None);
+    }
+
+    #[test]
+    fn rescue_accounts_for_tenure_and_distinct_copies_of_a_card() {
+        let mut f = fight();
+        f.round = 2;
+        f.passive = Passive::Tenure;
+        f.patience = 2;
+        let plan = [Card::new(Attack, 5)];
+        let hand = [Card::new(Defense, 4), Card::new(Attack, 1)];
+        assert_eq!(
+            follow_ups(&f, &hand, &plan)[0].after[1],
+            Some(Hint::Survive(1))
+        );
+        let hand = [Card::new(Defense, 4); 2];
+        assert_eq!(
+            follow_ups(&f, &hand, &plan)[0].after,
+            [None, Some(Hint::Survive(2))]
+        );
+    }
 
     fn fight() -> Fight {
         let mut rng = ht_core::rng::Rng::new(1);
@@ -175,8 +345,8 @@ mod tests {
         f.passive = Passive::Impound;
         f.round = 2;
         assert_eq!(gains(&f, &hand, 1), [0, 0, 4]);
-        assert!(gains(&f, &[appeal, guard], 0).is_empty());
+        assert_eq!(gains(&f, &[appeal, guard], 0), [0, 0]);
         f.cards_left = 1;
-        assert!(gains(&f, &hand, 1).is_empty());
+        assert_eq!(gains(&f, &hand, 1), [0, 0, 0]);
     }
 }

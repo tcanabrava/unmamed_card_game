@@ -227,6 +227,13 @@ pub(crate) struct Clip {
 }
 
 impl Clip {
+    /// Only celebrate a clean block that absorbed an otherwise lethal card.
+    /// A double strike must resolve in full before the player sees the save.
+    pub fn saved_by_shield(&self) -> bool {
+        let p = &self.play;
+        p.side == Side::Enemy && p.result.damage == 0 && p.result.blocked >= p.before.patience
+    }
+
     pub fn first_damage_index(&self) -> Option<usize> {
         self.play.result.hits.iter().position(|hit| hit.damage > 0)
     }
@@ -257,17 +264,23 @@ impl Clip {
         }
     }
 
-    /// Hold just the action timeline at the first damaging hit. Consume the
+    /// Hold the action timeline on a finisher or the final life-saving block. Consume the
     /// overshoot too, so the pause lasts the same time at low frame rates.
     fn hit_stop(&mut self, old: f32, remaining: &mut f32) {
         let start = if *remaining > 0. {
             old
         } else {
-            let Some(i) = self.first_damage_index() else {
+            let contact = if self.saved_by_shield() {
+                self.last_contact()
+            } else if let Some(i) = self
+                .first_damage_index()
+                .filter(|_| self.finisher().is_some())
+            {
+                CONTACT + i as f32 * SECOND
+            } else {
                 return;
             };
-            let contact = CONTACT + i as f32 * SECOND;
-            if old >= contact || self.elapsed < contact || self.finisher().is_none() {
+            if old >= contact || self.elapsed < contact {
                 return;
             }
             *remaining = 0.065;
@@ -303,6 +316,9 @@ impl Clip {
     fn duration(&self) -> f32 {
         if self.play.after.standing() != Standing::Continues {
             return self.last_contact() + 0.90;
+        }
+        if self.saved_by_shield() {
+            return self.last_contact() + 0.68;
         }
         if self.signature.is_some() || self.finisher().is_some() {
             return self.last_contact() + 0.49;
@@ -573,6 +589,43 @@ mod tests {
             |i| out.push((i.target, i.amount, i.label)),
         );
         out
+    }
+
+    #[test]
+    fn only_a_clean_lethal_block_pauses_on_the_final_hit() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut fight = Fight::start("test", 20, 4, vec!["reply".into()], &mut rng);
+        fight.prepare_round(&mut rng);
+        fight.begin_enemy_turn();
+        for (shield, power, saved) in [(4, 2, true), (3, 2, false), (4, 1, false)] {
+            fight.player_state.shield = shield;
+            let mut clip = Clip {
+                name: String::new(),
+                signature: None,
+                reply: None,
+                play: fight
+                    .clone()
+                    .play_recorded(Side::Enemy, Card::new(CardKind::DoubleStrike, power))
+                    .unwrap(),
+                elapsed: CONTACT + 0.02,
+            };
+            assert_eq!(clip.saved_by_shield(), saved);
+            let mut stop = 0.;
+            clip.hit_stop(0., &mut stop);
+            assert_eq!(stop, 0.);
+            clip.elapsed = clip.last_contact() + 0.02;
+            clip.hit_stop(CONTACT + 0.02, &mut stop);
+            assert_eq!(stop > 0., saved);
+            let mut cues = vec![];
+            clip.elapsed = clip.duration();
+            crate::battle_sound::collect(&clip, 0., &mut cues);
+            assert_eq!(
+                cues.iter()
+                    .filter(|cue| matches!(cue, crate::battle_sound::Cue::Sample("combo", _)))
+                    .count(),
+                usize::from(saved)
+            );
+        }
     }
 
     #[test]

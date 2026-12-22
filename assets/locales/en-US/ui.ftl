@@ -455,6 +455,7 @@ battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
 battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
 battle-preview-win = FINISHER   /   NO REPLY
 battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
+battle-incoming-fatal = ROUND { $round }   /   LETHAL REPLY  −{ $loss } HP
 battle-compact-student = Student
 battle-compact-incoming = ROUND { $round }     /     { $loss ->
     [0] NO HP LOSS
@@ -555,3 +556,4 @@ battle-counter-review = Cross half HP only if you can handle Viva.
 battle-duo-viva = Publish and Perish
 battle-counter-viva = Expose them to stop the Viva bonus on the first attack.
 battle-combo-denied = Combo denied!
+battle-shield-save = Still enrolled!

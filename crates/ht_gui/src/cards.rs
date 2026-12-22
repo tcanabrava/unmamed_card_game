@@ -156,10 +156,8 @@ pub(crate) fn combat_face(
                     18. * scale,
                     if primed { INK } else { Color::WHITE },
                 ));
-                if battle.kind.is_attack() {
-                    extra(row);
-                }
             });
+            extra(art);
         });
         c.spawn((
             Node {
@@ -319,14 +317,19 @@ pub(crate) fn hand_fan(
         Phase::Encounter(e) => Some(e),
         _ => None,
     };
-    let moves: Vec<_> = battle
-        .map(|_| {
-            g.hand
-                .iter()
-                .map(|id| state.data.cards[id].battle)
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut hints = battle.map(|enc| {
+        let moves: Vec<_> = g
+            .hand
+            .iter()
+            .map(|id| state.data.cards[id].battle)
+            .collect();
+        let plan: Vec<_> = enc
+            .enemy_plan
+            .iter()
+            .map(|id| state.data.enemy_cards[id].battle)
+            .collect();
+        crate::battle_combo::follow_ups(&enc.fight, &moves, &plan).into_iter()
+    });
     let layout = if battle.is_some() {
         combat_fan(size)
     } else {
@@ -413,8 +416,8 @@ pub(crate) fn hand_fan(
             },
             UiAction::Hand(i),
         ));
-        if let Some(enc) = battle {
-            item.insert(crate::battle_combo::slot(&enc.fight, &moves, i, picked));
+        if let Some(row) = hints.as_mut().and_then(Iterator::next) {
+            item.insert(crate::battle_combo::slot(row, i, picked));
         }
         item.with_children(|c| {
             if let Some(enc) = battle {

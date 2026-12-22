@@ -7,9 +7,26 @@ use ht_battle_view::BattleView;
 #[derive(Resource, Default)]
 pub(crate) struct Muted(pub bool);
 
-const SOUNDS: [&str; 18] = [
-    "flick", "guard", "stamp", "grit", "rush", "coin", "hit", "tear", "block", "miss", "combo",
-    "win", "loss", "book", "keys", "tape", "tray", "clock",
+const SOUNDS: [&str; 19] = [
+    "flick",
+    "guard",
+    "stamp",
+    "grit",
+    "rush",
+    "coin",
+    "hit",
+    "tear",
+    "block",
+    "miss",
+    "combo",
+    "win",
+    "loss",
+    "book",
+    "keys",
+    "tape",
+    "tray",
+    "clock",
+    "heartbeat",
 ];
 
 #[derive(Debug, PartialEq)]
@@ -83,6 +100,9 @@ pub(crate) fn collect(clip: &Clip, old: f32, cues: &mut Vec<Cue>) {
             cues.push(Sample("miss", 1.));
         }
     }
+    if clip.saved_by_shield() && crosses(clip.last_contact() + 0.09) {
+        cues.push(Sample("combo", 1.18));
+    }
     if crosses(clip.last_contact() + 0.30) {
         match play.after.standing() {
             Standing::Won => cues.push(Sample("win", 1.)),
@@ -105,18 +125,22 @@ pub(crate) fn toggle(
 #[derive(Component)]
 pub(crate) struct OneShot;
 
+#[derive(Component)]
+pub(crate) struct Heartbeat;
+
 pub(crate) fn play(
     mut commands: Commands,
     view: Res<BattleView>,
     mut playback: ResMut<BattlePlayback>,
     muted: Res<Muted>,
+    health: Res<crate::battle_health::CriticalHealth>,
     server: Res<AssetServer>,
     mut bank: Local<std::collections::HashMap<&'static str, Handle<AudioSource>>>,
-    playing: Query<(Entity, Has<AudioSink>), With<OneShot>>,
+    playing: Query<(Entity, Has<AudioSink>, Has<Heartbeat>), With<OneShot>>,
 ) {
     // When no audio device is present Bevy never attaches a sink.
-    for (entity, started) in &playing {
-        if muted.0 || !started {
+    for (entity, started, heartbeat) in &playing {
+        if muted.0 || !started || (heartbeat && (!health.active() || health.quiet)) {
             commands.entity(entity).despawn();
         }
     }
@@ -125,8 +149,17 @@ pub(crate) fn play(
             bank.insert(name, server.load(format!("battle/sounds/{name}.ogg")));
         }
     }
-    if playback.motion.sounds.is_empty() {
-        return;
+    if health.beat
+        && !muted.0
+        && view.stage.is_some()
+        && let Some(handle) = bank.get("heartbeat").filter(|h| server.is_loaded(h.id()))
+    {
+        commands.spawn((
+            OneShot,
+            Heartbeat,
+            AudioPlayer::new(handle.clone()),
+            PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.44)),
+        ));
     }
     for cue in playback.motion.sounds.drain(..) {
         let Some(stage) = view.stage.as_ref().filter(|_| !muted.0) else {

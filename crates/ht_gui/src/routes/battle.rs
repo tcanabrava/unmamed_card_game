@@ -138,9 +138,15 @@ pub(super) fn cards(
     };
     let layout = crate::cards::combat_fan(size);
     let moves: Vec<_> = battle.hand.iter().map(|id| run.card(id)).collect();
+    let plan: Vec<_> = battle
+        .intents
+        .iter()
+        .map(|id| run.data.enemy_cards[id].battle)
+        .collect();
+    let hints = crate::battle_combo::follow_ups(&battle.fight, &moves, &plan);
     root.spawn((Node::default(), GlobalZIndex(10), Pickable::IGNORE))
         .with_children(|row| {
-            for (index, id) in battle.hand.iter().enumerate() {
+            for (index, (id, row_hints)) in battle.hand.iter().zip(hints).enumerate() {
                 let (left, top, angle) = layout.position(index, battle.hand.len());
                 let rest = UiTransform::from_rotation(Rot2::radians(angle));
                 let key = format!(
@@ -164,7 +170,7 @@ pub(super) fn cards(
                         Color::srgb(0.80, 0.78, 0.73)
                     }),
                     BorderColor::all(ui::BORDER),
-                    crate::battle_combo::slot(&battle.fight, &moves, index, false),
+                    crate::battle_combo::slot(row_hints, index, false),
                     pose.transform,
                     ZIndex(index as i32),
                     Hovered::default(),

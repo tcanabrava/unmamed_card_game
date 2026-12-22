@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "target/battle-review"
 SEEDS = {"rush": 115, "combo": 115, "miss": 115}
 PROMPTS = {
+    "heartbeat": "Human heartbeat heard through a stethoscope, a deep muffled lub dub, two short soft bass thumps then silence, natural intimate low frequency heart sounds",
     "stamp": "One loud heavy rubber stamp slamming onto a sheet of paper on a wooden desk, a sharp mechanical ka-chunk with a deep wooden thump",
     "flick": "One playing card being flicked very quickly across a table, sharp paper snap with a short airy swish",
     "guard": "A thick ring binder snapping shut, sturdy padded clack and papers flapping, single solid impact",
@@ -39,6 +40,7 @@ PROMPTS = {
 # Source in/out (ms), target level of the loudest 50 ms (dBFS).
 # Keep throws clear of the impact and leave room for two contacts 150 ms apart.
 EDITS = {
+    "heartbeat": (102, 488, -21),
     "flick": (151, 302, -22),
     "stamp": (470, 795, -15),
     "guard": (366, 640, -17),
@@ -108,7 +110,8 @@ def mix(name, path, out):
     ):
         raise ValueError(f"{path}: expected a full stereo PCM16 take")
     # Remove subsonic rumble and soften paper hiss before matching levels.
-    band = butter(2, [48, 14500], fs=rate, btype="bandpass", output="sos")
+    edges = [65, 900] if name == "heartbeat" else [48, 14500]
+    band = butter(2, edges, fs=rate, btype="bandpass", output="sos")
     source = sosfilt(band, pcm / 32768.0, axis=0)
 
     def cut(a, b, fade):
@@ -120,6 +123,10 @@ def mix(name, path, out):
         return x
 
     x = cut(start, end, min(55, (end - start) // 5))
+    if name == "heartbeat":
+        # Round off the bass onset and bring the softer second beat forward.
+        x[: rate // 80] *= np.linspace(0, 1, rate // 80)[:, None]
+        x[rate // 6 :] *= 1.35
     if name == "clock":
         x = np.concatenate((x, cut(922, 1040, 24)))
     if name == "rush":
