@@ -32,6 +32,8 @@ pub struct Dialog {
 pub struct SceneHud {
     /// Fractions of the two maximum HP totals at risk in the preview.
     pub projected_loss: [f32; 2],
+    /// Student shield immediately after the inspected card, before the reply.
+    pub projected_shield: Option<i32>,
     pub actions: u32,
     pub budget: String,
     pub primary: Option<u32>,
@@ -449,6 +451,7 @@ mod tests {
         };
         dialog.scene = Some(SceneHud {
             projected_loss: [0.6, 0.3],
+            projected_shield: None,
             actions: 3,
             budget: "3 actions".into(),
             primary: Some(42),

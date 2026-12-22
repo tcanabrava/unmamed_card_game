@@ -75,6 +75,24 @@ impl Canvas<'_> {
         }
         self.rect(a + Vec2::new(8., 14.), 5, 4, RED);
     }
+    // A dotted receipt is a preview. Its border fills when the card resolves.
+    fn pending_guard(&mut self, p: Vec2) {
+        let a = p - Vec2::new(8., 11.);
+        self.rect(a, 17, 23, [16, 63, 107, 210]);
+        for x in [0., 15.] {
+            for y in (0..22).step_by(5) {
+                self.rect(a + Vec2::new(x, y as f32), 2, 3, BLUE);
+            }
+        }
+        for y in [0., 21.] {
+            for x in (0..15).step_by(5) {
+                self.rect(a + Vec2::new(x as f32, y), 3, 2, BLUE);
+            }
+        }
+        self.rect(p - Vec2::new(4., 1.), 9, 3, BLUE);
+        self.rect(p - Vec2::new(1., 4.), 3, 9, BLUE);
+    }
+
     fn stamp(&mut self, p: Vec2, r: f32) {
         self.ring(p, r + 1., OUTLINE);
         self.ring(p, r - 1., OUTLINE);
@@ -610,6 +628,7 @@ pub(crate) fn draw(
     mut commands: Commands,
     time: Res<Time>,
     view: Res<BattleView>,
+    dialog: Res<ht_battle_view::BattleDialog>,
     playback: Res<BattlePlayback>,
     reduced: Res<ReducedMotion>,
     health: Res<crate::battle_health::CriticalHealth>,
@@ -737,11 +756,27 @@ pub(crate) fn draw(
         {
             shield = shield.lerp(at, (clip.elapsed / 0.13).min(1.));
         }
+        let projected = if i == 0 && !playback.busy() {
+            dialog
+                .0
+                .as_ref()
+                .and_then(|d| d.scene.as_ref()?.projected_shield)
+        } else {
+            None
+        }
+        .unwrap_or(m.shield);
+        let spending = projected < m.shield;
+        let stack = |j: i32| shield + Vec2::new(dir * j as f32 * 6., -5. * j as f32);
         for j in 0..m.shield.min(4) {
-            canvas.receipt(
-                shield + Vec2::new(dir * j as f32 * 6., -5. * j as f32),
-                BLUE,
-            );
+            canvas.receipt(stack(j), if spending { GOLD } else { BLUE });
+        }
+        if spending {
+            // The same coin leaves the student's hand on Cash In.
+            canvas.coin(stack(m.shield.min(4) - 1));
+        } else if projected > m.shield {
+            for j in m.shield.min(3)..projected.min(4) {
+                canvas.pending_guard(stack(j));
+            }
         }
         if m.weak > 0 {
             // The exhausted student's face sits where the usual stamp goes.

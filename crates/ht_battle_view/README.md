@@ -96,7 +96,32 @@ card selected, look for a single play that works. Hover a setup to find
 two-card escapes where neither card alone would save you. Play the setup
 first and the follow-up second. The forecast assumes you then pass.
 
-Try **Double Espresso** in practice.
+### Decide whether to spend shield
+
+A red **♥ 0** warns that a play would turn a survivable reply into a defeat.
+It also replaces a mint damage bonus when that combo would still leave you
+at zero HP. The prediction assumes you pass immediately after the indicated
+play. A gold **KO** means the opponent will go down before they can reply.
+
+In the seed **122** fight above, play **Demand French, Slowly** and inspect
+**Build a Paper Bunker**. Dotted blue receipts show the shield you could
+gain. Play the bunker, then inspect **Flash the Poverty Pass**. A gold coin
+over the receipts shows that you would spend all five shield. You could hit
+the professor for eight, but the reply would take your last two HP. Press
+**P** to keep the shield and survive.
+
+Try the same attack against the housing councillor.
+
+```sh
+target/release/examples/mock_battle --enemy politician --seed 122 \
+  --hand polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath
+```
+
+Play **Plead Insolvency**, then select **Cry in Triplicate**. Look for
+**KO** on **Flash the Poverty Pass**. Play the selected guard, then the
+pass. Six shield, two files and the next-hit bonus bring the attack to 14.
+
+### Try Double Espresso
 
 ```sh
 target/release/examples/mock_battle --enemy thesis_supervisor --seed 42 \

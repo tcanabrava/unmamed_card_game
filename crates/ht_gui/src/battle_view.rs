@@ -362,16 +362,19 @@ pub(crate) fn fight_dialog(
     use ht_battle::{CardKind, Side};
     // A card preview is a single legal play followed by a pass. Use the same
     // resolution as live combat, without drawing cards or touching the RNG.
-    let (motion, candidate) = match presentation {
+    let (motion, inspected) = match presentation {
         BattleFrame::Playing(m) => (Some(m), None),
         BattleFrame::Hand(card) => (
             None,
             card.and_then(|card| {
                 let mut next = live.clone();
-                next.play(Side::Player, card).ok().map(|_| next)
+                next.play(Side::Player, card)
+                    .ok()
+                    .map(|result| (next, card, result))
             }),
         ),
     };
+    let candidate = inspected.as_ref().map(|(next, _, _)| next);
     let active = motion.and_then(|m| m.active());
     let frame = active.map(|a| a.frame());
     let fight = frame.as_ref().unwrap_or(live);
@@ -447,7 +450,7 @@ pub(crate) fn fight_dialog(
             m.opening.as_ref().unwrap_or(fight),
             m.completed,
         ),
-        _ => (plan, candidate.as_ref().unwrap_or(fight), 0),
+        _ => (plan, candidate.unwrap_or(fight), 0),
     };
     let signature = ht_core::game::Signature::find(preview.passive, plan);
     let mut footer = Vec::new();
@@ -497,7 +500,7 @@ pub(crate) fn fight_dialog(
     }
     loss = (loss - (preview.patience - fight.patience)).max(0);
     let max_hp = data.config.battle_composure;
-    let (summary, tint) = if let Some(next) = &candidate {
+    let (summary, tint) = if let Some(next) = candidate {
         let previous = fight.incoming_damage(intents());
         if next.resolve == 0 {
             (msg("battle-preview-win"), GOOD)
@@ -554,12 +557,29 @@ pub(crate) fn fight_dialog(
     } else {
         tr(msg("battle-compact-actions").arg("count", fight.cards_left))
     };
-    let after = candidate.as_ref().unwrap_or(fight);
-    if let BattleFrame::Hand(Some(card)) = presentation
-        && candidate.is_some()
-        && let Some((_, rule)) = ht_core::message::battle_twist(card.twist)
-    {
-        intent.push(line(tr(rule), 14. * scale, GOLD, true));
+    let after = candidate.unwrap_or(fight);
+    if let Some((_, card, result)) = &inspected {
+        // Use the same row for the actual exchange instead of advertising
+        // a generic file or ally bonus that might not apply to this hand.
+        let rule = if result.shield_spent > 0 {
+            let shield = result.shield_spent;
+            let extra = result.bonus_damage;
+            let trade = match card.twist {
+                ht_battle::Twist::Appeal if extra > 0 => msg("battle-preview-cash-appeal")
+                    .arg("files", fight.player_state.files)
+                    .arg("bonus", shield + extra),
+                ht_battle::Twist::Rally if extra > 0 => {
+                    msg("battle-preview-cash-rally").arg("extra", extra)
+                }
+                _ => msg("battle-preview-cash"),
+            };
+            Some(trade.arg("shield", shield))
+        } else {
+            ht_core::message::battle_twist(card.twist).map(|(_, rule)| rule)
+        };
+        if let Some(rule) = rule {
+            intent.push(line(tr(rule), 14. * scale, GOLD, true));
+        }
     }
     if after.next_actions() < 3 && !replying && after.resolve > 0 {
         intent.push(line(
@@ -615,6 +635,7 @@ pub(crate) fn fight_dialog(
                 loss as f32 / max_hp as f32,
                 (fight.resolve - after.resolve) as f32 / max_enemy as f32,
             ],
+            projected_shield: candidate.map(|f| f.player_state.shield),
             actions: fight.cards_left,
             budget,
             primary,
@@ -713,13 +734,16 @@ mod dialog_tests {
         let cash = Card::new(CardKind::CashIn, 2);
         let preview = inspect(&fight, &plan, Some(guard));
         assert!(preview.intent[0].text.contains("4 → 1"));
+        assert_eq!(preview.scene.unwrap().projected_shield, Some(3));
         assert_eq!(fight.cards_left, 3);
         fight.play(Side::Player, guard).unwrap();
         fight.enemy_state.shield = 2;
         let preview = inspect(&fight, &plan, Some(cash));
         assert!(preview.intent[0].text.contains("1 → 4"));
         assert!(preview.heading[0].text.contains("20 → 16"));
-        assert_eq!(preview.scene.unwrap().projected_loss, [4. / 12., 4. / 20.]);
+        let hud = preview.scene.unwrap();
+        assert_eq!(hud.projected_loss, [4. / 12., 4. / 20.]);
+        assert_eq!(hud.projected_shield, Some(0));
         assert_eq!(
             (
                 fight.cards_left,
@@ -735,6 +759,30 @@ mod dialog_tests {
         assert_eq!(lethal.scene.unwrap().projected_loss, [0., 1. / 20.]);
         fight.cards_left = 0;
         assert!(inspect(&fight, &plan, Some(cash)) == inspect(&fight, &plan, None));
+    }
+
+    #[test]
+    fn cash_preview_counts_only_resources_in_the_hand() {
+        use ht_battle::{Card, CardKind, Fight, Twist};
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.player_state.shield = 5;
+        let mut cash = Card::new(CardKind::CashIn, 2);
+        cash.twist = Twist::Appeal;
+        let rule = |f: &Fight, card| {
+            inspect(f, &["read_my_book"], Some(card)).intent[2]
+                .text
+                .clone()
+        };
+        assert_eq!(rule(&f, cash), "Spend 5 shield → +5 attack");
+        f.player_state.files = 1;
+        assert_eq!(rule(&f, cash), "Spend 5 shield + 1 file → +7 attack");
+        f.player_state.files = 2;
+        assert_eq!(rule(&f, cash), "Spend 5 shield + 2 files → +9 attack");
+        f.player_state.allies = 2;
+        cash.twist = Twist::Rally;
+        assert_eq!(rule(&f, cash), "Spend 5 shield · Allies add +2");
     }
 
     #[test]

@@ -12,6 +12,8 @@ pub(crate) const BLUE: Color = Color::srgb(0.35, 0.87, 1.);
 enum Hint {
     Damage(i32),
     Survive(i32),
+    Exposed,
+    Knockout,
 }
 
 #[derive(Component)]
@@ -57,46 +59,58 @@ pub(crate) fn follow_ups(fight: &Fight, hand: &[Card], plan: &[Card]) -> Vec<Hin
             if i < locked || next.play(Side::Player, card).is_err() {
                 return None;
             }
-            if danger && next.resolve > 0 {
-                let hp = remaining(&next);
-                if hp > 0 {
-                    hints[i].alone = Some(Hint::Survive(hp));
-                }
-            }
-            Some(next)
+            let hp = remaining(&next);
+            hints[i].alone = if next.resolve == 0 {
+                Some(Hint::Knockout)
+            } else if danger && hp > 0 {
+                Some(Hint::Survive(hp))
+            } else if !danger && hp == 0 {
+                Some(Hint::Exposed)
+            } else {
+                None
+            };
+            Some((next, hp))
         })
         .collect();
     if fight.cards_left < 2 {
         return hints;
     }
     for (i, first) in singles.iter().enumerate() {
-        let Some(setup) = first else {
+        let Some((setup, setup_hp)) = first else {
             continue;
         };
+        if setup.resolve == 0 {
+            continue;
+        }
         for (j, second) in singles.iter().enumerate() {
-            let Some(alone) = second else {
+            let Some((alone, alone_hp)) = second else {
                 continue;
             };
-            let combo = !hand[i].kind.is_attack() && hand[j].kind.is_attack();
-            // The blue heart is reserved for a genuine two-card escape.
-            let rescue = danger && hints[i].alone.is_none() && hints[j].alone.is_none();
-            if i == j || !(combo || rescue) {
+            // Only advertise a defensive pair when both plays are necessary.
+            let rescue = danger && *setup_hp == 0 && *alone_hp == 0;
+            if i == j || !(hand[j].kind.is_attack() || rescue) {
                 continue;
             }
             let mut pair = setup.clone();
             if pair.play(Side::Player, hand[j]).is_err() {
                 continue;
             }
-            if rescue && pair.resolve > 0 {
+            let bonus = !hand[i].kind.is_attack() && pair.resolve < alone.resolve;
+            hints[j].after[i] = if pair.resolve == 0 {
+                Some(Hint::Knockout)
+            } else {
                 let hp = remaining(&pair);
-                if hp > 0 {
-                    hints[j].after[i] = Some(Hint::Survive(hp));
-                    continue;
+                if hp == 0 && (*setup_hp > 0 || bonus) {
+                    // A boosted hit can spend the very shield that kept us alive.
+                    Some(Hint::Exposed)
+                } else if rescue && hp > 0 {
+                    Some(Hint::Survive(hp))
+                } else if bonus {
+                    Some(Hint::Damage(alone.resolve - pair.resolve))
+                } else {
+                    None
                 }
-            }
-            if combo && pair.resolve < alone.resolve {
-                hints[j].after[i] = Some(Hint::Damage(alone.resolve - pair.resolve));
-            }
+            };
         }
     }
     hints
@@ -189,6 +203,8 @@ pub(crate) fn highlight(
             edge.color = match value {
                 Hint::Damage(_) => MINT,
                 Hint::Survive(_) => BLUE,
+                Hint::Exposed => crate::palette::BAD,
+                Hint::Knockout => crate::palette::GOLD,
             };
             let color = edge.color.with_alpha(0.64 + 0.14 * pulse);
             if let Some(glow) = shadow.0.first_mut() {
@@ -213,6 +229,8 @@ pub(crate) fn highlight(
                 label.0 = match value {
                     Hint::Damage(gain) => format!("+{gain}"),
                     Hint::Survive(hp) => format!("♥ {hp}"),
+                    Hint::Exposed => "♥ 0".into(),
+                    Hint::Knockout => "KO".into(),
                 };
             } else {
                 node.display = Display::None;
@@ -310,7 +328,7 @@ mod tests {
     }
 
     #[test]
-    fn bonuses_measure_extra_hp_after_shields_and_overkill() {
+    fn bonuses_measure_extra_hp_after_shields_and_promote_a_finishing_hit() {
         let mut f = fight();
         let hand = [
             Card::new(WebSearch, 3),
@@ -328,7 +346,56 @@ mod tests {
         assert_eq!(gains(&f, &hand, 1)[0], 0);
         f.enemy_state.shield = 0;
         f.resolve = 3;
-        assert_eq!(gains(&f, &hand, 1)[0], 1);
+        assert_eq!(follow_ups(&f, &hand, &[])[1].after[0], Some(Hint::Knockout));
+    }
+
+    #[test]
+    fn spending_protection_warns_before_and_after_the_guard() {
+        let mut f = fight();
+        f.patience = 3;
+        let hand = [Card::new(Defense, 3), Card::new(CashIn, 2)];
+        let plan = [Card::new(Attack, 4)];
+        let before = f.clone();
+        let hints = follow_ups(&f, &hand, &plan);
+        assert_eq!(hints[0].alone, Some(Hint::Survive(2)));
+        assert_eq!(hints[1].alone, None);
+        assert_eq!(hints[1].after[0], Some(Hint::Exposed));
+        assert_eq!(f, before);
+        f.play(Side::Player, hand[0]).unwrap();
+        f.cards_left = 1;
+        assert_eq!(
+            follow_ups(&f, &hand[1..], &plan)[0].alone,
+            Some(Hint::Exposed)
+        );
+        f.resolve = 6;
+        assert_eq!(
+            follow_ups(&f, &hand[1..], &plan)[0].alone,
+            Some(Hint::Knockout)
+        );
+        f.enemy_state.shield = 1;
+        assert_eq!(
+            follow_ups(&f, &hand[1..], &plan)[0].alone,
+            Some(Hint::Exposed)
+        );
+    }
+
+    #[test]
+    fn a_knockout_can_follow_an_attack_but_cannot_be_a_setup() {
+        let mut f = fight();
+        f.resolve = 6;
+        let hand = [
+            Card::new(Attack, 2),
+            Card::new(DoubleStrike, 2),
+            Card::new(Attack, 6),
+        ];
+        let hints = follow_ups(&f, &hand, &[Card::new(Attack, 20)]);
+        assert_eq!(hints[1].after[0], Some(Hint::Knockout));
+        assert_eq!(hints[0].after[1], Some(Hint::Knockout));
+        assert_eq!(hints[2].alone, Some(Hint::Knockout));
+        assert_eq!(hints[1].after[2], None);
+        assert_eq!(hints[1].after[1], None);
+        f.cards_left = 1;
+        assert_eq!(follow_ups(&f, &hand, &[])[1].after[0], None);
     }
 
     #[test]

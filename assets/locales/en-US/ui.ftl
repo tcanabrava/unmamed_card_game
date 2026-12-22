@@ -453,6 +453,12 @@ battle-passive-overtime = Overtime · Rush banks +1. Play 3 and get 2 next round
 battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
 battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
 battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
+battle-preview-cash = Spend { $shield } shield → +{ $shield } attack
+battle-preview-cash-appeal = { $files ->
+    [one] Spend { $shield } shield + 1 file → +{ $bonus } attack
+   *[other] Spend { $shield } shield + { $files } files → +{ $bonus } attack
+    }
+battle-preview-cash-rally = Spend { $shield } shield · Allies add +{ $extra }
 battle-preview-win = FINISHER   /   NO REPLY
 battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
 battle-incoming-fatal = ROUND { $round }   /   LETHAL REPLY  −{ $loss } HP
