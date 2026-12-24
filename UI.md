@@ -49,6 +49,12 @@ costs, its combat action and the joke. Click again or press Enter to play
 an available card. Right-click or Escape clears the selection. Draw and
 discard stay at the edges of the fan.
 
+On the map, the played card travels to Discard. New cards come from Draw.
+Coloured labels show the changes to cash, grades and Social after limits
+apply. Peek shows how many cards you can inspect. Travel cards add to the
+bonus above the movement die until the next roll. F8 keeps the labels in
+place and skips the flying card and sparks.
+
 The discard browser exposes all student discard cards, newest first. Inspection
 never plays a card or changes the turn. The draw browser exposes **only** the
 `Game::revealed_draw_cards()` result. Without a grant it shows a face-down notice

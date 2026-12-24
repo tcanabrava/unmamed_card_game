@@ -99,10 +99,12 @@ impl UiState {
         self.map_dirty = true;
     }
 
-    pub(crate) fn dispatch(&mut self, action: UiAction) {
+    /// Returns whether the action was accepted, including plays that redraw
+    /// an identical card and leave the visible hand unchanged.
+    pub(crate) fn dispatch(&mut self, action: UiAction) -> bool {
         if story_active(&self.game) && !matches!(action, UiAction::StoryNext | UiAction::StoryBack)
         {
-            return;
+            return false;
         }
         let presentation_only = matches!(
             action,
@@ -191,12 +193,13 @@ impl UiState {
                 Ok(())
             }
         };
+        let accepted = result.is_ok();
         if let Err(e) = result {
             self.log.push_back(msg("error-message").arg("error", e));
         }
         if filter_only {
             self.dirty = true;
-            return;
+            return accepted;
         }
         self.pull_log();
         if !was_encounter && matches!(self.game.phase, Phase::Encounter(_)) {
@@ -225,6 +228,7 @@ impl UiState {
         if !presentation_only {
             self.map_dirty = true;
         }
+        accepted
     }
 
     pub(crate) fn restart(&mut self, data: Arc<GameData>, seed: u64) {
@@ -261,7 +265,11 @@ impl UiState {
     pub(crate) fn play(&mut self, i: usize) -> Result<(), UiText> {
         let card = &self.data.cards[self.game.hand.get(i).ok_or(msg("ui-no-such-card"))?];
         match &self.game.phase {
-            Phase::Bus => self.game.play_card(i),
+            Phase::Bus => {
+                self.game.play_card(i)?;
+                self.picked = None;
+                Ok(())
+            }
             Phase::Encounter(_) => self.game.encounter_play(i, &[]),
             _ => {
                 Err(msg("card-not-now").arg("card", content("card", &card.id, "name", &card.name)))

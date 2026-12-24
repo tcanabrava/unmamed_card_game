@@ -547,12 +547,7 @@ pub(crate) fn hand_fan(
             Color::srgb(0.80, 0.78, 0.73)
         };
 
-        let key = format!(
-            "{}:{}:{}",
-            g.seed,
-            id,
-            g.hand[..i].iter().filter(|other| *other == id).count()
-        );
+        let key = fan_key(g, i);
         let pose = motion.0.get(&key).copied().unwrap_or(CardPose {
             left,
             top: size.y + 40.,
@@ -672,7 +667,7 @@ pub(crate) fn hand_fan(
 }
 
 /// Keep each slot on the same arc across phases. Only the vertical offset changes.
-fn hand_layout(size: Vec2, phase: &Phase) -> ht_cards_view::FanLayout {
+pub(crate) fn hand_layout(size: Vec2, phase: &Phase) -> ht_cards_view::FanLayout {
     let mut layout = combat_fan(size);
     let h = combat_height(size);
     layout.peek = match phase {

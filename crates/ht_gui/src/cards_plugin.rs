@@ -22,7 +22,12 @@ impl Plugin for CardsPlugin {
             )
             .add_systems(
                 Update,
-                (spread_map_hand, animate_cards, animate_departing_cards)
+                (
+                    spread_map_hand,
+                    animate_cards,
+                    animate_departing_cards,
+                    crate::map_card_fx::animate,
+                )
                     .chain()
                     .in_set(UiStage::Presentation),
             );
@@ -33,7 +38,11 @@ struct HandRoot;
 fn rebuild_hand(
     mut commands: Commands,
     state: Res<UiState>,
-    motion: Res<CardPoses>,
+    mut motion: ResMut<CardPoses>,
+    play: Option<Res<crate::map_card_fx::MapPlay>>,
+    previous_fx: Query<Entity, With<crate::map_card_fx::Flight>>,
+    reduced: Res<ht_battle_view::ReducedMotion>,
+    assets: Res<AssetServer>,
     travel: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
@@ -73,18 +82,34 @@ fn rebuild_hand(
             )
         )
     );
-    if *previous == key {
+    if *previous == key && play.is_none() {
         return;
     }
     *previous = key;
-    departing_cards(
-        &mut commands,
-        &fonts,
-        &state,
-        &motion,
-        size,
-        playback.as_ref().and_then(|p| p.departing_play()),
-    );
+    if let Some(play) = play {
+        commands.remove_resource::<crate::map_card_fx::MapPlay>();
+        for entity in &previous_fx {
+            commands.entity(entity).despawn();
+        }
+        play.show(
+            &mut commands,
+            &state,
+            &fonts,
+            &assets,
+            &mut motion,
+            size,
+            reduced.0,
+        );
+    } else {
+        departing_cards(
+            &mut commands,
+            &fonts,
+            &state,
+            &motion,
+            size,
+            playback.as_ref().and_then(|p| p.departing_play()),
+        );
+    }
     for root in &roots {
         commands.entity(root).despawn();
     }

@@ -39,6 +39,15 @@ pub(crate) fn readable_cards(game: &Game, pile: PileView) -> Vec<String> {
         PileView::Discard => game.deck.discard.iter().rev().cloned().collect(),
     }
 }
+const STACK: Vec2 = Vec2::new(94., 118.);
+const INSET: Vec2 = Vec2::new(18., 22.);
+
+pub(crate) fn pile_center(size: Vec2, pile: PileView) -> Vec2 {
+    let offset = INSET + STACK * 0.5;
+    let x = if pile == PileView::Draw { offset.x } else { size.x - RIGHT - offset.x };
+    Vec2::new(x, size.y - offset.y)
+}
+
 pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState) {
     for (pile, label, count, left) in [
         (
@@ -58,15 +67,15 @@ pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state:
             PileAction::Open(pile),
             Node {
                 position_type: PositionType::Absolute,
-                left: if left { Val::Px(18.) } else { Val::Auto },
+                left: if left { Val::Px(INSET.x) } else { Val::Auto },
                 right: if left {
                     Val::Auto
                 } else {
-                    Val::Px(RIGHT + 18.)
+                    Val::Px(RIGHT + INSET.x)
                 },
-                bottom: Val::Px(22.),
-                width: Val::Px(94.),
-                height: Val::Px(118.),
+                bottom: Val::Px(INSET.y),
+                width: Val::Px(STACK.x),
+                height: Val::Px(STACK.y),
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,

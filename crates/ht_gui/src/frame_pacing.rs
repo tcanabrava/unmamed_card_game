@@ -37,7 +37,7 @@ pub(crate) struct Animations<'w, 's> {
     dice: Option<Res<'w, DiceRoller>>,
     presentation: Option<Res<'w, Presentation>>,
     battle: Option<Res<'w, BattlePlayback>>,
-    departing_cards: Query<'w, 's, (), With<CardExit>>,
+    departing_cards: Query<'w, 's, (), Or<(With<CardExit>, With<crate::map_card_fx::Flight>)>>,
 }
 
 impl Animations<'_, '_> {

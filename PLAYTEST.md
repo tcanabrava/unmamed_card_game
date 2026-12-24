@@ -66,3 +66,9 @@ Use it to check the next-three-card browser, discard inspection, save/resume of 
 peek grant and its expiry after a draw. Compare with an ordinary opening, where the
 draw pile must stay hidden. Test centred-card inspection while all other hand cards
 and both stacks remain accessible. These are prepared scenarios, not human results.
+
+`12-map-cards-law` starts with all five cards playable before the first roll.
+Play **Time the Last Escape** and **Index Their Sins**. Check that the die
+shows a combined +3 until you roll. Before rolling, try **Flash Last Year’s
+Scars** and inspect Draw. Play the two remaining cards to check cash and
+Social feedback, then repeat with F8 enabled.

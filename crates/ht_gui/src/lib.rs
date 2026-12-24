@@ -23,6 +23,7 @@ mod battle_art;
 mod enemy_card;
 mod camera;
 mod card_animation;
+mod map_card_fx;
 mod cards_plugin;
 mod dice_plugin;
 mod dice_presentation;

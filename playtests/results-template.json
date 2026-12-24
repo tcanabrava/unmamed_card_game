@@ -88,6 +88,13 @@
       "burnout_countdown_clear": null,
       "call_cost_and_limit_clear": null,
       "notes": ""
+    },
+    {
+      "scenario": "12-map-cards-law",
+      "performed": false,
+      "card_costs_and_gains_clear": null,
+      "movement_bonus_visible_until_roll": null,
+      "notes": ""
     }
   ],
   "bugs": [],

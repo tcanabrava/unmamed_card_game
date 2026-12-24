@@ -18,6 +18,7 @@ pub(crate) fn find_up<C: Component>(
 }
 
 pub(crate) fn handle_clicks(
+    mut commands: Commands,
     mut presses: MessageReader<PointerPress>,
     actions: Query<&UiAction>,
     run_actions: Query<&RunAction>,
@@ -129,7 +130,7 @@ pub(crate) fn handle_clicks(
                 }
                 state.dirty = true;
             } else {
-                state.dispatch(action);
+                crate::map_card_fx::dispatch(&mut commands, &mut state, action);
             }
         } else if right_click && state.picked.is_some() {
             state.picked = None;
@@ -139,6 +140,7 @@ pub(crate) fn handle_clicks(
 }
 
 pub(crate) fn handle_keys(
+    mut commands: Commands,
     keys: Res<ButtonInput<KeyCode>>,
     motion: Option<Res<TravelMotion>>,
     mut history: Option<ResMut<HistoryView>>,
@@ -265,7 +267,7 @@ pub(crate) fn handle_keys(
         _ => None,
     };
     if let Some(a) = action {
-        state.dispatch(a);
+        crate::map_card_fx::dispatch(&mut commands, &mut state, a);
     }
 }
 

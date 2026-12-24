@@ -144,6 +144,7 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
                     ("housing", String::new(), crate::radial_menu::housing_details(g)),
                 ] {
                     row.spawn((Node { align_items: AlignItems::Center, column_gap: Val::Px(6.), ..default() },
+                        crate::map_card_fx::Meter(icon),
                         crate::radial_menu::HeaderHint(label), bevy::picking::hover::Hovered::default()))
                         .with_children(|tile| {
                             tile.spawn((ImageNode::new(assets.load(format!("ui/icons/{icon}.png"))),

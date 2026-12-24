@@ -464,7 +464,7 @@ pub(crate) fn dice_dock(
         && matches!(state.game.phase, Phase::Bus | Phase::Move { .. });
     let key = format!(
         "{:?}",
-        (shown, &state.game.phase, state.picked, state.game.seed)
+        (shown, &state.game.phase, state.picked, state.game.seed, state.game.student.bus_bonus)
     );
     if shown {
         let sides = 6;
@@ -505,6 +505,18 @@ pub(crate) fn dice_dock(
         BackgroundColor(PANEL),
     ));
     dock.with_children(|root| {
+        let bonus = state.game.student.bus_bonus;
+        if action.is_some() && bonus != 0 {
+            root.spawn((
+                crate::map_card_fx::Meter("bus"),
+                bold(
+                    &fonts,
+                    msg("card-map-move").arg("amount", signed(bonus)),
+                    16.,
+                    if bonus > 0 { GOOD } else { BAD },
+                ),
+            ));
+        }
         root.spawn((
             ImageNode::new(scene.image.clone()),
             Node {

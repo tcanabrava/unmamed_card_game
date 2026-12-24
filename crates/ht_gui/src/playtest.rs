@@ -50,6 +50,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("09-arrival-avelune", "normal", "arrival"),
         ("10-peek-avelune", "normal", "peek"),
         ("11-call-home-dovaryn", "normal", "recovery"),
+        ("12-map-cards-law", "normal", "map-cards"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -60,6 +61,12 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         }
         let bounds = bounds_for(&data)?;
         let mut game = match kind {
+            "map-cards" => Game::new_with_deck(
+                data.clone(),
+                121,
+                Some(ht_core::game::Nationality::Avelune),
+                DeckStyle::Paperwork,
+            )?,
             "arrival" | "peek" => {
                 Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune)?
             }
@@ -68,7 +75,22 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
             _ => Game::new(data.clone(), 1867),
         };
-        if kind == "recovery" {
+        if kind == "map-cards" {
+            game.story_page = 3;
+            // A natural Law opening with two stackable movement bonuses.
+            if ![
+                "been_there_before",
+                "rehearsed_commute",
+                "annotated_folder",
+                "mom_sent_money",
+                "portuguese_cafe",
+            ]
+            .iter()
+            .all(|id| game.hand.iter().any(|card| card == id))
+            {
+                return Err("The map card fixture lost its five playable cards.".into());
+            }
+        } else if kind == "recovery" {
             // Stop before the first call. Keep the actual hand, opponents and clock.
             let mut rng = ht_core::rng::Rng::new(game.seed ^ 0x51);
             for _ in 0..50_000 {
@@ -250,10 +272,16 @@ mod tests {
         let manifest = std::fs::read(directory.join("manifest.json"));
         let _ = std::fs::remove_dir_all(&directory);
         let files = result.unwrap();
-        assert_eq!(files.len(), 11);
+        let template: serde_json::Value =
+            serde_json::from_str(include_str!("../../../playtests/results-template.json")).unwrap();
+        let tasks = template["tasks"].as_array().unwrap();
+        assert_eq!(files.len(), tasks.len());
         let manifest: serde_json::Value = serde_json::from_slice(&manifest.unwrap()).unwrap();
         assert_eq!(manifest["human_sessions_completed"], 0);
-        for scenario in manifest["scenarios"].as_array().unwrap() {
+        let scenarios = manifest["scenarios"].as_array().unwrap();
+        assert_eq!(scenarios.len(), tasks.len());
+        for scenario in scenarios {
+            assert!(tasks.iter().any(|task| task["scenario"] == scenario["id"]));
             assert_eq!(scenario["human_status"], "pending");
             assert_eq!(scenario["automated_load_check"], "passed");
         }
