@@ -37,6 +37,12 @@ edges mark playable cards. Help and travel badges show their map effects.
 Choosing a destination or place action lowers the fan and dims the cards.
 A battle raises the same arc and shows the live values and combo hints.
 
+After you arrive, a short pixel wipe changes the map into the arena beneath
+the fan. The map returns after the verdict. Press Space or Enter during the
+wipe to skip it. The skip leaves your three actions intact. Press again to
+risk the optional D4. F6 adjusts the animation speed and F8 skips the wipe
+with reduced motion. Practice and resumed battles open directly on the arena.
+
 Hover to raise a card and spread its neighbours. Click to pin it in place.
 On the map, the panel above it shows when to play it, the full effects and
 costs, its combat action and the joke. Click again or press Enter to play

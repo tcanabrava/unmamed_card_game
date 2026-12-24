@@ -644,6 +644,7 @@ pub(crate) fn draw(
         .stage
         .as_ref()
         .filter(|s| s.size.x > 0. && s.size.y > 0. && !s.opponent.ends_with("jury.png"))
+        .filter(|_| !playback.transition.active())
         .filter(|_| fight.is_some() || playback.ending.is_some())
     else {
         for (entity, _, _) in &plane {

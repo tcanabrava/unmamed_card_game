@@ -453,12 +453,15 @@ pub(crate) fn dice_dock(
     scene: Option<Res<DiceScene>>,
     mut roller: ResMut<DiceRoller>,
     roots: Query<Entity, With<DiceDock>>,
+    playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     mut previous: Local<String>,
 ) {
     let (Some(fonts), Some(scene)) = (fonts, scene) else {
         return;
     };
-    let shown = !presentation.active && matches!(state.game.phase, Phase::Bus | Phase::Move { .. });
+    let shown = !playback.is_some_and(|p| p.busy())
+        && !presentation.active
+        && matches!(state.game.phase, Phase::Bus | Phase::Move { .. });
     let key = format!(
         "{:?}",
         (shown, &state.game.phase, state.picked, state.game.seed)

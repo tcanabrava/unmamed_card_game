@@ -18,7 +18,7 @@ impl Plugin for CardsPlugin {
                 rebuild_hand
                     .in_set(UiStage::Panels)
                     .after(rebuild_ui)
-                    .after(crate::battle_feedback::capture),
+                    .after(crate::battle_view::battle_stage),
             )
             .add_systems(
                 Update,
@@ -34,6 +34,7 @@ fn rebuild_hand(
     mut commands: Commands,
     state: Res<UiState>,
     motion: Res<CardPoses>,
+    travel: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
     roots: Query<Entity, With<HandRoot>>,
@@ -44,7 +45,9 @@ fn rebuild_hand(
         return;
     };
     // Keep the current hand until the reply and any finishing blow have landed.
-    if playback.as_ref().is_some_and(|p| p.hold_hand()) {
+    if playback.as_ref().is_some_and(|p| p.hold_hand())
+        || (matches!(state.game.phase, Phase::Encounter(_)) && travel.is_some_and(|m| m.busy()))
+    {
         return;
     }
     let size = Vec2::new(window.width(), window.height());

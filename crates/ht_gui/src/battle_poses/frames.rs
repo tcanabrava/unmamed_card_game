@@ -135,7 +135,7 @@ const THESIS_SUPERVISOR: [[u32; 5]; 9] = [
 ];
 
 // The two academic encounters share a character model.
-pub(super) fn lookup(id: &str) -> Option<(&'static str, &'static [[u32; 5]; 9])> {
+pub(crate) fn lookup(id: &str) -> Option<(&'static str, &'static [[u32; 5]; 9])> {
     let name = if id == "exam_proctor" {
         "thesis_supervisor"
     } else {

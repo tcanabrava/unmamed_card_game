@@ -41,6 +41,7 @@ pub(crate) fn handle_clicks(
         || motion.as_ref().is_some_and(|m| m.busy())
         || presentation.as_ref().is_some_and(|p| p.busy())
     {
+        presses.clear();
         return;
     }
     if browser.as_ref().is_some_and(|p| p.open.is_some()) {

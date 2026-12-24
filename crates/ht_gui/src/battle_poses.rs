@@ -122,7 +122,7 @@ fn pose(actor: Side, playback: &BattlePlayback, now: f32, reduced: bool, tired: 
     if let Some(winner) = playback.ending.as_ref().and_then(|e| e.winner()) {
         return outcome(actor, winner);
     }
-    if reduced || tired {
+    if reduced || tired || playback.transition.active() {
         return Pose::Ready;
     }
     // Offset idle gestures so the two characters never drink and check their watch together.
@@ -134,7 +134,7 @@ fn pose(actor: Side, playback: &BattlePlayback, now: f32, reduced: bool, tired: 
     }
 }
 
-mod frames;
+pub(crate) mod frames;
 
 #[derive(Default)]
 struct Sheet {

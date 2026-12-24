@@ -28,6 +28,8 @@
 //! The workspace fixture is at `crates/ht_battle_view/fixtures/negotiation.json`.
 mod feedback;
 pub mod mock;
+mod wipe;
+pub use wipe::StageWipe;
 pub use feedback::*;
 mod dialog;
 use bevy::prelude::*;
@@ -88,6 +90,7 @@ impl Plugin for BattleViewPlugin {
     fn build(&self, app: &mut App) {
         dialog::install(app);
         feedback::install(app);
+        wipe::install(app);
         app.init_resource::<BattleView>()
             .add_systems(Update, render.in_set(BattleViewSystems));
     }
@@ -196,6 +199,7 @@ fn render(
                 let index = if actor == Combatant::Player { 0 } else { 1 };
                 anchors.0[index] = Vec2::new(x, stage.top + area.y - bottom - height * 0.7);
                 root.spawn((
+                    wipe::FootShadow(actor),
                     Pickable::IGNORE,
                     Node {
                         position_type: PositionType::Absolute,

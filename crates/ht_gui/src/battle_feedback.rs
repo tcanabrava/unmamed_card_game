@@ -6,6 +6,7 @@ use ht_battle_view::{BattleImpact, Combatant, FeedbackTheme};
 use ht_core::game::{BattleExchange, BattleStat, Signature};
 #[derive(Resource, Default)]
 pub(crate) struct BattlePlayback {
+    pub transition: crate::battle_transition::Transition,
     pub rehearsal: Option<crate::battle_rehearsal::Rehearsal>,
     pub enemy: Option<String>,
     pending: VecDeque<BattleExchange>,
@@ -25,10 +26,14 @@ impl BattlePlayback {
     }
 
     pub fn busy(&self) -> bool {
+        self.transition.active() || self.resolving()
+    }
+    pub fn resolving(&self) -> bool {
         !self.pending.is_empty() || self.ending.is_some() || self.motion.busy()
     }
     pub fn hold_hand(&self) -> bool {
-        self.ending.is_some()
+        self.transition.covering()
+            || self.ending.is_some()
             || self
                 .pending
                 .iter()
@@ -116,7 +121,14 @@ pub(crate) fn present(
     if playback.motion.busy() {
         return;
     }
+    let was_ending = playback.ending.is_some();
     playback.advance_ending(time.delta_secs(), options.timing, keys.as_deref());
+    if was_ending
+        && playback.ending.is_none()
+        && matches!(state.game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
+    {
+        playback.transition.leave();
+    }
     while playback.ending.is_none() {
         let Some(event) = playback.pending.front() else {
             break;

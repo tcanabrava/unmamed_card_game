@@ -8,6 +8,7 @@
 //! or with the binary's `--data` option.
 
 mod battle_view;
+mod battle_transition;
 mod battle_actions;
 mod battle_feedback;
 mod battle_ending;
@@ -324,8 +325,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         Update,
         (rebuild_ui, rebuild_encounter_overlay)
             .chain()
-            .after(battle_feedback::capture)
-            .run_if(battle_ending::map_visible)
+            .after(battle_view::battle_stage)
+            .run_if(battle_view::can_refresh_panels)
             .in_set(UiStage::Panels),
     )
     .add_systems(

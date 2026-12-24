@@ -153,7 +153,7 @@ pub(crate) fn handle_pile_clicks(
     presentation: Option<Res<Presentation>>,
     playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
 ) {
-    if playback.is_some_and(|p| p.rehearsal.is_some())
+    if playback.is_some_and(|p| p.busy() || p.rehearsal.is_some())
         || chooser.open
         || story_active(&state.game)
         || presentation.is_some_and(|p| p.busy())

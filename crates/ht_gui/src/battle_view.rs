@@ -73,23 +73,52 @@ pub(crate) fn stage_top(state: &UiState) -> f32 {
     }
 }
 
-fn battle_stage(
+/// Change the header and the hand together, behind the closed curtain.
+pub(crate) fn can_refresh_panels(
+    state: Res<UiState>,
+    travel: Res<TravelMotion>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
+) -> bool {
+    !playback.resolving()
+        && !playback.transition.covering()
+        && !(travel.busy() && matches!(state.game.phase, Phase::Encounter(_)))
+}
+
+pub(crate) fn battle_stage(
     state: Res<UiState>,
     motion: Res<TravelMotion>,
     window: Single<&Window>,
     mut view: ResMut<BattleView>,
-    playback: Res<crate::battle_feedback::BattlePlayback>,
+    mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
+    mut wipe: ResMut<ht_battle_view::StageWipe>,
+    options: Res<crate::battle_options::BattleOptions>,
+    reduced: Res<ht_battle_view::ReducedMotion>,
+    keys: Res<ButtonInput<KeyCode>>,
+    time: Res<Time>,
+    assets: Res<AssetServer>,
+    mut loading: Local<Vec<Handle<Image>>>,
 ) {
-    let enemy = if motion.busy() || playback.busy() {
-        playback.enemy.as_deref()
-    } else {
-        match &state.game.phase {
-            Phase::Encounter(enc) => Some(enc.enemy.as_str()),
-            Phase::FinalExam(_) => Some("jury"),
-            _ => playback.enemy.as_deref(),
-        }
+    let campaign = matches!(&state.game.phase, Phase::Encounter(e) if e.context != ht_core::game::Context::Practice);
+    let enemy = match &state.game.phase {
+        Phase::Encounter(enc) => Some(enc.enemy.as_str()),
+        Phase::FinalExam(_) => Some("jury"),
+        _ => None,
     };
-    let top = if playback.busy() {
+    // Load the pictures during the journey, before the stage is visible.
+    if campaign
+        && let Some(id) = enemy
+        && playback.transition.showing.as_deref() != Some(id)
+        && loading.is_empty()
+    {
+        let (place, actor) = art(id);
+        loading.push(assets.load(format!("battle/backgrounds/{place}.png")));
+        for name in ["student", actor] {
+            if let Some((sheet, _)) = crate::battle_poses::frames::lookup(name) {
+                loading.push(assets.load(format!("battle/characters/{sheet}-poses.png")));
+            }
+        }
+    }
+    let top = if playback.resolving() {
         playback.top
     } else {
         stage_top(&state)
@@ -98,7 +127,30 @@ fn battle_stage(
         (window.width() - RIGHT).max(0.),
         (window.height() - top).max(0.),
     );
-    view.stage = enemy.map(|enemy| stage_for(enemy, top, size));
+    let instant = reduced.0
+        || !(campaign
+            || matches!(
+                state.game.phase,
+                Phase::Bus | Phase::Move { .. } | Phase::Node
+            ));
+    let target = if motion.busy() { None } else { enemy };
+    let skip = keys.just_pressed(KeyCode::Space) || keys.just_pressed(KeyCode::Enter);
+    let shown = if playback.resolving() {
+        playback.enemy.as_deref()
+    } else {
+        playback.transition.advance(
+            target,
+            time.delta_secs() * options.timing.rate(),
+            instant,
+            skip,
+        );
+        playback.transition.showing.as_deref()
+    };
+    view.stage = shown.map(|enemy| stage_for(enemy, top, size));
+    wipe.set_if_neq(playback.transition.wipe(top, size.x));
+    if !motion.busy() && !playback.transition.active() {
+        loading.clear();
+    }
 }
 
 pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
@@ -221,7 +273,11 @@ fn describe_dialog(
     let Some(fonts) = fonts else {
         return;
     };
-    if motion.busy() || playback.as_ref().is_some_and(|p| p.ending.is_some()) {
+    if motion.busy()
+        || playback
+            .as_ref()
+            .is_some_and(|p| p.ending.is_some() || p.transition.active())
+    {
         return;
     }
     let game = &state.game;
@@ -1024,8 +1080,7 @@ mod dialog_tests {
         assert_eq!(fine.scene.unwrap().projected_loss[0], 4. / 12.);
     }
 
-    #[test]
-    fn adapter_preserves_controls_and_rejects_stale_events() {
+    fn street_encounter() -> (UiState, RunChooser) {
         let data = Arc::new(
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
         );
@@ -1051,6 +1106,71 @@ mod dialog_tests {
             &state,
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")),
         );
+        (state, chooser)
+    }
+
+    #[test]
+    fn arrival_waits_for_travel_and_skip_does_not_roll_the_d4() {
+        use crate::battle_feedback::BattlePlayback;
+        let (state, chooser) = street_encounter();
+        let before = serde_json::to_value(state.game.snapshot().unwrap()).unwrap();
+        let mut travel = TravelMotion::default();
+        travel.start(vec![Vec3::ZERO, Vec3::X * 100.]);
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Image>()
+            .insert_resource(state)
+            .insert_resource(chooser)
+            .insert_resource(travel)
+            .init_resource::<BattlePlayback>()
+            .init_resource::<BattleView>()
+            .init_resource::<ht_battle_view::StageWipe>()
+            .init_resource::<ht_battle_view::ReducedMotion>()
+            .init_resource::<crate::battle_options::BattleOptions>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<Exploration>()
+            .init_resource::<CameraControl>()
+            .init_resource::<SaveSession>()
+            .add_systems(Update, (handle_keys, battle_stage).chain());
+        app.world_mut().spawn(Window::default());
+        app.update();
+        assert!(app.world().resource::<BattleView>().stage.is_none());
+        assert!(!app.world().resource::<BattlePlayback>().busy());
+        app.world_mut()
+            .resource_mut::<TravelMotion>()
+            .place(Vec3::X * 100.);
+        app.update();
+        assert!(app.world().resource::<BattleView>().stage.is_none());
+        assert!(
+            app.world()
+                .resource::<BattlePlayback>()
+                .transition
+                .covering()
+        );
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::Space);
+        app.update();
+        assert!(app.world().resource::<BattleView>().stage.is_some());
+        assert!(!app.world().resource::<BattlePlayback>().busy());
+        let state = app.world().resource::<UiState>();
+        assert_eq!(
+            before,
+            serde_json::to_value(state.game.snapshot().unwrap()).unwrap()
+        );
+        assert!(state.picked.is_none());
+        // A separate press is required to take the risk.
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.reset_all();
+        keys.press(KeyCode::Space);
+        app.update();
+        assert!(matches!(&app.world().resource::<UiState>().game.phase,
+            Phase::Encounter(e) if e.opening_locked));
+    }
+
+    #[test]
+    fn adapter_preserves_controls_and_rejects_stale_events() {
+        let (state, chooser) = street_encounter();
         let mut app = App::new();
         app.insert_resource(state)
             .insert_resource(chooser)

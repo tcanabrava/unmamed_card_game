@@ -29,6 +29,7 @@ fn rebuild(
     terrain: Res<TerrainCache>,
     exploration: Res<Exploration>,
     motion: Res<TravelMotion>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
     fonts: Option<Res<Fonts>>,
     roots: Query<Entity, With<PlaceMenu>>,
     mut previous: Local<String>,
@@ -37,7 +38,9 @@ fn rebuild(
         return;
     };
     let game = &state.game;
-    let id = if matches!(game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node) {
+    let id = if !playback.busy()
+        && matches!(game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
+    {
         state
             .inspected
             .as_deref()
