@@ -61,7 +61,9 @@
     "actions": [
       {"label": "Attend class", "text": "You find a seat. The professor looks at the clock. Then at you.", "encounter": "bad_professor"},
       {"label": "Study in the library", "text": "Warm, quiet, free. The best home you've had.", "effects": [{"type": "grades", "amount": 1}, {"type": "ects", "amount": 3}, {"type": "social", "amount": -1}]},
-      {"label": "Apply for a student residence", "text": "There is a queue for the queue.", "encounter": "housing_office", "on_win": [{"type": "set_housing", "tier": "residence"}]}
+      {"label": "Apply for a student residence", "text": "There is a queue for the queue.", "encounter": "housing_office", "on_win": [{"type": "set_housing", "tier": "residence"}]},
+      {"rotates_with": 0, "label": "Defend the group project", "text": "Four names on the cover. One person in the room. Three future managers.", "encounter": "sabotaging_colleague", "on_win": [{"type": "ects", "amount": 3}]},
+      {"rotates_with": 0, "label": "Sit the midterm", "text": "The clock started while you were proving you exist.", "encounter": "exam_proctor"}
     ]
   },
   {

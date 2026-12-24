@@ -22,7 +22,7 @@ impl Plugin for CardsPlugin {
             )
             .add_systems(
                 Update,
-                (animate_cards, animate_departing_cards)
+                (spread_map_hand, animate_cards, animate_departing_cards)
                     .chain()
                     .in_set(UiStage::Presentation),
             );

@@ -55,3 +55,27 @@ Use `random` for the random bot, or append `trace` for individual event logs.
 Tests check actual starting resources, support timing, unchanged Normal defaults,
 custom-data fallback, partial overrides and invalid preset rejection. Bot-rate
 percentages are recorded observations rather than brittle automated assertions.
+
+## Campaign recovery
+
+The [course simulator](CAMPAIGN.md#test-full-campaigns) played seeds 0–499
+for each of the 16 country and course pairs on Normal. Each pass covers
+8,000 runs with the rotating campus timetable. The second pass includes
+immediate recovery at 3 Social and a single **Call home** per run. The smart
+bot uses its call at the first opportunity unless it can leave the chapter.
+
+| Student group | Rules | Burnout | Deadline | Reached exam | Graduated |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Avelune and Brumere | Before | 27.9% | 26.2% | 17.7% | 9.1% |
+| Avelune and Brumere | With recovery | 10.7% | 34.8% | 22.3% | 11.4% |
+| Cindrel and Dovaryn | Before | 51.7% | 29.4% | 12.2% | 7.6% |
+| Cindrel and Dovaryn | With recovery | 32.5% | 42.8% | 17.2% | 10.8% |
+
+Both groups reached the exam more often. The deadline became the most
+common ending in both groups. A player can save the call for a later chapter
+or try a Help card before rolling. The simulation does not estimate how
+often players would choose either strategy.
+
+```sh
+cargo run --release -p ht_core --example sim -- --courses 500 normal
+```

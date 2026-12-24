@@ -41,12 +41,28 @@ Some modifier cards change, so check their travel bonuses before using them.
 | --- | --- | --- |
 | Liberal Arts | The original starting cards | Flexible turns with a mix of files, allies and double hits. |
 | Law | *Index Their Sins*, *Demand a Signed Threat*, *Subpoena Your Flatmate* | Stockpile files, then spend them on an Appeal. Keeping files also reduces rent against the landlord. |
-| Computer Science | *Crack Open Liquid Debt*, *Split the Bill to the Cent*, *Order Château du Tap* | Use Espresso before Double. Recover after the coffee to clear the debt while keeping the boost. |
-| Social Work | Two copies of *Weaponise Mum’s Guilt*, *Unionise the Mattress*, *Call the Other Twelve Tenants* | Recruit early. Allies shield you every round and boost every Rally. |
+| Computer Science | *Crack Open Liquid Debt*, *Split the Bill to the Cent*, *Order Château du Tap* | Use Espresso before Double. Recover clears the debt while keeping the boost. *Cite an Unread Footnote* steals shield before striking. |
+| Social Work | Two copies of *Weaponise Mum’s Guilt*, *Unionise the Mattress*, *Call the Other Twelve Tenants* | Recruit early. Allies shield you every round and boost every Rally. Play *Demand Useful Feedback* first to weaken the reply and build Chain. |
 
 The first three chapter drafts each include a featured card for your course.
 You can still pick any card. Saves remember your course, and saves from before
 course selection keep their existing cards and use Liberal Arts.
+
+## University timetable
+
+The first action at every university follows a three-round timetable. Round 4
+starts the cycle again. The timetable follows the campaign round, so visiting
+another campus on the same turn gives you the same assignment.
+
+| Rounds | Action | Opponent | Victory |
+| --- | --- | --- | --- |
+| 1, 4, 7… | Attend class | Prof. Schmit | 8 ECTS and 2 grades |
+| 2, 5, 8… | Defend the group project | Sabotaging colleague | 6 ECTS and 1 social |
+| 3, 6, 9… | Sit the midterm | Exam proctor | 10 ECTS and 2 grades |
+
+The library and residence application keep their usual slots. Studying in
+the library earns 3 ECTS and 1 grade at the cost of 1 social. An opponent
+waiting at a campus entrance can still challenge you on arrival.
 
 ## Battle seasons
 

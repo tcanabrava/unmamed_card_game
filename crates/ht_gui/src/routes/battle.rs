@@ -241,12 +241,12 @@ pub(super) fn cards(
                     });
                 }
                 item.with_children(|face| {
-                    crate::cards::combat_face(
+                    crate::cards::render_card(
                         face,
                         &fonts,
                         &run.data.cards[id],
                         moves[index],
-                        Some((&battle.fight.player_state, layout.card_width)),
+                        crate::cards::CardView::Battle(&battle.fight.player_state, layout.card_width),
                         |row| crate::battle_combo::badge(row, &fonts, index, layout.card_width),
                     );
                     if index < battle.fight.locked_slots() {

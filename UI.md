@@ -32,11 +32,16 @@ roof-height offsets also ease rather than snapping.
 
 ## Cards and piles
 
-Click a card to bring it to the centre of the screen, leaving the fan visible.
-Click again/Enter to play it, or right-click/Escape to return it. Encounter modifiers
-stay marked in gold in the hand; their central preview does not cover neighbouring
-cards. The fan reserves space for two clickable stacks: draw on the left, discard
-on the right. Both show counts; discard also shows the top card's name.
+The map and battle share an illustrated fan. Before the movement roll, mint
+edges mark playable cards. Help and travel badges show their map effects.
+Choosing a destination or place action lowers the fan and dims the cards.
+A battle raises the same arc and shows the live values and combo hints.
+
+Hover to raise a card and spread its neighbours. Click to pin it in place.
+On the map, the panel above it shows when to play it, the full effects and
+costs, its combat action and the joke. Click again or press Enter to play
+an available card. Right-click or Escape clears the selection. Draw and
+discard stay at the edges of the fan.
 
 The discard browser exposes all student discard cards, newest first. Inspection
 never plays a card or changes the turn. The draw browser exposes **only** the
@@ -114,11 +119,9 @@ the panel names the place Flee returns to. Selected modifiers are labelled Remov
 Help cards say no roll, and Action cards say Answer. The control row wraps rather
 than pushing the retreat buttons outside the panel when a card has a long name.
 
-Selected card hints show play timing, modifier/counter bonuses or a short
-read-only reason. Help previews say no roll and that modifiers are kept. Hints
-grow upward from the selected card. Availability guidance is checked against
-core acceptance for every card before rolling and during encounters.
+Selection hints use the same timing rules as the hand. Tests compare them
+with the actions accepted by the game before rolling and during encounters.
 
-Card titles and kinds remain visible while the body scrolls inside the playing-card
-frame. Long outcomes and counter lists can be read in the hand, reward choice and
-pile browser without covering adjacent cards.
+The reward and pile browsers use the same artwork and combat badges as
+the fan. Their card bodies scroll so the title and art stay in view when
+an effect or description is long.

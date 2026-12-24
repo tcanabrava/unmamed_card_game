@@ -3,6 +3,24 @@
 use super::*;
 
 impl Game {
+    /// A Help card can restore full movement before the very next bus roll.
+    /// Only upkeep advances the burnout clock.
+    pub(crate) fn update_social_condition(&mut self) {
+        let s = &mut self.student;
+        if s.social == 0 && !s.depressed {
+            s.depressed = true;
+            self.say(message(
+                "core-effects-you-are-depressed-everything-takes-longer",
+            ));
+        } else if s.depressed && s.social >= self.data.config.depression_recover {
+            s.depressed = false;
+            s.depressed_rounds = 0;
+            self.say(message(
+                "core-turn-you-feel-a-bit-better-not-depressed-anymore",
+            ));
+        }
+    }
+
     pub(crate) fn evict(&mut self) {
         if self.student.housing == 0 {
             self.say(message(
@@ -67,20 +85,12 @@ impl Game {
             Effect::Social { amount } => {
                 s.social = (s.social + amount).clamp(0, 10);
                 let v = s.social;
-                let newly = v == 0 && !s.depressed;
-                if newly {
-                    s.depressed = true;
-                }
                 self.say(
                     message("core-effects-social-10")
                         .arg("amount", signed(amount))
                         .arg("v", v),
                 );
-                if newly {
-                    self.say(message(
-                        "core-effects-you-are-depressed-everything-takes-longer",
-                    ));
-                }
+                self.update_social_condition();
             }
             Effect::Ects { amount } => {
                 s.ects = (s.ects + amount).max(0);

@@ -140,8 +140,6 @@ pub(crate) const CARD_H: f32 = 336.0;
 /// How much of an idle card sticks up from the bottom of the window.
 pub(crate) const CARD_PEEK: f32 = 150.0;
 
-/// Radius of the circle the fan is laid out on.
-pub(crate) const FAN_RADIUS: f32 = 1500.0;
 
 
 

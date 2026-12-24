@@ -259,7 +259,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `enemy_cards.json` / `enemies.json` | Enemy combat cards / enemies (composure, deck, rewards, memory). |
 | `system_cards.json` | The System's events and roll spoilers. |
 | `laws.json` | What the Politician can pass. |
-| `node_types.json` | Actions available at each kind of node. |
+| `node_types.json` | Actions available at each kind of node. An action can set `rotates_with` to the zero-based index of a base action. The base goes first, then its alternates in file order, one per campaign round. |
 | `seasons.json` | Calendar rules and weather texts. |
 | `battle_seasons.json` | Chapter combat rules, enemy reinforcements, opening perks and featured course drafts. |
 | `endings.json` | Ending jokes per cause. |

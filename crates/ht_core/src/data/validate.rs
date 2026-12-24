@@ -189,6 +189,15 @@ impl GameData {
         for t in self.node_types.values() {
             for a in &t.actions {
                 let ctx = format!("node_types.json: '{}' action '{}'", t.id, a.label);
+                if let Some(slot) = a.rotates_with
+                    && t.actions
+                        .get(slot)
+                        .is_none_or(|base| base.rotates_with.is_some())
+                {
+                    err(format!(
+                        "{ctx}: rotates_with must point to a base action, got {slot}"
+                    ));
+                }
                 if let Some(e) = &a.encounter
                     && !self.enemies.contains_key(e)
                 {
@@ -484,6 +493,21 @@ fn validate_navigation(map: &Map, err: &mut impl FnMut(String)) {
     if pairs.len() != map.nodes.len() * (map.nodes.len().saturating_sub(1)) / 2 {
         err(invalid("missing direct building routes"));
     }
+}
+
+#[test]
+fn rejects_missing_and_chained_rotation_slots() {
+    let mut data =
+        GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+    let actions = &mut data.node_types.get_mut("university").unwrap().actions;
+    actions[3].rotates_with = Some(999);
+    actions[4].rotates_with = Some(3);
+    let mut errors = Vec::new();
+    data.validate(&mut errors);
+    assert_eq!(
+        errors.iter().filter(|e| e.contains("rotates_with")).count(),
+        2
+    );
 }
 
 #[cfg(test)]

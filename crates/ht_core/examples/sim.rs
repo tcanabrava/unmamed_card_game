@@ -1,8 +1,11 @@
 //! Balance simulation: plays many games with a bot and prints statistics.
 //!
 //!     cargo run --release -p ht_core --example sim -- [GAMES] [smart|random] [easy|normal|hard] [trace]
+//!     cargo run --release -p ht_core --example sim -- --courses [GAMES] [easy|normal|hard]
 
 use ht_core::bot::{Bot, play_out};
+use ht_core::data::EndingCause;
+use ht_core::game::{DeckStyle, Nationality};
 use ht_core::rng::Rng;
 use ht_core::{Game, GameData};
 use std::collections::BTreeMap;
@@ -10,7 +13,21 @@ use std::sync::Arc;
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let games: u64 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1000);
+    let first = args.next();
+    if first.as_deref() == Some("--courses") {
+        let count = args.next().unwrap_or_else(|| "100".into());
+        let difficulty = args.next().unwrap_or_else(|| "normal".into());
+        let (Ok(count @ 1..), None) = (count.parse::<u64>(), args.next()) else {
+            eprintln!("Usage: sim --courses [positive game count] [easy|normal|hard]");
+            std::process::exit(2);
+        };
+        if let Err(error) = courses(count, &difficulty) {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+        return;
+    }
+    let games: u64 = first.and_then(|s| s.parse().ok()).unwrap_or(1000);
     let bot = match args.next().as_deref() {
         Some("random") => Bot::Random,
         _ => Bot::Smart,
@@ -99,4 +116,55 @@ fn main() {
         rounds as f64 / games as f64,
         ects as f64 / games as f64
     );
+}
+
+/// Match seeds across every actual starting deck and grant. The regular
+/// simulation uses the neutral deck for comparison with historical runs.
+fn courses(count: u64, difficulty: &str) -> Result<(), String> {
+    let data = Arc::new(
+        GameData::load_difficulty(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"),
+            difficulty,
+        )
+        .map_err(|errors| errors.join("\n"))?,
+    );
+    let unit = if count == 1 { "campaign" } else { "campaigns" };
+    println!("Smart bot · {difficulty} · {count} {unit} per course and country");
+    println!(
+        "{:<18} {:<12} {:>9} {:>10} {:>11} {:>10}",
+        "Course", "Country", "Exam", "Graduated", "Burnout", "Deadline"
+    );
+    for style in DeckStyle::ALL {
+        for country in Nationality::ALL {
+            let mut exams = 0u64;
+            let mut graduated = 0u64;
+            let mut burnout = 0u64;
+            let mut deadline = 0u64;
+            for seed in 0..count {
+                let mut game = Game::new_with_deck(data.clone(), seed, Some(country), style)?;
+                let end = play_out(&mut game, &mut Rng::new(seed ^ 0x51), Bot::Smart, 50_000)
+                    .ok_or_else(|| {
+                        format!("Unfinished game for {style:?} {country:?} seed {seed}")
+                    })?;
+                match end {
+                    EndingCause::Graduated => graduated += 1,
+                    EndingCause::FailedExam => exams += 1,
+                    EndingCause::Burnout => burnout += 1,
+                    EndingCause::GaveUp => deadline += 1,
+                    _ => {}
+                }
+            }
+            let rate = |n: u64| format!("{:.1}%", 100. * n as f64 / count as f64);
+            println!(
+                "{:<18} {:<12} {:>9} {:>10} {:>11} {:>10}",
+                style.course(),
+                country.profile().country,
+                rate(exams + graduated),
+                rate(graduated),
+                rate(burnout),
+                rate(deadline)
+            );
+        }
+    }
+    Ok(())
 }

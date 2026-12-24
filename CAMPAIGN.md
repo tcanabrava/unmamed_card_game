@@ -33,6 +33,21 @@ documents, access to contacts and unequal grant decisions. These are differences
 in **how the surrounding system treats the student**, not intelligence, effort,
 character or national culture.
 
+## Burnout and recovery
+
+At zero Social, movement is halved. The counter next to the chapter name
+shows how many turns remain before burnout. Reach 3 Social to clear it
+immediately. A Help card played before the bus roll can restore full movement
+that same turn. A later drop to 1 or 2 Social leaves the counter off.
+
+While the counter is active, **Call home** is available at any stop, even
+during a closure. It gives +3 Social, costs no money and ends the turn.
+Everyone gets one call for the entire four-chapter run. Normal events and
+upkeep still follow, so check the rent date before giving up a shift.
+
+The [playtest package](PLAYTEST.md) includes `11-call-home-dovaryn` for
+trying the choice between calling home and sitting a midterm.
+
 ## Opening and controls
 
 The opening introduces arrival at Gare Centrale, the temporary couch, the housing
@@ -42,8 +57,8 @@ and map controls without advancing the clock. Save/resume keeps the current page
 The Intro chip in the right panel reopens it without restarting the run.
 
 Dice tumble through faces, then show the actual result and calculation. Movement
-uses a d6; encounter actions and correct exam answers use a d20. Help cards do not
-roll. Animation consumes no rules RNG. Gameplay and map input are blocked for the
+uses a d6. The optional opening battle roll uses a d4, and correct exam answers
+use a d20. Help cards do not roll. Animation consumes no rules RNG. Gameplay and map input are blocked for the
 short roll presentation. Click or press Enter/Space to reveal the result early, then
 again to continue. Cards ease between hover, lifted and modifier poses,
 reflow after hand changes, enter from below, and shrink away when played.
@@ -72,10 +87,10 @@ Prepared player scenarios include `09-arrival-avelune`; other existing fixtures
 remain baseline navigation/regression scenarios. None are claimed as completed
 human sessions. Resource forecasting remains out of scope.
 
-Dice now use bevelled **3D meshes**: a cube for movement (d6), and an icosahedron
-for encounter/exam rolls (d20). The generator also supports octahedra (d8) and
-dodecahedra (d12) for future rules. Face numbers are antialiased textures made from
-the bundled font, attached to the actual mesh faces; opposite faces sum to the
+Dice use bevelled **3D meshes**. A cube handles movement (d6), a tetrahedron
+handles the opening battle roll (d4) and an icosahedron handles exam rolls (d20).
+The generator also supports octahedra (d8) and dodecahedra (d12). Face numbers are antialiased textures made from
+the bundled font. On the cube and icosahedron, opposite faces sum to the
 number of sides plus one. Six and nine are underlined.
 
 A dedicated perspective camera renders the die with lighting and a shadowed floor
@@ -88,3 +103,22 @@ own camera marker so map picking, labels, minimap and weather ignore this view.
 Later chapter beats and the first encounter/defence are authored in
 `assets/dialogue/moments.json`. They are acknowledged once per campaign and saved
 with the run. Arrival replay leaves those acknowledgements intact.
+
+## Test full campaigns
+
+From the repository root, run the same seeds for every course and country
+with each country’s starting grant and support cards.
+
+```sh
+cargo run --release -p ht_core --example sim -- --courses 100 normal
+```
+
+This runs 100 games for each course and country pair. Each row shows the
+share of runs that reach the final exam, graduate, burn out or hit the
+deadline. The exam column includes graduates. Other runs can end when the
+student runs out of money or gets expelled. The bot chooses routes and drafts, plays
+through the [university timetable](CARDS.md#university-timetable) and attempts
+the exam.
+
+For individual encounters, use the [practice simulator](crates/ht_battle_view/README.md#compare-battle-seasons).
+It deals the standard course deck and the opening perk for the selected chapter.

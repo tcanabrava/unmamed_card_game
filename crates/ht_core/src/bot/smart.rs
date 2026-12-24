@@ -115,6 +115,7 @@ fn node(game: &mut Game) -> ActionResult {
         }
         let score = match o.kind {
             NodeOptionKind::Exit => 1000.0,
+            NodeOptionKind::CallHome => 100.0,
             NodeOptionKind::Leave => 0.0,
             NodeOptionKind::Rest => 0.8 + data.config.rest_social as f32 * needs.social,
             NodeOptionKind::Action(a) => {

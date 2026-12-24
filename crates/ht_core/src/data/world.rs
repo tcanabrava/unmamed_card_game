@@ -39,6 +39,10 @@ fn one() -> f32 {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeAction {
+    /// Share another action's menu slot on a repeating timetable. The
+    /// original runs first, then each alternate in declaration order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotates_with: Option<usize>,
     pub label: String,
     #[serde(default)]
     pub text: Option<String>,
@@ -61,6 +65,29 @@ pub struct NodeType {
     pub id: String,
     pub name: String,
     pub actions: Vec<NodeAction>,
+}
+
+impl NodeType {
+    /// Keep the authored index for localization, previews and execution.
+    /// Viewing a menu never consumes RNG or advances the schedule.
+    pub fn actions_on(&self, round: u32) -> impl Iterator<Item = (usize, &NodeAction)> {
+        self.actions
+            .iter()
+            .enumerate()
+            .filter(|(_, action)| action.rotates_with.is_none())
+            .map(move |(slot, base)| {
+                let alternatives = self
+                    .actions
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, action)| action.rotates_with == Some(slot));
+                let day = round.saturating_sub(1) as usize % (1 + alternatives.clone().count());
+                std::iter::once((slot, base))
+                    .chain(alternatives)
+                    .nth(day)
+                    .unwrap()
+            })
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

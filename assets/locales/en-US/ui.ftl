@@ -143,6 +143,12 @@ effect-housing = housing: { $tier }
 effect-enemy = enemy appears
 effect-move = moves you
 effect-raid = raid
+card-map-help = HELP
+card-map-travel = TRAVEL
+card-map-peek = Peek { $count }
+card-map-move = { $amount } move
+card-map-before-roll = Before rolling
+card-map-preview = Before rolling · { $effects }
 card-read-only = Read only · { $reason }
 card-selected-modifier = Roll { $bonus } · Select an Action · Click to remove
 card-answer-roll = d20 { $modifiers } modifiers { $counter } counter ≥ { $difficulty } · Click to play
@@ -169,10 +175,15 @@ objective-housing = housing: { $housing } or better
 objective-go = { $requirements }, then go to { $place }
 action-cost = { $action } (€{ $cost })
 action-rest = Rest at home
+action-call-home = Call home (+{ $amount } Social, once)
+ux-action-call-home = One call per campaign. Ends your turn.
 action-next-chapter = Leave for the next chapter
 action-exit-locked = Leave for the next chapter (needs { $objective })
 hud-stats = Round { $round }/{ $deadline } · { $season } · €{ $money } · Grades { $grades }/20 · Social { $social }/10 · { $ects } ECTS · { $housing }{ $condition }
-hud-depressed = { " · " }Depressed
+hud-burnout = { " · " }Burnout in { $rounds ->
+    [one] 1 turn
+   *[other] { $rounds } turns
+    } · Reach { $target } Social
 hud-objective = { $chapter } · { $objective }{ $complete }
 hud-goal-met = { "  ✓ " }goal met
 movement-next-roll = Next movement roll { $bonus }

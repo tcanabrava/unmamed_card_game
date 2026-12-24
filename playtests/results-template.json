@@ -81,6 +81,13 @@
       "only_three_cards_revealed": null,
       "discard_read_only": null,
       "notes": ""
+    },
+    {
+      "scenario": "11-call-home-dovaryn",
+      "performed": false,
+      "burnout_countdown_clear": null,
+      "call_cost_and_limit_clear": null,
+      "notes": ""
     }
   ],
   "bugs": [],

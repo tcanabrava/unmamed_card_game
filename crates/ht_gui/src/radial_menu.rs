@@ -229,6 +229,43 @@ fn position(
 mod tests {
     use super::*;
     #[test]
+    fn call_home_shows_the_limit_and_the_configured_gain() {
+        let mut data = GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        data.config.depression_recover = 4;
+        let mut game = Game::new(Arc::new(data), 1867);
+        game.phase = Phase::Node;
+        game.student.social = 0;
+        game.student.depressed = true;
+        let options = game.node_options();
+        let index = recommended_option(&game).unwrap();
+        assert_eq!(options[index].kind, ht_core::game::NodeOptionKind::CallHome);
+        assert!(node_option_text(&game, &options[index]).english().contains("+4 Social"));
+        assert!(option_preview(&game, index).english().contains("One call per campaign"));
+        assert!(game.burnout_warning().unwrap().english().contains("Reach 4 Social"));
+    }
+
+    #[test]
+    fn class_preview_shows_the_scheduled_opponent_and_total_credits() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        game.position = game.map().nodes.iter().find(|n| n.kind == "university").unwrap().id.clone();
+        game.phase = Phase::Node;
+        for (round, enemy, credits) in [
+            (1, "bad_professor", 8),
+            (2, "sabotaging_colleague", 6),
+            (3, "exam_proctor", 10),
+        ] {
+            game.round = round;
+            let preview = option_preview(&game, 0).english();
+            assert!(preview.contains(&game.data.enemies[enemy].name), "{preview}");
+            assert!(preview.contains(&format!("{credits} ECTS")), "{preview}");
+            assert_eq!(preview.matches("ECTS").count(), 1);
+        }
+    }
+
+    #[test]
     fn housing_preview_discloses_encounter_and_conditional_rewards() {
         let data = Arc::new(
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
@@ -358,8 +395,11 @@ fn recommended_option(game: &Game) -> Option<usize> {
     let node = game.map().node(&game.position)?;
     let kind = game.data.node_types.get(&node.kind)?;
     game.node_options().iter().enumerate().filter_map(|(index, option)| {
-        let NodeOptionKind::Action(action) = option.kind else { return None; };
         if !option.available { return None; }
+        if option.kind == NodeOptionKind::CallHome {
+            return Some((index, 120));
+        }
+        let NodeOptionKind::Action(action) = option.kind else { return None; };
         let action = &kind.actions[action];
         if action.on_win.iter().any(|effect| matches!(effect, Effect::Money { amount } if *amount < -game.student.money)) { return None; }
         let score = action.effects.iter().chain(&action.on_win)
@@ -385,9 +425,21 @@ fn option_preview(game: &Game, index: usize) -> UiText {
                     "enemy",
                     content("enemy", enemy, "name", &game.data.enemies[enemy].name),
                 ));
-                if !action.on_win.is_empty() {
-                    parts
-                        .push(msg("ux-action-on-win").arg("effects", effects_text(&action.on_win)));
+                // A class can award extra credits on top of the opponent's
+                // usual payout. Show the total the student is playing for.
+                let mut rewards = game.data.enemies[enemy].win.clone();
+                for bonus in &action.on_win {
+                    if let Effect::Ects { amount } = bonus
+                        && let Some(Effect::Ects { amount: total }) =
+                            rewards.iter_mut().find(|e| matches!(e, Effect::Ects { .. }))
+                    {
+                        *total += amount;
+                    } else {
+                        rewards.push(bonus.clone());
+                    }
+                }
+                if !rewards.is_empty() {
+                    parts.push(msg("ux-action-on-win").arg("effects", effects_text(&rewards)));
                 }
             }
             if !option.available {
@@ -400,6 +452,7 @@ fn option_preview(game: &Game, index: usize) -> UiText {
             }
         }
         NodeOptionKind::Leave => msg("ux-action-end-turn"),
+        NodeOptionKind::CallHome => msg("ux-action-call-home"),
         NodeOptionKind::Rest => effects_text(&[
             Effect::Draw {
                 amount: game.data.config.rest_draw,

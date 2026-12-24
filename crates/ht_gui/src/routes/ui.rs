@@ -393,7 +393,7 @@ fn choice(
                         }
                     },
                     |face| {
-                        crate::cards::combat_face(face, &fonts, card_data, battle, None, |body| {
+                        crate::cards::render_card(face, &fonts, card_data, battle, crate::cards::CardView::Details, |body| {
                             ui.label(
                                 body,
                                 &card_data.text,

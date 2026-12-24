@@ -189,17 +189,6 @@ pub(crate) fn badge(art: &mut ChildSpawnerCommands, fonts: &Fonts, index: usize,
     ));
 }
 
-/// Open the overlap to the right of a raised card, where the next title
-/// starts. Taper the shift near the two piles and keep the original arc.
-fn fan_shift(index: usize, count: usize, focus: Option<usize>) -> f32 {
-    let Some(i) = focus.filter(|i| i + 1 < count) else {
-        return 0.;
-    };
-    let from_edge = if index <= i { index } else { count - 1 - index };
-    let gap = 0.06 + 0.04 * from_edge.min(2) as f32;
-    if index <= i { -gap } else { gap }
-}
-
 pub(crate) fn highlight(
     playback: Res<BattlePlayback>,
     reduced: Res<ReducedMotion>,
@@ -222,16 +211,14 @@ pub(crate) fn highlight(
         (time.elapsed_secs() * 4.).sin()
     };
     for (mut fan, slot, mut edge, mut shadow, node) in &mut cards {
-        if let Val::Px(width) = node.width {
-            let shift = px(width * fan_shift(slot.index, slot.hints.after.len(), focus));
-            if fan.rest.translation.x != shift {
-                fan.rest.translation.x = shift;
-                // Keep a hovered card under the pointer until selection.
-                if slot.picked {
-                    fan.hover.translation.x = shift;
-                }
-            }
-        }
+        crate::cards::spread_card(
+            &mut fan,
+            node,
+            slot.index,
+            slot.hints.after.len(),
+            focus,
+            slot.picked,
+        );
         let hint = match (&playback.rehearsal, focus) {
             _ if playback.busy() => None,
             (Some(plan), _) if plan.last().is_some() => plan.hint(slot.index),
@@ -284,19 +271,6 @@ pub(crate) fn highlight(
 mod tests {
     use super::*;
     use ht_battle::{CardKind::*, Passive, Twist};
-
-    #[test]
-    fn spread_only_around_a_card_with_a_right_neighbor() {
-        for i in 0..5 {
-            assert_eq!(fan_shift(i, 5, None), 0.);
-            assert_eq!(fan_shift(i, 5, Some(4)), 0.);
-        }
-        for focus in 0..4 {
-            let shift = |i| fan_shift(i, 5, Some(focus));
-            assert!(shift(focus + 1) - shift(focus) > 0.19);
-            assert!(shift(0).abs() <= 0.06 && shift(4).abs() <= 0.06);
-        }
-    }
 
     fn gains(f: &Fight, hand: &[Card], index: usize) -> Vec<i32> {
         follow_ups(f, hand, &[])[index]

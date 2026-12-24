@@ -147,14 +147,15 @@ each opponent weighted equally and the player keeping three actions.
 
 | Season | Liberal Arts | Law | Computer Science | Social Work |
 | --- | ---: | ---: | ---: | ---: |
-| Summer | 94.9% | 93.7% | 90.7% | 93.9% |
-| Winter | 76.5% | 72.4% | 65.1% | 80.8% |
-| Spring | 60.3% | 58.1% | 53.3% | 64.9% |
-| Autumn | 46.2% | 42.0% | 37.0% | 57.6% |
+| Summer | 94.9% | 93.7% | 91.4% | 91.5% |
+| Winter | 76.5% | 72.4% | 69.9% | 74.9% |
+| Spring | 60.3% | 58.1% | 55.5% | 54.2% |
+| Autumn | 46.2% | 42.0% | 45.8% | 47.1% |
 
-These numbers measure the automated player's performance. Social Work has
-the strongest late game in this sample. Its allies can shield the student
-every round, while the Computer Science opening Rush expires after one turn.
+These numbers measure the automated player's performance. In Autumn, Computer
+Science can steal both points of opening shield with *Cite an Unread Footnote*.
+Social Work can play *Demand Useful Feedback* before a Rally to weaken the
+reply and add 2 to its first hit.
 
 ### Test balance and replay a deal
 
@@ -200,13 +201,13 @@ one, waiting for the animation. Press **P** between rounds.
 
 | Strategy | Round 1 | Round 2 | Round 3 | Result |
 | --- | --- | --- | --- | --- |
-| Plan | 1, 3, 2 | 3, 3, 2 | 3, 3, 3 | The landlord takes your last 7 HP. |
-| Setup | 2, 3, 2 | 3, 4, 2 | 3, 3 | You win with 4 HP left. |
+| Plan | 1, 3, 2 | 3, 3, 2 | 3, 3, 3 | The landlord takes your last 5 HP. |
+| Setup | 2, 3, 2 | 1, 4, 1 | 1, 4 | You win with 2 HP left. |
 
 Setup takes two extra damage on the first reply. Playing *Weaponise Mum’s
 Guilt* twice gives two allies and two sources of Grit. In round three,
-*Hide Behind a Wire Transfer* adds four shield to the two from your allies.
-*Call the Other Twelve Tenants* cashes it all in for a 13-damage knockout.
+play *Demand Useful Feedback* to build Chain, then *Unionise the Mattress*.
+Both hits benefit from the accumulated Power and the Rally finishes the fight.
 
 Run `target/release/examples/battle_balance --replay landlord social-work 3`
 with and without `--setup` to see the original Shift positions as well.

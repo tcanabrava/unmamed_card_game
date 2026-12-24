@@ -149,6 +149,7 @@ impl Game {
                 rent: cfg.housing[housing].rent,
                 depressed: false,
                 depressed_rounds: 0,
+                called_home: false,
                 bus_bonus: 0,
             },
             hand: Vec::new(),

@@ -59,8 +59,8 @@ pub(crate) fn departing_cards(
                     position_type: PositionType::Absolute,
                     left: Val::Px(pose.left),
                     top: Val::Px(pose.top),
-                    width: Val::Px(if battle.is_some() { width } else { CARD_W }),
-                    height: Val::Px(if battle.is_some() { height } else { CARD_H }),
+                    width: Val::Px(width),
+                    height: Val::Px(height),
                     flex_direction: FlexDirection::Column,
                     border_radius: BorderRadius::all(Val::Px(14.)),
                     overflow: Overflow::clip(),
@@ -72,15 +72,16 @@ pub(crate) fn departing_cards(
                 Pickable::IGNORE,
             ))
             .with_children(|c| {
-                if let Some(enc) = battle {
-                    let card = &state.data.cards[id];
+                let card = &state.data.cards[id];
+                let view = if let Some(enc) = battle {
                     let mods = played
                         .filter(|(played_id, _)| *played_id == id)
                         .map_or(&enc.player_state, |(_, before)| before);
-                    combat_face(c, fonts, card, card.battle, Some((mods, width)), |_| {});
+                    CardView::Battle(mods, width)
                 } else {
-                    card_face(c, fonts, state, id)
-                }
+                    CardView::Map { ready: true, width }
+                };
+                render_card(c, fonts, card, card.battle, view, |_| {});
             });
     }
 }

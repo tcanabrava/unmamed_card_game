@@ -120,7 +120,7 @@ pub(crate) fn next_choices(
             continue;
         }
         let mut best = None;
-        for (action_index, action) in game.data.node_types[&node.kind].actions.iter().enumerate() {
+        for (action_index, action) in game.data.node_types[&node.kind].actions_on(game.round) {
             let success = action.encounter.is_some();
             let effects = if success {
                 &action.on_win

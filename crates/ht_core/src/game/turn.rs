@@ -70,17 +70,9 @@ impl Game {
         let round = self.round;
         self.laws.retain(|_, l| l.expires > round);
 
+        self.update_social_condition();
         let s = &mut self.student;
-        if s.social == 0 {
-            s.depressed = true;
-        }
-        if s.depressed && s.social >= cfg.depression_recover {
-            s.depressed = false;
-            s.depressed_rounds = 0;
-            self.say(message(
-                "core-turn-you-feel-a-bit-better-not-depressed-anymore",
-            ));
-        } else if s.depressed {
+        if s.depressed {
             s.depressed_rounds += 1;
             if s.depressed_rounds >= cfg.burnout_rounds {
                 self.set_end(EndingCause::Burnout);

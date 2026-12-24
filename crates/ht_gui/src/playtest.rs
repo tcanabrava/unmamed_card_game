@@ -49,6 +49,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("08-discovery-hard", "hard", "discovery"),
         ("09-arrival-avelune", "normal", "arrival"),
         ("10-peek-avelune", "normal", "peek"),
+        ("11-call-home-dovaryn", "normal", "recovery"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -58,12 +59,33 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
         }
         let bounds = bounds_for(&data)?;
-        let mut game = if kind == "arrival" || kind == "peek" {
-            Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune)?
-        } else {
-            Game::new(data.clone(), 1867)
+        let mut game = match kind {
+            "arrival" | "peek" => {
+                Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Avelune)?
+            }
+            "recovery" => {
+                Game::new_campaign(data.clone(), 1867, ht_core::game::Nationality::Dovaryn)?
+            }
+            _ => Game::new(data.clone(), 1867),
         };
-        if kind == "peek" {
+        if kind == "recovery" {
+            // Stop before the first call. Keep the actual hand, opponents and clock.
+            let mut rng = ht_core::rng::Rng::new(game.seed ^ 0x51);
+            for _ in 0..50_000 {
+                while crate::story::story_active(&game) {
+                    crate::story::advance_story(&mut game);
+                }
+                if matches!(game.phase, Phase::Node) && game.student.depressed {
+                    break;
+                }
+                if !ht_core::bot::smart_step(&mut game, &mut rng) {
+                    break;
+                }
+            }
+            if !matches!(game.phase, Phase::Node) || !game.student.depressed {
+                return Err("Recovery fixture did not reach the first call.".into());
+            }
+        } else if kind == "peek" {
             let mut found = false;
             for seed in 1867..1967 {
                 let mut candidate =
@@ -83,8 +105,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             if !found {
                 return Err("No reproducible peek-card opening found.".into());
             }
-        }
-        if kind != "arrival" && kind != "peek" {
+        } else if kind != "arrival" {
             game.roll_bus()?;
         }
         if kind == "transit" {
@@ -181,6 +202,13 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         let mut probe_fog = Exploration::default();
         let mut probe_camera = CameraControl::default();
         session.resume(&mut probe, &mut probe_fog, &mut probe_camera)?;
+        if kind == "recovery"
+            && !probe.game.node_options().iter().any(|option| {
+                option.kind == ht_core::game::NodeOptionKind::CallHome && option.available
+            })
+        {
+            return Err("Recovery fixture lost its call on resume.".into());
+        }
         let revision = probe_fog.revision;
         let key = probe
             .game
@@ -222,7 +250,7 @@ mod tests {
         let manifest = std::fs::read(directory.join("manifest.json"));
         let _ = std::fs::remove_dir_all(&directory);
         let files = result.unwrap();
-        assert_eq!(files.len(), 10);
+        assert_eq!(files.len(), 11);
         let manifest: serde_json::Value = serde_json::from_slice(&manifest.unwrap()).unwrap();
         assert_eq!(manifest["human_sessions_completed"], 0);
         for scenario in manifest["scenarios"].as_array().unwrap() {

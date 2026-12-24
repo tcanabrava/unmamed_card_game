@@ -157,7 +157,7 @@ impl Game {
             .get(&self.position)
             .is_some_and(|l| self.data.laws[&l.law].blocks);
         if !blocked {
-            for (i, a) in self.data.node_types[&node.kind].actions.iter().enumerate() {
+            for (i, a) in self.data.node_types[&node.kind].actions_on(self.round) {
                 let cost = self.scaled_cost(a.cost);
                 let label = if cost > 0 {
                     message("action-cost")
@@ -199,6 +199,13 @@ impl Game {
                 available: met,
             });
         }
+        if self.student.depressed && !self.student.called_home {
+            v.push(NodeOption {
+                label: self.call_home_label().english(),
+                kind: NodeOptionKind::CallHome,
+                available: true,
+            });
+        }
         v.push(NodeOption {
             label: message("core-do-nothing").english(),
             kind: NodeOptionKind::Leave,
@@ -234,6 +241,23 @@ impl Game {
         }
     }
 
+    pub fn call_home_label(&self) -> Message {
+        message("action-call-home").arg("amount", self.data.config.depression_recover)
+    }
+
+    pub fn burnout_warning(&self) -> Option<Message> {
+        let cfg = &self.data.config;
+        self.student.depressed.then(|| {
+            message("hud-burnout")
+                .arg(
+                    "rounds",
+                    cfg.burnout_rounds
+                        .saturating_sub(self.student.depressed_rounds),
+                )
+                .arg("target", cfg.depression_recover)
+        })
+    }
+
     pub fn status(&self) -> String {
         let s = &self.student;
         message("core-status")
@@ -258,14 +282,7 @@ impl Game {
                         .arg("place", content("place", id, "name", self.node_name(id)))
                 }),
             )
-            .arg(
-                "condition",
-                if s.depressed {
-                    message("hud-depressed")
-                } else {
-                    Message::default()
-                },
-            )
+            .arg("condition", self.burnout_warning().unwrap_or_default())
             .english()
     }
 }

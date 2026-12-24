@@ -184,6 +184,17 @@ impl Game {
                 );
                 self.system_turn();
             }
+            NodeOptionKind::CallHome => {
+                self.student.called_home = true;
+                self.say(message("core-actions-call-home"));
+                self.apply_effect(
+                    &Effect::Social {
+                        amount: self.data.config.depression_recover,
+                    },
+                    None,
+                );
+                self.system_turn();
+            }
             NodeOptionKind::Exit => {
                 let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
                 self.rng.shuffle(&mut pool);
@@ -233,5 +244,124 @@ impl Game {
         }
         self.settle();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn help_recovers_before_the_roll_and_later_stress_starts_a_fresh_clock() {
+        let mut game = test_game();
+        game.apply_effect(&Effect::Social { amount: -10 }, None);
+        game.student.depressed_rounds = game.data.config.burnout_rounds - 1;
+        game.apply_effect(&Effect::Social { amount: 1 }, None);
+        assert!(game.status().contains("Burnout in 1 turn · Reach 3 Social"));
+        game.hand[0] = "portuguese_cafe".into();
+        game.play_card(0).unwrap();
+        assert_eq!(game.student.social, 3);
+        assert!(game.burnout_warning().is_none());
+        assert_eq!(game.student.depressed_rounds, 0);
+        game.student.bus_bonus = 2;
+        game.roll_bus().unwrap();
+        let roll = game.dice_roll.as_ref().unwrap().value;
+        assert!(matches!(game.phase, Phase::Move { steps } if steps == roll + 2));
+        game.apply_effect(&Effect::Social { amount: -1 }, None);
+        assert!(!game.student.depressed);
+        game.apply_effect(&Effect::Social { amount: -2 }, None);
+        game.start_round();
+        assert_eq!(game.student.depressed_rounds, 1);
+        assert!(game.status().contains("Burnout in 9 turns"));
+    }
+
+    #[test]
+    fn call_home_works_during_closure_and_stays_spent_across_saves_and_chapters() {
+        let mut game = test_game();
+        game.phase = Phase::Node;
+        game.police_cooldown = 2;
+        game.laws.insert(
+            game.position.clone(),
+            ActiveLaw {
+                law: "curfew".into(),
+                expires: game.round + 3,
+            },
+        );
+        let call = |g: &Game| {
+            g.node_options()
+                .iter()
+                .position(|o| o.kind == NodeOptionKind::CallHome)
+        };
+        assert_eq!(call(&game), None);
+        game.apply_effect(&Effect::Social { amount: -10 }, None);
+        game.student.depressed_rounds = game.data.config.burnout_rounds - 1;
+        let mut skip = game.clone();
+        skip.start_round();
+        skip.settle();
+        assert!(matches!(
+            skip.phase,
+            Phase::GameOver {
+                cause: EndingCause::Burnout,
+                ..
+            }
+        ));
+        let index = call(&game).unwrap();
+        assert!(game.node_options()[index].label.contains("+3 Social"));
+        game.choose_option(index).unwrap();
+        assert_eq!(game.round, 2);
+        assert!(!game.student.depressed);
+        assert_eq!(game.student.depressed_rounds, 0);
+        let mut loaded = game.snapshot().unwrap().restore(game.data.clone()).unwrap();
+        loaded.load_map(1);
+        loaded.apply_effect(&Effect::Social { amount: -10 }, None);
+        loaded.phase = Phase::Node;
+        assert_eq!(call(&loaded), None);
+    }
+
+    fn test_game() -> Game {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        Game::new(data, 42)
+    }
+
+    #[test]
+    fn classes_rotate_in_one_slot_and_pay_the_advertised_credits() {
+        let mut base = test_game();
+        base.position = base
+            .map()
+            .nodes
+            .iter()
+            .find(|n| n.kind == "university")
+            .unwrap()
+            .id
+            .clone();
+        base.phase = Phase::Node;
+        for (round, opponent, credits) in [
+            (1, "bad_professor", 8),
+            (2, "sabotaging_colleague", 6),
+            (3, "exam_proctor", 10),
+            (4, "bad_professor", 8),
+        ] {
+            let mut game = base.clone();
+            game.round = round;
+            let options = game.node_options();
+            assert_eq!(
+                options
+                    .iter()
+                    .filter(|o| matches!(o.kind, NodeOptionKind::Action(_)))
+                    .count(),
+                3
+            );
+            assert_eq!(options[1].label, "Study in the library");
+            assert_eq!(options[2].label, "Apply for a student residence");
+            game.choose_option(0).unwrap();
+            let Phase::Encounter(enc) = std::mem::replace(&mut game.phase, Phase::Node) else {
+                panic!()
+            };
+            assert_eq!(enc.enemy, opponent);
+            game.end_encounter(enc, EncounterResult::Won);
+            assert_eq!(game.student.ects, credits);
+        }
     }
 }

@@ -67,7 +67,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 3,
+            version: 4,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -111,14 +111,19 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2 | 3) {
+        if !matches!(self.version, 2..=4) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version == 2 {
-            // Previous snapshots hashed the same data without the new table.
-            // Finish any existing deal under its original rules.
+        let signature = if self.version < 4 {
+            // Reconstruct only the missing tables. Still reject any change
+            // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.battle_seasons.clear();
+            for node in legacy.node_types.values_mut() {
+                node.actions.retain(|action| action.rotates_with.is_none());
+            }
+            if self.version == 2 {
+                legacy.battle_seasons.clear();
+            }
             data_signature(&legacy)?
         } else {
             data_signature(&data)?
@@ -131,7 +136,7 @@ impl GameSave {
         }
         self.state.validate(&data)?;
         let state = self.state;
-        Ok(Game {
+        let mut game = Game {
             data,
             seed: state.seed,
             travel_mode: state.travel_mode,
@@ -162,7 +167,12 @@ impl GameSave {
             phase: state.phase,
             log: state.log,
             pending_end: state.pending_end,
-        })
+        };
+        // Earlier saves could be between reaching the target and the next upkeep.
+        if !game.is_over() {
+            game.update_social_condition();
+        }
+        Ok(game)
     }
 }
 impl GameSnapshot {
@@ -389,6 +399,25 @@ mod tests {
         Arc::new(GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap())
     }
     #[test]
+    fn older_save_recovers_before_the_roll_and_still_has_its_call() {
+        let data = data();
+        let mut game = Game::new(data.clone(), 42);
+        game.student.depressed = true;
+        game.student.depressed_rounds = 4;
+        game.student.social = data.config.depression_recover;
+        let mut old = serde_json::to_value(game.snapshot().unwrap()).unwrap();
+        old["state"]["student"]
+            .as_object_mut()
+            .unwrap()
+            .remove("called_home");
+        let save: GameSave = serde_json::from_value(old).unwrap();
+        let loaded = save.restore(data).unwrap();
+        assert!(!loaded.student.called_home);
+        assert!(!loaded.student.depressed);
+        assert_eq!(loaded.student.depressed_rounds, 0);
+    }
+
+    #[test]
     fn night_follows_the_round_and_survives_loading() {
         let data = data();
         let mut game = Game::new(data.clone(), 1867);
@@ -564,6 +593,11 @@ mod tests {
         let data = data();
         let mut old = (*data).clone();
         old.battle_seasons.clear();
+        old.node_types
+            .get_mut("university")
+            .unwrap()
+            .actions
+            .truncate(3);
         let mut game = Game::practice_battle(data.clone(), 1867, "landlord").unwrap();
         game.load_map(2);
         let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
@@ -581,6 +615,37 @@ mod tests {
         assert!(
             matches!(loaded.phase, Phase::Encounter(e) if e.season == Some(BattleSeason::Spring))
         );
+    }
+
+    #[test]
+    fn version_three_keeps_the_day_and_original_cards_when_the_timetable_arrives() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.node_types
+            .get_mut("university")
+            .unwrap()
+            .actions
+            .truncate(3);
+        let mut game = Game::new_with_deck(data.clone(), 42, None, DeckStyle::Caffeine).unwrap();
+        game.round = 2;
+        game.phase = Phase::Node;
+        game.position = game
+            .map()
+            .nodes
+            .iter()
+            .find(|n| n.kind == "university")
+            .unwrap()
+            .id
+            .clone();
+        game.hand[0] = "luxembourgish_phrase".into();
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 3;
+        let restored = save.clone().restore(data.clone()).unwrap();
+        assert_eq!(restored.hand, game.hand);
+        assert_eq!(restored.node_options()[0].label, "Defend the group project");
+        old.config.allowance += 1;
+        save.signature = data_signature(&old).unwrap();
+        assert!(save.restore(data).is_err());
     }
 
     #[test]

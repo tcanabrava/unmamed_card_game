@@ -17,6 +17,9 @@ pub struct Student {
     pub rent: i32,
     pub depressed: bool,
     pub depressed_rounds: u32,
+    /// One emergency call for the whole campaign, including across chapters.
+    #[serde(default)]
+    pub called_home: bool,
     /// Added to the next bus roll.
     pub bus_bonus: i32,
 }
@@ -107,6 +110,7 @@ pub enum Phase {
 pub enum NodeOptionKind {
     Action(usize),
     Rest,
+    CallHome,
     Exit,
     Leave,
 }
