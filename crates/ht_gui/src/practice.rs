@@ -253,18 +253,17 @@ fn shortcuts(
     mut actions: ResMut<FightActions>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if playback.rehearsal.is_some() {
+    if playback.rehearsal.is_some() || browser.handle_keys(&keys, &state.game) {
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
-        if browser.open.take().is_none() && state.picked.take().is_none() {
+        if state.picked.take().is_none() {
             exit.write(AppExit::Success);
         }
         return;
     }
     if playback.busy()
         || presentation.busy()
-        || browser.open.is_some()
         || !matches!(state.game.phase, Phase::Encounter(_))
     {
         return;
@@ -377,6 +376,23 @@ mod tests {
         let mut keys = ButtonInput::default();
         keys.press(key);
         app.insert_resource(keys).update();
+    }
+
+    #[test]
+    fn pile_controls_do_not_cycle_opponents_or_play_the_selected_card() {
+        let mut app = practice_app();
+        app.world_mut().resource_mut::<UiState>().picked = Some(0);
+        app.world_mut().resource_mut::<PileBrowser>().open = Some(PileView::Draw);
+        let hand = app.world().resource::<UiState>().game.hand.clone();
+        for key in [KeyCode::ArrowRight, KeyCode::Enter, KeyCode::Space, KeyCode::Escape] {
+            press(&mut app, key);
+        }
+        assert!(app.world().resource::<PileBrowser>().open.is_none());
+        assert_eq!(app.world().resource::<Practice>().enemy, "bad_professor");
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.picked, Some(0));
+        assert_eq!(state.game.hand, hand);
+        assert!(matches!(&state.game.phase, Phase::Encounter(e) if !e.opening_locked));
     }
 
     #[test]

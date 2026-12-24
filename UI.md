@@ -55,12 +55,17 @@ apply. Peek shows how many cards you can inspect. Travel cards add to the
 bonus above the movement die until the next roll. F8 keeps the labels in
 place and skips the flying card and sparks.
 
-The discard browser exposes all student discard cards, newest first. Inspection
-never plays a card or changes the turn. The draw browser exposes **only** the
-`Game::revealed_draw_cards()` result. Without a grant it shows a face-down notice
-and count; it does not enumerate or label the hidden deck.
+Click Draw or Discard to inspect an illustrated fan. Click a card or use
+Left and Right to raise it. Home and End jump to the first and last visible
+cards in the pile. Tab switches piles and Escape closes the browser.
+These controls also work in battle practice. Inspecting a card leaves the
+hand selection and turn unchanged.
 
-`Been There Before` is a Help card with `peek: 3`. It reveals up to the next three
+Discard shows all discarded cards, newest first. Draw shows only the
+`Game::revealed_draw_cards()` result, numbered in draw order. Without a
+Peek grant, a nonempty pile shows a single card back and the total count.
+
+`Flash Last Year’s Scars` is a Help card with `peek: 3`. It reveals up to the next three
 cards in draw order without drawing, shuffling or reordering. The grant lasts until
 the next actual draw. A full hand that prevents drawing does not consume the grant.
 An empty draw pile is not reshuffled merely to permit a peek. Peek state is saved

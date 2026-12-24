@@ -245,7 +245,9 @@ pile-discard-title = Discard pile · { $count } { $count ->
     [one] card
    *[other] cards
     }
-pile-revealed = Next { $count } cards, in draw order. The peek ends when you draw.
+pile-revealed = Next { $count } in draw order · Visible until you draw
+pile-newest = Most recent discard first
+pile-position = { $current } / { $count }
 journey-transit = Walk { $walk } m + ride { $ride } m · { $boardings } { $boardings ->
     [one] boarding
    *[other] boardings

@@ -156,6 +156,9 @@ pub(crate) fn handle_keys(
     if playback.as_ref().is_some_and(|p| p.rehearsal.is_some()) {
         return;
     }
+    if browser.as_mut().is_some_and(|b| b.handle_keys(&keys, &state.game)) {
+        return;
+    }
     if keys.just_pressed(KeyCode::Escape)
         && history.as_ref().is_some_and(|history| history.menu_open)
     {
@@ -170,18 +173,6 @@ pub(crate) fn handle_keys(
         || presentation.as_ref().is_some_and(|p| p.busy())
     {
         return;
-    }
-    if let Some(browser) = browser.as_mut() {
-        if browser.consume_keys {
-            browser.consume_keys = false;
-            return;
-        }
-        if browser.open.is_some() {
-            if keys.just_pressed(KeyCode::Escape) {
-                browser.open = None;
-            }
-            return;
-        }
     }
     if chooser.consume_keys {
         chooser.consume_keys = false;

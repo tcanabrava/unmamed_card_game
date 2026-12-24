@@ -1,5 +1,7 @@
 //! Visible piles, with a read-only browser that never reads hidden draw-pile identities.
 use crate::prelude::*;
+mod fan;
+pub(crate) use fan::animate_pile;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PileView {
     Draw,
@@ -8,10 +10,46 @@ pub(crate) enum PileView {
 #[derive(Resource, Default)]
 pub(crate) struct PileBrowser {
     pub open: Option<PileView>,
-    pub consume_keys: bool,
+    consume_keys: bool,
     selected: usize,
 }
 impl PileBrowser {
+    /// Only revealed draw slots can be selected. The count on the stack
+    /// includes face-down cards, so it isn't a navigation bound.
+    fn select(&mut self, index: usize, game: &Game) {
+        let visible = match self.open {
+            Some(PileView::Draw) => game.revealed_draw_cards().len(),
+            Some(PileView::Discard) => game.deck.discard.len(),
+            None => 0,
+        };
+        self.selected = index.min(visible.saturating_sub(1));
+    }
+
+    pub fn handle_keys(&mut self, keys: &ButtonInput<KeyCode>, game: &Game) -> bool {
+        if std::mem::take(&mut self.consume_keys) {
+            return true;
+        }
+        let Some(pile) = self.open else { return false };
+        if keys.just_pressed(KeyCode::Escape) {
+            self.open = None;
+        } else if keys.just_pressed(KeyCode::Tab) {
+            self.open = Some(match pile {
+                PileView::Draw => PileView::Discard,
+                PileView::Discard => PileView::Draw,
+            });
+            self.selected = 0;
+        } else if keys.just_pressed(KeyCode::ArrowLeft) {
+            self.select(self.selected.saturating_sub(1), game);
+        } else if keys.just_pressed(KeyCode::ArrowRight) {
+            self.select(self.selected + 1, game);
+        } else if keys.just_pressed(KeyCode::Home) {
+            self.select(0, game);
+        } else if keys.just_pressed(KeyCode::End) {
+            self.select(usize::MAX, game);
+        }
+        true
+    }
+
     pub fn preview(pile: Option<&str>) -> Self {
         Self {
             open: pile.map(|p| {
@@ -33,10 +71,14 @@ pub(crate) enum PileAction {
 }
 #[derive(Component)]
 pub(crate) struct PileRoot;
-pub(crate) fn readable_cards(game: &Game, pile: PileView) -> Vec<String> {
+fn readable_cards(game: &Game, pile: PileView) -> Vec<&str> {
     match pile {
-        PileView::Draw => game.revealed_draw_cards().to_vec(),
-        PileView::Discard => game.deck.discard.iter().rev().cloned().collect(),
+        PileView::Draw => game
+            .revealed_draw_cards()
+            .iter()
+            .map(String::as_str)
+            .collect(),
+        PileView::Discard => game.deck.discard.iter().rev().map(String::as_str).collect(),
     }
 }
 const STACK: Vec2 = Vec2::new(94., 118.);
@@ -44,7 +86,11 @@ const INSET: Vec2 = Vec2::new(18., 22.);
 
 pub(crate) fn pile_center(size: Vec2, pile: PileView) -> Vec2 {
     let offset = INSET + STACK * 0.5;
-    let x = if pile == PileView::Draw { offset.x } else { size.x - RIGHT - offset.x };
+    let x = if pile == PileView::Draw {
+        offset.x
+    } else {
+        size.x - RIGHT - offset.x
+    };
     Vec2::new(x, size.y - offset.y)
 }
 
@@ -182,7 +228,7 @@ pub(crate) fn handle_pile_clicks(
                     browser.open = Some(pile);
                     browser.selected = 0;
                 }
-                PileAction::Select(i) => browser.selected = i,
+                PileAction::Select(i) => browser.select(i, &state.game),
                 PileAction::Close => browser.open = None,
             }
             browser.consume_keys = true;
@@ -190,34 +236,13 @@ pub(crate) fn handle_pile_clicks(
         }
     }
 }
-fn pile_button(
-    parent: &mut ChildSpawnerCommands,
-    fonts: &Fonts,
-    label: impl Into<UiText>,
-    action: PileAction,
-) {
-    parent
-        .spawn((
-            action,
-            Node {
-                padding: UiRect::all(Val::Px(10.)),
-                border_radius: BorderRadius::all(Val::Px(5.)),
-                ..default()
-            },
-            BackgroundColor(BUTTON),
-            Hoverable {
-                base: BUTTON,
-                hover: BUTTON_HOVER,
-            },
-        ))
-        .with_child(text(fonts, label, 14., TEXT));
-}
 pub(crate) fn render_pile_browser(
     mut commands: Commands,
     mut browser: ResMut<PileBrowser>,
     state: Res<UiState>,
     fonts: Option<Res<Fonts>>,
     roots: Query<Entity, With<PileRoot>>,
+    window: Single<&Window>,
     mut identity: Local<Option<(u64, usize)>>,
     mut previous: Local<String>,
 ) {
@@ -227,39 +252,36 @@ pub(crate) fn render_pile_browser(
         browser.open = None;
     }
     *identity = Some(key);
+    let Some(pile) = browser.open else {
+        previous.clear();
+        for entity in &roots {
+            commands.entity(entity).despawn();
+        }
+        return;
+    };
+    let game = &state.game;
+    let selected = browser.selected;
+    browser.select(selected, game);
+    let viewport = Vec2::new(window.width(), window.height());
     let signature = format!(
         "{:?}",
         (
-            browser.open,
+            pile,
             browser.selected,
             key,
-            state.game.deck.draw.len(),
-            &state.game.deck.discard,
-            state.game.revealed_draw_cards()
+            viewport,
+            game.deck.draw.len(),
+            &game.deck.discard,
+            game.revealed_draw_cards()
         )
     );
     if *previous == signature {
         return;
     }
     *previous = signature;
-    for e in &roots {
-        commands.entity(e).despawn();
+    for entity in &roots {
+        commands.entity(entity).despawn();
     }
-    let Some(pile) = browser.open else { return };
-    let cards = readable_cards(&state.game, pile);
-    let title = msg(if pile == PileView::Draw {
-        "pile-draw-title"
-    } else {
-        "pile-discard-title"
-    })
-    .arg(
-        "count",
-        if pile == PileView::Draw {
-            state.game.deck.draw.len()
-        } else {
-            cards.len()
-        },
-    );
     commands
         .spawn((
             PileRoot,
@@ -267,81 +289,15 @@ pub(crate) fn render_pile_browser(
             GlobalZIndex(600),
             Node {
                 position_type: PositionType::Absolute,
-                width: Val::Percent(100.),
-                height: Val::Percent(100.),
+                width: percent(100.),
+                height: percent(100.),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgba(0., 0., 0., 0.92)),
+            BackgroundColor(Color::srgba(0.026, 0.023, 0.075, 0.965)),
         ))
-        .with_children(|root| {
-            root.spawn((
-                ScrollablePanel,
-                ScrollPosition::default(),
-                Node {
-                    width: Val::Px(840.),
-                    max_width: Val::Percent(94.),
-                    max_height: Val::Percent(92.),
-                    overflow: Overflow::scroll_y(),
-                    padding: UiRect::all(Val::Px(24.)),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: Val::Px(16.),
-                    ..default()
-                },
-                BackgroundColor(PANEL),
-            ))
-            .with_children(|panel| {
-                panel.spawn(bold(&fonts, title, 24., GOLD));
-                if cards.is_empty() {
-                    panel.spawn(text(
-                        &fonts,
-                        if pile == PileView::Draw {
-                            msg("ui-face-down-play-a-peek-card-to-see-what-s-coming")
-                        } else {
-                            msg("ui-nothing-discarded-yet")
-                        },
-                        18.,
-                        TEXT,
-                    ));
-                } else {
-                    if pile == PileView::Draw {
-                        panel.spawn(text(
-                            &fonts,
-                            msg("pile-revealed").arg("count", cards.len()),
-                            14.,
-                            DIM,
-                        ));
-                    }
-                    card_browser(
-                        panel,
-                        |list| {
-                            for (i, id) in cards.iter().enumerate() {
-                                pile_button(
-                                    list,
-                                    &fonts,
-                                    msg("numbered-choice").arg("number", i + 1).arg(
-                                        "choice",
-                                        content("card", id, "name", &state.data.cards[id].name),
-                                    ),
-                                    PileAction::Select(i),
-                                );
-                            }
-                        },
-                        |face| {
-                            let index = browser.selected.min(cards.len() - 1);
-                            card_face(face, &fonts, &state, &cards[index]);
-                        },
-                    );
-                }
-                pile_button(
-                    panel,
-                    &fonts,
-                    msg("ui-back-to-the-table-esc"),
-                    PileAction::Close,
-                );
-            });
-        });
+        .with_children(|root| fan::show(root, &fonts, &state, viewport, pile, browser.selected));
 }
 
 pub(crate) fn card_browser(
@@ -392,6 +348,49 @@ pub(crate) fn card_browser(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn navigation_stays_inside_the_grant_and_never_plays_a_card() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        game.hand = vec!["been_there_before".into(), "mom_sent_money".into()];
+        let mut browser = PileBrowser::preview(Some("draw"));
+        let press = |browser: &mut PileBrowser, key, game: &Game| {
+            let mut keys = ButtonInput::default();
+            keys.press(key);
+            assert!(browser.handle_keys(&keys, game));
+        };
+        press(&mut browser, KeyCode::End, &game);
+        assert_eq!(browser.selected, 0);
+        assert!(readable_cards(&game, PileView::Draw).is_empty());
+        game.play_card(0).unwrap();
+        game.play_card(0).unwrap();
+        let before = serde_json::to_value(game.snapshot().unwrap()).unwrap();
+        assert_eq!(game.revealed_draw_cards().len(), 3);
+        press(&mut browser, KeyCode::End, &game);
+        press(&mut browser, KeyCode::ArrowRight, &game);
+        assert_eq!(browser.selected, 2);
+        press(&mut browser, KeyCode::Tab, &game);
+        assert_eq!(browser.open, Some(PileView::Discard));
+        assert_eq!(browser.selected, 0);
+        assert_eq!(
+            readable_cards(&game, PileView::Discard),
+            ["mom_sent_money", "been_there_before"]
+        );
+        press(&mut browser, KeyCode::ArrowRight, &game);
+        assert_eq!(browser.selected, 1);
+        press(&mut browser, KeyCode::Enter, &game);
+        press(&mut browser, KeyCode::Space, &game);
+        press(&mut browser, KeyCode::Escape, &game);
+        assert!(browser.open.is_none());
+        assert_eq!(
+            serde_json::to_value(game.snapshot().unwrap()).unwrap(),
+            before
+        );
+    }
+
     #[test]
     fn draw_browser_never_returns_hidden_cards_and_discard_is_read_only() {
         let data = Arc::new(
@@ -406,10 +405,7 @@ mod tests {
         assert!(readable_cards(&game, PileView::Draw).is_empty());
         game.deck.discard.push("polite_excuse".into());
         let before = serde_json::to_value(game.snapshot().unwrap()).unwrap();
-        assert_eq!(
-            readable_cards(&game, PileView::Discard),
-            vec!["polite_excuse"]
-        );
+        assert_eq!(readable_cards(&game, PileView::Discard), ["polite_excuse"]);
         assert_eq!(
             serde_json::to_value(game.snapshot().unwrap()).unwrap(),
             before

@@ -61,7 +61,7 @@ distinguish estimated access; and save/resume an encounter or exam without losin
 state. Numerical human success-rate targets require actual sessions and are not
 invented here. Bot comparisons remain in `BALANCE.md`.
 
-`10-peek-avelune` is a real opening hand in which Been There Before has been played.
+`10-peek-avelune` is a real opening hand in which Flash Last Year’s Scars has been played.
 Use it to check the next-three-card browser, discard inspection, save/resume of the
 peek grant and its expiry after a draw. Compare with an ordinary opening, where the
 draw pile must stay hidden. Test centred-card inspection while all other hand cards
@@ -70,5 +70,7 @@ and both stacks remain accessible. These are prepared scenarios, not human resul
 `12-map-cards-law` starts with all five cards playable before the first roll.
 Play **Time the Last Escape** and **Index Their Sins**. Check that the die
 shows a combined +3 until you roll. Before rolling, try **Flash Last Year’s
-Scars** and inspect Draw. Play the two remaining cards to check cash and
-Social feedback, then repeat with F8 enabled.
+Scars** and inspect Draw. Verify the three numbered cards are in draw order.
+Press Tab to inspect Discard, then Escape to return. Play the two remaining
+cards to check cash and Social feedback. Open Discard again and use Home,
+End and the arrow keys to inspect all five cards. Repeat with F8 enabled.
