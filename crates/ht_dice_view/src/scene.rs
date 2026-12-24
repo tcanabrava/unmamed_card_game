@@ -38,11 +38,19 @@ pub struct DiceViewConfig {
 pub struct DiceRoller {
     roll: Option<(u32, u32)>,
     elapsed: f32,
+    speed: f32,
     preview: Option<(u32, u32)>,
 }
 impl DiceRoller {
     /// Shows a die with `sides` faces (4, 6, 8, 12 or 20) landing on `value`.
     pub fn start(&mut self, sides: u32, value: u32) {
+        self.start_at_speed(sides, value, 1.);
+    }
+
+    /// Apply the host's animation speed to this roll only.
+    pub fn start_at_speed(&mut self, sides: u32, value: u32, speed: f32) {
+        assert!(speed.is_finite() && speed > 0.);
+        self.speed = speed;
         assert!([4, 6, 8, 12, 20].contains(&sides), "no d{sides} model");
         assert!(
             (1..=sides).contains(&value),
@@ -51,6 +59,13 @@ impl DiceRoller {
         self.preview = None;
         self.roll = Some((sides, value));
         self.elapsed = 0.;
+    }
+
+    /// Immediately settle the active roll, keeping the result on screen.
+    pub fn reveal(&mut self) {
+        if self.roll.is_some() {
+            self.elapsed = self.elapsed.max(REVEAL);
+        }
     }
 
     pub fn show_preview(&mut self, sides: u32, value: u32) {
@@ -288,7 +303,7 @@ pub fn animate_dice_scene(
         return;
     };
     if roller.roll.is_some() {
-        roller.elapsed += time.delta_secs();
+        roller.elapsed += time.delta_secs() * roller.speed;
     } else {
         roller.elapsed = REVEAL;
     }

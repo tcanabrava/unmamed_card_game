@@ -79,26 +79,58 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
                 .then_some((setup, payoff))
         });
     let mut order: Vec<_> = (0..hand.len()).collect();
-    // With no signature, keep the strongest printed attack as the closer.
+    // Keep the opening deals reproducible. From round two, choose a closer
+    // and supporting cards using only the public state at the deal.
+    let style = if fight.round > 1 {
+        fight.passive
+    } else {
+        Passive::None
+    };
+    let guard = hand
+        .iter()
+        .position(|id| data.enemy_cards[id].battle.kind == CardKind::Defense);
+    let can_fund = count >= 2 && guard.is_some();
+    // A committee delay sets up a U-turn. The vendor stalls when the
+    // student's allies already cover the tourist surcharge.
+    let stall = match style {
+        Passive::BrokenPromise => fight.round.is_multiple_of(2),
+        Passive::TouristPrice => fight.player_state.shield > 0,
+        _ => false,
+    };
+    if count == 1
+        && stall
+        && fight.enemy_state.shield == 0
+        && let Some(i) = guard
+    {
+        return vec![hand[i].clone()];
+    }
     let attack = pair.map(|(_, hit)| hit).or_else(|| {
         order
             .iter()
             .copied()
             .filter(|&i| card(i).kind.is_attack())
-            .max_by_key(|&i| card(i).power)
+            .max_by_key(|&i| {
+                let c = card(i);
+                let prefer = match style {
+                    Passive::Tenure => {
+                        fight.enemy_state.power > 0 && c.kind == CardKind::DoubleStrike
+                    }
+                    Passive::Deposit | Passive::RedTape | Passive::TouristPrice => {
+                        can_fund && c.kind == CardKind::CashIn
+                    }
+                    Passive::Overtime => fight.cards_left == 2 && c.kind == CardKind::DoubleStrike,
+                    Passive::CreditTheft | Passive::Hangover | Passive::Silence => {
+                        c.kind == CardKind::DoubleStrike
+                    }
+                    _ => false,
+                };
+                (prefer, c.power)
+            })
     });
     order.retain(|&i| Some(i) != attack && pair.is_none_or(|(setup, _)| i != setup));
     order.sort_by_key(|&i| {
         let c = card(i);
-        (
-            match c.kind {
-                CardKind::PowerTrip => 0,
-                CardKind::WebSearch => 1,
-                CardKind::Expose | CardKind::Defense => 2,
-                _ => 3,
-            },
-            -c.power,
-        )
+        (priority(style, fight, c.kind), -c.power)
     });
     order.truncate(count - usize::from(attack.is_some()) - usize::from(pair.is_some()));
     if let Some((setup, payoff)) = pair {
@@ -108,9 +140,10 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
             .iter()
             .position(|&i| {
                 card(i).kind.is_attack()
-                    || (card(setup).kind == CardKind::Defense
-                        && card(i).kind == CardKind::Defense
-                        && card(payoff).kind == CardKind::CashIn)
+                    || (card(i).kind == CardKind::Defense
+                        && card(payoff).kind == CardKind::CashIn
+                        && (card(setup).kind == CardKind::Defense
+                            || (style == Passive::Impound && fight.locked_slots() > 0)))
             })
             .unwrap_or(order.len());
         order.splice(split..split, [setup, payoff]);
@@ -118,6 +151,35 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
         order.extend(attack);
     }
     order.into_iter().map(|i| hand[i].clone()).collect()
+}
+
+/// Smaller ranks go first. A signature always gets its two reserved slots.
+fn priority(style: Passive, fight: &Fight, kind: CardKind) -> u8 {
+    use CardKind::*;
+    use Passive::*;
+    let preferred = match style {
+        Tenure if fight.enemy_state.growth > 0 => kind == WebSearch,
+        Tenure => kind == PowerTrip,
+        RedTape => kind == Expose,
+        Deposit | Impound | Silence | TouristPrice => kind == Defense,
+        BrokenPromise if fight.enemy_state.shield == 0 => kind == Defense,
+        BrokenPromise => kind == Expose,
+        Overtime if fight.cards_left == 2 => kind.is_attack(),
+        Overtime | CreditTheft | Hangover => kind == WebSearch,
+        Surcharge if fight.player_state.weak > 0 => kind.is_attack(),
+        Surcharge | Review => kind == Expose,
+        Viva => kind == WebSearch,
+        None => false,
+    };
+    if preferred {
+        return 0;
+    }
+    match kind {
+        PowerTrip => 1,
+        WebSearch => 2,
+        Expose | Defense => 3,
+        _ => 4,
+    }
 }
 
 #[cfg(test)]
@@ -213,6 +275,84 @@ mod tests {
                 "fine_for_loitering"
             ]
         );
+    }
+
+    #[test]
+    fn later_deals_adapt_to_visible_modifiers_without_changing_the_opening() {
+        let plan = |f: &Fight, hand: &[&str]| {
+            enemy_plan(
+                data(),
+                f,
+                &hand.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            )
+        };
+        let mut f = fight(Passive::Tenure, 2);
+        let class = [
+            "attendance_mandatory",
+            "you_are_late",
+            "unannounced_quiz",
+            "read_my_book",
+        ];
+        f.round = 1;
+        assert_eq!(plan(&f, &class), ["attendance_mandatory", "read_my_book"]);
+        f.round = 2;
+        f.enemy_state.power = 1;
+        f.enemy_state.growth = 1;
+        assert_eq!(plan(&f, &class), ["unannounced_quiz", "you_are_late"]);
+        f.passive = Passive::BrokenPromise;
+        f.enemy_cards_left = 1;
+        let vote = ["rent_vote", "subcommittee"];
+        assert_eq!(plan(&f, &vote), ["subcommittee"]);
+        f.enemy_state.shield = 2;
+        assert_eq!(plan(&f, &vote), ["rent_vote"]);
+        f.passive = Passive::Impound;
+        f.enemy_cards_left = 3;
+        let patrol = [
+            "papers_please",
+            "you_match_a_description",
+            "fine_for_loitering",
+        ];
+        assert_eq!(plan(&f, &patrol), [patrol[1], patrol[2], patrol[0]]);
+        f.round = 3;
+        assert_eq!(plan(&f, &patrol), patrol);
+    }
+
+    #[test]
+    fn every_later_plan_respects_copies_budget_and_signature() {
+        let data = data();
+        for enemy in data.enemies.values() {
+            for round in 2..=5 {
+                for actions in 1..=4 {
+                    let mut f = fight(enemy.passive, actions);
+                    f.round = round;
+                    f.cards_left = 3;
+                    f.player_state.shield = 1;
+                    f.player_state.weak = 1;
+                    for start in 0..enemy.deck.len() {
+                        let hand = enemy
+                            .deck
+                            .iter()
+                            .cycle()
+                            .skip(start)
+                            .take(5)
+                            .cloned()
+                            .collect::<Vec<_>>();
+                        let plan = enemy_plan(data, &f, &hand);
+                        assert_eq!(plan.len(), actions as usize);
+                        let duo = Signature::for_perk(f.passive).unwrap();
+                        let available = |id: &str| hand.iter().any(|card| card == id);
+                        if actions >= 2 && available(duo.setup) && available(duo.payoff) {
+                            assert!(Signature::find(f.passive, &plan).is_some());
+                        }
+                        let mut remaining = hand;
+                        for id in plan {
+                            remaining
+                                .remove(remaining.iter().position(|card| card == &id).unwrap());
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

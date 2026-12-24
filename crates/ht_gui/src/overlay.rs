@@ -61,7 +61,17 @@ pub(crate) fn overlay(
                 })
                 .with_children(|r| {
                     for (i, c) in choices.iter().enumerate() {
-                        card_widget(r, fonts, state, c, UiAction::Draft(i));
+                        r.spawn(Node {
+                            flex_direction: FlexDirection::Column,
+                            row_gap: Val::Px(6.),
+                            ..default()
+                        })
+                        .with_children(|slot| {
+                            card_widget(slot, fonts, state, c, UiAction::Draft(i));
+                            if g.deck_style.synergy(g.data.cards[c].battle) {
+                                slot.spawn(bold(fonts, g.deck_style.name(), 14., GOLD));
+                            }
+                        });
                     }
                 });
             });

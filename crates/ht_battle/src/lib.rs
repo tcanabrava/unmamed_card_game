@@ -204,7 +204,10 @@ pub struct Modifiers {
     /// Captured before the shield and Rush expire, spent on the first reply.
     pub reply_bonus: i32,
     pub caffeinated: bool,
-    pub attacked: bool,
+    /// Count cards, not contacts. A double strike is one attack.
+    #[serde(alias = "attacked", deserialize_with = "attack_count")]
+    pub attack_cards: u32,
+    pub last_was_recover: bool,
     pub actions_used: u32,
     pub shield: i32,
     pub power: i32,
@@ -216,6 +219,20 @@ pub struct Modifiers {
     pub combo: i32,
     /// Reduction applied to the next attack, even in a later round.
     pub weak: i32,
+}
+
+// Older campaign saves only knew whether an attack had been made.
+fn attack_count<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Count {
+        Legacy(bool),
+        Cards(u32),
+    }
+    Ok(match Count::deserialize(d)? {
+        Count::Legacy(attacked) => u32::from(attacked),
+        Count::Cards(n) => n,
+    })
 }
 /// One contact, capped by the shield and health remaining at that instant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,6 +267,8 @@ pub struct Resolution {
     pub weakened: i32,
     pub stolen: i32,
     pub bonus_damage: i32,
+    /// Already included in the attack. Show the cause on the enemy card.
+    pub reply_bonus: i32,
     pub self_weak: i32,
     pub phase_shield: i32,
 }
@@ -278,10 +297,40 @@ impl Fight {
     }
 
     pub fn next_actions(&self) -> u32 {
-        if self.passive == Passive::Overtime && self.player_state.actions_used >= 3 {
+        if self.passive == Passive::Overtime
+            && self.player_state.actions_used >= 3
+            && !self.player_state.last_was_recover
+        {
             2
         } else {
             3
+        }
+    }
+
+    pub fn required_attacks(&self) -> u32 {
+        match self.round {
+            0 | 1 => 0,
+            2 | 3 => 1,
+            _ => 2,
+        }
+    }
+
+    pub fn rent_increase(&self) -> i32 {
+        (self.round.saturating_sub(1) / 2).min(2) as i32
+    }
+
+    /// Snapshot the student's choices before shields and Rush expire. The
+    /// opponent's own setup cards cannot change this part of the first hit.
+    pub fn first_hit_bonus(&self) -> i32 {
+        let player = &self.player_state;
+        match self.passive {
+            Passive::Tenure if player.attack_cards < self.required_attacks() => 2,
+            Passive::Impound if player.attack_cards >= 2 => 2,
+            Passive::Deposit => (self.rent_increase() - player.files).max(0),
+            Passive::BrokenPromise => self.enemy_state.shield.min(3),
+            Passive::CreditTheft => player.temporary,
+            Passive::TouristPrice if player.shield == 0 => 1,
+            _ => 0,
         }
     }
 
@@ -294,7 +343,8 @@ impl Fight {
         for state in [&mut self.player_state, &mut self.enemy_state] {
             state.weak = state.weak.saturating_add(std::mem::take(&mut state.debt));
             state.reply_bonus = 0;
-            state.attacked = false;
+            state.attack_cards = 0;
+            state.last_was_recover = false;
             state.actions_used = 0;
             state.caffeinated = false;
             state.temporary = 0;
@@ -358,19 +408,19 @@ impl Fight {
         }
         *remaining -= 1;
         source.actions_used += 1;
+        source.last_was_recover = card.twist == Twist::Recover;
         if side == Side::Player {
             self.opening_locked = true;
         }
         let mut result = Resolution::default();
         source.apply_twist(card.twist, target, &mut result);
         if side == Side::Enemy {
-            self.passive
-                .apply(self.round, card.kind, source, target, &mut result);
+            self.passive.apply(card.kind, source, target, &mut result);
         }
         match card.kind {
             CardKind::Attack | CardKind::CashIn | CardKind::DoubleStrike => {
                 let amounts = source.attack_hits(card);
-                source.attacked = true;
+                source.attack_cards += 1;
                 result.bonus_damage = source.twist_bonus(card);
                 if card.twist == Twist::Appeal {
                     source.files = 0;
@@ -407,8 +457,10 @@ impl Fight {
                 {
                     result.triggered = self.passive;
                     self.passive = Passive::Viva;
-                    result.phase_shield = 3;
-                    target.shield += result.phase_shield;
+                    if card.twist != Twist::Appeal || result.bonus_damage < 4 {
+                        result.phase_shield = 3;
+                        target.shield += result.phase_shield;
+                    }
                 }
             }
             CardKind::Defense => {
@@ -435,12 +487,10 @@ impl Fight {
     }
     /// Enemy shields expire immediately before its response, after protecting it from the player.
     pub fn begin_enemy_turn(&mut self) {
-        // A promise is broken only if the player left some of last turn's Guard intact.
-        if self.passive == Passive::BrokenPromise && self.enemy_state.shield > 0 {
-            self.enemy_state.reply_bonus = 2;
-        }
-        if self.passive == Passive::CreditTheft {
-            self.enemy_state.reply_bonus = self.player_state.temporary;
+        // Playback forecasts from the recorded start of the reply, where
+        // the shield or Rush that funded this bonus has already expired.
+        if self.enemy_state.reply_bonus == 0 && self.enemy_state.attack_cards == 0 {
+            self.enemy_state.reply_bonus = self.first_hit_bonus();
         }
         self.enemy_state.shield = 0;
         self.player_state.temporary = 0;
@@ -453,7 +503,6 @@ impl Fight {
 impl Passive {
     fn apply(
         self,
-        round: u32,
         kind: CardKind,
         source: &mut Modifiers,
         target: &mut Modifiers,
@@ -474,17 +523,13 @@ impl Passive {
                 self
             }
             (_, kind) if kind.is_attack() => {
-                let first = !source.attacked;
                 let bonus = match self {
-                    Passive::CreditTheft | Passive::BrokenPromise if first => {
-                        std::mem::take(&mut source.reply_bonus)
-                    }
                     Passive::Surcharge if target.weak > 0 => 1,
-                    Passive::Tenure if first && round > 1 && !target.attacked => 2,
-                    Passive::Deposit if first => (round.saturating_sub(1) / 2).min(2) as i32,
-                    Passive::TouristPrice if first && target.shield == 0 => 1,
                     Passive::Viva if source.weak == 0 => 1,
-                    _ => 0,
+                    _ => {
+                        result.reply_bonus = std::mem::take(&mut source.reply_bonus);
+                        result.reply_bonus
+                    }
                 };
                 source.combo += bonus;
                 if bonus > 0 { self } else { Passive::None }
@@ -851,6 +896,109 @@ mod tests {
     }
 
     #[test]
+    fn double_strikes_count_once_for_attendance_and_repeat_offences() {
+        use CardKind::*;
+        for (perk, expected) in [(Passive::Tenure, [2, 2, 0]), (Passive::Impound, [0, 0, 2])] {
+            let mut f = fight();
+            f.passive = perk;
+            f.round = 4;
+            for (count, bonus) in expected.into_iter().enumerate() {
+                let plan = [card(Defense, 2), card(DoubleStrike, 2), card(Attack, 2)];
+                let preview: Vec<_> = f.forecast(plan).collect();
+                assert_eq!(f.player_state.attack_cards, count as u32);
+                assert_eq!(preview[1].hits[0].damage, 3 + bonus);
+                assert_eq!(preview[1].hits[1].damage, 2);
+                assert_eq!(preview[2].damage, 2);
+                let mut actual = f.clone();
+                actual.begin_enemy_turn();
+                for (action, predicted) in plan.into_iter().zip(preview) {
+                    assert_eq!(actual.play(Side::Enemy, action).unwrap(), predicted);
+                }
+                f.play(Side::Player, card(DoubleStrike, 1)).unwrap();
+            }
+            f.prepare_round(&mut Rng::new(1));
+            assert_eq!(f.player_state.attack_cards, 0);
+        }
+        let mut f = fight();
+        f.passive = Passive::Tenure;
+        for (round, need) in [(1, 0), (2, 1), (3, 1), (4, 2), (10, 2)] {
+            f.round = round;
+            assert_eq!(f.required_attacks(), need);
+        }
+    }
+
+    #[test]
+    fn holding_receipts_disputes_rent_but_appealing_spends_them() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::Deposit;
+        let bill = [card(Attack, 4)];
+        for (round, due) in [(1, 4), (2, 4), (3, 5), (4, 5), (5, 6)] {
+            f.round = round;
+            assert_eq!(f.incoming_damage(bill), due);
+        }
+        f.play(Side::Player, twisted(PowerTrip, 1, Twist::File))
+            .unwrap();
+        assert_eq!(f.incoming_damage(bill), 5);
+        f.play(Side::Player, twisted(PowerTrip, 1, Twist::File))
+            .unwrap();
+        assert_eq!(f.incoming_damage(bill), 4);
+        f.play(Side::Player, twisted(Attack, 2, Twist::Appeal))
+            .unwrap();
+        assert_eq!(f.incoming_damage(bill), 6);
+    }
+
+    #[test]
+    fn a_partial_shield_break_reduces_the_councillors_first_hit() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::BrokenPromise;
+        f.enemy_state.shield = 5;
+        let plan = [card(Defense, 3), card(Attack, 2), card(Attack, 2)];
+        assert_eq!(f.incoming_damage(plan), 8);
+        f.play(Side::Player, card(Attack, 3)).unwrap();
+        assert_eq!(f.incoming_damage(plan), 7);
+        f.play(Side::Player, card(Attack, 2)).unwrap();
+        assert_eq!(f.incoming_damage(plan), 5);
+    }
+
+    #[test]
+    fn only_a_final_recover_cancels_overtime_even_on_a_four() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::Overtime;
+        let recover = twisted(Defense, 1, Twist::Recover);
+        for c in [card(Attack, 1), recover, card(Attack, 1)] {
+            f.play(Side::Player, c).unwrap();
+        }
+        assert_eq!(f.next_actions(), 2);
+        f.play(Side::Player, recover).unwrap();
+        assert_eq!(f.next_actions(), 3);
+        f.begin_enemy_turn();
+        f.play(Side::Enemy, card(Attack, 1)).unwrap();
+        f.prepare_round(&mut Rng::new(1));
+        assert_eq!(f.cards_left, 3);
+        assert!(!f.player_state.last_was_recover);
+    }
+
+    #[test]
+    fn two_files_waive_the_shield_only_on_the_phase_changing_appeal() {
+        for files in 0..=3 {
+            let mut f = fight();
+            f.passive = Passive::Review;
+            f.resolve = 17;
+            f.player_state.files = files;
+            let appeal = twisted(CardKind::Attack, 2, Twist::Appeal);
+            let result = f.play(Side::Player, appeal).unwrap();
+            assert_eq!(f.passive, Passive::Viva);
+            assert_eq!(result.triggered, Passive::Review);
+            assert_eq!(result.phase_shield, if files < 2 { 3 } else { 0 });
+            assert_eq!(f.enemy_state.shield, result.phase_shield);
+            assert_eq!(f.player_state.files, 0);
+        }
+    }
+
+    #[test]
     fn stealing_the_last_shield_prevents_a_broken_promise() {
         use CardKind::*;
         let mut f = fight();
@@ -873,7 +1021,7 @@ mod tests {
             (Passive::CreditTheft, 6),
             (Passive::Deposit, 5),
             (Passive::TouristPrice, 4),
-            (Passive::BrokenPromise, 5),
+            (Passive::BrokenPromise, 4),
         ] {
             let mut f = fight();
             f.passive = perk;
@@ -885,6 +1033,7 @@ mod tests {
             assert_eq!(preview[0].triggered, perk);
             assert_eq!((preview[0].damage, preview[1].damage), (expected, 3));
             f.begin_enemy_turn();
+            assert_eq!(f.forecast(plan).collect::<Vec<_>>(), preview);
             for (play, expected) in plan.into_iter().zip(preview) {
                 assert_eq!(f.play(Side::Enemy, play).unwrap(), expected);
             }

@@ -16,13 +16,24 @@ The game loads student and enemy moves from `assets/data/cards.json` and `enemy_
 
 The engine in `ht_battle` resolves either side and simulates the plan for the HP forecast. Enemy allowances still use a D4 each round. Player allowances reset to three each round. The opening choice, shields, growth, weakness and combo bonuses are part of the campaign save. Rolling, playing a card or passing closes the opening choice.
 
-The campaign draws up to `encounter_refill` from the world deck and prepares a response from the enemy's five-card hand. Routes uses a five-card student hand and draws the opposing plan directly from the opponent's pile. Both hosts use the [same planner](../../crates/ht_core/src/game/tactics.rs). When both cards of an opponent’s signature pair are available and the D4 allows two moves, the planner puts them together. A spare Guard can follow the landlord’s Cash In to protect the next turn. Planning uses no additional draws or dice rolls. World Help and movement effects are separate.
+The campaign draws up to `encounter_refill` from the world deck and prepares a response from the enemy's five-card hand. Routes uses a five-card student hand and draws the opposing plan directly from the opponent's pile. Both hosts use the [same planner](../../crates/ht_core/src/game/tactics.rs). When both cards of an opponent’s signature pair are available and the D4 allows two moves, the planner puts them together. A spare Guard can follow the landlord’s Cash In to protect the next turn. From round two, each opponent prioritizes cards using the public state at the deal. Planning uses no additional draws or dice rolls. The reply order stays fixed through play, rehearsal and reload. The engine snapshots first-hit bonuses before the old shield and Rush expire, so an enemy cannot fund a U-turn with a Guard in the same reply. World Help and movement effects are separate.
 
 Schmit and the housing councillor meet you in Grund. [The stage selector](../../crates/ht_gui/src/battle_view.rs) assigns the other fights to the classroom, empty flat, café, market, street or office. F8 freezes the market snow and Grund reflections. The memory exam retains its own jury and campus. The campaign buttons are configured by `actions.json`. Combat legality lives in Rust.
 
 The student and all twelve card opponents use transparent nine-pose sheets. Their source rectangles and foot positions are in [frames.rs](../../crates/ht_gui/src/battle_poses/frames.rs). The proctor and supervisor use one sheet. The five sheets in `cards/` are 1536 × 1024 with three columns and five rows. Assign each new student card ID a unique sheet and cell in [battle_art.rs](../../crates/ht_gui/src/battle_art.rs). Custom cards without a mapping get an illustration for their move type. See [the student, Schmit and cards](showcase-prompts.md) and [the other opponents](opponent-prompts.md) for all sheets and generation prompts.
 
 Run the game with the regenerated `04-encounter-normal` fixture described in [PLAYTEST.md](../../PLAYTEST.md) to inspect the campaign battle.
+
+## Combo effects
+
+The [pixel effects](../../crates/ht_gui/src/battle_fx/combos.rs) follow the
+played cards in every course. Each file spent on Appeal sends a document
+toward the opponent. A hit that gets through the shield drops a stack at
+their feet. Espresso gives each attack a trail until the end of the turn,
+including both contacts of a Double if the opponent survives the first.
+Recover clears debt and keeps the trail. Each newly recruited classmate
+steps onto the stage when the card resolves. Rally sends one wave per
+classmate. Rehearsal leaves the stage unchanged.
 
 ## Critical health
 

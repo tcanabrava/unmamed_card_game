@@ -26,13 +26,14 @@ fn main() {
     let data = args.load_data(&assets);
     let seed = args.seed.unwrap_or_else(time_seed);
     if args.text {
-        ht_text::run(data, seed, args.auto);
+        ht_text::run(data, seed, args.auto, args.deck_style);
         return;
     }
     ht_gui::run(
         data,
         seed,
         ht_gui::GuiOptions {
+            deck_style: args.deck_style,
             screenshot: args.screenshot,
             bot_steps: args.bot_steps,
             pick_card: args.pick_card,

@@ -2,24 +2,33 @@
 use crate::battle_options::{BattleOptions, Timing};
 use crate::prelude::*;
 use bevy_fluent::Localization;
-use ht_battle_view::{BattleImpact, BattleOutcome, Combatant, FeedbackTheme};
-use ht_core::game::{BattleExchange, BattleStat, EncounterResult, Signature};
+use ht_battle_view::{BattleImpact, Combatant, FeedbackTheme};
+use ht_core::game::{BattleExchange, BattleStat, Signature};
 #[derive(Resource, Default)]
 pub(crate) struct BattlePlayback {
     pub rehearsal: Option<crate::battle_rehearsal::Rehearsal>,
     pub enemy: Option<String>,
     pending: VecDeque<BattleExchange>,
-    remaining: f32,
+    pub ending: Option<crate::battle_ending::Ending>,
     pub motion: Motion,
     pub top: f32,
-    pub winner: Option<Side>,
 }
 impl BattlePlayback {
+    /// The hand rebuilds after capture and before the first animation frame.
+    /// Its departing card still needs the resources the play just consumed.
+    pub fn departing_play(&self) -> Option<(&str, &ht_battle::Modifiers)> {
+        let event = self.pending.front().filter(|event| !event.opponent)?;
+        Some((
+            event.card.as_deref()?,
+            &event.play.as_ref()?.before.player_state,
+        ))
+    }
+
     pub fn busy(&self) -> bool {
-        !self.pending.is_empty() || self.remaining > 0. || self.motion.busy()
+        !self.pending.is_empty() || self.ending.is_some() || self.motion.busy()
     }
     pub fn hold_hand(&self) -> bool {
-        self.remaining > 0.
+        self.ending.is_some()
             || self
                 .pending
                 .iter()
@@ -61,7 +70,6 @@ pub(crate) fn capture(
     }
     if !playback.busy() && matches!(state.game.phase, Phase::Encounter(_)) {
         playback.top = crate::battle_view::stage_top(&state);
-        playback.winner = None;
     }
     if let Some(fonts) = fonts {
         theme.font = fonts.bold.clone();
@@ -79,7 +87,6 @@ pub(crate) fn present(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     state: Res<UiState>,
     catalog: Option<Res<Localization>>,
-    mut outcomes: MessageWriter<BattleOutcome>,
     mut impacts: MessageWriter<BattleImpact>,
 ) {
     if options.open {
@@ -109,8 +116,8 @@ pub(crate) fn present(
     if playback.motion.busy() {
         return;
     }
-    playback.remaining = (playback.remaining - time.delta_secs()).max(0.);
-    while playback.remaining == 0. {
+    playback.advance_ending(time.delta_secs(), options.timing, keys.as_deref());
+    while playback.ending.is_none() {
         let Some(event) = playback.pending.front() else {
             break;
         };
@@ -131,24 +138,7 @@ pub(crate) fn present(
             return;
         }
         let Some(result) = event.result else { continue };
-        let title = match result {
-            EncounterResult::Won => "battle-result-victory",
-            EncounterResult::Lost => "battle-result-defeat",
-            EncounterResult::Fled => "battle-result-retreat",
-        };
-        playback.motion.opening = None;
-        playback.winner = match result {
-            EncounterResult::Won => Some(Side::Player),
-            EncounterResult::Lost => Some(Side::Enemy),
-            EncounterResult::Fled => None,
-        };
-        playback.remaining = 2.;
-        outcomes.write(BattleOutcome {
-            duration: playback.remaining,
-            title: translate(msg(title)),
-            detail: translate(event.detail.clone()),
-            positive: result == EncounterResult::Won,
-        });
+        playback.start_ending(result, &event.enemy);
         for change in event.changes {
             let (target, label, harmful) = match change.stat {
                 BattleStat::Resolve
@@ -179,7 +169,7 @@ pub(crate) fn present(
         }
         break;
     }
-    if playback.remaining == 0. && playback.pending.is_empty() && !presentation.busy() {
+    if playback.ending.is_none() && playback.pending.is_empty() && !presentation.busy() {
         playback.enemy = None;
         if let Phase::Encounter(enc) = &state.game.phase {
             playback.motion.remember(
@@ -305,7 +295,7 @@ impl Clip {
         let result = &self.play.result;
         // A weakened double strike can miss first and trigger Hangover only
         // when the second hit reaches the student's shield.
-        if result.phase_shield > 0
+        if result.triggered == ht_battle::Passive::Review
             || (result.self_weak > 0 && result.hits.first().is_some_and(|hit| hit.blocked == 0))
         {
             self.last_contact()
@@ -391,6 +381,8 @@ impl Clip {
         if crossed(self.perk_contact()) {
             if r.phase_shield > 0 {
                 show(target, r.phase_shield, msg("battle-impact-shield"), false);
+            } else if r.triggered == ht_battle::Passive::Review {
+                show(target, 0, msg("battle-appeal-impact"), false);
             }
             if r.self_weak > 0 {
                 show(source, r.self_weak, msg("battle-impact-weak"), true);
@@ -447,7 +439,7 @@ impl Clip {
             if p.side == Side::Player {
                 view.resolve += hit.damage;
                 view.enemy_state.shield += hit.blocked;
-                if p.result.phase_shield > 0 {
+                if p.result.triggered == ht_battle::Passive::Review {
                     view.passive = p.before.passive;
                     view.enemy_state.shield -= p.result.phase_shield;
                 }
@@ -581,6 +573,29 @@ impl Motion {
 mod tests {
     use super::*;
     use ht_battle::{Card, CardKind};
+
+    #[test]
+    fn departing_pass_keeps_the_power_it_had_before_spending_shield() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::practice_battle(data, 122, "politician").unwrap();
+        game.hand[0] = "polite_excuse".into();
+        game.hand[1] = "show_student_card".into();
+        game.encounter_play(0, &[]).unwrap();
+        game.drain_battle_feedback();
+        game.encounter_play(0, &[]).unwrap();
+        let mut playback = BattlePlayback::default();
+        playback.pending.extend(game.drain_battle_feedback());
+        let (id, before) = playback.departing_play().unwrap();
+        assert_eq!(id, "show_student_card");
+        let pass = game.data.cards[id].battle;
+        assert_eq!(before.attack(pass), 8);
+        let Phase::Encounter(enc) = &game.phase else {
+            unreachable!()
+        };
+        assert_eq!(enc.player_state.attack(pass), 2);
+    }
 
     fn notices(clip: &Clip, old: f32) -> Vec<(Combatant, i32, String)> {
         let mut out = vec![];
@@ -790,6 +805,35 @@ mod tests {
             [
                 (Combatant::Opponent, -5, "HP".into()),
                 (Combatant::Opponent, 3, "Shield".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn successful_appeal_delays_viva_until_the_last_hit_without_showing_shield() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut fight = Fight::start("test", 20, 12, vec!["reply".into()], &mut rng);
+        fight.prepare_round(&mut rng);
+        fight.passive = ht_battle::Passive::Review;
+        fight.player_state.files = 2;
+        let mut card = Card::new(CardKind::DoubleStrike, 3);
+        card.twist = ht_battle::Twist::Appeal;
+        let mut clip = Clip {
+            name: String::new(),
+            signature: None,
+            reply: None,
+            play: fight.play_recorded(Side::Player, card).unwrap(),
+            elapsed: CONTACT,
+        };
+        assert_eq!(clip.frame().passive, ht_battle::Passive::Review);
+        clip.elapsed += SECOND;
+        assert_eq!(clip.frame().passive, ht_battle::Passive::Viva);
+        assert_eq!(clip.frame().enemy_state.shield, 0);
+        assert_eq!(
+            notices(&clip, CONTACT),
+            [
+                (Combatant::Opponent, -3, "HP".into()),
+                (Combatant::Opponent, 0, "Appeal upheld".into()),
             ]
         );
     }

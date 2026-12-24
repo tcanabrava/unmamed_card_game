@@ -1,7 +1,7 @@
 # Battle practice
 
 From the workspace root, open a playable fight against Prof. Schmit with the
-campaign starting deck, enemy AI, card effects, opening D4 and pixel art.
+Liberal Arts practice deck, enemy AI, card effects, opening D4 and pixel art.
 
 ```sh
 cargo run --release -p ht_battle_view --example mock_battle
@@ -22,6 +22,7 @@ same opening after the result animation. It never loads or writes a campaign sav
 | P | End the turn |
 | F | Flee and restart after the result |
 | Left / Right | Change opponent with the same seed |
+| D | Restart against the same opponent and seed with the next course |
 | Backspace | Replay the same fight |
 | N | Advance the seed for a fresh deal |
 | R | Reload game data and action buttons, keeping the previous fight if validation fails |
@@ -33,6 +34,22 @@ same opening after the result animation. It never loads or writes a campaign sav
 | F7 | Mute or unmute battle sounds for the session |
 | F8 | Toggle reduced motion for combat effects |
 | Escape | Close a pile, cancel card selection or quit |
+
+Hover **Risk D4** or hold **F1** to check the odds before playing a card.
+Press **Space** to roll. The die follows the battle speed and settles immediately
+with reduced motion. **Enter**, **Space** or the button below the die reveals
+the result early. The result stays until you continue. Crossed diamonds show
+lost actions and a green fourth diamond marks an extra action.
+For reproducible rolls with the default course, use `--enemy bad_professor --seed 1`
+for a four or `--enemy bad_professor --seed 2` for a one.
+
+After the last hit, the opponent’s prop becomes a medal above the result.
+Hold **F1** to keep a timed ending on screen. Press **Space** or **Enter**,
+or click the banner, to continue early. The enemy reading setting also
+controls endings. **Wait** keeps the result up until you dismiss it.
+**F8** shows the settled medal without the flight, stamp animation or particles.
+Practice then restores the same hand. Try the [three-card victory](#rehearse-a-turn)
+against the housing councillor, or keep passing to see the defeat.
 
 Press **P** at the start of the default fight to see the professor’s cards. Each card flies from the opponent to the center of the arena, stays still for two seconds by default, then clears before the move begins. The card shows the joke, move type, order and effect. Hold **F1** for more reading time, or hold **Space** to speed through the cards. **F8** keeps the cards stationary.
 
@@ -63,6 +80,36 @@ blocked or whether the strike missed. Orange shows HP lost. A partial block
 shows both, and a double strike adds a separate result for the second hit.
 Green labels show gains such as Shield and Rush. Pink marks Weak. **F8** keeps
 these labels stationary.
+
+### Compare bachelor courses
+
+```sh
+target/release/examples/mock_battle --enemy bad_professor --seed 178 --course law
+```
+
+Hold **Shift** and press **2**, **5**, **3**. Release **Shift**, tap **D**
+to restart with the next course, then rehearse the same three positions.
+Schmit opens with the same 6 damage every time.
+
+| Course | Damage dealt | HP lost | What the three cards do |
+| --- | ---: | ---: | --- |
+| Law | 7 | 3 | File twice, then spend both documents on *Subpoena Your Flatmate*. |
+| Computer Science | 9 | 4 | *Crack Open Liquid Debt* boosts both hits. *Order Château du Tap* clears the debt before the attack. |
+| Social Work | 4 | 2 | Recruit, block 4, then Rally. Your ally sticks around to shield you next round. |
+| Liberal Arts | 3 | 3 | Bank one ally and one file while setting up a Double. |
+
+To see the animations, release **Shift** and play **2**, **4**, **2**,
+pressing **Enter** after each number and waiting for the animation.
+The fan closes each gap as cards leave. In Law, look for a pile of files
+at Schmit’s feet. Computer Science sends two cups along separate arcs.
+For Social Work, try **2**, **1**, **1** to recruit both classmates
+before the Rally. **F8** keeps the classmates visible and still.
+
+Use `--course liberal-arts` (default), `law`, `computer-science` or `social-work`.
+The original `--deck mixed|paperwork|caffeine|union` commands still work. Use `--check` to print the opening hand without a window. An
+explicit `--hand` overrides the opening five even when you cycle decks.
+Leave it off to compare the natural draws. To simulate a deck against
+every opponent, run `cargo run --release -p ht_core --example battle_balance -- 500 social-work`.
 
 ### See critical health
 
@@ -122,12 +169,14 @@ target/release/examples/mock_battle --enemy politician --seed 122 \
   --hand polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath
 ```
 
-1. Hold **Shift** and press **1**, **2**, **3**. Violet numbers show the
-   order in the fan. **Plead Insolvency** and **Cry in Triplicate** build
-   six shield, two files and a +2 bonus. **Flash the Poverty Pass** spends
-   them for a 14-damage knockout.
+1. Hold **Shift** and press **1**, then **2**. Violet numbers show the
+   order in the fan. Watch **Flash the Poverty Pass** climb from 2 to 8
+   to **14** as the guards build six shield, two files and a +2 bonus.
+   When **KO** appears, press **3**. The pass keeps its 14, the other
+   two cards dim and the councillor gets no reply.
 2. Keep holding **Shift**, press **Escape**, then try **1**, **3**, **2**.
-   The pass deals only 8. The last guard blocks 3 of the 4 coming back.
+   The pass stays at 8. The last guard blocks 3 of the 4 coming back.
+   Press **Backspace** to undo that guard and see the full reply again.
 3. Release **Shift**. You still have the original hand, three actions and
    the choice to roll the D4. To play the winning sequence, play the
    leftmost card three times. Press **1** then **Enter** for each card
@@ -145,6 +194,12 @@ three to each hit. Press **Enter**, then play the leftmost card twice with
 **1** and **Enter**, waiting for each animation. The two attacks deal 8 and
 9 damage. A named combo briefly pauses on the first hit that deals HP damage.
 **F8** keeps the hints and captions while disabling the pulse, pause and particles.
+
+For a tougher choice, repeat the same deal with `--seed 122`. Hold **Shift**
+and press **1**, **2**. The first invoice shows **4+4**. The second shows
+**5+4** because Espresso banked a bonus for the next hit. The supervisor
+can still defeat you. The blue hearts on **Inhale Free Samples** and
+**Plead Insolvency** show two ways to survive with your last action.
 
 ### Block an enemy combo
 
@@ -176,6 +231,43 @@ and press **P**. Each deal below opens with just the signature pair.
 | `sabotaging_colleague` | 6 | Posthumous Co-Author |
 | `shift_manager` | 12 | Overtime at Your Funeral |
 | `thesis_supervisor` | 9 | Death by Revision |
+
+### Compare enemy tactics
+
+The opponent chooses a reply before you act. From round two, their
+priorities depend on the public board. The order stays fixed while you
+rehearse. Watch the line under their HP for changes to the first hit.
+
+Try the same two Double cards against police and the professor.
+
+```sh
+target/release/examples/mock_battle --enemy police --seed 12 \
+  --hand ask_nicely,ask_nicely,polite_excuse,third_coffee,deep_breath
+```
+
+Hold **Shift** and press **1**, then **2**. The first Double counts as one
+attack card. The second raises the fine from 4 to 6 HP. **Backspace**
+removes the second attack and its penalty.
+
+```sh
+target/release/examples/mock_battle --enemy bad_professor --seed 0 \
+  --hand polite_excuse,cry_a_little,ask_in_writing,ask_nicely,ask_nicely
+```
+
+On each of the first three turns, play the leftmost Guard with **1**
+then **Enter**, wait for the animation, then press **P**. You enter round
+four with 3 HP. Hold **Shift** and press **1**, **2**. This time the second
+Double meets the quota and turns a lethal reply into a 2 HP loss.
+
+Four more practice setups use the same command with different arguments.
+The numbered sequences below are rehearsals with **Shift** held.
+
+| Enemy | Seed | Five IDs for `--hand` | What to try |
+| --- | ---: | --- | --- |
+| `politician` | 12 | `ask_nicely,ask_nicely,polite_excuse,third_coffee,deep_breath` | Pass once. Try **1**, **2**. The reply falls from 7 to 5 to 4 as you break the shield. |
+| `landlord` | 294 | `annotated_folder,show_student_card,ask_nicely,third_coffee,deep_breath` | Pass twice. **1** files a dispute, cutting rent from 4 to 3. **2** spends that file, restoring the 4 HP bill. |
+| `shift_manager` | 12 | `polite_excuse,ask_nicely,deep_breath,third_coffee,show_student_card` | **1**, **2**, **3** ends on Recover. Clear with **Escape** and try **1**, **3**, **2**. Only the second order costs an action next turn. |
+| `thesis_supervisor` | 1 | `ask_nicely,polite_excuse,cry_a_little,show_student_card,deep_breath` | Press **Space** to roll a 4, then **Enter** to dismiss the die. Try **1**, **2**, **3**, **4**. At 14 HP the supervisor enters Viva without the 3 shield. Your guards are spent and the reply hits for 7. |
 
 ### Choose the opening hand
 

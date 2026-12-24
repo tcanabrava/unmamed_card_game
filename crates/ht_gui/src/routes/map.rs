@@ -81,6 +81,7 @@ pub(super) fn city_source(
 
 pub(super) fn pointer(
     session: Res<Session>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
     panels: Query<&RelativeCursorPosition, With<ui::Panel>>,
     mut pointer: ResMut<MapPointer>,
     mut camera: ResMut<CameraControl>,
@@ -89,6 +90,7 @@ pub(super) fn pointer(
         || session
             .play()
             .is_some_and(|run| matches!(run.phase, Phase::Travel));
+    let open = open && !playback.busy();
     pointer.enabled = open;
     pointer.over_ui = panels.iter().any(RelativeCursorPosition::cursor_over);
     camera.active = open;
@@ -398,6 +400,7 @@ pub(super) fn setup_minimap(mut commands: Commands) {
 
 pub(super) fn minimap(
     session: Res<Session>,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
     exploration: Res<ht_map_view::Exploration>,
     city: Res<CityView>,
     mut images: ResMut<Assets<Image>>,
@@ -407,7 +410,8 @@ pub(super) fn minimap(
     use bevy::asset::RenderAssetUsages;
     use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
     let (node, visibility) = &mut *overview;
-    let visible = !matches!(session.screen, Screen::Country)
+    let visible = !playback.busy()
+        && !matches!(session.screen, Screen::Country)
         && !session
             .play()
             .is_some_and(|run| matches!(run.phase, Phase::Battle(_)));

@@ -28,8 +28,15 @@ impl Plugin for ShowcasePlugin {
                     crate::battle_fx::draw,
                     crate::battle_sound::play,
                     crate::enemy_card::show,
+                    crate::battle_ending::show,
                 )
                     .after(crate::battle_health::update),
+            )
+            .add_systems(
+                PostUpdate,
+                crate::cards::refresh_rehearsal
+                    .before(crate::localization::translate_text)
+                    .before(crate::battle_art::illustrate),
             )
             .add_systems(
                 PostUpdate,
@@ -112,7 +119,7 @@ fn pose(actor: Side, playback: &BattlePlayback, now: f32, reduced: bool, tired: 
     if let Some(clip) = playback.motion.active() {
         return movement(actor, clip, reduced);
     }
-    if let Some(winner) = playback.winner {
+    if let Some(winner) = playback.ending.as_ref().and_then(|e| e.winner()) {
         return outcome(actor, winner);
     }
     if reduced || tired {
@@ -170,6 +177,9 @@ fn animate(
             }
             (a.elapsed / 0.18).min(1.) * (1. - (a.elapsed - a.last_contact()) / 0.35).clamp(0., 1.)
         });
+    let dim = playback.ending.as_ref().map_or(dim, |e| {
+        if reduced.0 { 0.72 } else { 0.72 * e.entrance() }
+    });
     let strain = if health.active() { 1. - dim } else { 0. };
     let tint = Color::srgb(
         0.86 - 0.44 * dim,

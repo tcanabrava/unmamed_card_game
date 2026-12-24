@@ -18,9 +18,16 @@ use ht_core::{Game, GameData, Phase, bot};
 use std::sync::Arc;
 
 /// Plays one game in the terminal. With `auto`, the bot plays instead.
-pub fn run(data: Arc<GameData>, seed: u64, auto: bool) {
+pub fn run(data: Arc<GameData>, seed: u64, auto: bool, style: ht_core::game::DeckStyle) {
     println!("HOSTILE TAKEOVER — seed {seed}  (type 'help' at any prompt)\n");
-    let mut game = Game::new(data, seed);
+    let mut game = match Game::new_with_deck(data, seed, None, style) {
+        Ok(game) => game,
+        Err(error) => {
+            eprintln!("{error}");
+            return;
+        }
+    };
+    println!("{} · {}", style.name().english(), style.hint().english());
     if auto {
         let mut rng = Rng::new(seed ^ 0xB07);
         loop {

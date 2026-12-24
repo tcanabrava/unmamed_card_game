@@ -2,7 +2,7 @@ use crate::battle::{Battle, Stakes};
 use crate::places::{Encounter, Kind, Opponent, Route, Shelter, Stop};
 use ht_battle::{Card, Standing};
 use ht_core::GameData;
-use ht_core::game::Nationality;
+use ht_core::game::{DeckStyle, Nationality};
 use ht_core::message::battle_effect;
 use ht_dice::Rng;
 use std::collections::{BTreeMap, BTreeSet};
@@ -105,12 +105,18 @@ impl Run {
         country: Nationality,
         seed: u64,
     ) -> Result<Self, String> {
+        Self::with_deck(data, route, country, seed, DeckStyle::Mixed)
+    }
+
+    pub fn with_deck(
+        data: Arc<GameData>,
+        route: &'static Route,
+        country: Nationality,
+        seed: u64,
+        style: DeckStyle,
+    ) -> Result<Self, String> {
         let profile = country.profile();
-        for id in &profile.starting_deck {
-            if !data.cards.contains_key(id) {
-                return Err(format!("{} needs the card '{id}'.", profile.country));
-            }
-        }
+        let deck = style.starting_deck(&data, &profile.starting_deck)?;
         for stop in route.stops {
             let opponent = match stop.kind {
                 Kind::Fight(encounter) => Some(encounter.opponent()),
@@ -139,7 +145,7 @@ impl Run {
             lodging: STREET,
             street_next: false,
             boss_shield: 0,
-            deck: profile.starting_deck.clone(),
+            deck,
             upgrades: BTreeMap::new(),
             rng: Rng::new(seed),
         })

@@ -11,11 +11,12 @@ struct Practice {
     seed: u64,
     error: Option<String>,
     hand: Option<String>,
+    style: DeckStyle,
 }
 
 impl Practice {
     fn deal(&self, data: Arc<GameData>) -> Result<Game, String> {
-        let mut game = Game::practice_battle(data, self.seed, &self.enemy)?;
+        let mut game = Game::practice_with_deck(data, self.seed, &self.enemy, self.style)?;
         if let Some(cards) = &self.hand {
             let ids: Vec<_> = cards.split(',').map(str::trim).collect();
             if ids.len() != game.hand.len() {
@@ -56,6 +57,7 @@ pub fn run_practice(
     enemy: String,
     seed: u64,
     hand: Option<String>,
+    style: DeckStyle,
     check: bool,
     screenshot: Option<String>,
 ) -> Result<(), String> {
@@ -65,13 +67,14 @@ pub fn run_practice(
             .map_err(|e| format!("{}: {e}", assets.display()))?,
         enemy,
         hand,
+        style,
         seed,
         error: None,
     };
     let (game, actions) = practice.load()?;
     if check {
         for id in game.data.enemies.keys() {
-            Game::practice_battle(game.data.clone(), seed, id)?;
+            Game::practice_with_deck(game.data.clone(), seed, id, style)?;
             if !practice
                 .assets
                 .join(format!("battle/characters/{id}.png"))
@@ -80,6 +83,8 @@ pub fn run_practice(
                 return Err(format!("Missing sprite for {id}"));
             }
         }
+        println!("{} · {}", style.name().english(), style.hint().english());
+        println!("Opening hand: {}", game.hand.join(", "));
         println!(
             "Playable opponents: {}",
             game.data
@@ -183,20 +188,33 @@ fn header(
     practice: Res<Practice>,
     keys: Res<ButtonInput<KeyCode>>,
     muted: Res<crate::battle_sound::Muted>,
+    window: Single<&Window>,
+    mut compact: Local<bool>,
     mut status: Single<&mut Text, With<Status>>,
 ) {
+    let narrow = window.width() < 1160.;
     if keys.pressed(KeyCode::F1) {
-        status.0 = "1–9 Inspect  Shift Plan  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
-    } else if practice.is_changed() || muted.is_changed() || keys.just_released(KeyCode::F1) {
+        status.0 = "1–9 Pick  Shift Plan  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
+    } else if practice.is_changed()
+        || muted.is_changed()
+        || keys.just_released(KeyCode::F1)
+        || narrow != *compact
+    {
         status.0 = practice.error.clone().unwrap_or_else(|| {
+            let shortcuts = if narrow {
+                "D Course  ← → Foe  F1 Help"
+            } else {
+                "D Course  ← → Foe  Backspace Replay  N Deal  Shift Plan  F1 Help"
+            };
             format!(
-                "PRACTICE / {} · Seed {}  ← → Opponent  Backspace Replay  N Deal  Shift Plan  F1 Help{}",
-                practice.enemy,
+                "PRACTICE · {} · Seed {}  {shortcuts}{}",
+                practice.style.name().english(),
                 practice.seed,
                 if muted.0 { "   MUTED" } else { "" }
             )
         });
     }
+    *compact = narrow;
 }
 
 fn shortcuts(
@@ -238,6 +256,23 @@ fn shortcuts(
                     "Reload failed · {}",
                     error.lines().next().unwrap_or_default()
                 ));
+            }
+        }
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyD) {
+        let styles = DeckStyle::ALL;
+        let index = styles.iter().position(|&s| s == practice.style).unwrap();
+        let previous = practice.style;
+        practice.style = styles[(index + 1) % styles.len()];
+        match practice.deal(state.data.clone()) {
+            Ok(game) => {
+                state.replace_run(game);
+                practice.error = None;
+            }
+            Err(error) => {
+                practice.style = previous;
+                practice.error = Some(error);
             }
         }
         return;
@@ -290,6 +325,7 @@ mod tests {
             enemy: "bad_professor".into(),
             seed: 1867,
             hand: None,
+            style: DeckStyle::Mixed,
             error: None,
         };
         let (game, actions) = practice.load().unwrap();
@@ -308,6 +344,27 @@ mod tests {
         let mut keys = ButtonInput::default();
         keys.press(key);
         app.insert_resource(keys).update();
+    }
+
+    #[test]
+    fn cycling_decks_replays_the_same_opponent_and_seed() {
+        let mut app = practice_app();
+        for style in [
+            DeckStyle::Paperwork,
+            DeckStyle::Caffeine,
+            DeckStyle::Union,
+            DeckStyle::Mixed,
+        ] {
+            press(&mut app, KeyCode::KeyD);
+            let state = app.world().resource::<UiState>();
+            let expected =
+                Game::practice_with_deck(state.data.clone(), 1867, "bad_professor", style).unwrap();
+            assert_eq!(state.game.deck_style, style);
+            assert_eq!(state.game.hand, expected.hand);
+            assert_eq!(state.game.deck.draw, expected.deck.draw);
+            press(&mut app, KeyCode::Backspace);
+            assert_eq!(app.world().resource::<UiState>().game.hand, expected.hand);
+        }
     }
 
     #[test]
@@ -356,10 +413,9 @@ mod tests {
         );
     }
 
-    #[test]
-    fn dice_and_battle_feedback_block_input_until_the_rematch() {
+    fn playback_app() -> App {
         use crate::battle_feedback::{capture, present};
-        use ht_battle_view::{BattleImpact, BattleOutcome, FeedbackTheme};
+        use ht_battle_view::{BattleImpact, FeedbackTheme};
         let mut app = practice_app();
         app.insert_resource(Time::<()>::default())
             .insert_resource(Fonts {
@@ -373,7 +429,6 @@ mod tests {
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<StandardMaterial>>()
             .add_message::<PointerPress>()
-            .add_message::<BattleOutcome>()
             .add_message::<BattleImpact>()
             .add_plugins(ht_dice_view::DiceViewPlugin::default())
             .add_systems(
@@ -383,23 +438,64 @@ mod tests {
                     .after(shortcuts)
                     .before(ht_dice_view::DiceViewSystems),
             )
-            .add_systems(Update, present.after(ht_dice_view::DiceViewSystems))
+            .add_systems(Update, (present, sync_dice).after(ht_dice_view::DiceViewSystems))
             .add_systems(Last, rematch);
         app.world_mut().spawn(Window::default());
         app.update();
+        app
+    }
+
+    fn advance(app: &mut App, seconds: u64) {
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_secs(seconds));
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .clear();
+        app.update();
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::ZERO);
+    }
+
+    #[test]
+    fn victory_waits_after_the_last_hit_then_redeals_the_same_hand() {
+        let mut app = playback_app();
+        {
+            let mut practice = app.world_mut().resource_mut::<Practice>();
+            practice.enemy = "politician".into();
+            practice.seed = 122;
+            practice.hand = Some("polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath".into());
+        }
+        app.world_mut().resource_mut::<crate::battle_options::BattleOptions>().timing.read_seconds = None;
+        press(&mut app, KeyCode::Backspace);
         let initial = app.world().resource::<UiState>().game.hand.clone();
-        let advance = |app: &mut App, seconds: u64| {
-            app.world_mut()
-                .resource_mut::<Time>()
-                .advance_by(std::time::Duration::from_secs(seconds));
-            app.world_mut()
-                .resource_mut::<ButtonInput<KeyCode>>()
-                .clear();
-            app.update();
-            app.world_mut()
-                .resource_mut::<Time>()
-                .advance_by(std::time::Duration::ZERO);
-        };
+        for _ in 0..3 {
+            press(&mut app, KeyCode::Digit1);
+            press(&mut app, KeyCode::Enter);
+            let playback = app.world().resource::<BattlePlayback>();
+            assert!(playback.motion.busy() && playback.ending.is_none());
+            advance(&mut app, 3);
+            // A finisher can pause on contact even on a very long frame.
+            if app.world().resource::<BattlePlayback>().motion.busy() {
+                advance(&mut app, 3);
+            }
+        }
+        advance(&mut app, 60);
+        let playback = app.world().resource::<BattlePlayback>();
+        assert!(playback.hold_hand());
+        assert_eq!(playback.ending.as_ref().unwrap().winner(), Some(ht_battle::Side::Player));
+        press(&mut app, KeyCode::Space);
+        assert!(!app.world().resource::<BattlePlayback>().busy());
+        let state = app.world().resource::<UiState>();
+        assert_eq!(state.game.hand, initial);
+        assert!(matches!(&state.game.phase, Phase::Encounter(e) if !e.opening_locked));
+    }
+
+    #[test]
+    fn dice_and_battle_feedback_block_input_until_the_rematch() {
+        let mut app = playback_app();
+        let initial = app.world().resource::<UiState>().game.hand.clone();
         press(&mut app, KeyCode::Space);
         assert!(app.world().resource::<Presentation>().busy());
         assert!(app.world().resource::<DiceRoller>().busy());

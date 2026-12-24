@@ -48,6 +48,11 @@ fn rebuild_hand(
         return;
     }
     let size = Vec2::new(window.width(), window.height());
+    // Hide the raised, gold selection during rehearsal. Keep it in UiState
+    // so releasing Shift restores the exact card the player was inspecting.
+    let picked = state
+        .picked
+        .filter(|_| !playback.as_ref().is_some_and(|p| p.rehearsal.is_some()));
     let key = format!(
         "{:?}",
         (
@@ -55,7 +60,7 @@ fn rebuild_hand(
             state.game.seed,
             &state.game.phase,
             &state.game.hand,
-            state.picked,
+            picked,
             &state.selected,
             size,
             (
@@ -69,7 +74,14 @@ fn rebuild_hand(
         return;
     }
     *previous = key;
-    departing_cards(&mut commands, &fonts, &state, &motion, size);
+    departing_cards(
+        &mut commands,
+        &fonts,
+        &state,
+        &motion,
+        size,
+        playback.as_ref().and_then(|p| p.departing_play()),
+    );
     for root in &roots {
         commands.entity(root).despawn();
     }
@@ -85,7 +97,7 @@ fn rebuild_hand(
             Pickable::IGNORE,
         ))
         .with_children(|root| {
-            hand_fan(root, &fonts, &state, size, &motion);
+            hand_fan(root, &fonts, &state, size, &motion, picked);
             pile_stacks(root, &fonts, &state);
         });
 }

@@ -53,6 +53,7 @@ pub(crate) struct RunChooser {
     pub(crate) has_run: bool,
     pub consume_keys: bool,
     pub(crate) selected: RunDifficulty,
+    pub(crate) deck_style: DeckStyle,
     pub(crate) nationality: ht_core::game::Nationality,
     pub(crate) progress: CampaignProgress,
     current: RunDifficulty,
@@ -69,6 +70,7 @@ pub(crate) enum RunAction {
     Quit,
     ToggleDifficulty,
     Nationality(ht_core::game::Nationality),
+    Deck(DeckStyle),
     Cancel,
     Start,
     Save,
@@ -85,6 +87,7 @@ impl RunChooser {
             difficulty_open: false,
             quit: false,
             has_run: false,
+            deck_style: state.game.deck_style,
             nationality: state
                 .game
                 .nationality
@@ -104,6 +107,7 @@ impl RunChooser {
         self.page = MenuPage::NewGame;
         self.difficulty_open = false;
         self.progress.retry();
+        self.deck_style = state.game.deck_style;
         self.nationality = state
             .game
             .nationality
@@ -213,6 +217,10 @@ impl RunChooser {
                 }
             }
             RunAction::Cancel => self.back(),
+            RunAction::Deck(style) => {
+                self.deck_style = style;
+                self.error = None;
+            }
             RunAction::Nationality(n) => {
                 self.nationality = n;
                 self.error = None;
@@ -228,7 +236,8 @@ impl RunChooser {
                 if !self.progress.available(self.nationality) {
                     return Err(msg("ui-finish-the-previous-nationality-to-unlock-this-run"));
                 }
-                Game::new_campaign(data, seed, self.nationality).map_err(UiText::from)
+                Game::new_with_deck(data, seed, Some(self.nationality), self.deck_style)
+                    .map_err(UiText::from)
             }) {
                 Ok(game) => {
                     state.replace_run(game);
@@ -335,6 +344,31 @@ mod tests {
         );
         (state, chooser, exploration)
     }
+    #[test]
+    fn only_a_new_run_gets_the_selected_deck() {
+        let (mut state, mut chooser, mut exploration) = setup();
+        chooser.show(&state);
+        chooser.apply(
+            RunAction::Deck(DeckStyle::Union),
+            &mut state,
+            &mut exploration,
+            7,
+        );
+        assert_eq!(state.game.deck_style, DeckStyle::Mixed);
+        assert!(chooser.apply(RunAction::Start, &mut state, &mut exploration, 7));
+        assert_eq!(state.game.deck_style, DeckStyle::Union);
+        assert!(
+            state
+                .game
+                .hand
+                .iter()
+                .chain(&state.game.deck.draw)
+                .any(|id| id == "renters_meeting")
+        );
+        chooser.show(&state);
+        assert_eq!(chooser.deck_style, DeckStyle::Union);
+    }
+
     #[test]
     fn cancelling_keeps_the_run_and_exploration() {
         let (mut state, mut chooser, mut exploration) = setup();
@@ -627,6 +661,13 @@ mod screen_tests {
         app.update();
         let text = labels(&mut app);
         assert!(text.iter().any(|t| t == "Start"));
+        for style in DeckStyle::ALL {
+            assert!(text.contains(&style.name().english()));
+            assert_eq!(
+                text.contains(&style.hint().english()),
+                style == DeckStyle::Mixed
+            );
+        }
         assert!(text.iter().any(|t| t == "Back"));
         for n in ht_core::game::Nationality::ALL {
             assert!(text.contains(&n.profile().country));

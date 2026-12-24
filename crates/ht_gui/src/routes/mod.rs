@@ -8,13 +8,14 @@ use bevy::picking::{
 };
 use bevy::prelude::*;
 use ht_battle_view::{BattleAction, BattleInputSystems, BattleViewPlugin, BattleViewSystems};
-use ht_core::{GameData, game::Nationality};
-use ht_dice_view::{DiceRoller, DiceViewPlugin};
+use ht_core::{GameData, game::{DeckStyle, Nationality}};
+use ht_dice_view::{DiceViewPlugin, DiceViewSystems};
+use crate::dice_presentation::{Presentation, RouteRoll, present_dice, sync_dice};
 use ht_map_view::{MapViewPlugin, MapViewSystems};
 use ht_routes::{Phase, ROUTES, Run};
 use std::{path::Path, sync::Arc};
 
-pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> {
+pub fn run(data: Arc<GameData>, seed: u64, assets: &Path, deck_style: DeckStyle) -> Result<(), String> {
     let city = map::RouteCity::load(&data)?;
     let exit = App::new()
         .add_plugins(
@@ -46,12 +47,15 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
             DiceViewPlugin::default(),
             crate::localization::GameLocalizationPlugin,
         ))
+        .init_resource::<Presentation>()
+        .init_resource::<RouteRoll>()
         .insert_resource(city)
         .insert_resource(Session {
             data,
             seed,
             screen: Screen::Country,
             country: Nationality::Avelune,
+            deck_style,
             revision: 1,
             recent: Vec::new(),
             study_selection: 0,
@@ -83,7 +87,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
                     .after(BattleInputSystems)
                     .before(MapViewSystems::LoadCity),
                 map::city_source.before(MapViewSystems::LoadCity),
-                map::pointer.before(MapViewSystems::Pointer),
+                map::pointer.after(input).before(battle::advance).before(MapViewSystems::Pointer),
                 map::click
                     .after(MapViewSystems::Pointer)
                     .before(MapViewSystems::GlideZoom),
@@ -95,10 +99,12 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path) -> Result<(), String> 
                     .after(input)
                     .before(ui::render)
                     .before(battle::describe),
-                (ui::render, battle::describe)
+                ui::render
                     .after(map::click)
                     .before(BattleViewSystems),
-                battle::show_roll.after(input),
+                present_dice.after(input).before(DiceViewSystems),
+                sync_dice.after(DiceViewSystems),
+                battle::describe.after(DiceViewSystems).before(BattleViewSystems),
             ),
         )
         .run();
@@ -115,6 +121,7 @@ struct Session {
     seed: u64,
     screen: Screen,
     country: Nationality,
+    deck_style: DeckStyle,
     revision: u64,
     recent: Vec<String>,
     study_selection: usize,
@@ -174,6 +181,10 @@ impl Session {
                 self.country = country;
                 true
             }
+            (Screen::Country, Action::Deck(style)) => {
+                self.deck_style = style;
+                true
+            }
             (Screen::Country, Action::Start) => {
                 self.recent.clear();
                 self.screen = Screen::Choose {
@@ -182,7 +193,9 @@ impl Session {
                 true
             }
             (Screen::Choose { country }, Action::Walk(index)) => {
-                match Run::new(self.data.clone(), &ROUTES[index], *country, self.seed) {
+                match Run::with_deck(
+                    self.data.clone(), &ROUTES[index], *country, self.seed, self.deck_style,
+                ) {
                     Ok(mut run) => {
                         run.advance();
                         self.recent = std::mem::take(&mut run.log);
@@ -268,6 +281,7 @@ impl Session {
 #[derive(Clone, Copy)]
 enum Action {
     Country(Nationality),
+    Deck(DeckStyle),
     Walk(usize),
     Start,
     Menu,
@@ -297,11 +311,12 @@ fn input(
     mut clicks: MessageReader<PointerPress>,
     keys: Res<ButtonInput<KeyCode>>,
     mut battle: MessageReader<BattleAction>,
-    mut dice: ResMut<DiceRoller>,
+    presentation: Res<Presentation>,
+    mut dice: ResMut<RouteRoll>,
     mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
 ) {
     // A skipped reader can replay a click from the closing frame on the next turn.
-    if options.block_input || playback.rehearsal.is_some() {
+    if presentation.busy() || options.block_input || playback.rehearsal.is_some() {
         clicks.clear();
         battle.clear();
         return;
@@ -328,6 +343,7 @@ fn input(
                 if let Ok(button) = country_buttons.get(entity) {
                     action = match button {
                         RunAction::Nationality(country) => Some(Action::Country(*country)),
+                        RunAction::Deck(style) => Some(Action::Deck(*style)),
                         RunAction::Start => Some(Action::Start),
                         _ => action,
                     };
@@ -353,11 +369,11 @@ fn input(
         action = match session.play().map(|run| &run.phase) {
             Some(Phase::Travel) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Rest),
             Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::Enter) => Some(Action::Pass),
-            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Roll),
+            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::KeyR) || keys.just_pressed(KeyCode::Space) => Some(Action::Roll),
             _ => None,
         };
     }
-    if let Some(action) = action.filter(|_| !journey.busy() && !playback.busy() && !dice.busy()) {
+    if let Some(action) = action.filter(|_| !journey.busy() && !playback.busy()) {
         let previous = session.revision;
         session.apply(action);
         if session.revision != previous {
@@ -371,13 +387,13 @@ fn input(
             if matches!(action, Action::Roll)
                 && let Some(Phase::Battle(battle)) = session.play().map(|run| &run.phase)
             {
-                dice.start(4, battle.fight.cards_left);
-            } else if !matches!(action, Action::Card(_))
-                || !session
-                    .play()
-                    .is_some_and(|run| matches!(run.phase, Phase::Battle(_)))
-            {
-                dice.stop();
+                let value = battle.fight.cards_left;
+                dice.0 = Some(ht_core::game::DiceRoll {
+                    sequence: session.revision,
+                    sides: 4,
+                    value,
+                    explanation: ht_core::message::msg("discourse-roll").arg("count", value),
+                });
             }
         }
     }
@@ -386,6 +402,161 @@ fn input(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn first_battle() -> Session {
+        let mut session = Session {
+            data: Arc::new(
+                GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+            ),
+            seed: 2,
+            screen: Screen::Country,
+            country: Nationality::Avelune,
+            deck_style: DeckStyle::Mixed,
+            revision: 1,
+            recent: Vec::new(),
+            study_selection: 0,
+        };
+        session.apply(Action::Start);
+        session.apply(Action::Walk(0));
+        session.apply(Action::Housing(true));
+        session
+    }
+
+    fn battle_app(session: Session) -> App {
+        use ht_battle_view::{BattleDialog, BattleImpact, BattleView, FeedbackTheme, ReducedMotion};
+        let mut app = App::new();
+        app.insert_resource(session)
+            .insert_resource(ui::RouteFonts { regular: default(), bold: default() })
+            .insert_resource(Time::<()>::default())
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<map::Journey>()
+            .init_resource::<Presentation>()
+            .init_resource::<RouteRoll>()
+            .init_resource::<crate::battle_options::BattleOptions>()
+            .init_resource::<crate::battle_feedback::BattlePlayback>()
+            .init_resource::<BattleDialog>()
+            .init_resource::<BattleView>()
+            .init_resource::<FeedbackTheme>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .add_message::<PointerPress>()
+            .add_message::<BattleAction>()
+            .add_message::<BattleImpact>()
+            .init_resource::<ReducedMotion>()
+            .add_plugins(DiceViewPlugin::default())
+            .add_systems(Update, (
+                present_dice.after(input).before(DiceViewSystems),
+                sync_dice.after(DiceViewSystems),
+                input,
+                battle::advance.after(input),
+                battle::describe.after(DiceViewSystems).after(battle::advance),
+                crate::battle_ending::confirm.before(input),
+                crate::battle_ending::show.after(battle::describe),
+            ));
+        app.world_mut().spawn(Window::default());
+        app
+    }
+
+    #[test]
+    fn route_verdict_keeps_the_stage_until_click_and_cannot_replay_the_last_card() {
+        use crate::battle_ending::Verdict;
+        use crate::battle_feedback::BattlePlayback;
+        use ht_battle_view::{BattleDialog, BattleView};
+        let mut session = first_battle();
+        let revision = session.revision;
+        let Screen::Play(run) = &mut session.screen else { unreachable!() };
+        let Phase::Battle(battle) = &mut run.phase else { unreachable!() };
+        battle.fight.resolve = 1;
+        battle.hand[0] = "ask_nicely".into();
+        let mut app = battle_app(session);
+        app.update();
+        let card = app.world_mut().spawn(ActionButton { action: Action::Card(0), revision }).id();
+        app.world_mut().write_message(crate::input::test_press(card));
+        app.update();
+        assert!(matches!(app.world().resource::<Session>().play().unwrap().phase, Phase::Travel));
+        assert!(app.world().resource::<BattlePlayback>().motion.busy());
+        assert!(app.world().resource::<BattlePlayback>().ending.is_none());
+
+        // The player has earned the couch, but the last hit still plays first.
+        for _ in 0..2 {
+            app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_secs(2));
+            app.update();
+            if app.world().resource::<BattlePlayback>().ending.is_some() {
+                break;
+            }
+        }
+        let ending = app.world().resource::<BattlePlayback>().ending.as_ref().unwrap();
+        assert_eq!(ending.winner(), Some(ht_battle::Side::Player));
+        assert!(app.world().resource::<BattleDialog>().0.is_none());
+        assert!(app.world().resource::<BattleView>().stage.is_some());
+        assert!(app.world_mut().query::<&Text>().iter(app.world()).any(|t| t.contains("couch")));
+        let panel = app.world_mut().query_filtered::<Entity, With<Verdict>>().single(app.world()).unwrap();
+        app.world_mut().write_message(crate::input::test_press(panel));
+        app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::ZERO);
+        app.update();
+        assert!(!app.world().resource::<BattlePlayback>().busy());
+        assert!(app.world().resource::<BattleView>().stage.is_none());
+        assert!(app.world().get_entity(panel).is_err());
+        let session = app.world().resource::<Session>();
+        assert_eq!(session.revision, revision + 1);
+        assert_eq!(session.play().unwrap().rest_place().name, "Bonnevoie couch");
+    }
+
+    #[test]
+    fn opening_roll_hides_the_budget_and_consumes_both_advance_keys() {
+        use ht_battle_view::BattleDialog;
+        let session = first_battle();
+        let revision = session.revision;
+        let mut app = battle_app(session);
+        let tick = |app: &mut App, key: Option<KeyCode>, seconds| {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            if let Some(key) = key {
+                keys.press(key);
+            }
+            app.world_mut().resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_secs(seconds));
+            app.update();
+            app.world().resource::<BattleDialog>().0.clone().unwrap()
+        };
+        app.world_mut()
+            .resource_mut::<crate::battle_options::BattleOptions>()
+            .timing.speed_percent = 50;
+        let open = tick(&mut app, None, 0);
+        assert!(open.controls[0].hint.as_ref().unwrap().contains("50%"));
+        let rolling = tick(&mut app, Some(KeyCode::Space), 0);
+        let value = app.world().resource::<RouteRoll>().0.as_ref().unwrap().value;
+        assert!(rolling.controls.is_empty());
+        assert_eq!(rolling.scene.unwrap().actions, 3);
+        assert_eq!(tick(&mut app, None, 1).scene.unwrap().budget, "3 actions");
+        assert!(!app.world().resource::<ht_dice_view::DiceRoller>().revealed());
+        let landed = tick(&mut app, Some(KeyCode::Enter), 0);
+        assert!(app.world().resource::<Presentation>().busy());
+        assert_eq!(landed.scene.unwrap().actions, value);
+        assert!(tick(&mut app, None, 4).controls.is_empty());
+        let closed = tick(&mut app, Some(KeyCode::Enter), 0);
+        assert!(!app.world().resource::<Presentation>().busy());
+        assert_eq!(closed.controls.len(), 1);
+        assert_eq!(app.world().resource::<Session>().revision, revision + 1);
+
+        // A later fight can roll again. With reduced motion, the first
+        // displayed frame already shows the result and waits for a click.
+        let mut next = first_battle();
+        next.revision = revision + 2;
+        app.insert_resource(next)
+            .insert_resource(ht_battle_view::ReducedMotion(true));
+        tick(&mut app, Some(KeyCode::KeyR), 0);
+        assert!(app.world().resource::<ht_dice_view::DiceRoller>().revealed());
+        let button = app.world_mut()
+            .query_filtered::<Entity, With<crate::dice_presentation::DiceAdvance>>()
+            .single(app.world())
+            .unwrap();
+        app.world_mut().write_message(crate::input::test_press(button));
+        tick(&mut app, None, 0);
+        assert!(!app.world().resource::<Presentation>().busy());
+        assert_eq!(app.world().resource::<Session>().revision, revision + 3);
+    }
 
     #[test]
     fn options_and_manual_replies_keep_route_controls_separate() {
@@ -397,20 +568,7 @@ mod tests {
             BattleDialog, BattleImpact, BattleView, FeedbackTheme, ReducedMotion,
         };
 
-        let mut session = Session {
-            data: Arc::new(
-                GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
-            ),
-            seed: 2,
-            screen: Screen::Country,
-            country: Nationality::Avelune,
-            revision: 1,
-            recent: Vec::new(),
-            study_selection: 0,
-        };
-        session.apply(Action::Start);
-        session.apply(Action::Walk(0));
-        session.apply(Action::Housing(true));
+        let session = first_battle();
         let Phase::Battle(battle) = &session.play().unwrap().phase else {
             panic!("expected the Bonnevoie couch negotiation");
         };
@@ -437,7 +595,9 @@ mod tests {
         .init_resource::<Time>()
         .init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<map::Journey>()
-        .init_resource::<DiceRoller>()
+        .init_resource::<Presentation>()
+        .init_resource::<RouteRoll>()
+        .init_resource::<ht_dice_view::DiceRoller>()
         .init_resource::<BattlePlayback>()
         .init_resource::<BattleDialog>()
         .init_resource::<BattleView>()
@@ -590,6 +750,7 @@ mod tests {
             seed: 42,
             screen: Screen::Play(Box::new(run)),
             country: Nationality::Avelune,
+            deck_style: DeckStyle::Mixed,
             revision: 1,
             recent: Vec::new(),
             study_selection: 0,
@@ -616,6 +777,28 @@ mod tests {
     }
 
     #[test]
+    fn deck_choice_carries_through_the_first_walk() {
+        let data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut session = Session {
+            data: Arc::new(data),
+            seed: 42,
+            screen: Screen::Country,
+            country: Nationality::Avelune,
+            deck_style: DeckStyle::Mixed,
+            revision: 1,
+            recent: Vec::new(),
+            study_selection: 0,
+        };
+        session.apply(Action::Deck(DeckStyle::Caffeine));
+        session.apply(Action::Start);
+        session.apply(Action::Walk(1));
+        let cards = session.play().unwrap().study_options();
+        assert!(cards.iter().any(|id| id == "energy_drink"));
+        assert!(!cards.iter().any(|id| id == "mothers_sacrifice"));
+    }
+
+    #[test]
     fn shared_first_stop_keeps_both_authored_continuations_available() {
         let data =
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
@@ -626,6 +809,7 @@ mod tests {
                 country: Nationality::Avelune,
             },
             country: Nationality::Avelune,
+            deck_style: DeckStyle::Mixed,
             revision: 1,
             recent: Vec::new(),
             study_selection: 0,

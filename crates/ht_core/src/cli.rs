@@ -7,6 +7,7 @@ use std::sync::Arc;
 pub const USAGE: &str = "\
 Usage: hostile_takeover [options]
   --seed N          replay a specific game
+  --course ID       liberal-arts, law, computer-science or social-work
   --data DIR        load game data from DIR (default: assets/data)
   --difficulty LEVEL easy (50), normal (100), hard (150) buildings
   --text            play in the terminal instead of the window
@@ -28,6 +29,7 @@ Developer options (window only):
 #[derive(Debug, Default)]
 pub struct Args {
     pub seed: Option<u64>,
+    pub deck_style: crate::game::DeckStyle,
     pub difficulty: Option<String>,
     pub show_run_chooser: bool,
     pub show_pile: Option<String>,
@@ -63,6 +65,9 @@ impl Args {
                 std::process::exit(2)
             };
             match arg.as_str() {
+                "--course" | "--deck" => {
+                    a.deck_style = value(&arg).parse().unwrap_or_else(|_| bad(&arg));
+                }
                 "--seed" => {
                     a.seed = Some(value("--seed").parse().unwrap_or_else(|_| bad("--seed")))
                 }

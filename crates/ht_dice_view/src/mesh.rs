@@ -112,6 +112,14 @@ fn hull(v: &[Vec3]) -> Vec<DieFace> {
                         .atan2(a.dot(right))
                         .total_cmp(&b.dot(up).atan2(b.dot(right)))
                 });
+                // A D4 rests on one of the triangle's edges. Point the top
+                // of each numeral at a corner so it can land upright.
+                let (right, up) = if v.len() == 4 {
+                    let up = (v[corners[0]] - centre).normalize();
+                    (up.cross(n), up)
+                } else {
+                    (right, up)
+                };
                 faces.push(DieFace {
                     number: 0,
                     normal: n,
@@ -371,7 +379,8 @@ mod tests {
                             .any(|face| (rotation * face.normal).dot(-Vec3::Y) > 0.999)
                     );
                     assert!((rotation * f.normal).dot(Vec3::Z) > 0.9);
-                    assert!((rotation * f.up).dot(Vec3::Y) > 0.4);
+                    assert!((rotation * f.up).dot(Vec3::Y) > 0.94);
+                    assert!((rotation * f.right).dot(Vec3::X) > 0.999);
                 } else {
                     assert!((rotation * f.normal).dot(Vec3::Y) > 0.999);
                     assert!((rotation * f.up).dot(-Vec3::Z) > 0.9);

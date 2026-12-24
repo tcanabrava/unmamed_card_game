@@ -114,9 +114,13 @@ discourse-shield = Shield +{ $power }
 discourse-chain = { $effect } · Next hit +{ $bonus } this turn
 discourse-bonus-shield = { $effect } · Shield +{ $shield }
 discourse-surcharge = { $effect } · Surcharge included
+discourse-first-hit = { $effect } · includes +{ $bonus } on first hit
 discourse-growth = Grit +{ $power } attack each future round
 discourse-search = Rush +{ $power } attack this turn
-discourse-roll = D4: you may play { $count } cards this turn
+discourse-roll = D4 · { $count ->
+    [one] 1 action this turn
+   *[other] { $count } actions this turn
+    }
 discourse-separate-cards = Play each card separately for one action.
 discourse-roll-first = No actions left. End your turn.
 discourse-enemy-plan = The opponent is preparing { $count } cards. Defend before ending your turn.
@@ -137,6 +141,7 @@ discourse-kind-cash = Cash in all shield plus
 discourse-impounded = Police return the first card next round.
 discourse-stolen = { $effect } · stole { $n } shield
 discourse-phase = { $effect } · viva begins with { $n } shield
+discourse-phase-appealed = { $effect } · Appeal denied the Viva shield
 discourse-hangover = { $effect } · attacker gains { $n } Weak
 discourse-silence = { $effect } · inflicts { $n } Weak
 twist-file = File
@@ -155,3 +160,12 @@ twist-recruit = Recruit
 twist-recruit-rule = Gain 1 ally (max 2) · 1 shield each round per ally
 twist-rally = Rally
 twist-rally-rule = +1 on the first hit per ally · keep allies
+
+deck-mixed-name = Liberal Arts
+deck-mixed-hint = Guard or Expose before attacking. Keep your options open.
+deck-paperwork-name = Law
+deck-paperwork-hint = File up to 3 documents. Appeal spends them for +2 damage each.
+deck-caffeine-name = Computer Science
+deck-caffeine-hint = Espresso boosts both hits of a Double. Recover clears the debt.
+deck-union-name = Social Work
+deck-union-hint = Recruit up to 2 classmates. Each adds 1 to Rally and 1 shield per round.

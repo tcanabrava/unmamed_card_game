@@ -18,6 +18,8 @@ struct GameSnapshot {
     dice_roll: Option<DiceRoll>,
     #[serde(default)]
     nationality: Option<Nationality>,
+    #[serde(default)]
+    deck_style: DeckStyle,
     #[serde(default = "completed_story")]
     story_page: u8,
     #[serde(default)]
@@ -73,6 +75,7 @@ impl Game {
                 travel_mode: game.travel_mode,
                 dice_roll: game.dice_roll,
                 nationality: game.nationality,
+                deck_style: game.deck_style,
                 story_page: game.story_page,
                 story_seen: game.story_seen,
                 rng: game.rng,
@@ -126,6 +129,7 @@ impl GameSave {
             dice_roll: state.dice_roll,
             battle_feedback: Vec::new(),
             nationality: state.nationality,
+            deck_style: state.deck_style,
             story_page: state.story_page,
             story_seen: state.story_seen,
             rng: state.rng,
@@ -272,6 +276,8 @@ impl GameSnapshot {
                             || !(0..=2).contains(&s.allies)
                             || !(0..=4).contains(&s.debt)
                             || s.actions_used > 4
+                            || s.attack_cards > s.actions_used
+                            || (s.last_was_recover && s.actions_used == 0)
                             || s.reply_bonus != 0
                             || [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
                                 .iter()
@@ -430,6 +436,39 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn save_keeps_repeat_offences_and_accepts_the_old_attack_flag() {
+        let data = data();
+        let mut game = Game::new(data.clone(), 1867);
+        game.start_encounter("police", Context::Arrival, Source::Action(vec![]));
+        let Phase::Encounter(enc) = &mut game.phase else {
+            unreachable!()
+        };
+        let attack = ht_battle::Card::new(ht_battle::CardKind::DoubleStrike, 1);
+        for _ in 0..2 {
+            enc.play(ht_battle::Side::Player, attack).unwrap();
+        }
+        let saved = serde_json::to_string(&game.snapshot().unwrap()).unwrap();
+        let restore = |json: &str| {
+            serde_json::from_str::<GameSave>(json)
+                .unwrap()
+                .restore(data.clone())
+        };
+        let Phase::Encounter(enc) = restore(&saved).unwrap().phase else {
+            unreachable!()
+        };
+        assert_eq!(enc.first_hit_bonus(), 2);
+        let old = saved
+            .replace("\"attack_cards\":2", "\"attacked\":true")
+            .replace(",\"last_was_recover\":false", "");
+        let Phase::Encounter(enc) = restore(&old).unwrap().phase else {
+            unreachable!()
+        };
+        assert_eq!(enc.player_state.attack_cards, 1);
+        assert_eq!(enc.first_hit_bonus(), 0);
+        assert!(restore(&saved.replace("\"attack_cards\":2", "\"attack_cards\":3")).is_err());
+    }
+
     #[test]
     fn battle_restore_rejects_impossible_budgets_plans_and_card_copies() {
         let data = data();

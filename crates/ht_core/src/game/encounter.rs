@@ -5,13 +5,22 @@ use ht_battle::{Side, Standing};
 impl Game {
     /// Start a reproducible fight with the normal starting deck and enemy AI.
     pub fn practice_battle(data: Arc<GameData>, seed: u64, enemy: &str) -> Result<Self, String> {
+        Self::practice_with_deck(data, seed, enemy, DeckStyle::Mixed)
+    }
+
+    pub fn practice_with_deck(
+        data: Arc<GameData>,
+        seed: u64,
+        enemy: &str,
+        style: DeckStyle,
+    ) -> Result<Self, String> {
         if !data.enemies.contains_key(enemy) {
             return Err(format!(
                 "Unknown opponent '{enemy}'. Choose from {}",
                 data.enemies.keys().cloned().collect::<Vec<_>>().join(", ")
             ));
         }
-        let mut game = Self::new(data, seed);
+        let mut game = Self::new_with_deck(data, seed, None, style)?;
         game.start_encounter(enemy, Context::Practice, Source::Action(Vec::new()));
         Ok(game)
     }

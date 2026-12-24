@@ -8,6 +8,7 @@ pub(crate) fn departing_cards(
     state: &UiState,
     poses: &CardPoses,
     size: Vec2,
+    played: Option<(&str, &ht_battle::Modifiers)>,
 ) {
     let keys: std::collections::BTreeSet<_> = state
         .game
@@ -73,14 +74,10 @@ pub(crate) fn departing_cards(
             .with_children(|c| {
                 if let Some(enc) = battle {
                     let card = &state.data.cards[id];
-                    combat_face(
-                        c,
-                        fonts,
-                        card,
-                        card.battle,
-                        Some((&enc.player_state, width)),
-                        |_| {},
-                    );
+                    let mods = played
+                        .filter(|(played_id, _)| *played_id == id)
+                        .map_or(&enc.player_state, |(_, before)| before);
+                    combat_face(c, fonts, card, card.battle, Some((mods, width)), |_| {});
                 } else {
                     card_face(c, fonts, state, id)
                 }

@@ -10,6 +10,7 @@
 mod battle_view;
 mod battle_actions;
 mod battle_feedback;
+mod battle_ending;
 mod battle_health;
 mod battle_combo;
 mod battle_rehearsal;
@@ -109,7 +110,7 @@ mod prelude {
     pub(crate) use bevy::picking::prelude::{PointerButton, PointerOut, PointerOver, PointerPress};
     pub(crate) use bevy::prelude::*;
     pub(crate) use ht_core::data::{CardKind, Effect, GameData};
-    pub(crate) use ht_core::game::{Game, Phase};
+    pub(crate) use ht_core::game::{DeckStyle, Game, Phase};
     pub(crate) use std::collections::{BTreeSet, VecDeque};
     pub(crate) use std::sync::Arc;
 }
@@ -149,6 +150,7 @@ pub(crate) const FAN_RADIUS: f32 = 1500.0;
 /// Developer options, mainly for automated screenshots.
 #[derive(Default)]
 pub struct GuiOptions {
+    pub deck_style: DeckStyle,
     /// Save a screenshot of the window to this file, then quit.
     pub screenshot: Option<String>,
     /// Let the bot make this many moves before showing the game.
@@ -174,7 +176,9 @@ pub struct GuiOptions {
 }
 
 pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
-    let mut game = Game::new_campaign(data.clone(), seed, ht_core::game::Nationality::Avelune)
+    let mut game = Game::new_with_deck(
+        data.clone(), seed, Some(ht_core::game::Nationality::Avelune), options.deck_style,
+    )
         .unwrap_or_else(|_| Game::new(data.clone(), seed));
     if options.bot_steps > 0 || options.screenshot.is_some() {
         game.story_page = 3;
@@ -322,11 +326,13 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         Update,
         (rebuild_ui, rebuild_encounter_overlay)
             .chain()
+            .after(battle_feedback::capture)
+            .run_if(battle_ending::map_visible)
             .in_set(UiStage::Panels),
     )
     .add_systems(
         Update,
-        (update_campaign_progress, render_story, render_run_chooser)
+        (update_campaign_progress, render_story.run_if(battle_ending::map_visible), render_run_chooser)
             .chain()
             .in_set(UiStage::Dialogs),
     );

@@ -10,6 +10,9 @@ use bevy::{
 use ht_battle::{CardKind::*, Side};
 use ht_battle_view::{BattleView, ReducedMotion};
 
+mod combos;
+mod verdict;
+
 #[derive(Component)]
 pub(crate) struct Overlay;
 
@@ -227,33 +230,16 @@ impl Canvas<'_> {
                     -18. - (104. - 22. * k.abs()) * flight.sqrt(),
                     (k * 53. - 35.) * flight + 89. * flight * flight,
                 );
-            if flight > 0.82 && !matches!(kind, Enemy(_)) {
+            if flight > 0.82 && matches!(kind, Tax | Paperwork | Coffee) {
                 let r = ((1. - flight) * 28.).ceil() as i32;
                 self.rect(p - Vec2::X * r as f32, 2 * r, 1, ink);
                 self.rect(p - Vec2::Y * r as f32, 1, 2 * r, PAPER);
                 continue;
             }
             match kind {
-                // Enemy throws already carry a unique prop. Frame the hit in scarlet.
-                Enemy(_) => return,
                 Tax => self.coin(p),
                 Paperwork => self.receipt(p, RED),
-                Appeal => {
-                    // A tabbed file, distinct from the Weak stamp.
-                    self.rect(p - Vec2::new(12., 10.), 11, 6, OUTLINE);
-                    self.rect(p - Vec2::new(12., 7.), 25, 17, OUTLINE);
-                    self.rect(p - Vec2::new(10., 8.), 7, 4, PINK);
-                    self.rect(p - Vec2::new(9., 5.), 19, 8, PAPER);
-                    self.rect(p - Vec2::new(10., 2.), 21, 10, PINK);
-                    self.rect(p - Vec2::new(7., 0.), 8, 2, OUTLINE);
-                }
-                Rally => {
-                    self.rect(p + Vec2::new(-1., 5.), 3, 10, OUTLINE);
-                    self.rect(p - Vec2::new(12., 8.), 25, 16, OUTLINE);
-                    self.rect(p - Vec2::new(10., 6.), 21, 12, GREEN);
-                    self.rect(p - Vec2::new(1., 5.), 3, 6, OUTLINE);
-                    self.rect(p + Vec2::new(-1., 2.), 3, 2, OUTLINE);
-                }
+                Enemy(_) | Appeal | Rally => return,
                 Coffee => {
                     // A split coffee bean tumbling back from the splash.
                     let axis = Vec2::from_angle(flight * 8. + k);
@@ -477,7 +463,7 @@ impl Canvas<'_> {
         }
     }
 
-    fn action(&mut self, clip: &Clip, points: [Vec2; 2], art: &str) {
+    fn action(&mut self, clip: &Clip, points: [Vec2; 2], art: &str, ground: f32) {
         let play = &clip.play;
         let actor = usize::from(play.side == Side::Enemy);
         let source = points[actor];
@@ -490,31 +476,20 @@ impl Canvas<'_> {
         let kind = play.card.kind;
         let t = clip.elapsed;
         let finisher = clip.finisher();
-        // Stolen shield travels against the attack. Spent files and allies
-        // travel with it, one receipt or rally flare per stored resource.
+        // Stolen shield travels against the attack.
         let progress = (t / CONTACT).clamp(0., 1.);
         if t < CONTACT && play.result.stolen > 0 {
             let at = target.lerp(source, progress)
                 + Vec2::Y * (24. * (progress * std::f32::consts::PI).sin());
             self.receipt(at, BLUE);
         }
-        if t < CONTACT && play.result.bonus_damage > 0 {
-            let at = source.lerp(target, progress);
-            let arc = (progress * std::f32::consts::PI).sin();
-            match play.card.twist {
-                ht_battle::Twist::Appeal => {
-                    for i in 0..mods.files {
-                        self.receipt(at - Vec2::Y * (54. + 13. * i as f32) * arc, GOLD);
-                    }
-                }
-                ht_battle::Twist::Rally => {
-                    for i in 0..mods.allies {
-                        self.ring(at + Vec2::Y * (20. + 16. * i as f32) * arc, 6., GREEN);
-                    }
-                }
-                _ => {}
-            }
-        }
+        let appeal = actor == 0
+            && play.card.twist == ht_battle::Twist::Appeal
+            && play.result.bonus_damage > 0;
+        let rally = actor == 0
+            && play.card.twist == ht_battle::Twist::Rally
+            && play.result.bonus_damage > 0;
+        let caffeine = actor == 0 && mods.caffeinated && kind.is_attack();
         // A perk spark follows the extra shield or next-hit pip at contact.
         if play.result.triggered != ht_battle::Passive::None {
             let origin = points[1];
@@ -580,6 +555,12 @@ impl Canvas<'_> {
                     && clip.first_damage_index() == Some(i)
                 {
                     self.finisher(to, clock - CONTACT, combo);
+                    if combo == Finisher::Appeal {
+                        self.avalanche(to, ground, mods.files, clock - CONTACT);
+                    }
+                }
+                if caffeine && hit.is_some_and(|h| h.damage > 0) {
+                    self.splash(to, clock - CONTACT, i == 1);
                 }
                 self.burst(to, age, if block { BLUE } else { ink });
                 if kind == Expose && age < 0.65 {
@@ -591,19 +572,36 @@ impl Canvas<'_> {
                 continue;
             }
             let progress = (clock - delay) / (CONTACT - delay);
-            let arc = if i == 0 { -33. } else { 18. };
+            // Combo props need room above the projectile for steam and waves.
+            // Send them below the caption, with the second hit on a lower arc.
+            let arc = if appeal || rally || caffeine {
+                if i == 0 { 10. } else { 33. }
+            } else if i == 0 {
+                -33.
+            } else {
+                18.
+            };
             let p = source.lerp(to, progress)
                 + Vec2::Y * (arc * (std::f32::consts::PI * progress).sin());
             let trail = if mods.temporary > 0 { GOLD } else { ink };
-            for j in 0..3 {
-                self.rect(
-                    p + Vec2::new(if dir > 0. { -30. } else { 9. }, (j - 1) as f32 * 5.),
-                    18 - j * 3,
-                    2,
-                    trail,
-                );
+            if caffeine {
+                self.caffeine_trail(source, to, arc, progress);
+            } else {
+                for j in 0..3 {
+                    self.rect(
+                        p + Vec2::new(if dir > 0. { -30. } else { 9. }, (j - 1) as f32 * 5.),
+                        18 - j * 3,
+                        2,
+                        trail,
+                    );
+                }
             }
             if i == 0 {
+                if appeal {
+                    self.appeal(source, to, progress, mods.files);
+                } else if rally {
+                    self.rally(p, mods.allies, progress);
+                }
                 for j in 0..mods.combo.min(6) {
                     self.rect(
                         p + Vec2::new(-dir * (18. + j as f32 * 6.), -10.),
@@ -615,7 +613,9 @@ impl Canvas<'_> {
             }
             match kind {
                 CashIn => self.coin(p),
-                DoubleStrike if finisher == Some(Finisher::Coffee) => self.espresso(p, clock),
+                DoubleStrike if caffeine || finisher == Some(Finisher::Coffee) => {
+                    self.espresso(p, clock)
+                }
                 DoubleStrike => self.receipt(p, ink),
                 Expose => self.stamp(p, 9.),
                 _ => self.strike(p, if actor == 0 { "" } else { art }),
@@ -639,11 +639,12 @@ pub(crate) fn draw(
     let active = motion.active();
     let frame = active.map(Clip::frame);
     let active = active.filter(|clip| clip.reply.is_none());
-    let Some((stage, fight)) = view
+    let fight = frame.as_ref().or(motion.opening.as_ref());
+    let Some(stage) = view
         .stage
         .as_ref()
         .filter(|s| s.size.x > 0. && s.size.y > 0. && !s.opponent.ends_with("jury.png"))
-        .zip(frame.as_ref().or(motion.opening.as_ref()))
+        .filter(|_| fight.is_some() || playback.ending.is_some())
     else {
         for (entity, _, _) in &plane {
             commands.entity(entity).despawn();
@@ -699,6 +700,11 @@ pub(crate) fn draw(
     };
     pixels.fill(0);
     let mut canvas = Canvas(pixels);
+    if let Some(ending) = &playback.ending {
+        canvas.verdict(stage, scale, ending, reduced.0);
+        return;
+    }
+    let Some(fight) = fight else { return };
     if health.active() {
         canvas.vignette(health.pulse);
     }
@@ -735,6 +741,14 @@ pub(crate) fn draw(
                 [255, 209, 111, (185. * beat) as u8],
             );
         }
+    }
+    let ground = (stage.size.y - stage.ground_offset()) * scale;
+    if fight.standing() == ht_battle::Standing::Continues {
+        canvas.classmates(
+            fight.player_state.allies,
+            ground,
+            active.filter(|_| !reduced.0),
+        );
     }
     for (i, m) in [&fight.player_state, &fight.enemy_state]
         .into_iter()
@@ -814,6 +828,6 @@ pub(crate) fn draw(
     if !reduced.0
         && let Some(clip) = active
     {
-        canvas.action(clip, points, &stage.opponent);
+        canvas.action(clip, points, &stage.opponent, ground);
     }
 }

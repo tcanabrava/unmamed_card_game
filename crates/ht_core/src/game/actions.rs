@@ -115,9 +115,7 @@ impl Game {
 
     pub fn travel(&mut self, node: &str) -> ActionResult {
         if !self.destinations().iter().any(|(n, _)| n == node) {
-            return Err(
-                message("core-actions-error-you-can-t-reach-from-here").arg("node", node)
-            );
+            return Err(message("core-actions-error-you-can-t-reach-from-here").arg("node", node));
         }
         self.previous = std::mem::replace(&mut self.position, node.to_string());
         self.arrive();
@@ -189,7 +187,7 @@ impl Game {
             NodeOptionKind::Exit => {
                 let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
                 self.rng.shuffle(&mut pool);
-                pool.truncate(self.data.config.draft_choices);
+                let pool = self.deck_style.draft(&self.data, pool);
                 self.say(message(
                     "core-actions-chapter-cleared-choose-a-card-to-take-with-you",
                 ));

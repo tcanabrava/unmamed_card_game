@@ -7,6 +7,9 @@ fn main() {
         .nth(1)
         .map_or(100, |s| s.parse::<u64>().expect("number of deals"));
     assert!(count > 0);
+    let style = std::env::args()
+        .nth(2)
+        .map_or_else(Default::default, |s| s.parse().expect("bachelor course"));
     let data = Arc::new(
         GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
     );
@@ -16,7 +19,7 @@ fn main() {
         let mut rounds = 0;
         for seed in 0..count {
             let mut rng = Rng::new(seed);
-            let mut game = Game::practice_battle(data.clone(), seed, id).unwrap();
+            let mut game = Game::practice_with_deck(data.clone(), seed, id, style).unwrap();
             let mut turn = 0;
             while let Phase::Encounter(enc) = &game.phase {
                 turn = enc.round;

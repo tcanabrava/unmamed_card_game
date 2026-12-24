@@ -83,6 +83,14 @@ pub fn battle_effect(kind: ht_battle::CardKind, result: &ht_battle::Resolution) 
     if result.triggered == ht_battle::Passive::Surcharge {
         effect = msg("discourse-surcharge").arg("effect", effect);
     }
+    if result.reply_bonus > 0 {
+        effect = msg("discourse-first-hit")
+            .arg("effect", effect)
+            .arg("bonus", result.reply_bonus);
+    }
+    if result.triggered == ht_battle::Passive::Review && result.phase_shield == 0 {
+        effect = msg("discourse-phase-appealed").arg("effect", effect);
+    }
     for (key, n) in [
         ("discourse-stolen", result.stolen),
         ("discourse-phase", result.phase_shield),
@@ -131,6 +139,38 @@ pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
         Passive::Overtime => "battle-passive-overtime",
         Passive::Surcharge => "battle-passive-surcharge",
     }))
+}
+
+/// One line under the opponent's name. Only advertise a first-hit penalty
+/// when the committed reply actually contains an attack.
+pub fn battle_tactic(fight: &ht_battle::Fight, attacks: bool) -> Option<Message> {
+    use ht_battle::Passive::*;
+    let player = &fight.player_state;
+    let bonus = fight.first_hit_bonus();
+    let line = match fight.passive {
+        Tenure if attacks && fight.required_attacks() > 0 => {
+            let required = fight.required_attacks();
+            if bonus == 0 {
+                msg("battle-tenure-met")
+            } else {
+                msg("battle-tenure-due")
+                    .arg("played", player.attack_cards)
+                    .arg("need", required)
+            }
+        }
+        Impound if attacks && bonus > 0 => msg("battle-second-offence"),
+        Deposit if attacks && fight.rent_increase() > 0 => msg(if bonus > 0 {
+            "battle-rent-due"
+        } else {
+            "battle-rent-disputed"
+        }),
+        BrokenPromise if attacks && bonus > 0 => msg("battle-promise-due"),
+        Overtime if player.actions_used >= 3 && player.last_was_recover => {
+            msg("battle-clocked-out")
+        }
+        _ => return battle_passive(fight.passive),
+    };
+    Some(line.arg("bonus", bonus))
 }
 
 pub fn msg(id: impl Into<String>) -> Message {

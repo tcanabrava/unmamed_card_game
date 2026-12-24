@@ -22,12 +22,19 @@ fn main() {
     let mut assets = None;
     let mut enemy = None;
     let mut hand = None;
+    let mut deck = None;
     let mut seed = None;
     let mut screenshot = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--check" => check = true,
+            "--course" | "--deck" => {
+                let id = args
+                    .next()
+                    .unwrap_or_else(|| usage_error("Specify a bachelor course"));
+                deck = Some(id.parse().unwrap_or_else(|e: String| usage_error(&e)));
+            }
             "--hand" => {
                 hand = Some(
                     args.next()
@@ -61,7 +68,7 @@ fn main() {
             }
             "--help" | "-h" => {
                 println!(
-                    "mock_battle [--assets DIR] [--check] [--enemy ID] [--seed N] [--hand ID,ID,ID,ID,ID] [--screenshot FILE]\nLeft/Right: switch opponents, N: new deal, Backspace: replay, R: reload data, Escape: quit\n\nStoryboard mode: mock_battle [--check] [--assets DIR] FILE.json\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
+                    "mock_battle [--assets DIR] [--check] [--enemy ID] [--course liberal-arts|law|computer-science|social-work] [--seed N] [--hand ID,ID,ID,ID,ID] [--screenshot FILE]\nLeft/Right: switch opponents, D: switch courses, N: new deal, Backspace: replay, R: reload data, Escape: quit\n\nStoryboard mode: mock_battle [--check] [--assets DIR] FILE.json\nR: reload JSON, retaining the last valid mock on error\nBackspace: reset; Escape: quit"
                 );
                 return;
             }
@@ -80,6 +87,7 @@ fn main() {
             enemy.unwrap_or_else(|| "bad_professor".into()),
             seed.unwrap_or(1867),
             hand,
+            deck.unwrap_or_default(),
             check,
             screenshot,
         ) {
@@ -88,8 +96,11 @@ fn main() {
         }
         return;
     };
-    if hand.is_some() || enemy.is_some() || seed.is_some() || screenshot.is_some() {
-        usage_error("--hand, --enemy, --seed and --screenshot are for playable battles only");
+    if deck.is_some() || hand.is_some() || enemy.is_some() || seed.is_some() || screenshot.is_some()
+    {
+        usage_error(
+            "--course, --hand, --enemy, --seed and --screenshot are for playable battles only",
+        );
     }
     let scenario = match MockScenario::load(&path) {
         Ok(scenario) => scenario,

@@ -1,8 +1,9 @@
 # Four arrivals
 
 The GUI opens with New Game, Credits and Quit on black. New Game shows country
-names and fictional flags; only the selected country has a description. Start
-begins the three-page arrival dialogue; Back returns to the opening menu.
+names and fictional flags. Only the selected country has a description.
+Choose a [bachelor course](CARDS.md#bachelor-courses) below the flags. Start
+begins the three-page arrival dialogue. Back returns to the opening menu.
 Difficulty is hidden until the first graduation, then uses an easy/normal/hard
 dropdown without resource or map-size explanations. All four selectable countries and nationalities are **fictional**.
 They are not proxies for particular real countries or populations.

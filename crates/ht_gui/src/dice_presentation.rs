@@ -1,5 +1,30 @@
 //! Roll dialog and presentation clock for DicePlugin.
 use crate::prelude::*;
+use ht_core::game::DiceRoll;
+
+mod opening;
+
+#[derive(Resource, Default)]
+pub(crate) struct RouteRoll(pub Option<DiceRoll>);
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct RollContext<'w> {
+    state: Option<Res<'w, UiState>>,
+    route: Option<Res<'w, RouteRoll>>,
+    options: Option<Res<'w, crate::battle_options::BattleOptions>>,
+    reduced: Option<Res<'w, ht_battle_view::ReducedMotion>>,
+}
+
+impl RollContext<'_> {
+    fn current(&self) -> Option<(u64, &DiceRoll)> {
+        if let Some(state) = &self.state {
+            Some((state.game.seed, state.game.dice_roll.as_ref()?))
+        } else {
+            Some((0, self.route.as_ref()?.0.as_ref()?))
+        }
+    }
+}
+
 #[derive(Resource, Default)]
 pub(crate) struct Presentation {
     observed: Option<(u64, u64)>,
@@ -31,7 +56,10 @@ impl Presentation {
 #[derive(Component)]
 pub(crate) struct DiceRoot;
 #[derive(Component)]
-pub(crate) struct DiceExplanation;
+pub(crate) enum DicePhase {
+    Rolling,
+    Result,
+}
 #[derive(Component)]
 pub(crate) struct DiceAdvance;
 #[derive(Component)]
@@ -43,18 +71,16 @@ pub(crate) fn present_dice(
     mut commands: Commands,
     keys: Res<ButtonInput<KeyCode>>,
     mut presses: MessageReader<PointerPress>,
-    state: Res<UiState>,
+    context: RollContext,
     fonts: Option<Res<Fonts>>,
     mut presentation: ResMut<Presentation>,
     mut roller: ResMut<DiceRoller>,
     scene: Option<Res<DiceScene>>,
     roots: Query<Entity, With<DiceRoot>>,
-    mut explanations: Query<&mut Visibility, With<DiceExplanation>>,
     buttons: Query<(), With<DiceAdvance>>,
     windows: Query<&Window>,
     time: Res<Time>,
     mut flights: Query<(&mut DiceFlyIn, &mut UiTransform)>,
-    mut prompts: Query<&mut TranslatedText, With<DiceAdvanceLabel>>,
 ) {
     for (mut flight, mut transform) in &mut flights {
         flight.0 *= (-14. * time.delta_secs()).exp();
@@ -67,7 +93,7 @@ pub(crate) fn present_dice(
     let (Some(fonts), Some(scene)) = (fonts, scene) else {
         return;
     };
-    let Some(roll) = &state.game.dice_roll else {
+    let Some((seed, roll)) = context.current() else {
         for e in &roots {
             commands.entity(e).despawn();
         }
@@ -76,7 +102,7 @@ pub(crate) fn present_dice(
         presentation.observed = None;
         return;
     };
-    let key = (state.game.seed, roll.sequence);
+    let key = (seed, roll.sequence);
     let just_started = presentation.observed != Some(key);
     if just_started {
         // Loaded results are already observed; only a new rules event rolls here.
@@ -85,6 +111,12 @@ pub(crate) fn present_dice(
         presentation.awaiting_command = roll.sides == 20;
         if presentation.awaiting_command {
             roller.show_preview(roll.sides, 1);
+        } else if roll.sides == 4 {
+            roller.start_at_speed(
+                4,
+                roll.value,
+                context.options.as_ref().map_or(1., |o| o.timing.rate()),
+            );
         } else {
             roller.start(roll.sides, roll.value);
         }
@@ -108,10 +140,18 @@ pub(crate) fn present_dice(
                     0.015,
                     0.02,
                     0.03,
-                    if roll.sides != 6 { 0.08 } else { 0.82 },
+                    match roll.sides {
+                        4 => 0.49,
+                        6 => 0.82,
+                        _ => 0.08,
+                    },
                 )),
             ))
             .with_children(|root| {
+                if roll.sides == 4 {
+                    opening::panel(root, &fonts, &scene, roll.value);
+                    return;
+                }
                 root.spawn((
                     Node {
                         width: Val::Px(540.),
@@ -134,8 +174,6 @@ pub(crate) fn present_dice(
                         &fonts,
                         if roll.sides == 6 {
                             msg("ui-movement-d6")
-                        } else if roll.sides == 4 {
-                            msg("battle-d4-title")
                         } else {
                             msg("ui-make-your-case-d20")
                         },
@@ -166,7 +204,7 @@ pub(crate) fn present_dice(
                         Pickable::IGNORE,
                     ));
                     panel.spawn((
-                        DiceExplanation,
+                        DicePhase::Result,
                         Visibility::Hidden,
                         text(&fonts, roll.explanation.clone(), 18., TEXT),
                     ));
@@ -208,21 +246,46 @@ pub(crate) fn present_dice(
             }
             return;
         }
-        if !presentation.awaiting_command {
+        if roll.sides == 4 {
+            roller.reveal();
+        } else if !presentation.awaiting_command {
             roller.skip();
         }
     }
+    if roll.sides == 4 && context.reduced.as_ref().is_some_and(|r| r.0) {
+        roller.reveal();
+    }
+}
+
+// Switch the caption, button and action diamonds on the exact frame that
+// the dice camera highlights the face, including a reduced-motion roll.
+pub(crate) fn sync_dice(
+    context: RollContext,
+    presentation: Res<Presentation>,
+    roller: Res<DiceRoller>,
+    mut phases: Query<(&DicePhase, &mut Visibility)>,
+    mut prompts: Query<&mut TranslatedText, With<DiceAdvanceLabel>>,
+) {
+    if !presentation.busy() {
+        return;
+    }
+    let Some((_, roll)) = context.current() else {
+        return;
+    };
     for mut prompt in &mut prompts {
         prompt.0 = msg(if presentation.awaiting_command {
             "ux-dice-roll-command"
         } else if roller.revealed() || !roller.busy() {
             "ux-dice-continue"
+        } else if roll.sides == 4 {
+            "battle-d4-reveal"
         } else {
             "ux-dice-reveal"
         });
     }
-    for mut visible in &mut explanations {
-        *visible = if !presentation.awaiting_command && (roller.revealed() || !roller.busy()) {
+    let landed = !presentation.awaiting_command && (roller.revealed() || !roller.busy());
+    for (phase, mut visible) in &mut phases {
+        *visible = if matches!(phase, DicePhase::Result) == landed {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -269,7 +332,8 @@ mod tests {
             .init_resource::<Assets<StandardMaterial>>()
             .add_message::<PointerPress>()
             .add_plugins(ht_dice_view::DiceViewPlugin::default())
-            .add_systems(Update, present_dice.before(ht_dice_view::DiceViewSystems));
+            .add_systems(Update, present_dice.before(ht_dice_view::DiceViewSystems))
+            .add_systems(Update, sync_dice.after(ht_dice_view::DiceViewSystems));
         app.update();
         assert!(!app.world().resource::<Presentation>().busy());
         assert_eq!(

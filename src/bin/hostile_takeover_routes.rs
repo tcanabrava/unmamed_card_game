@@ -6,9 +6,10 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 fn main() -> ExitCode {
-    let usage = "Usage: hostile_takeover_routes [--seed NUMBER] [--text]";
+    let usage = "Usage: hostile_takeover_routes [--seed NUMBER] [--course liberal-arts|law|computer-science|social-work] [--text]";
     let mut args = std::env::args().skip(1);
     let mut seed = None;
+    let mut style = ht_core::game::DeckStyle::Mixed;
     let mut text = !cfg!(feature = "gui");
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -17,6 +18,13 @@ fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--text" => text = true,
+            "--course" | "--deck" => {
+                let Some(deck) = args.next().and_then(|id| id.parse().ok()) else {
+                    eprintln!("{usage}");
+                    return ExitCode::FAILURE;
+                };
+                style = deck;
+            }
             "--seed" => {
                 seed = args.next().and_then(|value| value.parse::<u64>().ok());
                 if seed.is_none() {
@@ -44,7 +52,7 @@ fn main() -> ExitCode {
     };
     #[cfg(feature = "gui")]
     if !text {
-        return match ht_gui::run_routes(data, seed, &assets) {
+        return match ht_gui::run_routes(data, seed, &assets, style) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("{error}");
@@ -53,7 +61,7 @@ fn main() -> ExitCode {
         };
     }
     let _ = text;
-    match ht_routes::play(data, seed) {
+    match ht_routes::play(data, seed, style) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => {

@@ -8,5 +8,10 @@ fn main() {
     let args = Args::parse();
     let assets = find_assets(Path::new(env!("CARGO_MANIFEST_DIR")));
     let data = args.load_data(&assets);
-    ht_text::run(data, args.seed.unwrap_or_else(time_seed), args.auto);
+    ht_text::run(
+        data,
+        args.seed.unwrap_or_else(time_seed),
+        args.auto,
+        args.deck_style,
+    );
 }

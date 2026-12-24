@@ -9,7 +9,7 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::sync::Arc;
 
 /// Plays one route in the terminal. EOF or Q exits from any prompt.
-pub fn play(data: Arc<GameData>, seed: u64) -> io::Result<()> {
+pub fn play(data: Arc<GameData>, seed: u64, style: ht_core::game::DeckStyle) -> io::Result<()> {
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     let mouse = input.is_terminal()
@@ -47,7 +47,13 @@ pub fn play(data: Arc<GameData>, seed: u64) -> io::Result<()> {
     let Some(route) = terminal.select("Route", &ROUTES)? else {
         return Ok(());
     };
-    let mut run = Run::new(data, route, *country, seed).map_err(io::Error::other)?;
+    let mut run = Run::with_deck(data, route, *country, seed, style).map_err(io::Error::other)?;
+    writeln!(
+        terminal.output,
+        "{} · {}",
+        style.name().english(),
+        style.hint().english()
+    )?;
     writeln!(
         terminal.output,
         "\n{} · {}\nEach advance or rest spends one turn. Battle rounds happen within that turn.",
@@ -308,7 +314,13 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
             m.debt,
             fight.locked_slots()
         )?;
-        if let Some(perk) = ht_core::message::battle_passive(fight.passive) {
+        if let Some(perk) = ht_core::message::battle_tactic(
+            fight,
+            battle
+                .intents
+                .iter()
+                .any(|id| run.data.enemy_cards[id].battle.kind.is_attack()),
+        ) {
             writeln!(self.output, "{}", perk.english())?;
         }
         {
@@ -347,7 +359,8 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         let prompt = if battle.fight.opening_locked {
             "Card number / [Enter] End turn"
         } else {
-            "Play a card or [r] replace 3 actions with D4 (1–4) / [Enter] End turn"
+            writeln!(self.output, "{}", ht_core::message::msg("battle-d4-odds").english())?;
+            "Card number / [r] Risk D4 (1–4) / [Enter] End turn"
         };
         let Some(choice) = self.prompt(prompt)? else {
             return Ok(false);

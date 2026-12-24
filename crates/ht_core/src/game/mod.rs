@@ -9,6 +9,8 @@
 mod actions;
 mod campaign;
 pub use campaign::*;
+mod deck_style;
+pub use deck_style::DeckStyle;
 mod effects;
 mod encounter;
 mod exam;
@@ -35,6 +37,7 @@ pub struct Game {
     pub travel_mode: TravelMode,
     pub dice_roll: Option<DiceRoll>,
     battle_feedback: Vec<BattleExchange>,
+    pub deck_style: DeckStyle,
     pub nationality: Option<Nationality>,
     /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
     pub story_page: u8,
@@ -72,26 +75,37 @@ impl Game {
     }
 
     pub fn new(data: Arc<GameData>, seed: u64) -> Self {
-        Self::new_run(data, seed, None)
+        let deck = data.config.starting_deck.clone();
+        Self::new_run(data, seed, None, DeckStyle::Mixed, deck)
     }
     pub fn new_campaign(
         data: Arc<GameData>,
         seed: u64,
         nationality: Nationality,
     ) -> Result<Self, String> {
-        if nationality
-            .profile()
-            .starting_deck
-            .iter()
-            .any(|id| !data.cards.contains_key(id))
-        {
-            return Err(
-                "This custom data set does not contain the nationality’s support cards.".into(),
-            );
-        }
-        Ok(Self::new_run(data, seed, Some(nationality)))
+        Self::new_with_deck(data, seed, Some(nationality), DeckStyle::Mixed)
     }
-    fn new_run(data: Arc<GameData>, seed: u64, nationality: Option<Nationality>) -> Self {
+
+    pub fn new_with_deck(
+        data: Arc<GameData>,
+        seed: u64,
+        nationality: Option<Nationality>,
+        style: DeckStyle,
+    ) -> Result<Self, String> {
+        let base = nationality
+            .map(|n| &n.profile().starting_deck)
+            .unwrap_or(&data.config.starting_deck);
+        let deck = style.starting_deck(&data, base)?;
+        Ok(Self::new_run(data, seed, nationality, style, deck))
+    }
+
+    fn new_run(
+        data: Arc<GameData>,
+        seed: u64,
+        nationality: Option<Nationality>,
+        deck_style: DeckStyle,
+        starting_deck: Vec<String>,
+    ) -> Self {
         let mut rng = Rng::new(seed);
         let cfg = &data.config;
         let housing = data
@@ -104,9 +118,6 @@ impl Game {
                 .map(|c| c.id.clone())
                 .collect()
         };
-        let starting_deck = nationality
-            .map(|n| n.profile().starting_deck.clone())
-            .unwrap_or_else(|| cfg.starting_deck.clone());
         let starting_money = nationality.map_or(cfg.start_money, |n| {
             n.profile().starting_money(cfg.start_money)
         });
@@ -120,6 +131,7 @@ impl Game {
             dice_roll: None,
             battle_feedback: Vec::new(),
             nationality,
+            deck_style,
             story_page: if nationality.is_some() { 0 } else { 3 },
             story_seen: 0,
             rng,

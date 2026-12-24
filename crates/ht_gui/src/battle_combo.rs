@@ -4,12 +4,13 @@ use bevy::prelude::*;
 use ht_battle::{Card, Fight, Side};
 use ht_battle_view::ReducedMotion;
 use ht_cards_view::animation::FanCard;
+use std::sync::Arc;
 
 const MINT: Color = Color::srgb(0.39, 1., 0.79);
 pub(crate) const BLUE: Color = Color::srgb(0.35, 0.87, 1.);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Hint {
+pub(crate) enum Hint {
     Damage(i32),
     Survive(i32),
     Exposed,
@@ -35,6 +36,47 @@ pub(crate) struct Bonus {
 pub(crate) struct Hints {
     alone: Option<Hint>,
     after: Vec<Option<Hint>>,
+    reply: Arc<[Card]>,
+}
+
+fn immediate(danger: bool, next: &Fight, hp: i32) -> Option<Hint> {
+    if next.resolve == 0 {
+        Some(Hint::Knockout)
+    } else if danger && hp > 0 {
+        Some(Hint::Survive(hp))
+    } else if !danger && hp == 0 {
+        Some(Hint::Exposed)
+    } else {
+        None
+    }
+}
+
+/// Reevaluate the next single play only when the player edits the sequence.
+/// The hand stays in its original order, including any impounded card.
+pub(crate) fn next_hints<'a>(
+    plan: &crate::battle_rehearsal::Rehearsal,
+    slots: impl Iterator<Item = &'a Slot>,
+) -> Vec<(usize, Hint)> {
+    let mut slots = slots.peekable();
+    let (Some(last), Some(&first)) = (plan.last(), slots.peek()) else {
+        return vec![];
+    };
+    let fight = &last.after;
+    if plan.finished() {
+        return vec![];
+    }
+    let remaining = |f: &Fight| f.patience - f.incoming_damage(first.hints.reply.iter().copied());
+    let danger = remaining(fight) <= 0;
+    slots
+        .filter_map(|slot| {
+            if slot.index < fight.locked_slots() || plan.number(slot.index).is_some() {
+                return None;
+            }
+            let mut next = fight.clone();
+            next.play(Side::Player, slot.card).ok()?;
+            Some((slot.index, immediate(danger, &next, remaining(&next))?))
+        })
+        .collect()
 }
 
 /// One row per follow-up, indexed by setup slot. Resolve on copies only when
@@ -43,7 +85,8 @@ pub(crate) fn follow_ups(fight: &Fight, hand: &[Card], plan: &[Card]) -> Vec<Hin
     let mut hints = vec![
         Hints {
             alone: None,
-            after: vec![None; hand.len()]
+            after: vec![None; hand.len()],
+            reply: Arc::from(plan),
         };
         hand.len()
     ];
@@ -62,15 +105,7 @@ pub(crate) fn follow_ups(fight: &Fight, hand: &[Card], plan: &[Card]) -> Vec<Hin
                 return None;
             }
             let hp = remaining(&next);
-            hints[i].alone = if next.resolve == 0 {
-                Some(Hint::Knockout)
-            } else if danger && hp > 0 {
-                Some(Hint::Survive(hp))
-            } else if !danger && hp == 0 {
-                Some(Hint::Exposed)
-            } else {
-                None
-            };
+            hints[i].alone = immediate(danger, &next, hp);
             Some((next, hp))
         })
         .collect();
@@ -197,14 +232,10 @@ pub(crate) fn highlight(
                 }
             }
         }
-        let hint = match focus {
+        let hint = match (&playback.rehearsal, focus) {
             _ if playback.busy() => None,
-            _ if playback.rehearsal.is_some() => playback
-                .rehearsal
-                .as_ref()
-                .and_then(|r| r.number(slot.index))
-                .map(Hint::Step),
-            Some(i) if i != slot.index => slot.hints.after.get(i).copied().flatten(),
+            (Some(plan), _) if plan.last().is_some() => plan.hint(slot.index),
+            (None, Some(i)) if i != slot.index => slot.hints.after.get(i).copied().flatten(),
             _ => slot.hints.alone,
         };
         if let Some(value) = hint {

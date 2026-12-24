@@ -80,7 +80,7 @@ fn battle_stage(
     mut view: ResMut<BattleView>,
     playback: Res<crate::battle_feedback::BattlePlayback>,
 ) {
-    let enemy = if motion.busy() {
+    let enemy = if motion.busy() || playback.busy() {
         playback.enemy.as_deref()
     } else {
         match &state.game.phase {
@@ -211,9 +211,9 @@ fn describe_dialog(
     hand: Query<(&FanCard, &UiAction)>,
 ) {
     if let (Some(playback), Some(presentation), Some(roller)) =
-        (playback.as_ref(), presentation, roller)
+        (playback.as_ref(), presentation.as_ref(), roller.as_ref())
     {
-        if playback.waits_for_roll(&presentation, &roller) {
+        if playback.waits_for_roll(presentation, roller) {
             return;
         }
     }
@@ -221,7 +221,7 @@ fn describe_dialog(
     let Some(fonts) = fonts else {
         return;
     };
-    if motion.busy() {
+    if motion.busy() || playback.as_ref().is_some_and(|p| p.ending.is_some()) {
         return;
     }
     let game = &state.game;
@@ -297,6 +297,8 @@ fn describe_dialog(
             Some(DialogControl {
                 action: action.id,
                 label: translate(action.label.as_ref().map_or(default_label, msg)),
+                hint: matches!(action.command, FightCommand::Roll)
+                    .then(|| translate(msg("battle-d4-odds"))),
                 enabled: action.enabled,
             })
         })
@@ -317,10 +319,12 @@ fn describe_dialog(
         &state.data,
         enemy.resolve,
         translate(content("enemy", &enc.enemy, "name", &enemy.name)),
-        playback
-            .as_ref()
-            .and_then(|p| p.rehearsal.as_ref())
-            .map_or(BattleFrame::Hand(candidate), BattleFrame::Rehearsing),
+        BattleFrame::hand(
+            candidate,
+            playback.as_deref(),
+            presentation.as_deref(),
+            roller.as_deref(),
+        ),
         &fonts,
         Vec2::new(window.width(), window.height()),
         top,
@@ -346,8 +350,26 @@ pub(crate) fn move_label(kind: ht_battle::CardKind) -> UiText {
 
 pub(crate) enum BattleFrame<'a> {
     Hand(Option<ht_battle::Card>),
+    Die { concealed: bool },
     Rehearsing(&'a crate::battle_rehearsal::Rehearsal),
     Playing(&'a crate::battle_feedback::Motion),
+}
+
+impl<'a> BattleFrame<'a> {
+    pub(crate) fn hand(
+        candidate: Option<ht_battle::Card>,
+        playback: Option<&'a crate::battle_feedback::BattlePlayback>,
+        presentation: Option<&Presentation>,
+        roller: Option<&DiceRoller>,
+    ) -> Self {
+        if let (Some(presentation), Some(roller)) = (presentation, roller)
+            && presentation.busy()
+        {
+            return Self::Die { concealed: roller.busy() && !roller.revealed() };
+        }
+        playback.and_then(|p| p.rehearsal.as_ref())
+            .map_or(Self::Hand(candidate), Self::Rehearsing)
+    }
 }
 
 pub(crate) fn fight_dialog(
@@ -370,7 +392,10 @@ pub(crate) fn fight_dialog(
     // resolution as live combat, without drawing cards or touching the RNG.
     let single;
     let rehearsing = matches!(presentation, BattleFrame::Rehearsing(_));
+    let die = matches!(presentation, BattleFrame::Die { .. });
+    let concealed = matches!(presentation, BattleFrame::Die { concealed: true });
     let (motion, inspected) = match presentation {
+        BattleFrame::Die { .. } => (None, None),
         BattleFrame::Playing(m) => (Some(m), None),
         BattleFrame::Rehearsing(plan) => (None, plan.last()),
         BattleFrame::Hand(card) => {
@@ -383,7 +408,9 @@ pub(crate) fn fight_dialog(
     let frame = active.map(|a| a.frame());
     let fight = frame.as_ref().unwrap_or(live);
     let replying = active.is_some_and(|a| a.play.side == Side::Enemy);
-    if active.is_some() || rehearsing {
+    // Rules have resolved the roll already. Keep both HUD counters in sync with the die.
+    let visible_actions = if concealed { 3 } else { fight.cards_left };
+    if active.is_some() || rehearsing || die {
         controls.clear();
     }
     let line = |text: String, size, color, bold| DialogText {
@@ -548,9 +575,13 @@ pub(crate) fn fight_dialog(
     }
     let after = candidate.unwrap_or(fight);
     let budget = if rehearsing {
-        tr(msg("battle-rehearsal")
-            .arg("n", fight.cards_left - after.cards_left)
-            .arg("total", fight.cards_left))
+        tr(msg(if after.cards_left == 0 || after.resolve == 0 {
+            "battle-rehearsal-done"
+        } else {
+            "battle-rehearsal"
+        })
+        .arg("n", fight.cards_left - after.cards_left)
+        .arg("total", fight.cards_left))
     } else if let Some(face) = active.and_then(|a| a.reply.as_ref()) {
         // F1 holds the card here. The expanded forecast belongs to hand inspection.
         footer.clear();
@@ -564,7 +595,7 @@ pub(crate) fn fight_dialog(
     } else if replying {
         tr(msg("battle-compact-reply"))
     } else {
-        tr(msg("battle-compact-actions").arg("count", fight.cards_left))
+        tr(msg("battle-compact-actions").arg("count", visible_actions))
     };
     if let Some(play) = inspected {
         let result = &play.result;
@@ -607,18 +638,38 @@ pub(crate) fn fight_dialog(
         after.resolve,
         &after.enemy_state,
     );
-    if let Some(perk) = ht_core::message::battle_passive(after.passive) {
+    let attacks = after.resolve > 0 && intents().any(|card| card.kind.is_attack());
+    let appeal = inspected.is_some_and(|p| {
+        p.result.triggered == ht_battle::Passive::Review && p.result.phase_shield == 0
+    });
+    let perk = if appeal {
+        Some(msg("battle-review-denied"))
+    } else if active.is_some() {
+        ht_core::message::battle_passive(after.passive)
+    } else {
+        ht_core::message::battle_tactic(after, attacks)
+    };
+    if let Some(perk) = perk {
         let triggered = after.passive != fight.passive
             || active.is_some_and(|clip| {
                 clip.play.result.triggered != ht_battle::Passive::None
                     && clip.elapsed >= clip.perk_contact()
             });
-        heading.push(line(
-            tr(perk),
-            14. * scale,
-            if triggered { GOLD } else { TEXT },
-            triggered,
-        ));
+        let change = if attacks && candidate.is_some() {
+            after.first_hit_bonus() - fight.first_hit_bonus()
+        } else {
+            0
+        };
+        let tint = if appeal || change < 0 {
+            GOOD
+        } else if change > 0 {
+            BAD
+        } else if triggered {
+            GOLD
+        } else {
+            TEXT
+        };
+        heading.push(line(tr(perk), 14. * scale, tint, triggered || change != 0));
     }
     let meters = [
         fight.patience as f32 / max_hp as f32,
@@ -649,7 +700,7 @@ pub(crate) fn fight_dialog(
             actions: if rehearsing {
                 after.cards_left
             } else {
-                fight.cards_left
+                visible_actions
             },
             budget,
             primary,
@@ -823,6 +874,37 @@ mod dialog_tests {
         assert!(preview.intent[0].text.contains("4 → 5"));
         assert!(preview.intent[2].text.contains("Spend all files"));
         assert_eq!(fight, before);
+    }
+
+    #[test]
+    fn preview_shows_opposite_costs_for_the_second_attack_card() {
+        use ht_battle::{Card, CardKind, Fight, Passive, Side};
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut f = Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
+        f.prepare_round(&mut rng);
+        f.round = 4;
+        let double = Card::new(CardKind::DoubleStrike, 1);
+        f.play(Side::Player, double).unwrap();
+        let plan = ["read_my_book"];
+        f.passive = Passive::Impound;
+        let fine = inspect(&f, &plan, Some(double));
+        assert!(fine.heading.last().unwrap().text.contains("First fine +2"));
+        assert_eq!(fine.heading.last().unwrap().color, BAD);
+        assert!(fine.intent[0].text.contains("4 → 6"));
+        assert!(fine.footer[0].text.contains("includes +2"));
+        f.passive = Passive::Tenure;
+        assert!(
+            inspect(&f, &plan, None)
+                .heading
+                .last()
+                .unwrap()
+                .text
+                .contains("1/2")
+        );
+        let met = inspect(&f, &plan, Some(double));
+        assert_eq!(met.heading.last().unwrap().color, GOOD);
+        assert!(met.intent[0].text.contains("6 → 4"));
+        assert_eq!(f.player_state.attack_cards, 1);
     }
 
     #[test]

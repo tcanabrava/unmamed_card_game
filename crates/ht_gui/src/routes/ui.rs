@@ -11,11 +11,7 @@ const PANEL: Color = Color::srgba(0.055, 0.10, 0.13, 0.96);
 const BUTTON: Color = Color::srgb(0.105, 0.19, 0.23);
 const ACTIVE: Color = Color::srgb(0.21, 0.30, 0.27);
 
-#[derive(Resource)]
-pub(super) struct RouteFonts {
-    pub(super) regular: Handle<Font>,
-    pub(super) bold: Handle<Font>,
-}
+pub(super) use crate::state::Fonts as RouteFonts;
 
 pub(super) fn load_fonts(mut commands: Commands, assets: Res<AssetServer>) {
     commands.insert_resource(RouteFonts {
@@ -223,14 +219,13 @@ fn country_picker(root: &mut ChildSpawnerCommands, ui: &Ui, session: &Session) {
     ))
     .with_children(|menu| {
         crate::menu_screen::menu_panel(menu, |card| {
-            let fonts = crate::state::Fonts {
-                regular: ui.fonts.regular.clone(),
-                bold: ui.fonts.bold.clone(),
-            };
-            crate::menu_screen::country_choices(card, &fonts, session.country, |_| true);
+            let fonts = ui.fonts;
+            crate::menu_screen::country_choices(
+                card, fonts, session.country, session.deck_style, |_| true,
+            );
             crate::run_chooser::run_button(
                 card,
-                &fonts,
+                fonts,
                 crate::localization::msg("ui-start"),
                 Some(crate::run_chooser::RunAction::Start),
                 false,

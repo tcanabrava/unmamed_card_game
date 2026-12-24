@@ -1,7 +1,10 @@
 //! Hold Shift to try an ordered set of cards. Only snapshots live here.
 //! The real hand never moves, so every number refers to the original slot.
 use crate::{
-    battle_combo::Slot, battle_feedback::BattlePlayback, battle_options::BattleOptions, prelude::*,
+    battle_combo::{Hint, Slot, next_hints},
+    battle_feedback::BattlePlayback,
+    battle_options::BattleOptions,
+    prelude::*,
 };
 use ht_battle::{Card, Fight, PlayedCard, Side};
 use ht_battle_view::BattleDialog;
@@ -11,6 +14,7 @@ pub(crate) const VIOLET: Color = Color::srgb(0.82, 0.67, 1.);
 #[derive(Default)]
 pub(crate) struct Rehearsal {
     steps: Vec<(usize, PlayedCard)>,
+    choices: Vec<(usize, Hint)>,
 }
 
 impl Rehearsal {
@@ -18,11 +22,35 @@ impl Rehearsal {
         self.steps.last().map(|(_, play)| play)
     }
 
+    pub fn finished(&self) -> bool {
+        self.last()
+            .is_some_and(|play| play.after.cards_left == 0 || play.after.resolve == 0)
+    }
+
     pub fn number(&self, slot: usize) -> Option<usize> {
         self.steps
             .iter()
             .position(|(i, _)| *i == slot)
             .map(|i| i + 1)
+    }
+
+    pub fn hint(&self, slot: usize) -> Option<Hint> {
+        self.number(slot).map(Hint::Step).or_else(|| {
+            self.choices
+                .iter()
+                .find(|(i, _)| *i == slot)
+                .map(|(_, hint)| *hint)
+        })
+    }
+
+    /// Keep a planned attack at the power it had when played, even after it
+    /// consumed the shield, files or chain that made it stronger.
+    pub fn before(&self, slot: usize) -> Option<&Fight> {
+        if let Some((_, play)) = self.steps.iter().find(|(i, _)| *i == slot) {
+            return Some(&play.before);
+        }
+        let next = &self.last()?.after;
+        (!self.finished() && slot >= next.locked_slots()).then_some(next)
     }
 
     fn append(&mut self, live: &Fight, slot: usize, card: Card) {
@@ -66,6 +94,7 @@ pub(crate) fn input(
         return;
     };
     let plan = rehearsal.get_or_insert_default();
+    let previous = plan.steps.len();
     let clicked = presses
         .read()
         .filter(|e| e.button == PointerButton::Primary)
@@ -79,6 +108,9 @@ pub(crate) fn input(
         slots.iter().find(|s| s.index == i)
     }) {
         plan.append(live, slot.index, slot.card);
+    }
+    if plan.steps.len() != previous {
+        plan.choices = next_hints(plan, slots.iter());
     }
 }
 
@@ -172,9 +204,119 @@ mod tests {
     }
 
     #[test]
+    fn fan_reprices_both_labels_and_keeps_the_power_of_played_cards() {
+        use KeyCode::*;
+        use ht_battle_view::ReducedMotion;
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::practice_battle(data, 122, "politician").unwrap();
+        game.hand = [
+            "polite_excuse",
+            "cry_a_little",
+            "show_student_card",
+            "ask_nicely",
+            "deep_breath",
+        ]
+        .map(String::from)
+        .to_vec();
+        let Phase::Encounter(enc) = &game.phase else {
+            unreachable!()
+        };
+        let mut playback = BattlePlayback::default();
+        playback.motion.remember(&enc.fight, &enc.enemy_plan, 14);
+        let mut app = App::new();
+        app.insert_resource(playback)
+            .init_resource::<BattleOptions>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<bevy_fluent::Localization>()
+            .init_resource::<Time>()
+            .insert_resource(ReducedMotion(true))
+            .insert_resource(BattleDialog(Some(preview(
+                &enc.fight,
+                &Rehearsal::default(),
+            ))))
+            .add_message::<PointerPress>()
+            .add_systems(Update, input)
+            .add_systems(
+                PostUpdate,
+                (
+                    refresh_rehearsal,
+                    translate_text,
+                    crate::battle_combo::highlight,
+                )
+                    .chain(),
+            );
+        let state = crate::playtest::state_for(game);
+        app.world_mut()
+            .commands()
+            .spawn(Node::default())
+            .with_children(|row| {
+                hand_fan(
+                    row,
+                    &Fonts {
+                        regular: default(),
+                        bold: default(),
+                    },
+                    &state,
+                    Vec2::new(960., 700.),
+                    &CardPoses::default(),
+                    None,
+                );
+            });
+        app.world_mut().flush();
+        let mut check = |key: Option<KeyCode>, wanted: &[&str], absent: &[&str]| {
+            let mut keys = ButtonInput::default();
+            if let Some(key) = key {
+                keys.press(ShiftLeft);
+                keys.press(key);
+            }
+            app.insert_resource(keys).update();
+            let world = app.world_mut();
+            let visible = world
+                .query::<(&Text, &Node)>()
+                .iter(world)
+                .filter(|(_, node)| node.display != Display::None)
+                .map(|(text, _)| text.0.as_str())
+                .collect::<Vec<_>>();
+            for label in wanted {
+                assert!(visible.contains(label), "missing {label} in {visible:?}");
+            }
+            for label in absent {
+                assert!(!visible.contains(label), "stale {label} in {visible:?}");
+            }
+        };
+        check(
+            Some(Digit1),
+            &["#1", "8", "8 damage · Spend shield", "2+1", "2 + 1 damage"],
+            &["KO"],
+        );
+        check(
+            Some(Digit2),
+            &["#2", "14", "14 damage · Spend shield", "3+1", "KO"],
+            &["8"],
+        );
+        check(
+            Some(Digit3),
+            &["#3", "14", "14 damage · Spend shield"],
+            &["KO"],
+        );
+        check(Some(Backspace), &["KO", "14"], &["#3"]);
+        check(Some(Backspace), &["8", "2+1"], &["KO", "#2"]);
+        check(Some(Digit3), &["8", "1+1"], &["2+1"]);
+        check(Some(Digit2), &["8", "#3"], &["14"]);
+        check(
+            None,
+            &["2 damage · Spend shield", "1+1"],
+            &["8", "#1", "#2", "#3", "KO"],
+        );
+    }
+
+    #[test]
     fn shift_accepts_clicks_and_digits_undoes_and_discards_on_release() {
         use crate::battle_combo::{follow_ups, slot};
-        let (live, guard, cash) = opening();
+        let (mut live, guard, cash) = opening();
+        live.patience = 3;
         let mut app = App::new();
         app.init_resource::<BattlePlayback>()
             .init_resource::<BattleOptions>()
@@ -186,7 +328,7 @@ mod tests {
             .resource_mut::<BattlePlayback>()
             .motion
             .remember(&live, &[], 14);
-        let mut hints = follow_ups(&live, &[guard, cash], &[]).into_iter();
+        let mut hints = follow_ups(&live, &[guard, cash], &[Card::new(Attack, 4)]).into_iter();
         let first = app
             .world_mut()
             .spawn(slot(hints.next().unwrap(), 0, guard, false))
@@ -207,12 +349,24 @@ mod tests {
                 .steps
                 .len()
         };
+        let hint = |app: &App, slot| {
+            app.world()
+                .resource::<BattlePlayback>()
+                .rehearsal
+                .as_ref()
+                .unwrap()
+                .hint(slot)
+        };
         app.world_mut().write_message(test_press(first));
         assert_eq!(step(&mut app, KeyCode::ShiftRight), 1);
+        assert_eq!(hint(&app, 1), Some(Hint::Exposed));
         assert_eq!(step(&mut app, KeyCode::Digit2), 2);
+        assert_eq!(hint(&app, 1), Some(Hint::Step(2)));
         assert_eq!(step(&mut app, KeyCode::Backspace), 1);
+        assert_eq!(hint(&app, 1), Some(Hint::Exposed));
         assert_eq!(step(&mut app, KeyCode::Escape), 0);
         assert_eq!(step(&mut app, KeyCode::Digit2), 1);
+        assert_eq!(hint(&app, 0), Some(Hint::Survive(2)));
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()
             .reset_all();

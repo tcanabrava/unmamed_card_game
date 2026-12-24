@@ -80,7 +80,12 @@ pub(crate) fn play(game: &mut Game) {
                     m.debt,
                     enc.locked_slots()
                 );
-                if let Some(perk) = ht_core::message::battle_passive(enc.passive) {
+                if let Some(perk) = ht_core::message::battle_tactic(
+                    enc,
+                    enc.enemy_plan
+                        .iter()
+                        .any(|id| game.data.enemy_cards[id].battle.kind.is_attack()),
+                ) {
                     println!("{}", perk.english());
                 }
                 let plan = enc
@@ -115,16 +120,22 @@ pub(crate) fn play(game: &mut Game) {
                 prompt(if enc.opening_locked {
                     "Card number, [p] end turn, [f]lee"
                 } else {
-                    "Card number, [r] replace 3 actions with 1–4, [p] end turn, [f]lee"
+                    println!("{}", ht_core::message::msg("battle-d4-odds").english());
+                    "Card number, [r] Risk D4 (1–4), [p] end turn, [f]lee"
                 })
             }
             Phase::Draft { choices } => {
                 for (i, c) in choices.iter().enumerate() {
                     println!(
-                        "  {}. {} — {}",
+                        "  {}. {} — {}{}",
                         i + 1,
                         game.card_label(c),
-                        game.data.cards[c].text
+                        game.data.cards[c].text,
+                        if game.deck_style.synergy(game.data.cards[c].battle) {
+                            format!("  [{}]", game.deck_style.name().english())
+                        } else {
+                            String::new()
+                        }
                     );
                 }
                 prompt("Pick a card")

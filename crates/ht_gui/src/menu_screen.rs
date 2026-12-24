@@ -56,6 +56,7 @@ pub(crate) fn country_choices(
     panel: &mut ChildSpawnerCommands,
     fonts: &Fonts,
     selected_country: ht_core::game::Nationality,
+    style: DeckStyle,
     available: impl Fn(ht_core::game::Nationality) -> bool,
 ) {
     panel.spawn(bold(fonts, msg("ui-select-your-country"), 28., TEXT));
@@ -102,7 +103,7 @@ pub(crate) fn country_choices(
     let n = selected_country;
     panel
         .spawn(Node {
-            min_height: Val::Px(78.),
+            min_height: Val::Px(48.),
             flex_direction: FlexDirection::Column,
             row_gap: Val::Px(8.),
             ..default()
@@ -121,11 +122,38 @@ pub(crate) fn country_choices(
                 ));
             }
         });
+    panel
+        .spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(10.),
+            ..default()
+        })
+        .with_children(|deck| {
+            deck.spawn(bold(fonts, msg("ui-starting-deck"), 18., GOLD));
+            deck.spawn(Node {
+                column_gap: Val::Px(10.),
+                row_gap: Val::Px(8.),
+                flex_wrap: FlexWrap::Wrap,
+                ..default()
+            })
+            .with_children(|buttons| {
+                for option in DeckStyle::ALL {
+                    run_button(
+                        buttons,
+                        fonts,
+                        option.name(),
+                        Some(RunAction::Deck(option)),
+                        style == option,
+                    );
+                }
+            });
+            deck.spawn(text(fonts, style.hint(), 15., TEXT));
+        });
 }
 
 fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &RunChooser) {
     let n = chooser.nationality;
-    country_choices(panel, fonts, n, |n| chooser.progress.available(n));
+    country_choices(panel, fonts, n, chooser.deck_style, |n| chooser.progress.available(n));
     if chooser.building_maps && chooser.progress.completed > 0 {
         panel
             .spawn(Node {

@@ -40,11 +40,11 @@ pub struct SceneHud {
     pub caption: Option<DialogText>,
 }
 #[derive(Component)]
-struct PlanDetails;
+struct HoverDetails;
 fn inspect_plan(
     keys: Option<Res<ButtonInput<KeyCode>>>,
     panels: Query<&Hovered>,
-    mut details: Query<(&ChildOf, &mut Node), With<PlanDetails>>,
+    mut details: Query<(&ChildOf, &mut Node), With<HoverDetails>>,
 ) {
     for (parent, mut node) in &mut details {
         node.display = if keys.as_ref().is_some_and(|keys| keys.pressed(KeyCode::F1))
@@ -66,6 +66,8 @@ pub struct DialogText {
 }
 #[derive(Clone, PartialEq)]
 pub struct DialogControl {
+    /// Optional scene tooltip shown on hover or while holding F1.
+    pub hint: Option<String>,
     pub action: u32,
     pub label: String,
     pub enabled: bool,
@@ -365,11 +367,13 @@ mod tests {
             footer: vec![],
             controls: vec![
                 DialogControl {
+                    hint: None,
                     action: 42,
                     label: "Answer".into(),
                     enabled: true,
                 },
                 DialogControl {
+                    hint: None,
                     action: 99,
                     label: "Unavailable".into(),
                     enabled: false,
@@ -730,7 +734,7 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                 if !dialog.footer.is_empty() {
                     intent
                         .spawn((
-                            PlanDetails,
+                            HoverDetails,
                             Node {
                                 display: Display::None,
                                 flex_direction: FlexDirection::Column,
@@ -901,7 +905,30 @@ fn render_scene(commands: &mut Commands, dialog: &Dialog) {
                                     },
                                     bold: primary,
                                 },
-                            )
+                            );
+                            if let Some(hint) = &control.hint {
+                                button.spawn((
+                                    HoverDetails,
+                                    Node {
+                                        display: Display::None,
+                                        position_type: PositionType::Absolute,
+                                        right: Val::Px(0.),
+                                        bottom: Val::Percent(115.),
+                                        width: Val::Px(330.),
+                                        padding: UiRect::all(Val::Px(12.)),
+                                        border: UiRect::left(Val::Px(3.)),
+                                        ..default()
+                                    },
+                                    BackgroundColor(Color::srgba(0.05, 0.04, 0.12, 0.97)),
+                                    BorderColor::all(dialog.accent),
+                                    Pickable::IGNORE,
+                                )).with_child((
+                                    Text::new(hint.clone()),
+                                    TextFont::from_font_size(14.).with_font(dialog.bold.clone()),
+                                    TextColor(Color::WHITE),
+                                    Pickable::IGNORE,
+                                ));
+                            }
                         });
                     }
                 });

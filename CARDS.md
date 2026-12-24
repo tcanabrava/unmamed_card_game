@@ -2,12 +2,19 @@
 
 Play up to three cards each round. Before the first card of a fight, **Risk D4** replaces the opening three actions with the face rolled. A four gives one extra action, a three breaks even, and a one or two costs actions. Playing or passing closes the offer. Unused actions expire.
 
+Hover **Risk D4** or hold **F1** for the odds. You have a 50% chance of fewer actions, 25% of keeping three and 25% of getting four. Press **Space** to roll. **Enter** or **Space** reveals the result early, then returns you to your hand on the next press.
+
 The opponent shows its plan first. **Incoming** is the actual HP you would lose if you ended the turn now. It includes your shield, their bonuses, weakness and the order of their cards. Attack numbers on your cards include your current bonuses, before enemy shield. Both sides use the same seven moves.
 
 Hover a card to preview playing it and then ending your turn. The student’s striped bar shows the cost of the reply. Gold stripes on the opponent’s bar show damage after shield. Previewing a winning card removes the reply. In campaign and practice, selecting a card locks the preview until you play, cancel or select another card.
 
 Hold **Shift** and click cards or press **1–9** to rehearse a turn. Violet
 numbers mark the order. The forecast assumes you pass after the last step.
+Each attack shows its strength at that point in the sequence. Remaining
+cards update as you build the combo. **KO** ends the fight, a blue heart
+shows how much HP a rescue would leave, and a red **♥ 0** warns that the
+next play would expose you to a lethal reply. Unused cards dim when the
+sequence ends.
 You can use as many actions as you have left, including a fourth from the D4.
 **Backspace** undoes a step and **Escape** clears the sequence. Release
 **Shift** to return to your hand. Rehearsal never spends or queues cards.
@@ -23,6 +30,27 @@ You can use as many actions as you have left, including a fourth from the D4.
 | Grit | Increase attack power at the start of every subsequent round. |
 
 Guard and Expose bonuses stack until the first hit or the end of the turn. Weakness stacks until the weakened fighter attacks, even across rounds. Shield absorbs damage before composure drops. A blocked strike still spends its one-hit modifiers.
+
+## Bachelor Courses
+
+Pick a course below the country flags in New Game or Routes. All courses
+are open to newcomers and determine your starting deck. Your funding, support cards and deck size stay the same.
+Some modifier cards change, so check their travel bonuses before using them.
+
+| Course | Start with | Play for |
+| --- | --- | --- |
+| Liberal Arts | The original starting cards | Flexible turns and unrestricted chapter drafts. |
+| Law | *Index Their Sins*, *Demand a Signed Threat*, *Subpoena Your Flatmate* | Stockpile files, then spend them on an Appeal. Keeping files also reduces rent against the landlord. |
+| Computer Science | *Crack Open Liquid Debt*, *Split the Bill to the Cent*, *Order Château du Tap* | Use Espresso before Double. Recover after the coffee to clear the debt while keeping the boost. |
+| Social Work | Two copies of *Weaponise Mum’s Guilt*, *Unionise the Mattress*, *Call the Other Twelve Tenants* | Recruit early. Allies shield you every round and boost every Rally. |
+
+In campaign chapter drafts, a specialist gets at least one matching card
+when available. The course name marks every match. You can still pick any
+card. Liberal Arts keeps the original random choices. Saves remember the choice,
+and older saves keep their current cards and use Liberal Arts.
+
+Use `--course liberal-arts|law|computer-science|social-work` to preselect a course in campaign,
+Routes or battle practice. [Compare the four decks against the same opening](crates/ht_battle_view/README.md#compare-bachelor-courses).
 
 ## Student combinations
 
@@ -51,24 +79,34 @@ resolve. The incoming total already includes the combo.
 The supervisor switches from **Death by Revision** to **Publish and Perish**
 when Viva starts. The new pair can appear from the next deal.
 
+From round two, opponents adapt their plans to the public board. The
+councillor can spend a one-action turn in committee to build shield for a
+U-turn. On impound rounds, police can play Guard *after* their signature
+fine to carry shield into the next round.
+
+**Double counts as one attack card.** Two Doubles can meet a late
+attendance quota against Schmit. Against police, the same sequence incurs
+a repeat-offence fine. These bonuses affect only the first hit of a reply,
+even when the first enemy attack hits twice. The forecast includes them.
+
 ## Enemy perks
 
 The line under the opponent’s health describes their perk. Incoming already accounts for it.
 
 | Opponent | Perk | How it works |
 | --- | --- | --- |
-| Professor | Tenure | Grit also grants 1 shield. From round two, play an attack or their first hit gets +2. |
+| Professor | Tenure | Grit grants 1 shield. To avoid +2 on the first hit, play one attack card in rounds 2–3 and two per round from round 4. |
 | Housing office | Red tape | Expose also grants 1 shield. |
-| Landlord | Deposit | Guard banks 2 points. The first hit gets +1 from round three and +2 from round five. |
-| Shift manager | Overtime | Rush banks 1 point. Playing at least three cards limits your next turn to two actions. |
+| Landlord | Deposit | Guard banks 2 points. Rent adds 1 to the first hit from round 3 and 2 from round 5. Each file you keep cancels 1. |
+| Shift manager | Overtime | Rush banks 1 point. After three or more cards, your next turn has two actions unless your last card was Recover. |
 | Waiter | Surcharge | Each attack gets +1 on its first hit while you’re Weak. |
-| Police | Impound | The leftmost card stays in hand and cannot be played during even rounds. |
-| Councillor | U-turn | Leaving any enemy shield intact adds 2 to the first hit of the reply. |
+| Police | Impound | The leftmost card is held on even rounds. In any round, playing two or more attack cards adds 2 to the first hit. |
+| Councillor | U-turn | Each point of shield left when you pass adds 1 to their first hit, up to 3. Even a partial break helps. |
 | Colleague | Credit theft | Your remaining Rush gets added to their first hit. |
 | Drunk | Hangover | Blocking even part of an attack gives the drunk 2 Weak. |
 | Exam proctor | Silence | Each enemy Guard gives you 1 Weak. |
 | Christmas vendor | Tourist price | The first hit gains 1 if you have no shield. |
-| Thesis supervisor | Review → Viva | After the attack that brings them to half health or below, they gain 3 shield once. Each subsequent enemy attack gains 1 damage unless weakened. |
+| Thesis supervisor | Review → Viva | At half HP, Viva starts and grants 3 shield once. Cross the threshold with an Appeal spending at least two files to deny that shield. During Viva each enemy attack gains 1 damage unless weakened. |
 
 ## Try these hands
 

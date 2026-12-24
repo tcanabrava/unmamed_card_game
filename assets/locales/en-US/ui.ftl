@@ -423,7 +423,19 @@ battle-plan-attack = Strike for { $power } HP
 battle-plan-card = { $card }: { $effect }
 battle-turn-budget = ROUND { $round }   /   { $count } actions left
 battle-turn-roll = ROUND { $round }   /   3 actions or risk 1–4
-battle-roll-d4 = Risk D4 (1–4)
+battle-roll-d4 = Risk D4  3 → 1–4
+battle-d4-odds = Replace 3 actions this turn only.
+    50% fewer · 25% same · 25% extra
+battle-d4-tumbling = 3 → ? actions
+battle-d4-result = 3 → { $count ->
+    [one] 1 action
+   *[other] { $count } actions
+    }
+battle-d4-rent = Rent collected
+battle-d4-fee = Processing fee
+battle-d4-even = Appeal ignored
+battle-d4-extra = Grant approved!
+battle-d4-reveal = Reveal [Enter]
 battle-play-selected = Play “{ $card }”
 battle-end-turn = End turn
 battle-stat-composure = Composure
@@ -446,10 +458,15 @@ battle-card-cash = CASH IN   /   { $power } damage. Spends all shield as damage,
 battle-plan-double = Double for { $power } HP
 battle-plan-cash = Cash in shield for { $power } HP
 battle-quick-tip = Hold Shift to plan    ·    F1 enemy plan    ·    Click twice to play    ·    F8 reduced motion
-battle-passive-tenure = Tenure · Grit adds 1 shield. From R2, attack or face +2
-battle-passive-deposit = Deposit · Guard banks +2. Rent rises in R3 and R5
+battle-passive-tenure = Tenure · Grit adds 1 shield. Attack quota starts in R2
+battle-tenure-due = Tenure · Attack cards { $played }/{ $need } or first hit +{ $bonus }
+battle-tenure-met = Tenure · Attack quota met. No penalty
+battle-passive-deposit = Deposit · Guard banks +2. Save files for rent in R3
+battle-rent-due = Rent hike · First hit +{ $bonus }. Each file cancels 1
+battle-rent-disputed = Rent hike disputed · Keep your files to cancel it
 battle-passive-red-tape = Red tape · Expose adds 1 shield
-battle-passive-overtime = Overtime · Rush banks +1. Play 3 and get 2 next round
+battle-passive-overtime = Overtime · Play 3+ and lose an action unless Recover is last
+battle-clocked-out = Clocked out · Recover saved your next action
 battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
 battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
 battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
@@ -460,6 +477,7 @@ battle-preview-cash-appeal = { $files ->
     }
 battle-preview-cash-rally = Spend { $shield } shield · Allies add +{ $extra }
 battle-rehearsal = Plan { $n }/{ $total }    ·    Click or 1–9    ·    Backspace undo    ·    Release Shift to reset
+battle-rehearsal-done = Plan { $n }/{ $total }    ·    Backspace undo    ·    Esc clear    ·    Release Shift to reset
 battle-preview-win = FINISHER   /   NO REPLY
 battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
 battle-incoming-fatal = ROUND { $round }   /   LETHAL REPLY  −{ $loss } HP
@@ -498,13 +516,17 @@ battle-finisher-coffee = Double Espresso
 battle-finisher-paperwork = Weaponised Bureaucracy
 
 battle-twisted-role = { $role } · { $twist }
-battle-passive-impound = Impound · First card held on even rounds
-battle-passive-promise = U-turn · Unbroken shield adds 2 to first hit
+battle-passive-impound = Impound · Slot 1 held on even rounds. Two attacks cost +2
+battle-second-offence = Repeat offender · First fine +{ $bonus } for two attack cards
+battle-passive-promise = U-turn · First hit gains up to 3 from leftover shield
+battle-promise-due = U-turn · First hit +{ $bonus }. Break shield to cut it
 battle-passive-theft = Credit theft · Copies your Rush on first hit
 battle-passive-hangover = Hangover · Blocking any hit gives them 2 Weak
 battle-passive-silence = Silence · Their Guard gives you 1 Weak
 battle-passive-tourist = Tourist price · First hit +1 if you lack shield
-battle-passive-review = Review · At half HP, gain 3 shield and start Viva
+battle-passive-review = Viva at half HP · Appeal with 2 files to deny 3 shield
+battle-review-denied = Viva · Appeal denied the shield
+battle-appeal-impact = Appeal upheld
 battle-passive-viva = Viva · +1 per attack unless Weak
 battle-compact-files = Files { $n }
 battle-compact-allies = Allies { $n }
@@ -537,17 +559,17 @@ battle-impact-ally = Ally
 battle-impact-stolen = Stolen
 
 battle-duo-professor = Paywall to Graduation
-battle-counter-professor = Stack Guard to block the memoir.
+battle-counter-professor = Attack once from round 2 and twice from round 4 to avoid +2.
 battle-duo-office = Homeless Pending Approval
 battle-counter-office = Expose cuts the hit. Red tape pays for Cash In.
 battle-duo-landlord = Kidney-Backed Mortgage
-battle-counter-landlord = Guard now. The landlord spends shield to hit you.
+battle-counter-landlord = Keep one file from round 3 and two from round 5 to dispute rent.
 battle-duo-manager = Overtime at Your Funeral
-battle-counter-manager = Guard both hits. Play at most two cards to avoid Overtime.
+battle-counter-manager = Play at most two cards or end on Recover to avoid Overtime.
 battle-duo-waiter = Gratuity at Gunpoint
 battle-counter-waiter = Guard the bill. Clear Weak before your next attack.
 battle-duo-police = Guilty of Being Outdoors
-battle-counter-police = Guard the fine. Your first card is held on even rounds.
+battle-counter-police = Play a Double. Two hits on one card count as one attack.
 battle-duo-councillor = Eviction by Consensus
 battle-counter-councillor = Break their shield before passing to cancel the U-turn.
 battle-duo-colleague = Posthumous Co-Author
@@ -559,8 +581,56 @@ battle-counter-proctor = Guard both hits. Their Guard leaves you Weak.
 battle-duo-vendor = Christmas on Credit
 battle-counter-vendor = Keep some shield to avoid the tourist surcharge.
 battle-duo-review = Death by Revision
-battle-counter-review = Cross half HP only if you can handle Viva.
+battle-counter-review = Cross half HP with a two-file Appeal to block the Viva shield.
 battle-duo-viva = Publish and Perish
 battle-counter-viva = Expose them to stop the Viva bonus on the first attack.
 battle-combo-denied = Combo denied!
 battle-shield-save = Still enrolled!
+
+ui-starting-deck = Bachelor Courses
+
+## The last word after the final card. Routes has three different lodging opponents.
+verdict-bad-professor-won = His own book proved him wrong.
+verdict-bad-professor-lost = Resit? Buy the new edition.
+verdict-sabotaging-colleague-won = Version history took the stand.
+verdict-sabotaging-colleague-lost = Your slides got a standing
+    ovation. You weren’t invited.
+verdict-landlord-won = The key comes with a door!
+verdict-landlord-lost = The mould has a longer lease.
+verdict-housing-office-won = Open! You caught both minutes.
+verdict-housing-office-lost = Your waiting list
+    has a waiting list.
+verdict-police-won = They found no money to launder.
+verdict-police-lost = Your alibi needs
+    a certified translation.
+verdict-aggressive-drunk-won = His fifth opinion hit the floor.
+verdict-aggressive-drunk-lost = He’s bought the whole bar
+    another opinion.
+verdict-expensive-waiter-won = You ordered tap water
+    in flawless French.
+verdict-expensive-waiter-lost = The tap water was vintage.
+verdict-exam-proctor-won = The suspicious noise
+    was your stomach.
+verdict-exam-proctor-lost = Your calculator was taken
+    in for questioning.
+verdict-christmas-vendor-won = You got the mug deposit back.
+    Christmas is real.
+verdict-christmas-vendor-lost = One Glühwein. RIP January.
+verdict-thesis-supervisor-won = Three weeks later… “ok”
+verdict-thesis-supervisor-lost = “see comments” — no attachment
+verdict-politician-won = All six leases bear his name.
+verdict-politician-lost = Affordable housing is due
+    the year after you die.
+verdict-shift-manager-won = Payroll found the € key.
+verdict-shift-manager-lost = Your overtime went
+    to a better place.
+verdict-flatmate-won = The couch is yours.
+    The springs know it.
+verdict-flatmate-lost = Even sofas need a guarantor.
+verdict-hostel-won = A bed! Only eleven witnesses.
+verdict-hostel-lost = Your bunk went to auction.
+verdict-hotel-won = Indoors! Don’t touch the minibar.
+verdict-hotel-lost = You can’t afford the lobby.
+verdict-default-won = You live to pay another invoice.
+verdict-default-lost = The house wins. You still rent.
+verdict-retreat = Survival counts as a major.

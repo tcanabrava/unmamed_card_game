@@ -80,6 +80,7 @@ impl Plugin for BattleOptionsPlugin {
             (
                 input,
                 crate::enemy_card::confirm,
+                crate::battle_ending::confirm,
                 crate::battle_rehearsal::input,
             )
                 .chain()

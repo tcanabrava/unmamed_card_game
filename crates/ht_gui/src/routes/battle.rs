@@ -4,10 +4,11 @@ use super::{
 };
 use crate::battle_feedback::BattlePlayback;
 use crate::battle_view::BattleFrame;
+use crate::localization::msg;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use ht_battle_view::{BattleDialog, BattleView, DialogControl};
-use ht_dice_view::{DiceRoller, DiceScene};
+use ht_dice_view::DiceRoller;
 use ht_routes::{Battle, Run};
 
 pub(super) fn advance(
@@ -18,20 +19,52 @@ pub(super) fn advance(
     mut playback: ResMut<BattlePlayback>,
     mut impacts: MessageWriter<ht_battle_view::BattleImpact>,
 ) {
-    if !options.open {
-        playback.motion.advance(
-            time.delta_secs(),
-            options.timing,
-            reduced.is_some_and(|r| r.0),
-            Some(&keys),
-            |m| m.english(),
-            &mut impacts,
-        );
+    if options.open {
+        return;
+    }
+    if playback.ending.is_some() {
+        playback.advance_ending(time.delta_secs(), options.timing, Some(&keys));
+        return;
+    }
+    // The rules may already have moved on to travel or graduation.
+    // Wait until the last recorded contact has finished playing.
+    let standing = playback
+        .motion
+        .active()
+        .map(|clip| clip.play.after.standing());
+    playback.motion.advance(
+        time.delta_secs(),
+        options.timing,
+        reduced.is_some_and(|r| r.0),
+        Some(&keys),
+        |m| m.english(),
+        &mut impacts,
+    );
+    if !playback.motion.busy() {
+        use ht_core::game::EncounterResult;
+        let result = match standing {
+            Some(ht_battle::Standing::Won) => EncounterResult::Won,
+            Some(ht_battle::Standing::Lost) => EncounterResult::Lost,
+            _ => return,
+        };
+        let Some(art) = playback.enemy.as_deref() else {
+            return;
+        };
+        let role = match art {
+            "sabotaging_colleague" => "flatmate",
+            "housing_office" => "hostel",
+            "landlord" => "hotel",
+            _ => art,
+        }
+        .to_owned();
+        playback.start_ending(result, &role);
     }
 }
 
 pub(super) fn describe(
     session: Res<Session>,
+    presentation: Res<crate::dice_presentation::Presentation>,
+    roller: Res<DiceRoller>,
     fonts: Res<RouteFonts>,
     window: Single<&Window>,
     mut dialog: ResMut<BattleDialog>,
@@ -46,10 +79,21 @@ pub(super) fn describe(
         dialog.0 = None;
         return;
     };
-    let fonts = crate::state::Fonts {
-        regular: fonts.regular.clone(),
-        bold: fonts.bold.clone(),
-    };
+    theme.viewport = size;
+    theme.top = 62.;
+    if playback.busy()
+        && let Some(enemy) = &playback.enemy
+    {
+        view.stage = Some(crate::battle_view::stage_for(
+            enemy,
+            theme.top,
+            Vec2::new(size.x, (size.y - theme.top).max(1.)),
+        ));
+    }
+    if playback.ending.is_some() {
+        dialog.0 = None;
+        return;
+    }
     if let Some(clip) = playback.motion.active() {
         let before = &clip.play.before;
         dialog.0 = Some(crate::battle_view::fight_dialog(
@@ -74,6 +118,9 @@ pub(super) fn describe(
         view.stage = None;
         return;
     };
+    if playback.enemy.as_deref() != Some(battle.art_key) {
+        playback.enemy = Some(battle.art_key.into());
+    }
     view.stage = Some(crate::battle_view::stage_for(
         battle.art_key,
         62.,
@@ -81,8 +128,6 @@ pub(super) fn describe(
     ));
     let fight = &battle.fight;
     theme.font = fonts.bold.clone();
-    theme.viewport = size;
-    theme.top = 62.;
     playback
         .motion
         .remember(fight, &battle.intents, battle.initial_resolve);
@@ -90,13 +135,15 @@ pub(super) fn describe(
     if !fight.opening_locked {
         buttons.push(DialogControl {
             action: 0,
-            label: "Risk D4 (1–4)".into(),
+            label: msg("battle-roll-d4").english(),
+            hint: Some(msg("battle-d4-odds").english()),
             enabled: true,
         });
     }
     buttons.push(DialogControl {
         action: 1,
         label: "End turn".into(),
+        hint: None,
         enabled: true,
     });
     let candidate = hand.iter().find_map(|(hover, button)| match button.action {
@@ -111,10 +158,12 @@ pub(super) fn describe(
         &run.data,
         battle.initial_resolve,
         fight.enemy.clone(),
-        playback
-            .rehearsal
-            .as_ref()
-            .map_or(BattleFrame::Hand(candidate), BattleFrame::Rehearsing),
+        BattleFrame::hand(
+            candidate,
+            Some(&playback),
+            Some(&presentation),
+            Some(&roller),
+        ),
         &fonts,
         size,
         62.,
@@ -221,36 +270,5 @@ pub(super) fn hover_cards(
     for (hover, mut card, mut z) in &mut cards {
         card.hovered = hover.get();
         z.0 = if card.hovered { 1000 } else { card.z };
-    }
-}
-
-#[derive(Component)]
-pub(super) struct RollImage;
-
-pub(super) fn show_roll(
-    mut commands: Commands,
-    roller: Res<DiceRoller>,
-    image: Res<DiceScene>,
-    current: Query<Entity, With<RollImage>>,
-) {
-    if roller.busy() && current.is_empty() {
-        commands.spawn((
-            RollImage,
-            GlobalZIndex(11),
-            Node {
-                position_type: PositionType::Absolute,
-                top: Val::Px(78.),
-                right: Val::Px(18.),
-                width: Val::Px(150.),
-                height: Val::Px(150.),
-                ..default()
-            },
-            ImageNode::new(image.image.clone()),
-            Pickable::IGNORE,
-        ));
-    } else if !roller.busy() {
-        for entity in &current {
-            commands.entity(entity).despawn();
-        }
     }
 }

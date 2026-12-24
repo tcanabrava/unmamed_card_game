@@ -39,6 +39,135 @@ pub(crate) fn card_face(c: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiS
     });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Strength {
+    first: i32,
+    second: Option<i32>,
+}
+
+impl Strength {
+    fn new(card: ht_battle::Card, mods: &ht_battle::Modifiers) -> Self {
+        if card.kind.is_attack() {
+            let [first, second] = mods.attack_hits(card);
+            Self {
+                first: first.unwrap_or_default(),
+                second,
+            }
+        } else {
+            Self {
+                first: if card.kind == ht_battle::CardKind::Defense {
+                    card.guard()
+                } else {
+                    card.power
+                },
+                second: None,
+            }
+        }
+    }
+
+    fn boosted(self, card: ht_battle::Card) -> bool {
+        card.kind.is_attack()
+            && (self.first > card.power || self.second.is_some_and(|n| n > card.power))
+    }
+
+    fn amount(self) -> String {
+        match self.second {
+            Some(extra) => format!("{}+{extra}", self.first),
+            None => self.first.to_string(),
+        }
+    }
+
+    fn effect(self, kind: ht_battle::CardKind) -> UiText {
+        use ht_battle::CardKind::*;
+        msg(match kind {
+            CashIn => "battle-short-cash",
+            DoubleStrike => "battle-short-double",
+            Attack => "battle-short-strike",
+            Expose => "battle-short-expose",
+            Defense => "battle-short-defense",
+            PowerTrip => "battle-short-grit",
+            WebSearch => "battle-short-rush",
+        })
+        .arg("n", self.first)
+        .arg("second", self.second.unwrap_or_default())
+    }
+}
+
+enum Part {
+    Badge(Color),
+    Effect,
+}
+
+#[derive(Component)]
+pub(crate) struct UnusedCardShade;
+
+#[derive(Component)]
+pub(crate) struct AttackReadout {
+    root: Entity,
+    live: Strength,
+    shown: Strength,
+    part: Part,
+}
+
+/// Update both copies of a card's power in place. Rebuilding the fan during
+/// rehearsal would reset hover and move the next card out from under the pointer.
+pub(crate) fn refresh_rehearsal(
+    mut commands: Commands,
+    playback: Res<crate::battle_feedback::BattlePlayback>,
+    slots: Query<&crate::battle_combo::Slot>,
+    mut labels: Query<(
+        &mut AttackReadout,
+        &mut TranslatedText,
+        &mut TextColor,
+        &ChildOf,
+    )>,
+    mut fills: Query<&mut BackgroundColor>,
+    mut shades: Query<(&ChildOf, &mut Node), With<UnusedCardShade>>,
+) {
+    let plan = playback.rehearsal.as_ref();
+    for (parent, mut shade) in &mut shades {
+        let Ok(slot) = slots.get(parent.parent()) else {
+            continue;
+        };
+        let dim = plan.is_some_and(|p| p.finished() && p.number(slot.index).is_none());
+        let display = if dim { Display::Flex } else { Display::None };
+        if shade.display != display {
+            shade.display = display;
+        }
+    }
+    for (mut label, mut source, mut color, parent) in &mut labels {
+        let Ok(slot) = slots.get(label.root) else {
+            continue;
+        };
+        let strength = plan
+            .and_then(|plan| plan.before(slot.index))
+            .map_or(label.live, |fight| {
+                Strength::new(slot.card, &fight.player_state)
+            });
+        if label.shown == strength {
+            continue;
+        }
+        label.shown = strength;
+        source.0 = match label.part {
+            Part::Effect => strength.effect(slot.card.kind),
+            Part::Badge(ink) => {
+                let badge = parent.parent();
+                if strength.boosted(slot.card) {
+                    commands.entity(badge).insert(crate::battle_art::Primed);
+                    color.0 = INK;
+                } else {
+                    commands.entity(badge).remove::<crate::battle_art::Primed>();
+                    if let Ok(mut fill) = fills.get_mut(badge) {
+                        fill.0 = ink;
+                    }
+                    color.0 = Color::WHITE;
+                }
+                strength.amount().into()
+            }
+        };
+    }
+}
+
 pub(crate) fn combat_face(
     c: &mut ChildSpawnerCommands,
     fonts: &Fonts,
@@ -62,27 +191,16 @@ pub(crate) fn combat_face(
         preview.power *= 2;
     }
     if let Some((mods, width)) = compact {
-        let [first, second] = mods.attack_hits(battle);
-        let value = if battle.kind.is_attack() {
-            first.unwrap_or_default()
-        } else if battle.kind == Defense {
-            battle.guard()
-        } else {
-            battle.power
+        let root = c.target_entity();
+        let live = Strength::new(battle, mods);
+        let readout = |part| AttackReadout {
+            root,
+            live,
+            shown: live,
+            part,
         };
-        let effect = msg(match battle.kind {
-            CashIn => "battle-short-cash",
-            DoubleStrike => "battle-short-double",
-            Attack => "battle-short-strike",
-            Expose => "battle-short-expose",
-            Defense => "battle-short-defense",
-            PowerTrip => "battle-short-grit",
-            WebSearch => "battle-short-rush",
-        })
-        .arg("n", value)
-        .arg("second", second.unwrap_or_default());
         let scale = (width / 205.).clamp(0.76, 1.05);
-        let primed = battle.kind.is_attack() && value > battle.power;
+        let primed = live.boosted(battle);
         c.spawn((
             crate::battle_art::Illustration::new(&card.id, battle.kind),
             ImageNode {
@@ -122,11 +240,6 @@ pub(crate) fn combat_face(
                 12. * scale,
                 Color::WHITE,
             ));
-            let amount = if let Some(extra) = second {
-                format!("{value}+{extra}")
-            } else {
-                value.to_string()
-            };
             art.spawn((
                 Node {
                     position_type: PositionType::Absolute,
@@ -150,12 +263,17 @@ pub(crate) fn combat_face(
                 if primed {
                     badge.insert(crate::battle_art::Primed);
                 }
-                badge.with_child(bold(
-                    fonts,
-                    amount,
-                    18. * scale,
-                    if primed { INK } else { Color::WHITE },
-                ));
+                badge.with_children(|label| {
+                    let mut amount = label.spawn(bold(
+                        fonts,
+                        live.amount(),
+                        18. * scale,
+                        if primed { INK } else { Color::WHITE },
+                    ));
+                    if battle.kind.is_attack() {
+                        amount.insert(readout(Part::Badge(ink)));
+                    }
+                });
             });
             extra(art);
         });
@@ -180,8 +298,25 @@ pub(crate) fn combat_face(
                 15.5 * scale,
                 INK,
             ));
-            face.spawn(bold(fonts, effect, 12.5 * scale, ink));
+            let mut effect = face.spawn(bold(fonts, live.effect(battle.kind), 12.5 * scale, ink));
+            if battle.kind.is_attack() {
+                effect.insert(readout(Part::Effect));
+            }
         });
+        c.spawn((
+            UnusedCardShade,
+            Node {
+                display: Display::None,
+                position_type: PositionType::Absolute,
+                top: px(0.),
+                left: px(0.),
+                width: percent(100.),
+                height: percent(100.),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.05, 0.04, 0.13, 0.51)),
+            Pickable::IGNORE,
+        ));
         return;
     }
     c.spawn((
@@ -302,6 +437,7 @@ pub(crate) fn hand_fan(
     state: &UiState,
     size: Vec2,
     motion: &CardPoses,
+    picked_slot: Option<usize>,
 ) {
     let g = &state.game;
     let n = g.hand.len();
@@ -340,7 +476,7 @@ pub(crate) fn hand_fan(
         let (left, top, angle) = layout.position(i, n);
         let cx = left + layout.card_width / 2.;
 
-        let picked = state.picked == Some(i);
+        let picked = picked_slot == Some(i);
         let selected = state.selected.contains(&i);
         let playable = card_unavailable(&g.phase, card).is_none();
 
@@ -440,7 +576,7 @@ pub(crate) fn hand_fan(
 
     // When a card is lifted out, say what clicking it again will do.
     if battle.is_none()
-        && let Some(i) = state.picked
+        && let Some(i) = picked_slot
         && let Some(id) = g.hand.get(i)
     {
         let card = &state.data.cards[id];
