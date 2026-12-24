@@ -2,6 +2,7 @@
 //! preference for two real cards, never an extra attack or a hidden modifier.
 use crate::{
     GameData,
+    data::{BattleProfile, Enemy},
     message::{Message, msg},
 };
 use ht_battle::{CardKind, Fight, Passive};
@@ -11,6 +12,19 @@ pub struct Signature {
     setup: &'static str,
     payoff: &'static str,
     key: &'static str,
+}
+
+impl BattleProfile {
+    pub fn enemy_deck(&self, enemy: &Enemy) -> Vec<String> {
+        let mut deck = enemy.deck.clone();
+        if self.reinforce
+            && let Some(s) = Signature::for_perk(enemy.passive)
+            && deck.iter().any(|id| id == s.payoff)
+        {
+            deck.push(s.payoff.into());
+        }
+        deck
+    }
 }
 
 impl Signature {
@@ -81,7 +95,7 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
     let mut order: Vec<_> = (0..hand.len()).collect();
     // Keep the opening deals reproducible. From round two, choose a closer
     // and supporting cards using only the public state at the deal.
-    let style = if fight.round > 1 {
+    let style = if fight.round > 1 || fight.pressure.adaptive {
         fight.passive
     } else {
         Passive::None
@@ -98,6 +112,7 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
         _ => false,
     };
     if count == 1
+        && !fight.pressure.adaptive
         && stall
         && fight.enemy_state.shield == 0
         && let Some(i) = guard
@@ -130,7 +145,10 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
     order.retain(|&i| Some(i) != attack && pair.is_none_or(|(setup, _)| i != setup));
     order.sort_by_key(|&i| {
         let c = card(i);
-        (priority(style, fight, c.kind), -c.power)
+        // Later opponents try to finish a vulnerable student. Never change
+        // the committed plan after the player has started spending cards.
+        let finish = fight.pressure.adaptive && fight.patience <= 6 && c.kind.is_attack();
+        (!finish, priority(style, fight, c.kind), -c.power)
     });
     order.truncate(count - usize::from(attack.is_some()) - usize::from(pair.is_some()));
     if let Some((setup, payoff)) = pair {

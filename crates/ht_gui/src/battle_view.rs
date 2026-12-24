@@ -247,7 +247,7 @@ fn describe_dialog(
             before,
             &p.motion.plan,
             &state.data,
-            enemy.resolve,
+            before.initial_resolve,
             translate(content("enemy", &before.enemy, "name", &enemy.name)),
             BattleFrame::Playing(&p.motion),
             &fonts,
@@ -313,11 +313,11 @@ fn describe_dialog(
         .filter(|&i| i >= enc.locked_slots())
         .and_then(|i| game.hand.get(i))
         .map(|id| state.data.cards[id].battle);
-    view.0 = Some(fight_dialog(
+    let mut dialog = fight_dialog(
         &enc.fight,
         &enc.enemy_plan,
         &state.data,
-        enemy.resolve,
+        enc.initial_resolve,
         translate(content("enemy", &enc.enemy, "name", &enemy.name)),
         BattleFrame::hand(
             candidate,
@@ -332,7 +332,27 @@ fn describe_dialog(
         controls,
         primary,
         translate,
-    ));
+    );
+    // Explain the starting resources only until the first decision.
+    if enc.round == 1
+        && enc.player_state.actions_used == 0
+        && let Some(season) = enc.season
+        && state.data.battle_profile(season.chapter()).course_perk
+    {
+        let tier = translate(content(
+            "season",
+            season.id(),
+            "name",
+            format!("{season:?}"),
+        ));
+        dialog.details.push(DialogText {
+            text: format!("{tier} · {}", translate(game.deck_style.perk())),
+            size: 13. * (window.width() / 1280.).clamp(0.78, 1.08),
+            color: GOLD,
+            bold: false,
+        });
+    }
+    view.0 = Some(dialog);
 }
 
 pub(crate) fn move_label(kind: ht_battle::CardKind) -> UiText {
@@ -365,9 +385,12 @@ impl<'a> BattleFrame<'a> {
         if let (Some(presentation), Some(roller)) = (presentation, roller)
             && presentation.busy()
         {
-            return Self::Die { concealed: roller.busy() && !roller.revealed() };
+            return Self::Die {
+                concealed: roller.busy() && !roller.revealed(),
+            };
         }
-        playback.and_then(|p| p.rehearsal.as_ref())
+        playback
+            .and_then(|p| p.rehearsal.as_ref())
             .map_or(Self::Hand(candidate), Self::Rehearsing)
     }
 }
@@ -406,10 +429,16 @@ pub(crate) fn fight_dialog(
     let candidate = inspected.map(|play| &play.after);
     let active = motion.and_then(|m| m.active());
     let frame = active.map(|a| a.frame());
-    let fight = frame.as_ref().unwrap_or(live);
+    // Deadline damage would otherwise reveal the d4 through the incoming
+    // total and striped HP bar while the die is still tumbling.
+    let masked = concealed.then(|| {
+        let mut masked = live.clone();
+        masked.cards_left = 3;
+        masked
+    });
+    let fight = frame.as_ref().or(masked.as_ref()).unwrap_or(live);
     let replying = active.is_some_and(|a| a.play.side == Side::Enemy);
-    // Rules have resolved the roll already. Keep both HUD counters in sync with the die.
-    let visible_actions = if concealed { 3 } else { fight.cards_left };
+    let visible_actions = fight.cards_left;
     if active.is_some() || rehearsing || die {
         controls.clear();
     }
@@ -671,6 +700,11 @@ pub(crate) fn fight_dialog(
         };
         heading.push(line(tr(perk), 14. * scale, tint, triggered || change != 0));
     }
+    if active.is_none() && !die && after.resolve > 0 {
+        for hint in ht_core::message::battle_pressure(after, attacks) {
+            heading.push(line(tr(hint), 13. * scale, GOLD, false));
+        }
+    }
     let meters = [
         fight.patience as f32 / max_hp as f32,
         fight.resolve as f32 / max_enemy as f32,
@@ -768,6 +802,10 @@ pub(crate) fn fight_dialog(
 mod dialog_tests {
     use super::*;
     fn inspect(fight: &ht_battle::Fight, plan: &[&str], card: Option<ht_battle::Card>) -> Dialog {
+        inspect_frame(fight, plan, BattleFrame::Hand(card))
+    }
+
+    fn inspect_frame(fight: &ht_battle::Fight, plan: &[&str], frame: BattleFrame) -> Dialog {
         static DATA: std::sync::OnceLock<GameData> = std::sync::OnceLock::new();
         let data = DATA.get_or_init(|| {
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap()
@@ -778,7 +816,7 @@ mod dialog_tests {
             data,
             20,
             "Test".into(),
-            BattleFrame::Hand(card),
+            frame,
             &Fonts {
                 regular: default(),
                 bold: default(),
@@ -790,6 +828,26 @@ mod dialog_tests {
             None,
             |message| message.english(),
         )
+    }
+
+    #[test]
+    fn deadline_cannot_spoil_the_tumbling_die() {
+        let mut rng = ht_core::rng::Rng::new(1);
+        let mut fight =
+            ht_battle::Fight::start("test", 20, 12, vec!["read_my_book".into()], &mut rng);
+        fight.prepare_round(&mut rng);
+        fight.pressure.deadline = 2;
+        for face in 1..=4 {
+            fight.cards_left = face;
+            let plan = ["read_my_book"];
+            let hidden = inspect_frame(&fight, &plan, BattleFrame::Die { concealed: true });
+            assert_eq!(hidden.scene.unwrap().projected_loss[0], 10. / 12.);
+            let shown = inspect_frame(&fight, &plan, BattleFrame::Die { concealed: false });
+            assert_eq!(
+                shown.scene.unwrap().projected_loss[0],
+                (4 + 2 * face) as f32 / 12.
+            );
+        }
     }
 
     #[test]

@@ -66,8 +66,38 @@ pub enum Passive {
     Viva,
 }
 
+/// Chapter effects are part of the fight so a preview, a replay and a
+/// restored game all resolve the same announced cards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Pressure {
+    pub minimum_reply: u32,
+    pub adaptive: bool,
+    pub opening_guard: i32,
+    pub cold_every: u32,
+    pub deadline: i32,
+    pub inherit_guard: bool,
+    pub viva_growth: i32,
+}
+
+impl Default for Pressure {
+    fn default() -> Self {
+        Self {
+            minimum_reply: 1,
+            adaptive: false,
+            opening_guard: 0,
+            cold_every: 0,
+            deadline: 0,
+            inherit_guard: false,
+            viva_growth: 0,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fight {
+    #[serde(default)]
+    pub pressure: Pressure,
     #[serde(default)]
     pub passive: Passive,
     pub enemy: String,
@@ -98,6 +128,7 @@ impl Fight {
         rng.shuffle(&mut deck);
         Fight {
             passive: Passive::None,
+            pressure: Pressure::default(),
             enemy: enemy.into(),
             resolve,
             initial_resolve: resolve,
@@ -319,6 +350,10 @@ impl Fight {
         (self.round.saturating_sub(1) / 2).min(2) as i32
     }
 
+    pub fn deadline_bonus(&self) -> i32 {
+        self.pressure.deadline * self.cards_left as i32
+    }
+
     /// Snapshot the student's choices before shields and Rush expire. The
     /// opponent's own setup cards cannot change this part of the first hit.
     pub fn first_hit_bonus(&self) -> i32 {
@@ -338,7 +373,13 @@ impl Fight {
         self.round += 1;
         self.opening_locked = self.round != 1;
         self.cards_left = self.next_actions();
-        self.enemy_cards_left = rng.die(4);
+        self.enemy_cards_left = rng.die(4).max(self.pressure.minimum_reply);
+        if self.round == 1 {
+            self.enemy_state.shield += self.pressure.opening_guard;
+        }
+        if self.pressure.cold_every > 0 && self.round.is_multiple_of(self.pressure.cold_every) {
+            self.player_state.weak += 1;
+        }
         self.player_state.shield = self.player_state.allies;
         for state in [&mut self.player_state, &mut self.enemy_state] {
             state.weak = state.weak.saturating_add(std::mem::take(&mut state.debt));
@@ -457,6 +498,7 @@ impl Fight {
                 {
                     result.triggered = self.passive;
                     self.passive = Passive::Viva;
+                    target.growth += self.pressure.viva_growth;
                     if card.twist != Twist::Appeal || result.bonus_damage < 4 {
                         result.phase_shield = 3;
                         target.shield += result.phase_shield;
@@ -491,6 +533,13 @@ impl Fight {
         // the shield or Rush that funded this bonus has already expired.
         if self.enemy_state.reply_bonus == 0 && self.enemy_state.attack_cards == 0 {
             self.enemy_state.reply_bonus = self.first_hit_bonus();
+        }
+        // Bank unused actions as Chain. They must not trigger the opponent's
+        // own passive (e.g. Surcharge) or be paid again during playback.
+        self.enemy_state.combo += self.deadline_bonus();
+        // A shield can be inherited once, even when forecasting from playback.
+        if self.pressure.inherit_guard && self.enemy_state.shield > 0 {
+            self.enemy_state.power += 1;
         }
         self.enemy_state.shield = 0;
         self.player_state.temporary = 0;
@@ -615,6 +664,65 @@ mod tests {
     fn card(kind: CardKind, power: i32) -> Card {
         Card::new(kind, power)
     }
+    #[test]
+    fn cold_lands_every_third_round_and_recover_clears_it() {
+        let mut f = fight();
+        f.pressure.cold_every = 3;
+        let mut rng = Rng::new(4);
+        for round in 2..=6 {
+            f.prepare_round(&mut rng);
+            assert_eq!(f.player_state.weak, i32::from(round % 3 == 0));
+            f.play(
+                Side::Player,
+                Card {
+                    twist: Twist::Recover,
+                    ..card(CardKind::Defense, 1)
+                },
+            )
+            .unwrap();
+            assert_eq!(f.player_state.weak, 0);
+        }
+    }
+
+    #[test]
+    fn deadlines_and_inheritance_match_preview_and_only_trigger_once() {
+        let mut f = fight();
+        f.pressure.deadline = 2;
+        f.pressure.inherit_guard = true;
+        f.enemy_state.shield = 2;
+        f.cards_left = 2;
+        f.passive = Passive::Surcharge;
+        f.player_state.weak = 1;
+        let attack = card(CardKind::Attack, 2);
+        // Two attacks at 2 base + 1 inherited Power + 1 Surcharge, plus 4 once.
+        assert_eq!(f.incoming_damage([attack; 2]), 12);
+        let mut broken = f.clone();
+        broken.play(Side::Player, attack).unwrap();
+        assert_eq!(broken.enemy_state.shield, 1);
+        broken.play(Side::Player, attack).unwrap();
+        assert_eq!(broken.incoming_damage([attack; 2]), 4);
+        f.begin_enemy_turn();
+        assert_eq!(f.incoming_damage([attack; 2]), 12);
+        assert_eq!(f.enemy_state.power, 1);
+        assert_eq!(f.play(Side::Enemy, attack).unwrap().damage, 8);
+        assert_eq!(f.play(Side::Enemy, attack).unwrap().damage, 4);
+        f.prepare_round(&mut Rng::new(9));
+        assert_eq!(f.enemy_state.power, 1);
+    }
+
+    #[test]
+    fn autumn_review_gains_growth_once_at_half_health() {
+        let mut f = fight();
+        f.pressure.viva_growth = 1;
+        f.passive = Passive::Review;
+        f.play(Side::Player, card(CardKind::Attack, 15)).unwrap();
+        assert_eq!(f.passive, Passive::Viva);
+        f.play(Side::Player, card(CardKind::Attack, 1)).unwrap();
+        assert_eq!(f.enemy_state.growth, 1);
+        f.prepare_round(&mut Rng::new(5));
+        assert_eq!(f.enemy_state.power, 1);
+    }
+
     #[test]
     fn perks_apply_only_to_the_enemy_and_match_the_forecast() {
         use CardKind::*;

@@ -634,3 +634,12 @@ verdict-hotel-lost = You can’t afford the lobby.
 verdict-default-won = You live to pay another invoice.
 verdict-default-lost = The house wins. You still rent.
 verdict-retreat = Survival counts as a major.
+
+battle-winter-cold = Heating Not Included · +1 Weak in R{ $round }
+battle-spring-deadline = Deadline · First hit +{ $bonus } for unused actions
+battle-autumn-guard = Generational Wealth · Break shield or +1 Power
+battle-autumn-viva = Final Review · +{ $growth } Grit at half health
+battle-course-mixed = Liberal Arts · Start with 1 shield
+battle-course-paperwork = Law · Start with 1 file
+battle-course-caffeine = Computer Science · Start with 2 Rush
+battle-course-union = Social Work · Start with 1 Chain

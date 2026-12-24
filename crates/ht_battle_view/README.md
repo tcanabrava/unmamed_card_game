@@ -23,6 +23,7 @@ same opening after the result animation. It never loads or writes a campaign sav
 | F | Flee and restart after the result |
 | Left / Right | Change opponent with the same seed |
 | D | Restart against the same opponent and seed with the next course |
+| S | Cycle Summer, Winter, Spring and Autumn with the same course, opponent and seed |
 | Backspace | Replay the same fight |
 | N | Advance the seed for a fresh deal |
 | R | Reload game data and action buttons, keeping the previous fight if validation fails |
@@ -110,6 +111,105 @@ The original `--deck mixed|paperwork|caffeine|union` commands still work. Use `-
 explicit `--hand` overrides the opening five even when you cycle decks.
 Leave it off to compare the natural draws. To simulate a deck against
 every opponent, run `cargo run --release -p ht_core --example battle_balance -- 500 social-work`.
+
+### Compare battle seasons
+
+```sh
+target/release/examples/mock_battle --enemy landlord --course law --seed 4 --season autumn
+```
+
+Press **S** to cycle all four [battle seasons](../../CARDS.md#battle-seasons).
+The starting hand stays the same. In Autumn, hover an attack and watch how
+breaking the landlord’s shield changes the forecast. Rehearse spending your
+last action to remove the Deadline bonus. **Backspace** keeps the selected tier.
+Add `--check` to print the opening stats, perk and hand without a window.
+
+On this Autumn deal, keep the three actions. Hold **Shift** and press **1**,
+**4**, **5**. Two Guards bring Law to three files. The Appeal spends all
+three, breaks the landlord’s shield and leaves just 1 incoming damage.
+To play the sequence, release **Shift** and play **1**, **3**, **3**, confirming
+each with **Enter** as the fan closes the gaps. The replay below wins at 1 HP.
+
+```sh
+cargo run --release -p ht_core --example battle_balance -- 500 --seasons
+target/release/examples/battle_balance 100 --season winter --compare
+target/release/examples/battle_balance --replay landlord law 4 --season autumn --setup
+```
+
+The first command tests all 16 season and course pairings with the Setup
+strategy. It reports regular opponents separately from the thesis supervisor.
+Rounds counts regular fights. Each matchup starts with the course deck and
+earned opening perk, without extra cards from chapter drafts or prior fights.
+Without a season flag, both programs start in Summer.
+
+Regular opponent win rates on the bundled data, seeds 0 through 499, with
+each opponent weighted equally and the player keeping three actions.
+
+| Season | Liberal Arts | Law | Computer Science | Social Work |
+| --- | ---: | ---: | ---: | ---: |
+| Summer | 94.9% | 93.7% | 90.7% | 93.9% |
+| Winter | 76.5% | 72.4% | 65.1% | 80.8% |
+| Spring | 60.3% | 58.1% | 53.3% | 64.9% |
+| Autumn | 46.2% | 42.0% | 37.0% | 57.6% |
+
+These numbers measure the automated player's performance. Social Work has
+the strongest late game in this sample. Its allies can shield the student
+every round, while the Computer Science opening Rush expires after one turn.
+
+### Test balance and replay a deal
+
+Compare all four courses over seeds 0 through 499, with the same opening hand
+and enemy plan for each strategy within a matchup.
+
+```sh
+cargo run --release -p ht_core --example battle_balance -- 500 --compare
+```
+
+| Column | What it measures |
+| --- | --- |
+| Greedy | The original bot scores cards one at a time. |
+| Plan | Win rate after rehearsing every legal sequence, including early passes. It prioritizes a knockout, survival, then the HP margin after the visible reply. |
+| Setup | The current campaign bot uses the same search with a longer view. It adds two points per ally or Grit, one per file, and subtracts one per debt when scoring surviving turns. |
+| D4 | Plan with a real opening roll. Rolling consumes a random draw, so later rounds can differ even on a three. |
+| Rounds | Mean length of Plan fights, including losses. |
+| Replay | First seed where Plan won and Greedy lost. A dash means no such deal in the sample. |
+
+Each course ends with win counts by die face. These simulations use starting
+decks and public information. They measure how the strategies perform in
+practice. Campaign upgrades and human play can change the results.
+
+Print a playthrough for one deal, then open the practice command it prints.
+
+```sh
+target/release/examples/battle_balance --replay bad_professor liberal-arts 10
+```
+
+Hold **Shift** and use the bracketed numbers to preview a round. Release
+**Shift**, then follow the numbered plays with **Enter** after each one.
+These numbers account for cards sliding into empty slots. Press **P** at
+each pass. Add `--roll` or `--setup` to print the other strategies.
+
+### Try a comeback with Social Work
+
+```sh
+target/release/examples/mock_battle --enemy landlord --course social-work --seed 3
+```
+
+Keep three actions. Use these **live card numbers** with Enter after each
+one, waiting for the animation. Press **P** between rounds.
+
+| Strategy | Round 1 | Round 2 | Round 3 | Result |
+| --- | --- | --- | --- | --- |
+| Plan | 1, 3, 2 | 3, 3, 2 | 3, 3, 3 | The landlord takes your last 7 HP. |
+| Setup | 2, 3, 2 | 3, 4, 2 | 3, 3 | You win with 4 HP left. |
+
+Setup takes two extra damage on the first reply. Playing *Weaponise Mum’s
+Guilt* twice gives two allies and two sources of Grit. In round three,
+*Hide Behind a Wire Transfer* adds four shield to the two from your allies.
+*Call the Other Twelve Tenants* cashes it all in for a 13-damage knockout.
+
+Run `target/release/examples/battle_balance --replay landlord social-work 3`
+with and without `--setup` to see the original Shift positions as well.
 
 ### See critical health
 

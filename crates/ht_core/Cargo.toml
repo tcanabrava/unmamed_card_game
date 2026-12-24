@@ -21,3 +21,7 @@ ron = "0.12"
 [[example]]
 name = "check_locales"
 test = true
+
+[[example]]
+name = "battle_balance"
+test = true

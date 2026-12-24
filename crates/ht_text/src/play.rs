@@ -88,6 +88,14 @@ pub(crate) fn play(game: &mut Game) {
                 ) {
                     println!("{}", perk.english());
                 }
+                for hint in ht_core::message::battle_pressure(
+                    enc,
+                    enc.enemy_plan
+                        .iter()
+                        .any(|id| game.data.enemy_cards[id].battle.kind.is_attack()),
+                ) {
+                    println!("{}", hint.english());
+                }
                 let plan = enc
                     .enemy_plan
                     .iter()

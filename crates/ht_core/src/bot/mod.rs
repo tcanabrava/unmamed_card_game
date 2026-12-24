@@ -3,10 +3,10 @@
 //! - [`step`]: the random bot (smoke tests: it reaches odd corners).
 //! - [`smart_step`]: a goal-directed bot that plays like a sensible human:
 //!   it walks to what it needs, scores node options against its needs and
-//!   picks its best odds in fights. Use it to judge balance.
+//!   rehearses the visible reply in fights. Use it to judge balance.
 //! - [`play_out`]: plays a whole game with either bot.
 
-mod fight;
+pub mod fight;
 mod needs;
 mod random;
 mod smart;

@@ -20,6 +20,8 @@ pub struct GameData {
     pub node_types: BTreeMap<String, NodeType>,
     /// In calendar order.
     pub seasons: Vec<Season>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub battle_seasons: Vec<BattleProfile>,
     pub endings: Vec<Ending>,
     /// In play order (`config.maps`).
     pub maps: Vec<Map>,
@@ -175,6 +177,7 @@ impl GameData {
             laws: index("laws.json", laws, &mut errs),
             node_types: index("node_types.json", node_types, &mut errs),
             seasons,
+            battle_seasons: read(dir, "battle_seasons.json", &mut errs).unwrap_or_default(),
             endings,
             maps,
         };

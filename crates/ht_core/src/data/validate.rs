@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 impl GameData {
     pub(crate) fn validate(&self, errs: &mut Vec<String>) {
+        self.validate_battle_seasons(errs);
         let c = &self.config;
         let mut err = |s: String| errs.push(s);
 

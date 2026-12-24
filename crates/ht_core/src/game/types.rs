@@ -46,6 +46,9 @@ pub enum Source {
 /// Shared battle arithmetic plus host-owned enemy deck, hand, visible plan and rewards.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Encounter {
+    /// None for a deal already in progress when upgrading a version 2 save.
+    #[serde(default)]
+    pub season: Option<crate::data::BattleSeason>,
     pub fight: ht_battle::Fight,
     pub context: Context,
     pub source: Source,

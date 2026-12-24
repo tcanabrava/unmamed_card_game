@@ -39,15 +39,39 @@ Some modifier cards change, so check their travel bonuses before using them.
 
 | Course | Start with | Play for |
 | --- | --- | --- |
-| Liberal Arts | The original starting cards | Flexible turns and unrestricted chapter drafts. |
+| Liberal Arts | The original starting cards | Flexible turns with a mix of files, allies and double hits. |
 | Law | *Index Their Sins*, *Demand a Signed Threat*, *Subpoena Your Flatmate* | Stockpile files, then spend them on an Appeal. Keeping files also reduces rent against the landlord. |
 | Computer Science | *Crack Open Liquid Debt*, *Split the Bill to the Cent*, *Order Château du Tap* | Use Espresso before Double. Recover after the coffee to clear the debt while keeping the boost. |
 | Social Work | Two copies of *Weaponise Mum’s Guilt*, *Unionise the Mattress*, *Call the Other Twelve Tenants* | Recruit early. Allies shield you every round and boost every Rally. |
 
-In campaign chapter drafts, a specialist gets at least one matching card
-when available. The course name marks every match. You can still pick any
-card. Liberal Arts keeps the original random choices. Saves remember the choice,
-and older saves keep their current cards and use Liberal Arts.
+The first three chapter drafts each include a featured card for your course.
+You can still pick any card. Saves remember your course, and saves from before
+course selection keep their existing cards and use Liberal Arts.
+
+## Battle seasons
+
+Each chapter you clear advances combat by one tier. City weather follows the
+calendar independently. Resting or spending more turns on a map cannot change
+which opponent rules you face. The separate Routes mode keeps its own clock.
+
+| Chapter | Battle season | What to watch for |
+| --- | --- | --- |
+| Arrival | Summer | Learn each opponent’s signature pair and passive. Expect one to four reply cards. |
+| The Semester | Winter | **Heating Not Included** adds 1 Weak on rounds 3, 6, 9 and so on. Play Recover before attacking. Opponents open with 1 shield and play at least two cards. |
+| Winter Exams | Spring | **Deadline** adds 2 damage to the first reply hit for each unused action. Most enemies play at least three cards. Rehearse your last card before passing. |
+| The Thesis | Autumn | **Generational Wealth** turns leftover enemy shield into 1 permanent Power each turn. Break their opening 2 shield or steal it. Deadlines still apply. |
+
+From Winter onward, each opponent gets an extra copy of their signature attack.
+Spring and Autumn opponents use their tactics from the first round and prioritize
+attacks at 6 or less student HP. They commit before you play. The supervisor
+keeps 30 resolve and can still roll a two in the last two chapters. In Autumn
+they gain 1 Grit on entering Viva at half health.
+
+Clearing Arrival also earns an opening bonus for every subsequent fight.
+Liberal Arts gets 1 shield, Law gets 1 file, Computer Science gets 2 Rush and
+Social Work gets 1 Chain. Your three actions and optional opening D4 stay the same.
+A fight saved before battle seasons were introduced finishes with its original
+rules. The next one uses the current chapter.
 
 Use `--course liberal-arts|law|computer-science|social-work` to preselect a course in campaign,
 Routes or battle practice. [Compare the four decks against the same opening](crates/ht_battle_view/README.md#compare-bachelor-courses).

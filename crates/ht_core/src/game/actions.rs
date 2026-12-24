@@ -187,7 +187,14 @@ impl Game {
             NodeOptionKind::Exit => {
                 let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
                 self.rng.shuffle(&mut pool);
-                let pool = self.deck_style.draft(&self.data, pool);
+                let mut pool = self.deck_style.draft(&self.data, pool);
+                let profile = self.data.battle_profile(self.map_index);
+                if let Some(id) = profile.draft.get(self.deck_style.course())
+                    && !pool.contains(id)
+                    && let Some(slot) = pool.first_mut()
+                {
+                    *slot = id.clone();
+                }
                 self.say(message(
                     "core-actions-chapter-cleared-choose-a-card-to-take-with-you",
                 ));
@@ -217,6 +224,11 @@ impl Game {
             let title = content("chapter", &map.id, "name", &map.name);
             let intro = content("chapter", &map.id, "intro", &map.intro);
             self.say_chapter(title, intro);
+            if self.data.battle_profile(self.map_index).course_perk
+                && !self.data.battle_profile(self.map_index - 1).course_perk
+            {
+                self.say(self.deck_style.perk());
+            }
             self.system_turn();
         }
         self.settle();

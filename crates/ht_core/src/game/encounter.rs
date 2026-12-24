@@ -14,6 +14,16 @@ impl Game {
         enemy: &str,
         style: DeckStyle,
     ) -> Result<Self, String> {
+        Self::practice_in_season(data, seed, enemy, style, BattleSeason::Summer)
+    }
+
+    pub fn practice_in_season(
+        data: Arc<GameData>,
+        seed: u64,
+        enemy: &str,
+        style: DeckStyle,
+        season: BattleSeason,
+    ) -> Result<Self, String> {
         if !data.enemies.contains_key(enemy) {
             return Err(format!(
                 "Unknown opponent '{enemy}'. Choose from {}",
@@ -21,6 +31,12 @@ impl Game {
             ));
         }
         let mut game = Self::new_with_deck(data, seed, None, style)?;
+        if season.chapter() >= game.data.maps.len() {
+            return Err(format!("Missing chapter for {}", season.id()));
+        }
+        if season != BattleSeason::Summer {
+            game.load_map(season.chapter());
+        }
         game.start_encounter(enemy, Context::Practice, Source::Action(Vec::new()));
         Ok(game)
     }
@@ -221,15 +237,21 @@ impl Game {
     pub(crate) fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
         let data = Arc::clone(&self.data);
         let enemy = &data.enemies[enemy_id];
+        let profile = data.battle_profile(self.map_index);
+        let deck = profile.enemy_deck(enemy);
         let mut fight = ht_battle::Fight::start(
             enemy_id,
-            enemy.resolve,
+            profile.resolve(enemy),
             data.config.battle_composure,
-            enemy.deck.clone(),
+            deck.clone(),
             &mut self.rng,
         );
         fight.passive = enemy.passive;
+        fight.pressure = profile.pressure_for(enemy);
         fight.prepare_round(&mut self.rng);
+        if profile.course_perk {
+            self.deck_style.apply_perk(&mut fight);
+        }
         self.say(
             message("core-encounter-")
                 .arg("v0", content("enemy", &enemy.id, "name", &enemy.name))
@@ -238,11 +260,12 @@ impl Game {
         while self.hand.len() < data.config.encounter_refill && self.draw_card() {}
         let mut enc = Encounter {
             fight,
+            season: Some(profile.season),
             context,
             source,
             enemy_hand: Vec::new(),
             enemy_plan: Vec::new(),
-            enemy_pile: Pile::new(enemy.deck.clone(), &mut self.rng),
+            enemy_pile: Pile::new(deck, &mut self.rng),
         };
         self.prepare_enemy(&mut enc);
         self.phase = Phase::Encounter(enc);
@@ -372,6 +395,81 @@ mod discourse_tests {
         g.start_encounter("landlord", Context::NodeAction, Source::Action(vec![]));
         g
     }
+    #[test]
+    fn chapter_progress_drives_the_same_fights_as_practice() {
+        let data = game().data;
+        for style in DeckStyle::ALL {
+            let mut campaign = Game::new_with_deck(data.clone(), 42, None, style).unwrap();
+            for season in BattleSeason::ALL {
+                let profile = data.battle_profile(campaign.map_index);
+                assert_eq!(profile.season, season);
+                let practice =
+                    Game::practice_in_season(data.clone(), 42, "landlord", style, season).unwrap();
+                let Phase::Encounter(ref expected) = practice.phase else {
+                    panic!()
+                };
+                let mut copy = campaign.clone();
+                copy.start_encounter("landlord", Context::Arrival, Source::Action(vec![]));
+                let Phase::Encounter(ref active) = copy.phase else {
+                    panic!()
+                };
+                assert_eq!(active.season, Some(season));
+                assert_eq!(active.initial_resolve, expected.initial_resolve);
+                assert_eq!(active.pressure, expected.pressure);
+                assert_eq!(active.player_state, expected.player_state);
+                assert_eq!(active.cards_left, 3);
+                assert!(!active.opening_locked);
+                if season == BattleSeason::Autumn {
+                    break;
+                }
+                campaign.phase = Phase::Node;
+                campaign.position = campaign.map().exit.clone();
+                campaign.student.ects = 60;
+                campaign.student.housing = data.config.housing.len() - 1;
+                let exit = campaign
+                    .node_options()
+                    .iter()
+                    .position(|o| matches!(o.kind, NodeOptionKind::Exit))
+                    .unwrap();
+                campaign.choose_option(exit).unwrap();
+                let Phase::Draft { choices } = &campaign.phase else {
+                    panic!()
+                };
+                let featured = &profile.draft[style.course()];
+                let slot = choices.iter().position(|id| id == featured).unwrap();
+                campaign.choose_draft(slot).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn all_seasons_preserve_student_deals_and_the_advertised_reply() {
+        let data = game().data;
+        for id in data.enemies.keys() {
+            let base = Game::practice_battle(data.clone(), 1867, id).unwrap();
+            for season in BattleSeason::ALL {
+                let mut g =
+                    Game::practice_in_season(data.clone(), 1867, id, DeckStyle::Mixed, season)
+                        .unwrap();
+                assert_eq!(g.hand, base.hand);
+                let Phase::Encounter(e) = &g.phase else {
+                    panic!()
+                };
+                assert!(e.enemy_plan.len() >= e.pressure.minimum_reply as usize);
+                let plan = e.enemy_plan.clone();
+                let forecast = e.incoming_damage(plan.iter().map(|id| data.enemy_cards[id].battle));
+                g.encounter_pass().unwrap();
+                let events = g.drain_battle_feedback();
+                let damage: i32 = events
+                    .iter()
+                    .filter_map(|e| e.play.as_ref())
+                    .map(|p| p.result.damage)
+                    .sum();
+                assert_eq!(damage, forecast, "{id} {season:?}");
+            }
+        }
+    }
+
     #[test]
     fn police_hold_exactly_one_card_for_a_round_and_preserve_it_on_save() {
         let mut game = Game::practice_battle(game().data, 42, "police").unwrap();

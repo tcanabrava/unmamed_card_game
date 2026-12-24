@@ -77,6 +77,21 @@ impl DeckStyle {
             .collect()
     }
 
+    pub fn perk(self) -> Message {
+        message(format!("battle-course-{}", self.id()))
+    }
+
+    /// Completing Arrival earns a permanent opening perk for this course.
+    pub fn apply_perk(self, fight: &mut ht_battle::Fight) {
+        let student = &mut fight.player_state;
+        match self {
+            Self::Mixed => student.shield += 1,
+            Self::Paperwork => student.files += 1,
+            Self::Caffeine => student.temporary += 2,
+            Self::Union => student.combo += 1,
+        }
+    }
+
     pub fn synergy(self, card: Card) -> bool {
         match self {
             Self::Mixed => false,

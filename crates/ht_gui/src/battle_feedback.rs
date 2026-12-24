@@ -172,11 +172,9 @@ pub(crate) fn present(
     if playback.ending.is_none() && playback.pending.is_empty() && !presentation.busy() {
         playback.enemy = None;
         if let Phase::Encounter(enc) = &state.game.phase {
-            playback.motion.remember(
-                &enc.fight,
-                &enc.enemy_plan,
-                state.data.enemies[&enc.enemy].resolve,
-            );
+            playback
+                .motion
+                .remember(&enc.fight, &enc.enemy_plan, enc.initial_resolve);
         }
     }
 }

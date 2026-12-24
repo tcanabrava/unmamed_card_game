@@ -1,0 +1,69 @@
+[
+  {
+    "season": "summer",
+    "resolve_bonus": 0,
+    "minimum_resolve": 0,
+    "pressure": {},
+    "reinforce": false,
+    "course_perk": false,
+    "draft": {
+      "liberal-arts": "quote_the_syllabus",
+      "law": "cite_the_law",
+      "computer-science": "energy_drink",
+      "social-work": "study_group"
+    }
+  },
+  {
+    "season": "winter",
+    "resolve_bonus": 8,
+    "minimum_resolve": 25,
+    "pressure": {
+      "minimum_reply": 2,
+      "cold_every": 3,
+      "opening_guard": 1
+    },
+    "reinforce": true,
+    "course_perk": true,
+    "draft": {
+      "liberal-arts": "worked_example",
+      "law": "meeting_minutes",
+      "computer-science": "quote_the_syllabus",
+      "social-work": "queue_together"
+    }
+  },
+  {
+    "season": "spring",
+    "resolve_bonus": 6,
+    "minimum_resolve": 23,
+    "pressure": {
+      "minimum_reply": 3,
+      "opening_guard": 0,
+      "deadline": 2,
+      "adaptive": true
+    },
+    "reinforce": true,
+    "course_perk": true,
+    "draft": {
+      "liberal-arts": "peer_mentor",
+      "law": "scope_agreement",
+      "computer-science": "rehearsed_commute",
+      "social-work": "student_union_appointment"
+    }
+  },
+  {
+    "season": "autumn",
+    "resolve_bonus": 7,
+    "minimum_resolve": 25,
+    "pressure": {
+      "minimum_reply": 3,
+      "opening_guard": 2,
+      "deadline": 2,
+      "inherit_guard": true,
+      "viva_growth": 1,
+      "adaptive": true
+    },
+    "reinforce": true,
+    "course_perk": true,
+    "draft": {}
+  }
+]

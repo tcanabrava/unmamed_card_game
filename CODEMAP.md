@@ -260,7 +260,8 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `system_cards.json` | The System's events and roll spoilers. |
 | `laws.json` | What the Politician can pass. |
 | `node_types.json` | Actions available at each kind of node. |
-| `seasons.json` | Season rules and texts. |
+| `seasons.json` | Calendar rules and weather texts. |
+| `battle_seasons.json` | Chapter combat rules, enemy reinforcements, opening perks and featured course drafts. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |
 | `cities/luxembourg.json` | **Generated** by `tools/gen_luxembourg.py`: 282 nodes, edges, districts (+ style), rivers, forests/parks. |

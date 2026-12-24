@@ -7,6 +7,8 @@
 //! Collections are `BTreeMap`s (not `HashMap`s) so iteration order — and
 //! therefore every seeded run — is deterministic.
 
+mod battle_season;
+pub use battle_season::*;
 mod cards;
 mod config;
 mod effect;

@@ -2,6 +2,7 @@
 use crate::battle_actions::FightActions;
 use crate::battle_feedback::BattlePlayback;
 use crate::prelude::*;
+use ht_core::data::BattleSeason;
 use std::path::PathBuf;
 
 #[derive(Resource)]
@@ -12,11 +13,13 @@ struct Practice {
     error: Option<String>,
     hand: Option<String>,
     style: DeckStyle,
+    season: BattleSeason,
 }
 
 impl Practice {
     fn deal(&self, data: Arc<GameData>) -> Result<Game, String> {
-        let mut game = Game::practice_with_deck(data, self.seed, &self.enemy, self.style)?;
+        let mut game =
+            Game::practice_in_season(data, self.seed, &self.enemy, self.style, self.season)?;
         if let Some(cards) = &self.hand {
             let ids: Vec<_> = cards.split(',').map(str::trim).collect();
             if ids.len() != game.hand.len() {
@@ -58,6 +61,7 @@ pub fn run_practice(
     seed: u64,
     hand: Option<String>,
     style: DeckStyle,
+    season: BattleSeason,
     check: bool,
     screenshot: Option<String>,
 ) -> Result<(), String> {
@@ -68,13 +72,14 @@ pub fn run_practice(
         enemy,
         hand,
         style,
+        season,
         seed,
         error: None,
     };
     let (game, actions) = practice.load()?;
     if check {
         for id in game.data.enemies.keys() {
-            Game::practice_with_deck(game.data.clone(), seed, id, style)?;
+            Game::practice_in_season(game.data.clone(), seed, id, style, season)?;
             if !practice
                 .assets
                 .join(format!("battle/characters/{id}.png"))
@@ -84,6 +89,26 @@ pub fn run_practice(
             }
         }
         println!("{} · {}", style.name().english(), style.hint().english());
+        if let Phase::Encounter(enc) = &game.phase {
+            println!(
+                "{season:?} · {} · {} resolve · {} shield · Reply [{}]",
+                enc.enemy,
+                enc.initial_resolve,
+                enc.enemy_state.shield,
+                enc.enemy_plan.join(", ")
+            );
+            if game.data.battle_profile(game.map_index).course_perk {
+                println!("{}", style.perk().english());
+            }
+            for hint in ht_core::message::battle_pressure(
+                enc,
+                enc.enemy_plan
+                    .iter()
+                    .any(|id| game.data.enemy_cards[id].battle.kind.is_attack()),
+            ) {
+                println!("{}", hint.english());
+            }
+        }
         println!("Opening hand: {}", game.hand.join(", "));
         println!(
             "Playable opponents: {}",
@@ -202,12 +227,13 @@ fn header(
     {
         status.0 = practice.error.clone().unwrap_or_else(|| {
             let shortcuts = if narrow {
-                "D Course  ← → Foe  F1 Help"
+                "S Season  D Course  ← → Foe  F1 Help"
             } else {
-                "D Course  ← → Foe  Backspace Replay  N Deal  Shift Plan  F1 Help"
+                "S Season  D Course  ← → Foe  Backspace Replay  N Deal  Shift Plan  F1 Help"
             };
             format!(
-                "PRACTICE · {} · Seed {}  {shortcuts}{}",
+                "PRACTICE · {:?} · {} · Seed {}  {shortcuts}{}",
+                practice.season,
                 practice.style.name().english(),
                 practice.seed,
                 if muted.0 { "   MUTED" } else { "" }
@@ -260,11 +286,16 @@ fn shortcuts(
         }
         return;
     }
-    if keys.just_pressed(KeyCode::KeyD) {
+    if keys.just_pressed(KeyCode::KeyS) || keys.just_pressed(KeyCode::KeyD) {
         let styles = DeckStyle::ALL;
         let index = styles.iter().position(|&s| s == practice.style).unwrap();
         let previous = practice.style;
-        practice.style = styles[(index + 1) % styles.len()];
+        let season = practice.season;
+        if keys.just_pressed(KeyCode::KeyS) {
+            practice.season = BattleSeason::ALL[(season.chapter() + 1) % BattleSeason::ALL.len()];
+        } else {
+            practice.style = styles[(index + 1) % styles.len()];
+        }
         match practice.deal(state.data.clone()) {
             Ok(game) => {
                 state.replace_run(game);
@@ -272,6 +303,7 @@ fn shortcuts(
             }
             Err(error) => {
                 practice.style = previous;
+                practice.season = season;
                 practice.error = Some(error);
             }
         }
@@ -326,6 +358,7 @@ mod tests {
             seed: 1867,
             hand: None,
             style: DeckStyle::Mixed,
+            season: BattleSeason::Summer,
             error: None,
         };
         let (game, actions) = practice.load().unwrap();
@@ -344,6 +377,23 @@ mod tests {
         let mut keys = ButtonInput::default();
         keys.press(key);
         app.insert_resource(keys).update();
+    }
+
+    #[test]
+    fn cycling_seasons_keeps_the_deal_and_replay_tier() {
+        let mut app = practice_app();
+        let initial = app.world().resource::<UiState>().game.hand.clone();
+        for chapter in [1, 2, 3, 0] {
+            press(&mut app, KeyCode::KeyS);
+            press(&mut app, KeyCode::Backspace);
+            let state = app.world().resource::<UiState>();
+            assert_eq!(state.game.hand, initial);
+            assert_eq!(state.game.map_index, chapter);
+            let Phase::Encounter(enc) = &state.game.phase else {
+                panic!()
+            };
+            assert_eq!(enc.season, Some(BattleSeason::ALL[chapter]));
+        }
     }
 
     #[test]
@@ -438,7 +488,10 @@ mod tests {
                     .after(shortcuts)
                     .before(ht_dice_view::DiceViewSystems),
             )
-            .add_systems(Update, (present, sync_dice).after(ht_dice_view::DiceViewSystems))
+            .add_systems(
+                Update,
+                (present, sync_dice).after(ht_dice_view::DiceViewSystems),
+            )
             .add_systems(Last, rematch);
         app.world_mut().spawn(Window::default());
         app.update();
@@ -465,9 +518,13 @@ mod tests {
             let mut practice = app.world_mut().resource_mut::<Practice>();
             practice.enemy = "politician".into();
             practice.seed = 122;
-            practice.hand = Some("polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath".into());
+            practice.hand =
+                Some("polite_excuse,cry_a_little,show_student_card,ask_nicely,deep_breath".into());
         }
-        app.world_mut().resource_mut::<crate::battle_options::BattleOptions>().timing.read_seconds = None;
+        app.world_mut()
+            .resource_mut::<crate::battle_options::BattleOptions>()
+            .timing
+            .read_seconds = None;
         press(&mut app, KeyCode::Backspace);
         let initial = app.world().resource::<UiState>().game.hand.clone();
         for _ in 0..3 {
@@ -484,7 +541,10 @@ mod tests {
         advance(&mut app, 60);
         let playback = app.world().resource::<BattlePlayback>();
         assert!(playback.hold_hand());
-        assert_eq!(playback.ending.as_ref().unwrap().winner(), Some(ht_battle::Side::Player));
+        assert_eq!(
+            playback.ending.as_ref().unwrap().winner(),
+            Some(ht_battle::Side::Player)
+        );
         press(&mut app, KeyCode::Space);
         assert!(!app.world().resource::<BattlePlayback>().busy());
         let state = app.world().resource::<UiState>();

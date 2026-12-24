@@ -141,6 +141,30 @@ pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
     }))
 }
 
+/// Only show seasonal risks that can affect this deal.
+pub fn battle_pressure(fight: &ht_battle::Fight, attacks: bool) -> Vec<Message> {
+    let rules = fight.pressure;
+    let mut hints = Vec::new();
+    if rules.cold_every > 0 {
+        let next = fight
+            .round
+            .saturating_add(rules.cold_every - fight.round % rules.cold_every);
+        hints.push(msg("battle-winter-cold").arg("round", next));
+    }
+    if attacks && rules.deadline > 0 && fight.cards_left > 0 {
+        hints.push(
+            msg("battle-spring-deadline").arg("bonus", fight.deadline_bonus()),
+        );
+    }
+    if rules.inherit_guard && fight.enemy_state.shield > 0 {
+        hints.push(msg("battle-autumn-guard"));
+    }
+    if rules.viva_growth > 0 && fight.passive == ht_battle::Passive::Review {
+        hints.push(msg("battle-autumn-viva").arg("growth", rules.viva_growth));
+    }
+    hints
+}
+
 /// One line under the opponent's name. Only advertise a first-hit penalty
 /// when the committed reply actually contains an attack.
 pub fn battle_tactic(fight: &ht_battle::Fight, attacks: bool) -> Option<Message> {

@@ -67,7 +67,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 2,
+            version: 3,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -111,10 +111,19 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if self.version != 2 {
+        if !matches!(self.version, 2 | 3) {
             return Err("Unsupported saved-game version.".into());
         }
-        if self.difficulty != data.difficulty || self.signature != data_signature(&data)? {
+        let signature = if self.version == 2 {
+            // Previous snapshots hashed the same data without the new table.
+            // Finish any existing deal under its original rules.
+            let mut legacy = (*data).clone();
+            legacy.battle_seasons.clear();
+            data_signature(&legacy)?
+        } else {
+            data_signature(&data)?
+        };
+        if self.difficulty != data.difficulty || self.signature != signature {
             return Err(
                 "Saved game uses different rules or map data. Load the same data set and build."
                     .into(),
@@ -263,7 +272,24 @@ impl GameSnapshot {
                 {
                     return Err(bad());
                 }
-                if e.initial_resolve != data.enemies[&e.enemy].resolve
+                let enemy = &data.enemies[&e.enemy];
+                let profile = data.battle_profile(self.map_index);
+                let (resolve, pressure, mut registered) = match e.season {
+                    Some(season) if season == profile.season => (
+                        profile.resolve(enemy),
+                        profile.pressure_for(enemy),
+                        profile.enemy_deck(enemy),
+                    ),
+                    None => (
+                        enemy.resolve,
+                        ht_battle::Pressure::default(),
+                        enemy.deck.clone(),
+                    ),
+                    _ => return Err(bad()),
+                };
+                if e.pressure != pressure
+                    || e.enemy_cards_left < pressure.minimum_reply
+                    || e.initial_resolve != resolve
                     || e.initial_resolve < e.resolve
                     || e.cards_left > 4
                     || !(1..=4).contains(&e.enemy_cards_left)
@@ -303,11 +329,9 @@ impl GameSnapshot {
                 let mut expected = e.deck().to_vec();
                 actual.sort();
                 expected.sort();
-                let mut registered = data.enemies[&e.enemy].deck.clone();
                 registered.sort();
                 if actual != expected
                     || expected != registered
-                    || e.resolve > data.enemies[&e.enemy].resolve
                     || e.patience > data.config.battle_composure
                 {
                     return Err(bad());
@@ -505,6 +529,58 @@ mod tests {
         let save = game.snapshot().unwrap();
         assert_eq!(save.signature, edited_signature);
         assert!(save.restore(fresh_data).is_ok());
+    }
+
+    #[test]
+    fn seasonal_deal_round_trips_and_rejects_modified_rules() {
+        let data = data();
+        let mut game = Game::practice_in_season(
+            data.clone(),
+            32,
+            "police",
+            DeckStyle::Paperwork,
+            BattleSeason::Autumn,
+        )
+        .unwrap();
+        game.encounter_play(0, &[]).unwrap();
+        let save = game.snapshot().unwrap();
+        let mut loaded = save.clone().restore(data.clone()).unwrap();
+        loaded.encounter_pass().unwrap();
+        game.encounter_pass().unwrap();
+        assert_eq!(
+            serde_json::to_value(loaded.snapshot().unwrap()).unwrap(),
+            serde_json::to_value(game.snapshot().unwrap()).unwrap()
+        );
+        let mut corrupt = save;
+        let Phase::Encounter(e) = &mut corrupt.state.phase else {
+            panic!()
+        };
+        e.pressure.deadline += 1;
+        assert!(corrupt.restore(data).is_err());
+    }
+
+    #[test]
+    fn version_two_keeps_an_in_progress_deal_until_the_next_encounter() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.battle_seasons.clear();
+        let mut game = Game::practice_battle(data.clone(), 1867, "landlord").unwrap();
+        game.load_map(2);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 2;
+        let Phase::Encounter(e) = &mut save.state.phase else {
+            panic!()
+        };
+        e.season = None;
+        let mut loaded = save.restore(data.clone()).unwrap();
+        assert!(
+            matches!(&loaded.phase, Phase::Encounter(e) if e.pressure == ht_battle::Pressure::default())
+        );
+        loaded.snapshot().unwrap().restore(data).unwrap();
+        loaded.start_encounter("landlord", Context::Practice, Source::Action(vec![]));
+        assert!(
+            matches!(loaded.phase, Phase::Encounter(e) if e.season == Some(BattleSeason::Spring))
+        );
     }
 
     #[test]
