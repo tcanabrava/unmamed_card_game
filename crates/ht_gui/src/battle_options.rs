@@ -281,6 +281,7 @@ fn render(
                                 choice(row, &fonts, Choice::Hold(n), label);
                             }
                         });
+                    panel.spawn(text(&fonts, msg("battle-quick-tip"), 13., TEXT));
                     if options.save_failed {
                         panel.spawn(text(&fonts, msg("battle-options-session"), 14., GOLD));
                     }

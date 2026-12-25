@@ -1,23 +1,6 @@
-//! Overview, place inspection and movement previews. No changes to game rules.
+//! Place inspection and movement previews. No changes to game rules.
 use crate::prelude::*;
-use bevy::asset::RenderAssetUsages;
-use bevy::image::ImageSampler;
-use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy::ui::RelativeCursorPosition;
 use std::collections::BTreeMap;
-
-#[derive(Resource, Default)]
-pub(crate) struct NavigationView {
-    stamp: String,
-    image: Option<Handle<Image>>,
-    /// The part of the city the minimap shows.
-    pub(crate) charted: Option<MapBounds>,
-    ground: Vec<u8>,
-    /// Camera pose the minimap's view outline was drawn for.
-    camera: Option<bevy::math::Affine3A>,
-}
-#[derive(Component)]
-pub(crate) struct NavigationRoot;
 
 pub(crate) fn shortest_route(map: &ht_core::data::Map, from: &str, to: &str) -> Vec<String> {
     if map.node(from).is_none() || map.node(to).is_none() {
@@ -95,157 +78,6 @@ pub(crate) fn travel_status(phase: &Phase, current: bool, connected: bool) -> Ui
 }
 
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn update_navigation(
-    mut commands: Commands,
-    state: Res<UiState>,
-    exploration: Res<Exploration>,
-    terrain: Res<TerrainCache>,
-    fonts: Option<Res<Fonts>>,
-    window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
-    mut view: ResMut<NavigationView>,
-    mut images: ResMut<Assets<Image>>,
-    roots: Query<Entity, With<NavigationRoot>>,
-) {
-    let Some(fonts) = fonts else {
-        return;
-    };
-    if exploration.bounds().is_none() {
-        return;
-    }
-    let stamp = format!(
-        "{}:{}:{}:{}:{:?}:{:?}:{}:{:?}:{:?}:{}",
-        state.game.seed,
-        state.game.round,
-        state.game.map_index,
-        state.game.position,
-        state.game.phase,
-        state.inspected,
-        exploration.revision,
-        Vec2::new(window.width(), window.height()),
-        (&state.finder.filter, &state.finder.extra_filters),
-        state.finder.page
-    );
-    let stamp = format!("{stamp}:{:?}", state.game.travel_mode);
-    let rebuild = view.stamp != stamp;
-    // Redraw only when something on it changed: the view outline follows
-    // the camera, routes live in the terrain cache.
-    let camera_pose = camera.1.affine();
-    if rebuild || terrain.is_changed() || view.camera != Some(camera_pose) {
-        view.camera = Some(camera_pose);
-        if rebuild || terrain.is_changed() {
-            let inspected = state.inspected.as_ref()
-                .and_then(|id| state.game.map().node(id))
-                .map(|node| map_point(node, &terrain));
-            view.charted = charted_view(&exploration, inspected);
-            view.ground = minimap_ground(&exploration, &terrain, view.charted.unwrap()).pixels;
-        }
-        let charted = view.charted.unwrap();
-        let pixels = minimap_pixels(&state, &exploration, &terrain, camera.0, camera.1, &window, charted, &view.ground);
-        if let Some(handle) = &view.image
-            && let Some(mut image) = images.get_mut(handle)
-        {
-            image.data = Some(pixels);
-        } else {
-            let mut image = Image::new(
-                Extent3d {
-                    width: MINI as u32,
-                    height: MINI as u32,
-                    depth_or_array_layers: 1,
-                },
-                TextureDimension::D2,
-                pixels,
-                TextureFormat::Rgba8UnormSrgb,
-                RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
-            );
-            image.sampler = ImageSampler::linear();
-            view.image = Some(images.add(image));
-        }
-    }
-    if !rebuild {
-        return;
-    }
-    for root in &roots {
-        commands.entity(root).despawn();
-    }
-    commands
-        .spawn((
-            NavigationRoot,
-            Node {
-                position_type: PositionType::Absolute,
-                width: Val::Percent(100.),
-                height: Val::Percent(100.),
-                ..default()
-            },
-            GlobalZIndex(3),
-            Pickable::IGNORE,
-        ))
-        .with_children(|root| {
-            root.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px(16.),
-                    top: Val::Px(TOP + 38.),
-                    width: Val::Px(MINI as f32 + 24.),
-                    padding: UiRect::all(Val::Px(10.)),
-                    border: UiRect::all(Val::Px(2.)),
-                    row_gap: Val::Px(6.),
-                    flex_direction: FlexDirection::Column,
-                    border_radius: BorderRadius::all(Val::Px(8.)),
-                    ..default()
-                },
-                MapUiBlocker,
-                BackgroundColor(NAVY),
-                BorderColor::all(FRAME),
-            ))
-            .with_children(|container| {
-                container.spawn(Node {
-                    flex_direction: FlexDirection::Column, row_gap: Val::Px(6.), ..default()
-                }).with_children(|mini| {
-                mini.spawn(bold(&fonts, msg("ui-map-n"), 13., GOLD));
-                mini.spawn((
-                    Minimap,
-                    ImageNode::new(view.image.as_ref().unwrap().clone()),
-                    Node {
-                        width: Val::Px(MINI as f32),
-                        height: Val::Px(MINI as f32),
-                        min_height: Val::Px(MINI as f32),
-                        flex_shrink: 0.,
-                        ..default()
-                    },
-                    RelativeCursorPosition::default(),
-                ));
-                mini.spawn(text(
-                    &fonts,
-                    if let Some(scale) = terrain.map_units_per_metre {
-                        let size = view.charted.unwrap().size() / scale / 1000.;
-                        msg("minimap-extent")
-                            .arg("percent", (exploration.fraction() * 100.).round())
-                            .arg("width", (f64::from(size.x) * 10.).round() / 10.)
-                            .arg("height", (f64::from(size.y) * 10.).round() / 10.)
-                    } else {
-                        msg("minimap-explored")
-                            .arg("percent", (exploration.fraction() * 100.).round())
-                    },
-                    12.,
-                    DIM,
-                ));
-                button(
-                    mini,
-                    &fonts,
-                    msg("ui-find-me-c"),
-                    Some(UiAction::FindPlayer),
-                );
-
-                });
-
-            });
-
-        });
-    view.stamp = stamp;
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,28 +92,6 @@ mod tests {
         assert!(travel_status(&Phase::Draft { choices: vec![] }, false, true).contains("reward"));
     }
 
-    #[test]
-    fn minimap_preserves_aspect_north_and_world_round_trip() {
-        let bounds = MapBounds {
-            min: Vec2::new(-200., -800.),
-            max: Vec2::new(1800., 3200.),
-        };
-        let map = MiniProjection::new(bounds);
-        let sw = map.project(bounds.min);
-        let ne = map.project(bounds.max);
-        assert!(sw.y > ne.y);
-        assert!(((ne.x - sw.x) / (sw.y - ne.y) - 0.5).abs() < 0.001);
-        for p in [
-            bounds.min,
-            bounds.max,
-            (bounds.min + bounds.max) * 0.5,
-            Vec2::ZERO,
-        ] {
-            assert!(map.unproject(map.project(p)).distance(p) < 0.001);
-        }
-        let center = map.unproject((Vec2::ZERO + Vec2::splat(0.5)) * MINI as f32);
-        assert!(center.distance((bounds.min + bounds.max) * 0.5) < 0.001);
-    }
     #[test]
     fn previews_use_the_same_stop_cost_as_game_travel() {
         let data =
@@ -303,65 +113,6 @@ mod tests {
             }
         }
         assert!(shortest_route(map, &map.start, "missing").is_empty());
-    }
-    #[test]
-    fn remembered_enemy_does_not_leak_into_minimap() {
-        let data = Arc::new(
-            ht_core::GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
-                .unwrap(),
-        );
-        let mut game = Game::new(data.clone(), 1);
-        game.node_enemies.clear();
-        game.police.clear();
-        let here = world(game.map().node(&game.position).unwrap().pos);
-        let far = game
-            .map()
-            .nodes
-            .iter()
-            .find(|n| world(n.pos).distance(here) > SIGHT * 3.)
-            .unwrap()
-            .clone();
-        game.node_enemies
-            .insert(far.id.clone(), "aggressive_drunk".into());
-        let mut lo = Vec2::splat(f32::MAX);
-        let mut hi = Vec2::splat(f32::MIN);
-        for n in &game.map().nodes {
-            lo = lo.min(world(n.pos));
-            hi = hi.max(world(n.pos));
-        }
-        let bounds = MapBounds {
-            min: lo - Vec2::splat(450.),
-            max: hi + Vec2::splat(450.),
-        };
-        let state = UiState {
-            game,
-            data,
-            dirty: true,
-            map_dirty: true,
-            log: VecDeque::new(),
-            selected: vec![],
-            picked: None,
-            last_size: Vec2::ZERO,
-            recenter: false,
-            turn_marker: (0, 0),
-            inspected: None,
-            finder: PlaceFinder::default(),
-        };
-        let mut exploration = Exploration::default();
-        exploration.reveal(1, "city".into(), bounds, world(far.pos));
-        exploration.reveal(1, "city".into(), bounds, here);
-        assert!(exploration.known(world(far.pos)) && !exploration.visible(world(far.pos)));
-        let terrain = TerrainCache::default();
-        let camera = Camera::default();
-        let tf = GlobalTransform::IDENTITY;
-        let window = Window::default();
-        let view = charted_view(&exploration, None).unwrap();
-        let pixels = minimap_pixels(&state, &exploration, &terrain, &camera, &tf, &window, view, &minimap_ground(&exploration, &terrain, view).pixels);
-        assert!(!pixels.chunks_exact(4).any(|p| p == [255, 90, 80, 255]));
-        exploration.reveal(1, "city".into(), bounds, world(far.pos));
-        let view = charted_view(&exploration, None).unwrap();
-        let pixels = minimap_pixels(&state, &exploration, &terrain, &camera, &tf, &window, view, &minimap_ground(&exploration, &terrain, view).pixels);
-        assert!(pixels.chunks_exact(4).any(|p| p == [255, 90, 80, 255]));
     }
 }
 

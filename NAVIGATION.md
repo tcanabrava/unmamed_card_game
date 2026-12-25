@@ -44,15 +44,14 @@
   **Travel here**. Suggestions do not roll dice, explore terrain or advance the turn.
 - **Street previews:** select a destination to paint its direct street route gold.
   No schematic intermediate stops are required. Nearby explored buildings become
-  translucent and restore when the route changes or closes. The minimap shows the
-  same route in explored areas. Roads remain opaque; unknown sections remain fogged.
-- **Fog of war:** moving reveals the area around the player. Bright areas are in
+  translucent and restore when the route changes or closes. Roads remain opaque; unknown sections remain fogged.
+- **Fog of war (optional):** off by default; switch it in the menu. When on, moving reveals the area around the player. Bright areas are in
   sight, dim areas are remembered, and dark areas are unexplored. Camera movement,
-  minimap clicks and inspection do not explore. Memory persists through chapters
+  inspection does not explore. Memory persists through chapters
   in the same city for the current run; new games reset it.
-- **Minimap:** north-up view zoomed to the charted ground (it grows as you explore)
-  with its streets, physical extent, explored percentage, camera footprint,
-  selected route, visible threats, goal and cyan player dot. Click or drag to pan. Click Find me, the player beacon, or press **C** to return.
+- **Finding things:** zoom out for the whole city. A token at the screen edge points
+  to you, or to the exit of a finished chapter; click it, or press **C**, to go there.
+  The goal ticket at the top leads to the nearest place that helps.
 - **3D markers:** the player is a cyan board-game pawn, enemies are red pointed
   pawns, police have blue faceted heads, and the politician wears an amber/black
   hat. Your home is a house token and the chapter goal a flag. Destinations use
@@ -80,8 +79,8 @@
   Check purpose, costs, visible threats and distance,
   then choose **Travel here**. Threats and controls precede longer descriptions.
   Scroll the inspector for details; **Escape** closes it and restores buildings.
-- **Threats:** the city uses red enemy pawns and blue police pawns; the minimap
-  keeps compact red triangles and blue diamonds. Actor details and markers
+- **Threats:** the city uses red enemy pawns and blue police pawns.
+  Actor details and markers
   disappear outside current sight, even in remembered areas.
 - **Location precision:** each destination has a real OSM footprint. Game uses of
   buildings are identified as fictional where appropriate; access may be estimated
@@ -118,7 +117,7 @@ chapters, the first encounter and the defence with short saved story moments;
 acknowledged moments do not repeat after loading. Intro replays the arrival only.
 
 Travel is presented as small hops along the cached street/transit geometry. The
-camera, pawn label and minimap follow the piece; exploration advances along the
+camera and pawn label follow the piece; exploration advances along the
 committed route. Rules resolve the journey once, and new actions/encounter panels
 wait until the visual arrival. Loading a save or changing chapter places the
 piece immediately at the saved/spawn point rather than replaying a journey.

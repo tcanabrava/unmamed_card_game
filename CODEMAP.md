@@ -210,9 +210,10 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, destination outline. |
 | `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer. `--hover-stop ID` shows it for screenshots. |
-| `minimap.rs` | `charted_view` (the square around charted ground), `minimap_ground` (ground and streets, repainted only when more is charted), `minimap_pixels` (moving marks), clicks. |
+| `edge_markers.rs` | Tokens at the screen edge pointing to the student, or to the exit once the chapter goal is met, while off screen. Clicking one moves the camera there. |
+| `map_options.rs` | `MapOptions` (fog of war on/off, off by default, kept in `map-options.json`), the menu switch, `in_sight`. The rules never use fog. `--fog` forces it for a session. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
-| `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top: `stats` with bars and low-value alarms, next rent, chapter goal), `side_panel` (turn actions + log). |
+| `panels.rs` | `rebuild_ui`, `hud` (status chips: `stats`, rent only when close; the goal ticket: `next_goal`, `goal_place`), `side_panel` (menu: save, checklist, map filters, fog, log). Hidden during fights and the exam. |
 | `overlay.rs` | Game-specific draft, Final Exam and game-over panels. Fight dialogs live in `ht_battle_view`. |
 | `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
 | `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
@@ -239,7 +240,7 @@ with `cargo run --release -p ht_core --example check_locales --offline -- assets
 | File | What |
 |---|---|
 | `assets/locales/en-US/main.ftl.ron` | The bundle: locale + list of `.ftl` resources. A new language is a sibling folder with the same files. |
-| `ui.ftl` | GUI labels, hints, map and minimap text (`ui-*`, `map-*`, `effect-*`...). |
+| `ui.ftl` | GUI labels, hints and map text (`ui-*`, `map-*`, `effect-*`...). |
 | `core.ftl` | Messages produced by `ht_core` (log lines, action errors: `core-*`). |
 | `dialogue.ftl` | Story beats (arrival, chapter and encounter moments). |
 
@@ -343,8 +344,8 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `terrain.rs`, `terrain.wesl` | — | Ground material: the baked colours plus procedural, world-tiled detail per `Surface` (grass patches, tree crowns, soil grit), blended across the four nearest texels; octaves fade with pixel footprint to avoid shimmer. Winter calms the grass. |
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
-Still in `ht_gui` because they are this game's UI: the minimap and guidance
-(`minimap.rs`, `navigation.rs`), place filters (`places.rs`), the radial menu and the tooltip. `route_arcs.rs` chooses what `RouteOverlay` highlights.
+Still in `ht_gui` because they are this game's UI: edge markers and guidance
+(`edge_markers.rs`, `navigation.rs`), place filters (`places.rs`), the radial menu and the tooltip. `route_arcs.rs` chooses what `RouteOverlay` highlights.
 
 ## Reusable cards and battle presentation
 
@@ -373,18 +374,18 @@ travel choices use `Game::destinations()`. Unavailable choices remain visible.
 The left inspector is replaced by this ring for selected places; the place finder
 remains available when no place is selected. `panels.rs` renders stat images from
 `assets/ui/icons` with numeric values and localized hover descriptions. SVG sources
-and their PNG exports are kept together. `turn_flow.rs` shows each phase's next step.
-The dice dialog retains the rendered die and explanation until acknowledgement,
+and their PNG exports are kept together. The panel above the discard pile always
+moves the turn on: roll, stay, end turn. Movement rolls play inside it. Other dice
+dialogs retain the rendered die and explanation until acknowledgement,
 including after its animation clock has finished.
 
-The left exploration panel combines the minimap, category toggles and a pinned
-movement-die control. Toggle selections are a union and are saved with the view;
-older saves default to no extra categories. Filters affect marker retention,
-minimap markers and both picking paths; current and explicitly selected places
+The menu holds the category toggles. Toggle selections are a union and are saved with the view;
+older saves default to no extra categories. Filters affect marker retention
+and both picking paths; current and explicitly selected places
 remain visible. Fog never supplies a hidden category to a filter. Persistent
 place labels are suppressed; hover tooltips give the name, the actions on offer and
-whether the business is invented. Pop-ups share `widgets.rs::framed` and
-`primary_button`.
+whether the business is invented. Everything read or chosen is paper with
+an inked edge (`widgets.rs::framed`, `tab`, `primary_button`); navy is table furniture.
 `next_steps.rs` renders objective progress and a phase-aware first-turn guide.
 Movement guidance shows one suggestion; place menus show actual effects,
 conditional victory rewards and unavailable-action explanations before choosing.

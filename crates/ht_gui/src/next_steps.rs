@@ -10,7 +10,7 @@ pub(crate) fn objective_checklist(
     terrain: &TerrainCache,
 ) {
     let game = &state.game;
-    parent.spawn(bold(fonts, msg("ux-objective-checklist"), 15., GOLD));
+    parent.spawn(bold(fonts, msg("ux-objective-checklist"), 15., TAB));
     for objective in &game.map().objective {
         let (met, label) = match objective {
             Objective::Ects { at_least } => (
@@ -63,7 +63,7 @@ pub(crate) fn objective_checklist(
             })
             .arg("requirement", label),
             12.,
-            if met { GOOD } else { TEXT },
+            if met { GOOD_INK } else { INK },
         ));
     }
     let exit = game.map().node(&game.map().exit);
@@ -82,7 +82,7 @@ pub(crate) fn objective_checklist(
         })
         .arg("place", destination),
         12.,
-        if game.objective_met() { GOOD } else { DIM },
+        if game.objective_met() { GOOD_INK } else { PENCIL },
     ));
     chip(
         parent,

@@ -28,6 +28,7 @@ Developer options (window only):
   --hover-stop ID   show a stop's tooltip (for UI screenshots)
   --roll-movement   roll the movement die once (for UI screenshots)
   --fog             hide unexplored ground for this session
+  --show-menu       start with the menu open (for UI screenshots)
   --zoom Z          start with camera zoom Z (1 = 1:1, bigger = further away)";
 
 #[derive(Debug, Default)]
@@ -52,6 +53,7 @@ pub struct Args {
     pub hover_stop: Option<String>,
     pub roll_movement: bool,
     pub fog: bool,
+    pub show_menu: bool,
     pub zoom: Option<f32>,
     pub no_map_occlusion: bool,
 }
@@ -109,6 +111,7 @@ impl Args {
                 "--inspect-stop" => a.inspect_stop = Some(value("--inspect-stop")),
                 "--travel-to" => a.travel_to = Some(value("--travel-to")),
                 "--fog" => a.fog = true,
+                "--show-menu" => a.show_menu = true,
                 "--roll-movement" => a.roll_movement = true,
                 "--hover-stop" => a.hover_stop = Some(value("--hover-stop")),
                 "--screenshot" => a.screenshot = Some(value("--screenshot")),

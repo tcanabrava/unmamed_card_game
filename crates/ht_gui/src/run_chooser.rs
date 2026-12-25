@@ -253,20 +253,6 @@ impl RunChooser {
         false
     }
 }
-pub(crate) fn run_active(
-    motion: Option<Res<TravelMotion>>,
-    chooser: Res<RunChooser>,
-    presentation: Option<Res<Presentation>>,
-    state: Res<UiState>,
-    browser: Option<Res<PileBrowser>>,
-) -> bool {
-    !chooser.open
-        && !matches!(state.game.phase, Phase::Encounter(_) | Phase::FinalExam(_))
-        && !motion.is_some_and(|m| m.busy())
-        && !story_active(&state.game)
-        && !presentation.is_some_and(|p| p.busy())
-        && !browser.is_some_and(|p| p.open.is_some())
-}
 pub(crate) fn run_button(
     parent: &mut ChildSpawnerCommands,
     fonts: &Fonts,

@@ -44,8 +44,8 @@ mod map_view;
 mod markers;
 mod navigation;
 mod overlay;
+mod edge_markers;
 mod map_options;
-mod minimap;
 mod palette;
 mod pawns;
 mod place_tooltip;
@@ -59,7 +59,6 @@ mod playtest;
 mod practice;
 pub use practice::run_practice;
 mod story;
-mod turn_flow;
 mod routes;
 pub use routes::run as run_routes;
 pub use playtest::prepare_playtests;
@@ -94,8 +93,8 @@ mod prelude {
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
     pub(crate) use crate::menu_screen::*;
+    pub(crate) use crate::edge_markers::*;
     pub(crate) use crate::map_options::*;
-    pub(crate) use crate::minimap::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
@@ -110,7 +109,6 @@ mod prelude {
     pub(crate) use crate::story::*;
     pub(crate) use crate::terrain_view::*;
     pub(crate) use crate::travel_animation::*;
-    pub(crate) use crate::turn_flow::*;
     pub(crate) use crate::weather::*;
     pub(crate) use crate::widgets::*;
     pub(crate) use crate::*;
@@ -136,7 +134,7 @@ pub(crate) enum UiStage {
     MapOverlays,
 }
 
-pub(crate) const TOP: f32 = 96.0;
+pub(crate) const TOP: f32 = 56.0;
 
 pub(crate) const RIGHT: f32 = 0.0;
 
@@ -175,6 +173,8 @@ pub struct GuiOptions {
     pub roll_movement: bool,
     /// Start with fog of war, without changing the stored preference.
     pub fog: bool,
+    /// Start with the menu panel open.
+    pub show_menu: bool,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
     /// Disable screen-space ambient occlusion on the city camera.
@@ -353,7 +353,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             .chain()
             .in_set(UiStage::Dialogs),
     );
-    app.init_resource::<HistoryView>();
+    app.insert_resource(HistoryView { menu_open: options.show_menu, ..default() });
     app.insert_resource(MapOptions::load(options.fog))
         .add_systems(Update, toggle_fog.in_set(UiStage::Input));
     app.add_systems(Update, exit_from_menu);

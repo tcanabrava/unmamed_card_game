@@ -14,12 +14,13 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         Text::new(""),
         MapAttribution,
         TranslatedText(msg("map-attribution")),
-        TextFont::from_font_size(11.0).with_font(fonts.regular.clone()),
-        TextColor(Color::srgb(0.9, 0.9, 0.9)),
+        TextFont::from_font_size(10.0).with_font(fonts.regular.clone()),
+        TextColor(Color::srgba(1., 1., 1., 0.85)),
+        TextShadow { offset: Vec2::splat(1.), color: INK },
         Node {
             position_type: PositionType::Absolute,
-            left: Val::Px(12.0),
-            top: Val::Px(TOP + 8.0),
+            left: Val::Px(16.0),
+            top: Val::Px(TOP - 4.0),
             ..default()
         },
         GlobalZIndex(5),
@@ -34,7 +35,7 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
             flex_direction: FlexDirection::Column,
             row_gap: Val::Px(8.),
             padding: UiRect::all(Val::Px(11.)),
-            border: UiRect::all(Val::Px(2.)),
+            border: UiRect::all(Val::Px(3.)),
             border_radius: BorderRadius::all(Val::Px(8.)),
             ..default()
         },

@@ -15,7 +15,7 @@ pub(crate) struct TerrainCache {
     pub(crate) revision: u64,
     /// Fog of war is off: everything is explored and in sight.
     pub(crate) open_map: bool,
-    pub(crate) streets: Arc<ht_terrain::street_routes::StreetRoutes>,
+    streets: Arc<ht_terrain::street_routes::StreetRoutes>,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) boarding_markers: Vec<[f32; 3]>,
@@ -25,7 +25,6 @@ pub(crate) struct TerrainCache {
     pub(crate) navigation_height: f32,
     pub(crate) bounds: Option<MapBounds>,
     pub(crate) map_units_per_metre: Option<f32>,
-    pub(crate) minimap: Arc<Vec<[u8; 4]>>,
     pub(crate) anchors: std::collections::BTreeMap<String, Vec2>,
     pub(crate) anchor_details: std::collections::BTreeMap<String, MappedLocation>,
 }
@@ -171,7 +170,6 @@ pub(crate) fn sync_terrain(city: Res<CityView>, mut cache: ResMut<TerrainCache>)
     cache.revision = city.revision;
     cache.navigation_height = city.navigation_height;
     cache.bounds = city.bounds;
-    cache.minimap = city.minimap.clone();
     cache.streets = city.streets.clone();
     cache.route_key = None;
 }

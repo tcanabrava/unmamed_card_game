@@ -92,8 +92,6 @@ ui-outside-sight-threat-positions-are-unknown = Outside sight. Threat positions 
 ui-travel-here-to-discover-its-places-and-threats = Travel here to discover its places and threats.
 ui-unexplored-stop-alternate = Unexplored stop
 ui-you-are-here = YOU ARE HERE
-ui-map-n = Map    N ↑
-ui-find-me-c = Find me  [C]
 ui-you = YOU
 ui-all = All
 ui-housing = Housing
@@ -196,8 +194,6 @@ movement-budget = Travel up to { $count } { $count ->
    *[other] points
     }
 numbered-choice = { $number }. { $choice }
-story-page = { $speaker } · { $page } / { $total }
-story-objective = This chapter: { $objective }
 encounter-enemy = ⚔ { $name }
 encounter-stats = Resolve { $resolve }/{ $max-resolve } { $resolve-pips }    Patience { $patience }/{ $max-patience } { $patience-pips }
 encounter-intent = Intent: “{ $intent }”
@@ -266,8 +262,6 @@ transit-leg = { $mode } { $line } · { $from } → { $to }
 distance-away = { $distance } away
 journey-street-cost = { $metres } m along streets · 1 point / { $unit } m
 route-modes = { $modes }
-minimap-extent = { $percent }% charted · { $width } × { $height } km
-minimap-explored = { $percent }% explored
 player-offscreen = { $arrow } YOU · Find me
 route-transit-notice = Gold: walk · cyan: ride. Static OSM services; timetables and waiting are not simulated. Unknown sections stay fogged.
 route-disconnected = No connected street preview for these stops.
@@ -333,8 +327,18 @@ movement-travelling = Moving…
 ui-choose-around-place = Choose an action around your place on the map.
 hud-round-label = Round / deadline
 hud-night = Night
-hud-goal = Goal: { $objective }
-hud-goal-met-go = Goal met! Head for the star on the map.
+goal-credits = Earn credits: { $current } / { $target }
+goal-grades = Raise your grades: { $current } / { $target }
+goal-money = Save up: €{ $current } / €{ $target }
+goal-home = Find a room
+goal-go = Go to { $place }
+goal-burnout = Burnout in { $rounds ->
+    [one] { $rounds } round
+   *[other] { $rounds } rounds
+}! See a friend
+menu-map = Map
+menu-fog-on = Fog of war: on
+menu-fog-off = Fog of war: off
 hud-rent = €{ $rent } in { $rounds ->
     [one] 1 round
    *[other] { $rounds } rounds
@@ -349,8 +353,6 @@ filter-on = ● { $category }
 filter-off = ○ { $category }
 filter-map-count = { $count } places match on the map
 filter-map-help = Toggle categories to combine them. Hover a marker for its name; click for actions. Your position stays visible.
-menu-fog-on = Fog of war: on
-menu-fog-off = Fog of war: off
 movement-die-roll = Roll [Space]
 movement-die-rolling = Rolling…
 movement-die-next-turn = Movement available next turn

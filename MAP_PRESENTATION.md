@@ -1,8 +1,8 @@
 # City and battle presentation
 
 The game commits movement once in the rules. `TravelMotion` presents the cached
-walking/transit geometry as a series of short hops; the camera, player label,
-fog reveal and minimap follow the visible piece. Actions and arrival dialogs wait
+walking/transit geometry as a series of short hops; the camera, player label and
+fog reveal follow the visible piece. Actions and arrival dialogs wait
 until it lands. Loading a save or changing chapters places the piece immediately.
 
 The student, enemies, police and politician stand on the map as die-cut standees

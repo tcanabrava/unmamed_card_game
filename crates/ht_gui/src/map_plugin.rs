@@ -12,7 +12,7 @@ impl Plugin for CityMapPlugin {
             crate::route_ribbon::RouteRibbonPlugin,
         ))
             .init_resource::<MapLabelTexts>()
-            .init_resource::<NavigationView>()
+            .add_systems(Startup, spawn_edge_markers)
             .init_resource::<TerrainCache>()
             .configure_sets(
                 Update,
@@ -36,7 +36,6 @@ impl Plugin for CityMapPlugin {
                     (
                         sync_terrain,
                         update_travel_motion,
-                        handle_minimap.run_if(run_active),
                         describe_map_pointer,
                     )
                         .chain()
@@ -66,7 +65,7 @@ impl Plugin for CityMapPlugin {
                     )
                         .chain()
                         .before(View::Overlays),
-                    update_navigation.after(View::Overlays),
+                    update_edge_markers.after(View::Overlays),
                     hide_fog.after(View::Overlays),
                 )
                     .in_set(UiStage::MapOverlays),

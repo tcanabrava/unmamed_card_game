@@ -1,4 +1,4 @@
-//! Rebuilding the UI: HUD at the top, turn panel and log on the right.
+//! Rebuilding the UI: status chips over the map, and the menu panel with the log.
 
 use crate::prelude::*;
 
@@ -70,7 +70,6 @@ pub(crate) fn rebuild_ui(
     for r in &roots {
         commands.entity(r).despawn();
     }
-    let pal = palette(&state.game.season().id);
     let state = &*state;
 
     commands
@@ -85,21 +84,9 @@ pub(crate) fn rebuild_ui(
             Pickable::IGNORE,
         ))
         .with_children(|root| {
-            hud(root, &fonts, state, &pal, &assets);
-            if matches!(g.phase, Phase::Encounter(_)) {
-                root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
-                    .with_child(text(&fonts,msg("battle-quick-tip"),14.,GOLD));
-            } else {
-                root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(12.), ..default() })
-                    .with_children(|button_root| button(button_root, &fonts, msg("ui-menu"), Some(UiAction::ToggleMenu)));
-                root.spawn(Node { position_type: PositionType::Absolute, left: Val::Px(16.), top: Val::Px(62.), ..default() })
-                    .with_children(|filters| place_filters(filters, &fonts, state));
-            }
-            if matches!(state.game.phase, Phase::Node) {
-                if let Some(index) = state.game.node_options().iter().position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave)) {
-                    root.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.), top: Val::Px(62.), ..default() })
-                        .with_children(|row| chip(row, &fonts, msg("ui-end-turn"), Some(UiAction::NodeOption(index)), false));
-                }
+            // A fight shows its own numbers and the exam its own questions.
+            if !matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
+                hud(root, &fonts, state, &exploration, &terrain, &assets);
             }
             if menu_open && !matches!(state.game.phase, Phase::Encounter(_)) { side_panel(
                 root,
@@ -127,7 +114,6 @@ fn stats(g: &Game) -> Vec<Stat> {
     let s = &g.student;
     let cfg = &g.data.config;
     let part = |value: i32, of: i32| Some(value as f32 / of.max(1) as f32);
-    let deadline = cfg.deadline_rounds;
     // What the next rent round will really take, after the allowance.
     let interval = cfg.rent_interval.max(1);
     let due = interval - g.round % interval;
@@ -139,128 +125,216 @@ fn stats(g: &Game) -> Vec<Stat> {
     let short = rent > s.money + cfg.allowance;
     let mut stats = vec![
         Stat {
-            icon: "round",
-            value: format!("{}/{deadline}", g.round).into(),
-            fill: part(g.round as i32, deadline as i32),
-            alarm: g.round * 5 >= deadline * 4,
-            label: msg("hud-round-label"),
-        },
-        Stat {
             icon: "money",
             value: format!("€{}", s.money).into(),
             fill: None,
             alarm: short || s.money <= 0,
-            label: msg("hud-money-label"),
+            label: text_list([msg("hud-money-label"), crate::radial_menu::housing_details(g)]),
         },
         Stat {
             icon: "grades",
-            value: format!("{}/20", s.grades).into(),
+            value: s.grades.to_string().into(),
             fill: part(s.grades, 20),
             alarm: s.grades <= cfg.expel_grades + 2,
             label: msg("hud-grades-label"),
         },
         Stat {
             icon: "social",
-            value: format!("{}/10", s.social).into(),
+            value: s.social.to_string().into(),
             fill: part(s.social, 10),
             alarm: s.depressed || s.social <= 2,
             label: msg("hud-social-label"),
         },
-        Stat {
-            icon: "credits",
-            value: s.ects.to_string().into(),
-            fill: None,
-            alarm: false,
-            label: msg("hud-credits-label"),
-        },
     ];
-    stats.push(Stat {
-        icon: "housing",
-        value: if rent > 0 {
-            msg("hud-rent").arg("rent", rent).arg("rounds", due)
-        } else {
-            UiText::default()
-        },
-        fill: None,
-        alarm: short && due <= 2,
-        label: crate::radial_menu::housing_details(g),
-    });
+    // Rent speaks up only when it is close or out of reach.
+    if rent > 0 && (due <= 2 || short) {
+        stats.push(Stat {
+            icon: "housing",
+            value: msg("hud-rent").arg("rent", rent).arg("rounds", due),
+            fill: None,
+            alarm: short && due <= 2,
+            label: crate::radial_menu::housing_details(g),
+        });
+    }
     stats
 }
 
-pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette, assets: &AssetServer) {
+fn round_stat(g: &Game) -> Stat {
+    let deadline = g.data.config.deadline_rounds;
+    let season = content("season", &g.season().id, "name", &g.season().name);
+    Stat {
+        icon: "round",
+        value: format!("{}/{deadline}", g.round).into(),
+        fill: Some(g.round as f32 / deadline.max(1) as f32),
+        alarm: g.round * 5 >= deadline * 4,
+        label: text_list([
+            msg("hud-round-label"),
+            content("chapter", &g.map().id, "name", &g.map().name),
+            season,
+        ]),
+    }
+}
+
+/// The next thing the chapter asks for, in a few words.
+fn next_goal(g: &Game) -> UiText {
+    use ht_core::data::Objective;
+    let s = &g.student;
+    g.map()
+        .objective
+        .iter()
+        .find_map(|objective| match objective {
+            Objective::Ects { at_least } if s.ects < *at_least => {
+                Some(msg("goal-credits").arg("current", s.ects).arg("target", *at_least))
+            }
+            Objective::Grades { at_least } if s.grades < *at_least => {
+                Some(msg("goal-grades").arg("current", s.grades).arg("target", *at_least))
+            }
+            Objective::Money { at_least } if s.money < *at_least => {
+                Some(msg("goal-money").arg("current", s.money).arg("target", *at_least))
+            }
+            Objective::Housing { at_least }
+                if g.data.housing_index(at_least).is_some_and(|wanted| s.housing < wanted) =>
+            {
+                Some(msg("goal-home"))
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| msg("goal-go").arg("place", place_name(g, &g.map().exit)))
+}
+
+/// Where the ticket leads: the nearest known place that helps, then the exit.
+fn goal_place<'a>(g: &'a Game, exploration: &Exploration, terrain: &TerrainCache) -> (&'static str, &'a str) {
+    use ht_core::data::Objective;
+    let exit = ("goal", g.map().exit.as_str());
+    let burnout = g.burnout_warning().is_some();
+    if g.objective_met() && !burnout {
+        return exit;
+    }
+    let kinds: &[&'static str] = match g.map().objective.first() {
+        _ if burnout => &["friend", "bar"],
+        Some(Objective::Housing { .. }) => &["residence", "cheap_residence"],
+        Some(Objective::Ects { .. } | Objective::Grades { .. }) => &["university"],
+        Some(Objective::Money { .. }) => &["job"],
+        None => return exit,
+    };
+    let distances = g.travel_distances();
+    kinds
+        .iter()
+        .find_map(|kind| {
+            g.map()
+                .nodes
+                .iter()
+                .filter(|n| n.kind == *kind && exploration.known(map_point(n, terrain)))
+                .min_by_key(|n| distances.get(&n.id).copied().unwrap_or(u32::MAX))
+                .map(|n| (*kind, n.id.as_str()))
+        })
+        .unwrap_or(exit)
+}
+
+fn status_chip(row: &mut ChildSpawnerCommands, fonts: &Fonts, assets: &AssetServer, stat: Stat) {
+    let color = if stat.alarm { BAD } else { TEXT };
+    row.spawn((
+        Node {
+            height: px(34.),
+            align_items: AlignItems::Center,
+            column_gap: px(6.),
+            padding: UiRect::axes(px(9.), px(2.)),
+            border: UiRect::all(px(2.)),
+            border_radius: BorderRadius::all(px(17.)),
+            ..default()
+        },
+        MapUiBlocker,
+        BackgroundColor(NAVY),
+        BorderColor::all(if stat.alarm { BAD } else { INK }),
+        crate::map_card_fx::Meter(stat.icon),
+        crate::radial_menu::HeaderHint(stat.label),
+        bevy::picking::hover::Hovered::default(),
+    ))
+    .with_children(|tile| {
+        tile.spawn((
+            ImageNode::new(assets.load(format!("ui/icons/{}.png", stat.icon))),
+            Node { width: px(22.), height: px(22.), flex_shrink: 0., ..default() },
+            Pickable::IGNORE,
+        ));
+        tile.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(1.), ..default() }, Pickable::IGNORE))
+            .with_children(|column| {
+                column.spawn(bold(fonts, stat.value, 15., color));
+                let Some(fill) = stat.fill else { return };
+                column
+                    .spawn((
+                        Node { width: percent(100.), min_width: px(26.), height: px(3.), ..default() },
+                        BackgroundColor(Color::srgb(0.24, 0.29, 0.37)),
+                        Pickable::IGNORE,
+                    ))
+                    .with_child((
+                        Node { width: percent(fill.clamp(0., 1.) * 100.), height: percent(100.), ..default() },
+                        BackgroundColor(if stat.alarm { BAD } else { GOLD }),
+                        Pickable::IGNORE,
+                    ));
+            });
+    });
+}
+
+/// Loose chips along the top edge; the map stays visible between them.
+pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, exploration: &Exploration, terrain: &TerrainCache, assets: &AssetServer) {
     let g = &state.game;
+    let (badge, helps) = goal_place(g, exploration, terrain);
+    let group = Node { column_gap: px(8.), align_items: AlignItems::Center, ..default() };
     root.spawn((
         Node {
             position_type: PositionType::Absolute,
-            left: Val::Px(0.0),
-            right: Val::Px(0.0),
-            top: Val::Px(0.0),
-            height: Val::Px(TOP),
-            flex_direction: FlexDirection::Column,
-            justify_content: JustifyContent::FlexStart,
-            padding: UiRect { left: Val::Px(16.), right: Val::Px(16.), top: Val::Px(5.), ..default() },
-            border: UiRect::bottom(Val::Px(2.)),
-            row_gap: Val::Px(3.0),
+            left: px(0.),
+            right: px(0.),
+            top: px(0.),
+            height: px(TOP - 4.),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::SpaceBetween,
+            column_gap: px(12.),
+            padding: UiRect::horizontal(px(16.)),
             ..default()
         },
-        BackgroundColor(NAVY),
-        BorderColor::all(FRAME),
+        Pickable::IGNORE,
     ))
-    .with_children(|h| {
-        h.spawn(Node { column_gap: Val::Px(8.), align_items: AlignItems::Center, ..default() })
-            .with_children(|row| {
-                for stat in stats(g) {
-                    let color = if stat.alarm { BAD } else { pal.accent };
-                    row.spawn((
-                        Node {
-                            height: Val::Px(33.),
-                            align_items: AlignItems::Center,
-                            column_gap: Val::Px(6.),
-                            padding: UiRect::axes(Val::Px(8.), Val::Px(2.)),
-                            border: UiRect::all(Val::Px(1.)),
-                            border_radius: BorderRadius::all(Val::Px(6.)),
-                            ..default()
-                        },
-                        BackgroundColor(PANEL),
-                        BorderColor::all(if stat.alarm { BAD } else { Color::srgb(0.17, 0.23, 0.31) }),
-                        crate::map_card_fx::Meter(stat.icon),
-                        crate::radial_menu::HeaderHint(stat.label),
-                        bevy::picking::hover::Hovered::default(),
-                    ))
-                    .with_children(|tile| {
-                        tile.spawn((ImageNode::new(assets.load(format!("ui/icons/{}.png", stat.icon))),
-                            Node { width: Val::Px(24.), height: Val::Px(24.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
-                        if stat.value == UiText::default() { return; }
-                        tile.spawn((Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(1.), ..default() }, Pickable::IGNORE))
-                            .with_children(|column| {
-                                column.spawn(bold(fonts, stat.value, 16., color));
-                                let Some(fill) = stat.fill else { return };
-                                column.spawn((
-                                    Node { width: Val::Percent(100.), height: Val::Px(4.), ..default() },
-                                    BackgroundColor(Color::srgb(0.2, 0.22, 0.28)),
-                                    Pickable::IGNORE,
-                                ))
-                                .with_child((
-                                    Node { width: Val::Percent(fill.clamp(0., 1.) * 100.), height: Val::Percent(100.), ..default() },
-                                    BackgroundColor(color),
-                                    Pickable::IGNORE,
-                                ));
-                            });
-                    });
-                }
-                row.spawn(text(fonts, content("season", &g.season().id, "name", &g.season().name), 13., TEXT));
-                if g.is_night() { row.spawn(bold(fonts, msg("hud-night"), 13., Color::srgb(0.6, 0.72, 1.))); }
-            });
-        h.spawn(Node { column_gap: Val::Px(12.), ..default() }).with_children(|row| {
-            row.spawn(text(fonts, content("chapter", &g.map().id, "name", &g.map().name), 13., TEXT));
-            if let Some(warning) = g.burnout_warning() {
-                row.spawn(bold(fonts, warning, 13., BAD));
-            } else if g.objective_met() {
-                row.spawn(bold(fonts, msg("hud-goal-met-go"), 13., GOOD));
-            } else {
-                row.spawn(bold(fonts, msg("hud-goal").arg("objective", g.objective_message()), 13., GOLD));
+    .with_children(|bar| {
+        bar.spawn((group.clone(), Pickable::IGNORE)).with_children(|row| {
+            for stat in stats(g) {
+                status_chip(row, fonts, assets, stat);
             }
+        });
+        // The goal is a paper ticket: read it, click it to see where.
+        bar.spawn((
+            Node {
+                height: px(38.),
+                column_gap: px(8.),
+                align_items: AlignItems::Center,
+                padding: UiRect::axes(px(12.), px(2.)),
+                border: UiRect::all(px(3.)),
+                border_radius: BorderRadius::all(px(8.)),
+                ..default()
+            },
+            framed(),
+            MapUiBlocker,
+            crate::map_card_fx::Meter("credits"),
+            crate::radial_menu::HeaderHint(g.burnout_warning().unwrap_or_else(|| g.objective_message())),
+            bevy::picking::hover::Hovered::default(),
+            UiAction::Locate(helps.to_owned()),
+            Hoverable { base: CARD_FACE, hover: PAPER_HOVER },
+        ))
+        .with_children(|ticket| {
+            ticket.spawn((
+                ImageNode::new(assets.load(format!("ui/places/{badge}.png"))),
+                Node { width: px(26.), height: px(26.), ..default() },
+                Pickable::IGNORE,
+            ));
+            if g.burnout_warning().is_some() {
+                ticket.spawn(bold(fonts, msg("goal-burnout").arg("rounds", g.data.config.burnout_rounds.saturating_sub(g.student.depressed_rounds)), 15., BAD_INK));
+            } else {
+                ticket.spawn(bold(fonts, next_goal(g), 15., if g.objective_met() { GOOD_INK } else { INK }));
+            }
+        });
+        bar.spawn((group, Pickable::IGNORE)).with_children(|row| {
+            status_chip(row, fonts, assets, round_stat(g));
+            button(row, fonts, msg("ui-menu"), Some(UiAction::ToggleMenu));
         });
     });
 }
@@ -279,25 +353,24 @@ pub(crate) fn side_panel(
     root.spawn((MenuPanel,
         Node {
             position_type: PositionType::Absolute,
-            right: Val::Px(0.0),
-            top: Val::Px(TOP),
-            width: Val::Px(380.),
-            bottom: Val::Px(0.0),
+            right: Val::Px(16.0),
+            top: Val::Px(TOP + 4.),
+            width: Val::Px(344.),
+            max_height: Val::Percent(86.),
             flex_direction: FlexDirection::Column,
-            padding: UiRect::all(Val::Px(12.0)),
-            row_gap: Val::Px(8.0),
+            padding: UiRect::all(Val::Px(16.0)),
+            row_gap: Val::Px(12.0),
+            border: UiRect::all(Val::Px(5.)),
+            border_radius: BorderRadius::all(Val::Px(15.)),
             overflow: Overflow::clip(),
             ..default()
         },
-        BackgroundColor(PANEL),
+        GlobalZIndex(40),
+        MapUiBlocker,
+        framed(),
     ))
     .with_children(|p| {
-        button(p, fonts, msg("ui-new-game"), Some(UiAction::NewGame));
-        p.spawn(Node {
-            column_gap: Val::Px(6.),
-            ..default()
-        })
-        .with_children(|row| {
+        p.spawn(Node { column_gap: Val::Px(8.), ..default() }).with_children(|row| {
             run_button(row, fonts, msg("ui-save"), Some(RunAction::Save), false);
             run_button(
                 row,
@@ -306,98 +379,28 @@ pub(crate) fn side_panel(
                 session.has_save().then_some(RunAction::Resume),
                 false,
             );
+            button(row, fonts, msg("ui-new-game"), Some(UiAction::NewGame));
         });
-        if let Some(n) = g.nationality {
-            p.spawn(Node {
-                column_gap: Val::Px(8.),
-                align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|row| {
-                row.spawn(text(
-                    fonts,
-                    country_text(n, "nationality"),
-                    12.,
-                    Color::srgb(0.1, 0.9, 0.92),
-                ));
-                chip(
-                    row,
-                    fonts,
-                    msg("ui-intro"),
-                    Some(UiAction::ReplayStory),
-                    false,
-                );
-            });
-        }
-        fog_chip(p, fonts, !terrain.open_map);
-        turn_compass(p, fonts, g);
         crate::next_steps::objective_checklist(p, fonts, state, exploration, terrain);
-        if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
-            p.spawn(Node {
-                column_gap: Val::Px(6.),
-                ..default()
-            })
+        p.spawn(bold(fonts, msg("menu-map"), 15., TAB));
+        place_filters(p, fonts, state);
+        p.spawn(Node { column_gap: Val::Px(6.), row_gap: Val::Px(6.), flex_wrap: FlexWrap::Wrap, ..default() })
             .with_children(|row| {
-                chip(
-                    row,
-                    fonts,
-                    msg("ui-walk"),
-                    Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Walk)),
-                    g.travel_mode == ht_core::data::TravelMode::Walk,
-                );
-                if g.map().has_transit() {
-                    chip(
-                        row,
-                        fonts,
-                        msg("ui-walk-transit"),
-                        Some(UiAction::SetTravelMode(ht_core::data::TravelMode::Transit)),
-                        g.travel_mode == ht_core::data::TravelMode::Transit,
-                    );
+                fog_chip(row, fonts, !terrain.open_map);
+                if matches!(g.phase, Phase::Bus | Phase::Move { .. }) && g.map().has_transit() {
+                    for (label, mode) in [
+                        ("ui-walk", ht_core::data::TravelMode::Walk),
+                        ("ui-walk-transit", ht_core::data::TravelMode::Transit),
+                    ] {
+                        chip(row, fonts, msg(label), Some(UiAction::SetTravelMode(mode)), g.travel_mode == mode);
+                    }
+                }
+                if g.nationality.is_some() {
+                    chip(row, fonts, msg("ui-intro"), Some(UiAction::ReplayStory), false);
                 }
             });
-        }
-        if travelling {
-            p.spawn(bold(fonts, msg("movement-travelling"), 18., PLAYER_COLOR));
-            return;
-        }
-        match &g.phase {
-            Phase::Bus => {
-                if g.student.bus_bonus != 0 {
-                    p.spawn(text(
-                        fonts,
-                        msg("movement-next-roll").arg("bonus", signed(g.student.bus_bonus)),
-                        14.0,
-                        DIM,
-                    ));
-                }
-            }
-            Phase::Move { steps } => {
-                p.spawn(bold(
-                    fonts,
-                    msg("movement-budget").arg("count", *steps),
-                    18.0,
-                    TEXT,
-                ));
-
-                movement_guidance(p, fonts, state, exploration, terrain);
-                button(
-                    p,
-                    fonts,
-                    msg("ui-stay-here"),
-                    Some(UiAction::Travel(g.position.clone())),
-                );
-            }
-            Phase::Node => {
-                if let Some(index) = g.node_options().iter().position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave)) {
-                    button(p, fonts, msg("ui-end-turn"), Some(UiAction::NodeOption(index)));
-                }
-            }
-            _ => {
-                let cue = turn_cue(&g.phase);
-                if cue.stage.is_some() {
-                    p.spawn(bold(fonts, cue.title, 18., TEXT));
-                }
-            }
+        if matches!(g.phase, Phase::Move { .. }) && !travelling {
+            movement_guidance(p, fonts, state, exploration, terrain);
         }
         run_button(
             p,
@@ -438,11 +441,11 @@ pub(crate) fn side_panel(
                         .take(if expanded { LOG_KEEP } else { 1 })
                     {
                         let color = if line.starts_with("✗") {
-                            BAD
+                            BAD_INK
                         } else if line.starts_with("──") || line.starts_with("══") {
-                            DIM
+                            PENCIL
                         } else {
-                            TEXT
+                            INK
                         };
                         l.spawn(text(
                             fonts,

@@ -261,9 +261,9 @@ pub(crate) fn movement_guidance(
     terrain: &TerrainCache,
 ) {
     let choices = next_choices(&state.game, exploration, terrain);
-    panel.spawn(bold(fonts, msg("ux-recommended"), 14., TEXT));
+    panel.spawn(bold(fonts, msg("ux-recommended"), 14., TAB));
     if choices.is_empty() {
-        panel.spawn(text(fonts,msg("ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions"),12.,DIM));
+        panel.spawn(text(fonts,msg("ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions"),12.,PENCIL));
     }
     for choice in choices.into_iter().take(1) {
         let distance = if choice.cost == 0 {
@@ -279,13 +279,13 @@ pub(crate) fn movement_guidance(
                 .arg("distance", distance),
             Some(UiAction::Locate(choice.id)),
         );
-        panel.spawn(text(fonts, choice.reason, 12., DIM));
+        panel.spawn(text(fonts, choice.reason, 12., PENCIL));
         if choice.threat {
             panel.spawn(text(
                 fonts,
                 msg("ui-visible-threat-at-this-destination"),
                 12.,
-                BAD,
+                BAD_INK,
             ));
         }
     }

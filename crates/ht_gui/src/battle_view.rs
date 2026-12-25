@@ -69,7 +69,8 @@ pub(crate) fn stage_top(state: &UiState) -> f32 {
     {
         40.
     } else {
-        TOP
+        // The campaign chips are put away during a fight.
+        0.
     }
 }
 

@@ -42,6 +42,7 @@ fn main() {
             hover_stop: args.hover_stop,
             roll_movement: args.roll_movement,
             fog: args.fog,
+            show_menu: args.show_menu,
             zoom: args.zoom,
             no_map_occlusion: args.no_map_occlusion,
             data_dir: args.data,
