@@ -45,6 +45,7 @@ mod markers;
 mod navigation;
 mod overlay;
 mod palette;
+mod pawns;
 mod panels;
 mod radial_menu;
 mod route_arcs;

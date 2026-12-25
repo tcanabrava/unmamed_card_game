@@ -6,7 +6,10 @@ use ht_map_view::MapViewSystems as View;
 pub struct CityMapPlugin;
 impl Plugin for CityMapPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(ht_map_view::MapViewPlugin)
+        app.add_plugins((
+            ht_map_view::MapViewPlugin,
+            crate::pawns::PawnPlugin,
+        ))
             .init_resource::<MapLabelTexts>()
             .init_resource::<NavigationView>()
             .init_resource::<TerrainCache>()
@@ -61,12 +64,7 @@ impl Plugin for CityMapPlugin {
                     )
                         .chain()
                         .before(View::Overlays),
-                    (
-                        update_navigation,
-                        animate_player,
-                    )
-                        .chain()
-                        .after(View::Overlays),
+                    update_navigation.after(View::Overlays),
                 )
                     .in_set(UiStage::MapOverlays),
             )

@@ -313,16 +313,6 @@ pub(crate) fn handle_minimap(
     }
 }
 
-pub(crate) fn animate_player(
-    time: Res<Time>,
-    mut pulses: Query<&mut Transform, With<PlayerPulse>>,
-) {
-    let scale = 24. * (1. + (time.elapsed_secs() * 3.).sin() * 0.12);
-    for mut transform in &mut pulses {
-        transform.scale = Vec3::splat(scale);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

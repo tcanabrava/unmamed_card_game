@@ -384,7 +384,7 @@ pub(crate) fn handle_map_click(
         return;
     };
     let (camera, tf) = *camera;
-    if let Some(node) = scene.pick(p, cam.zoom, camera, tf) {
+    if let Some(node) = crate::pawns::pick_place(&scene, &state, p, cam.zoom, camera, tf) {
         state.dispatch(UiAction::Inspect(node.to_string()));
     } else if state.inspected.take().is_some() {
         state.touch();

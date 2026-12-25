@@ -368,7 +368,7 @@ pub(crate) fn update_tooltip(
     let found = (!pointer_over_ui(&hover, &ui_nodes))
         .then(|| window.cursor_position())
         .flatten()
-        .and_then(|p| scene.pick(p, cam.zoom, camera, tf));
+        .and_then(|p| crate::pawns::pick_place(&scene, &state, p, cam.zoom, camera, tf));
     let Some(id) = found else {
         if **vis != Visibility::Hidden {
             **vis = Visibility::Hidden;
