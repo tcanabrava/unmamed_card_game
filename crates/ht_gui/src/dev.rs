@@ -39,6 +39,22 @@ pub(crate) fn dev_travel(
     }
 }
 
+/// `--roll-movement`: roll once, early enough for the die to settle.
+pub(crate) fn dev_roll(
+    mut frame: Local<u32>,
+    mut state: ResMut<UiState>,
+    mut redraw: MessageWriter<bevy::window::RequestRedraw>,
+) {
+    if *frame > SHOT_FRAME {
+        return;
+    }
+    redraw.write(bevy::window::RequestRedraw);
+    *frame += 1;
+    if *frame == SHOT_FRAME - 240 {
+        state.dispatch(UiAction::RollBus);
+    }
+}
+
 /// Waits for shaders, fonts and layout to settle, saves one screenshot, then quits.
 pub(crate) fn dev_screenshot(
     mut commands: Commands,

@@ -165,6 +165,8 @@ pub struct GuiOptions {
     pub inspect_stop: Option<String>,
     /// Play the walk to this stop once, without moving the game.
     pub travel_to: Option<String>,
+    /// Roll the movement die once after start-up.
+    pub roll_movement: bool,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
     /// Disable screen-space ambient occlusion on the city camera.
@@ -353,6 +355,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
                 .after(camera_control)
                 .before(render_run_chooser),
         );
+    }
+    if options.roll_movement {
+        app.add_systems(Update, dev_roll.before(UiStage::Input));
     }
     if let Some(id) = travel_to {
         app.insert_resource(DevTravel { to: id, frame: 0 })

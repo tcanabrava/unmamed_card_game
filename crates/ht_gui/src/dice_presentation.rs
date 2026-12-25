@@ -160,14 +160,11 @@ pub(crate) fn present_dice(
                         row_gap: Val::Px(18.),
                         align_items: AlignItems::Center,
                         flex_direction: FlexDirection::Column,
-                        border_radius: BorderRadius::all(Val::Px(18.)),
+                        border: UiRect::all(Val::Px(2.)),
+                        border_radius: BorderRadius::all(Val::Px(12.)),
                         ..default()
                     },
-                    BackgroundColor(if roll.sides != 6 {
-                        Color::srgba(0.03, 0.03, 0.05, 0.55)
-                    } else {
-                        PANEL
-                    }),
+                    framed(),
                 ))
                 .with_children(|panel| {
                     panel.spawn(bold(
@@ -213,18 +210,20 @@ pub(crate) fn present_dice(
                             DiceAdvance,
                             Node {
                                 padding: UiRect::axes(Val::Px(24.), Val::Px(12.)),
-                                border_radius: BorderRadius::all(Val::Px(10.)),
+                                border: UiRect::all(Val::Px(2.)),
+                                border_radius: BorderRadius::all(Val::Px(8.)),
                                 ..default()
                             },
-                            BackgroundColor(BUTTON),
+                            BackgroundColor(GOLD),
+                            BorderColor::all(INK),
                             Hoverable {
-                                base: BUTTON,
-                                hover: BUTTON_HOVER,
+                                base: GOLD,
+                                hover: Color::srgb(1., 0.92, 0.55),
                             },
                         ))
                         .with_child((
                             DiceAdvanceLabel,
-                            bold(&fonts, msg("ux-dice-reveal"), 16., GOLD),
+                            bold(&fonts, msg("ux-dice-reveal"), 16., INK),
                         ));
                 });
             });

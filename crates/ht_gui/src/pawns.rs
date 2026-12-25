@@ -281,6 +281,11 @@ fn badge_at(state: &UiState, place: &ScenePlace) -> Option<&'static str> {
     BADGES.iter().copied().find(|badge| *badge == name)
 }
 
+/// The picture of a character, if one was made.
+pub(crate) fn figure(id: &str) -> Option<&'static str> {
+    CAST.iter().copied().find(|name| *name == id)
+}
+
 /// The place under the cursor. The map crate only knows its own shorter
 /// pieces, so the upper body of a standee is checked here.
 pub(crate) fn pick_place<'a>(

@@ -223,7 +223,7 @@ const TRAVEL_SIZE: Vec2 = Vec2::new(196., 58.);
 const CHOICE_SIZE: Vec2 = Vec2::new(136., 58.);
 
 /// The travel button's title, and its price or why it cannot be used now.
-fn travel_words(game: &Game, to: &str) -> (UiText, UiText) {
+pub(crate) fn travel_words(game: &Game, to: &str) -> (UiText, UiText) {
     let cost = game.travel_distances().get(to).copied();
     let detail = match (&game.phase, cost) {
         (Phase::Move { steps }, Some(cost)) if cost > *steps => {
@@ -446,11 +446,12 @@ fn header_hints(
                 }),
                 width: Val::Px(240_f32.min((window.width() - 16.).max(1.))),
                 flex_direction: FlexDirection::Column,
-                padding: UiRect::all(Val::Px(8.)),
-                border_radius: BorderRadius::all(Val::Px(6.)),
+                padding: UiRect::all(Val::Px(9.)),
+                border: UiRect::all(Val::Px(2.)),
+                border_radius: BorderRadius::all(Val::Px(8.)),
                 ..default()
             },
-            BackgroundColor(PANEL),
+            framed(),
         ))
         .with_child((text(&fonts, hint, 12., TEXT),
             Node { width: Val::Percent(100.), min_width: Val::Px(0.), ..default() },

@@ -19,8 +19,11 @@ pub(crate) fn overlay(
     let panel = Node {
         position_type: PositionType::Absolute,
         left: Val::Px(
-            if matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
+            if matches!(g.phase, Phase::Encounter(_)) {
                 16.
+            } else if matches!(g.phase, Phase::FinalExam(_)) {
+                // Between the student and the jury, on the blackboard.
+                (size.x - width) / 2.0
             } else {
                 ((size.x - RIGHT) - width) / 2.0
             },
@@ -36,8 +39,7 @@ pub(crate) fn overlay(
     };
     let bundle = (
         panel,
-        BackgroundColor(Color::srgb(0.05, 0.05, 0.07)),
-        BorderColor::all(pal.accent),
+        framed(),
         MapUiBlocker,
     );
 

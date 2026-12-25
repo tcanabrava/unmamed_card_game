@@ -51,6 +51,7 @@ pub(crate) fn render_story(
     state: Res<UiState>,
     motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
+    assets: Res<AssetServer>,
     mut previous: Local<String>,
     roots: Query<Entity, With<StoryRoot>>,
 ) {
@@ -127,23 +128,27 @@ pub(crate) fn render_story(
                 ScrollablePanel,
                 ScrollPosition::default(),
                 Node {
-                    width: Val::Px(650.),
+                    width: Val::Px(780.),
                     max_width: Val::Percent(92.),
                     max_height: Val::Percent(90.),
-                    padding: UiRect::all(Val::Px(30.)),
+                    padding: UiRect::all(Val::Px(26.)),
+                    column_gap: Val::Px(26.),
+                    border: UiRect::all(Val::Px(2.)),
                     overflow: Overflow::scroll_y(),
-                    border_radius: BorderRadius::all(Val::Px(14.)),
+                    border_radius: BorderRadius::all(Val::Px(12.)),
                     ..default()
                 },
-                BackgroundColor(PANEL),
+                framed(),
             ))
             .with_children(|outer| {
+                portrait(outer, &assets, speaker(&state.game, scene));
                 outer
                     .spawn(Node {
                         flex_direction: FlexDirection::Column,
-                        row_gap: Val::Px(20.),
-                        flex_shrink: 0.,
-                        width: Val::Percent(100.),
+                        row_gap: Val::Px(18.),
+                        flex_grow: 1.,
+                        flex_basis: Val::Px(0.),
+                        min_width: Val::Px(0.),
                         ..default()
                     })
                     .with_children(|panel| {
@@ -157,19 +162,13 @@ pub(crate) fn render_story(
                                 StoryScene::Moment(_) => msg(format!("{prefix}-speaker")),
                             },
                             14.,
-                            Color::srgb(0.1, 0.9, 0.92),
+                            GOLD,
                         ));
                         panel.spawn(bold(&fonts, msg(format!("{prefix}-title")), 28., TEXT));
                         panel.spawn(text(&fonts, body, 18., TEXT));
                         if scene == StoryScene::Arrival(1) {
                             panel.spawn(text(&fonts, msg(format!("{prefix}-note")), 12., DIM));
                         }
-                        button(
-                            panel,
-                            &fonts,
-                            msg(format!("{prefix}-action")),
-                            Some(UiAction::StoryNext),
-                        );
                         if let StoryScene::Moment(i) = scene
                             && i < 3
                         {
@@ -181,13 +180,64 @@ pub(crate) fn render_story(
                                 GOLD,
                             ));
                         }
-                        if matches!(scene,StoryScene::Arrival(page) if page>0) {
-                            button(panel, &fonts, msg("ui-back"), Some(UiAction::StoryBack));
-                        }
+                        panel.spawn(Node {
+                            column_gap: Val::Px(12.),
+                            align_items: AlignItems::Center,
+                            ..default()
+                        }).with_children(|row| {
+                            primary_button(
+                                row,
+                                &fonts,
+                                msg(format!("{prefix}-action")),
+                                UiAction::StoryNext,
+                            );
+                            if matches!(scene, StoryScene::Arrival(page) if page > 0) {
+                                button(row, &fonts, msg("ui-back"), Some(UiAction::StoryBack));
+                            }
+                        });
                     });
             });
         });
 }
+
+/// Whose picture stands beside the words.
+fn speaker(game: &Game, scene: StoryScene) -> &str {
+    match (scene, &game.phase) {
+        (StoryScene::Arrival(1), _) => "housing_office",
+        (StoryScene::Moment(1), _) => "exam_proctor",
+        (StoryScene::Moment(2 | 4), _) => "thesis_supervisor",
+        (StoryScene::Moment(3), Phase::Encounter(encounter)) => {
+            crate::pawns::figure(&encounter.enemy).unwrap_or("student")
+        }
+        _ => "student",
+    }
+}
+
+fn portrait(parent: &mut ChildSpawnerCommands, assets: &AssetServer, who: &str) {
+    parent
+        .spawn((
+            Node {
+                width: Val::Px(188.),
+                height: Val::Px(208.),
+                flex_shrink: 0.,
+                align_items: AlignItems::End,
+                justify_content: JustifyContent::Center,
+                border: UiRect::all(Val::Px(2.)),
+                border_radius: BorderRadius::all(Val::Px(8.)),
+                overflow: Overflow::clip(),
+                ..default()
+            },
+            BackgroundColor(Color::srgb(0.16, 0.27, 0.36)),
+            BorderColor::all(FRAME),
+            Pickable::IGNORE,
+        ))
+        .with_child((
+            ImageNode::new(assets.load(format!("ui/pawns/{who}.png"))),
+            Node { width: Val::Px(180.), height: Val::Px(180.), ..default() },
+            Pickable::IGNORE,
+        ));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
