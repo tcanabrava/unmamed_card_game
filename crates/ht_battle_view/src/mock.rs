@@ -287,6 +287,9 @@ impl MockBattle {
                 .actions
                 .iter()
                 .map(|action| DialogControl {
+                    place: default(),
+                    icon: None,
+                    key: None,
                     hint: None,
                     action: action.id,
                     label: action.label.clone(),

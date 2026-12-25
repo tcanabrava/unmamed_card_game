@@ -474,7 +474,10 @@ dice reveal, translates stat names and routes player/opponent impacts.
 `ht_battle_view::BattleImpact` drives alpha-preserving hit shaders and floating
 signed numbers; `BattleOutcome` drives short result banners. The shared crate
 owns no combat rules. `Dialog::in_scene` places status, intent and actions over
-the stage instead of in a side panel. The `screen-feedback.json` mock exercises
+the stage instead of in a side panel. `scene_hud.rs` draws that layout like
+the map's: a chip per fighter with effects below it, a paper ticket with the reply,
+the actions left above the hand and the primary control in the corner.
+`DialogControl::place` puts a control beside the actions or in the corner. The `screen-feedback.json` mock exercises
 these visuals with JSON-defined outcomes and artwork (see the crate README).
 
 The discourse redesign uses version-2 game saves. Enemy hand, recyclable pile,

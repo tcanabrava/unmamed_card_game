@@ -18,6 +18,7 @@ pub(crate) struct Face {
 pub(crate) const DEAL: f32 = 0.28;
 const READ_END: f32 = DEAL + 1.;
 const CLEAR: f32 = 0.14;
+const HEIGHT: f32 = 416.;
 
 impl Face {
     pub fn new(role: String, joke: String, effect: String) -> Self {
@@ -182,7 +183,12 @@ pub(crate) fn show(
         return;
     };
     let viewport = stage.size + Vec2::Y * stage.top;
-    let center = viewport * 0.5;
+    let scale = (viewport.y / 900.).min(viewport.x / 980.).clamp(0.58, 1.18);
+    // The row above the hand says how to read on, so the card stops short of it.
+    let center = Vec2::new(
+        viewport.x * 0.5,
+        (viewport.y * 0.5).min(hud.top + hud.max_height - 60. - HEIGHT * scale / 2.),
+    );
     let hand = stage.casting_points()[1] + Vec2::Y * stage.top;
     let transform = pose(face.age, hand - center, reduced.0);
     let timer_width = face.timer_width(reduced.0);
@@ -203,10 +209,8 @@ pub(crate) fn show(
     let paper = Color::srgb(1., 0.96, 0.85);
     let gold = Color::srgb(1., 0.81, 0.35);
     let color = accent(clip.play.card.kind);
-    let scale = (viewport.y / 900.).min(viewport.x / 980.).clamp(0.58, 1.18);
     let px = |n: f32| Val::Px(n * scale);
     let width = 310.;
-    let height = 416.;
     let label = |value: &str, size: f32, color: Color, bold| {
         (
             Text::new(value.to_owned()),
@@ -237,9 +241,9 @@ pub(crate) fn show(
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Px(center.x - width * scale / 2.),
-                top: Val::Px(center.y - height * scale / 2.),
+                top: Val::Px(center.y - HEIGHT * scale / 2.),
                 width: px(width),
-                height: px(height),
+                height: px(HEIGHT),
                 flex_direction: FlexDirection::Column,
                 border: UiRect::all(px(5.)),
                 border_radius: BorderRadius::all(px(15.)),

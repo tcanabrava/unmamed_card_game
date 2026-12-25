@@ -134,6 +134,9 @@ pub(super) fn describe(
     let mut buttons = vec![];
     if !fight.opening_locked {
         buttons.push(DialogControl {
+            place: ht_battle_view::ControlPlace::Hand,
+            icon: Some(crate::battle_view::DIE.into()),
+            key: None,
             action: 0,
             label: msg("battle-roll-d4").english(),
             hint: Some(msg("battle-d4-odds").english()),
@@ -141,6 +144,9 @@ pub(super) fn describe(
         });
     }
     buttons.push(DialogControl {
+        place: default(),
+        icon: None,
+        key: None,
         action: 1,
         label: "End turn".into(),
         hint: None,

@@ -438,7 +438,7 @@ battle-plan-attack = Strike for { $power } HP
 battle-plan-card = { $card }: { $effect }
 battle-turn-budget = ROUND { $round }   /   { $count } actions left
 battle-turn-roll = ROUND { $round }   /   3 actions or risk 1–4
-battle-roll-d4 = Risk D4  3 → 1–4
+battle-roll-d4 = Risk D4 → 1–4
 battle-d4-odds = Replace 3 actions this turn only.
     50% fewer · 25% same · 25% extra
 battle-d4-tumbling = 3 → ? actions
@@ -483,23 +483,23 @@ battle-passive-red-tape = Red tape · Expose adds 1 shield
 battle-passive-overtime = Overtime · Play 3+ and lose an action unless Recover is last
 battle-clocked-out = Clocked out · Recover saved your next action
 battle-passive-surcharge = Surcharge · +1 per attack while you’re Weak
-battle-preview-change = PREVIEW   /   HP LOSS  { $old } → { $loss }
-battle-preview-same = PREVIEW   /   HP LOSS  { $loss }
+battle-preview-change = PREVIEW · HP LOSS { $old } → { $loss }
+battle-preview-same = PREVIEW · HP LOSS { $loss }
 battle-preview-cash = Spend { $shield } shield → +{ $shield } attack
 battle-preview-cash-appeal = { $files ->
     [one] Spend { $shield } shield + 1 file → +{ $bonus } attack
    *[other] Spend { $shield } shield + { $files } files → +{ $bonus } attack
     }
 battle-preview-cash-rally = Spend { $shield } shield · Allies add +{ $extra }
-battle-rehearsal = Plan { $n }/{ $total }    ·    Click or 1–9    ·    Backspace undo    ·    Release Shift to reset
-battle-rehearsal-done = Plan { $n }/{ $total }    ·    Backspace undo    ·    Esc clear    ·    Release Shift to reset
-battle-preview-win = FINISHER   /   NO REPLY
-battle-preview-fatal = PREVIEW   /   LETHAL REPLY  −{ $loss } HP
-battle-incoming-fatal = ROUND { $round }   /   LETHAL REPLY  −{ $loss } HP
+battle-rehearsal = Plan { $n }/{ $total } · Click or 1–9 · Backspace undo · Release Shift to reset
+battle-rehearsal-done = Plan { $n }/{ $total } · Backspace undo · Esc clear · Release Shift to reset
+battle-preview-win = FINISHER · NO REPLY
+battle-preview-fatal = PREVIEW · LETHAL REPLY −{ $loss } HP
+battle-incoming-fatal = ROUND { $round } · LETHAL REPLY −{ $loss } HP
 battle-compact-student = Student
-battle-compact-incoming = ROUND { $round }     /     { $loss ->
+battle-compact-incoming = ROUND { $round } · { $loss ->
     [0] NO HP LOSS
-   *[other] INCOMING  −{ $loss } HP
+   *[other] INCOMING −{ $loss } HP
     }
 battle-compact-actions = { $count ->
     [one] 1 action
@@ -550,9 +550,7 @@ battle-impounded = HELD UNTIL NEXT ROUND
 battle-overtime-warning = Only 2 actions next round
 battle-finisher-rally = Collective Bargaining
 battle-finisher-appeal = Death by Appendix
-battle-reply-keys =
-    Hold F1 to read
-    Hold Space to speed up
+battle-reply-keys = Hold F1 to read · Hold Space to speed up
 
 battle-options-button = Options  F6
 battle-options-title = Battle options
@@ -561,9 +559,7 @@ battle-options-read = Enemy card reading time   ↓ ↑
 battle-options-resume = Resume   ·   Esc
 battle-options-session = Couldn’t save changes. They’ll last for this session.
 battle-options-wait = Wait
-battle-reply-continue =
-    Click the card or
-    press Space to continue
+battle-reply-continue = Click the card or press Space
 
 battle-impact-hp = HP
 battle-impact-blocked = { $n } blocked

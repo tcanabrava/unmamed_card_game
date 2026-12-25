@@ -4,7 +4,7 @@ use crate::prelude::*;
 use bevy_fluent::Localization;
 use ht_battle_view::{
     BattleAction, BattleDialog, BattleInputSystems, BattleView, BattleViewPlugin,
-    BattleViewSystems, Dialog, DialogControl, DialogText, Scenery, Stage,
+    BattleViewSystems, ControlPlace, Dialog, DialogControl, DialogText, Scenery, Stage,
 };
 pub struct BattlePlugin;
 impl Plugin for BattlePlugin {
@@ -378,7 +378,21 @@ fn describe_dialog(
                 FightCommand::Pass => msg("battle-end-turn"),
                 FightCommand::Flee => msg("ui-flee"),
             };
+            let (place, icon) = match action.command {
+                FightCommand::Roll => (ControlPlace::Hand, Some(DIE.to_owned())),
+                FightCommand::PlaySelected => (ControlPlace::Hand, None),
+                FightCommand::Pass | FightCommand::Flee => default(),
+            };
+            let key = match action.command {
+                FightCommand::Roll => "Space",
+                FightCommand::PlaySelected => "Enter",
+                FightCommand::Pass => "P",
+                FightCommand::Flee => "F",
+            };
             Some(DialogControl {
+                place,
+                icon,
+                key: Some(key.to_owned()),
                 action: action.id,
                 label: translate(action.label.as_ref().map_or(default_label, msg)),
                 hint: matches!(action.command, FightCommand::Roll)
@@ -439,6 +453,9 @@ fn describe_dialog(
     view.0 = Some(dialog);
 }
 
+/// The picture on the control that risks the opening actions.
+pub(crate) const DIE: &str = "ui/icons/dice.png";
+
 pub(crate) fn move_label(kind: ht_battle::CardKind) -> UiText {
     use ht_battle::CardKind::*;
     msg(match kind {
@@ -494,7 +511,7 @@ pub(crate) fn fight_dialog(
     primary: Option<u32>,
     tr: impl Fn(UiText) -> String,
 ) -> Dialog {
-    use ht_battle::{CardKind, Side};
+    use ht_battle::Side;
     // A card preview is a single legal play followed by a pass. Use the same
     // resolution as live combat, without drawing cards or touching the RNG.
     let single;
@@ -532,7 +549,7 @@ pub(crate) fn fight_dialog(
         color,
         bold,
     };
-    let scale = (size.x / 1280.).clamp(0.78, 1.08);
+    let scale = (size.x / 1280.).clamp(0.9, 1.08);
     let side = |name: String,
                 hp,
                 max_hp,
@@ -541,12 +558,10 @@ pub(crate) fn fight_dialog(
                 after: &ht_battle::Modifiers| {
         let heading = if after_hp != hp {
             format!("{name}  {hp} → {after_hp}")
-        } else if size.x < 1100. {
-            format!("{name}  {hp}/{max_hp}")
         } else {
-            format!("{name}    {hp} / {max_hp}")
+            format!("{name}  {hp}/{max_hp}")
         };
-        let heading_size = (size.x / 1280.).clamp(0.69, 1.08) * 18.;
+        let heading_size = (size.x / 1280.).clamp(0.85, 1.08) * 16.;
         let mut lines = vec![line(heading, heading_size, TEXT, true)];
         let stats = [
             ("battle-compact-shield", m.shield, after.shield),
@@ -576,7 +591,7 @@ pub(crate) fn fight_dialog(
         let mut row = String::new();
         for stat in stats {
             if !row.is_empty() && row.chars().count() + 3 + stat.chars().count() > limit {
-                lines.push(line(std::mem::take(&mut row), 15. * scale, GOLD, true));
+                lines.push(line(std::mem::take(&mut row), 14. * scale, GOLD, true));
             }
             if !row.is_empty() {
                 row.push_str(" · ");
@@ -584,7 +599,7 @@ pub(crate) fn fight_dialog(
             row.push_str(&stat);
         }
         if !row.is_empty() {
-            lines.push(line(row, 15. * scale, GOLD, true));
+            lines.push(line(row, 14. * scale, GOLD, true));
         }
         lines
     };
@@ -613,11 +628,7 @@ pub(crate) fn fight_dialog(
                 .collect::<Vec<_>>()
                 .join("+");
         }
-        let label = if k == CardKind::Attack {
-            "✦".to_owned()
-        } else {
-            tr(move_label(k))
-        };
+        let label = tr(move_label(k));
         let prefix = if replying && index == i { "▶ " } else { "" };
         if i > 0 {
             tokens.push_str(if signature.is_some_and(|(payoff, _)| payoff == i) {
@@ -638,7 +649,7 @@ pub(crate) fn fight_dialog(
         footer.push(line(
             format!("{title} · {detail}"),
             13. * scale,
-            if perk { GOLD } else { TEXT },
+            if perk { GOLD_INK } else { INK },
             false,
         ));
     }
@@ -647,42 +658,47 @@ pub(crate) fn fight_dialog(
     let (summary, tint) = if let Some(next) = candidate {
         let previous = fight.incoming_damage(intents());
         if next.resolve == 0 {
-            (msg("battle-preview-win"), GOOD)
+            (msg("battle-preview-win"), GOOD_INK)
         } else if loss == next.patience {
-            (msg("battle-preview-fatal").arg("loss", loss), BAD)
+            (msg("battle-preview-fatal").arg("loss", loss), BAD_INK)
         } else if previous != loss {
             (
                 msg("battle-preview-change")
                     .arg("old", previous)
                     .arg("loss", loss),
-                if loss < previous { GOOD } else { BAD },
+                if loss < previous { GOOD_INK } else { BAD_INK },
             )
         } else {
-            (msg("battle-preview-same").arg("loss", loss), GOLD)
+            (msg("battle-preview-same").arg("loss", loss), GOLD_INK)
         }
     } else {
         let fatal = loss > 0 && loss >= fight.patience;
-        (
-            msg(if fatal {
-                "battle-incoming-fatal"
-            } else {
-                "battle-compact-incoming"
-            })
-            .arg("round", fight.round)
-            .arg("loss", loss),
-            if fatal { BAD } else { GOLD },
-        )
+        if replying && loss == 0 {
+            // Nothing more to come is not the same as nothing lost.
+            (msg("battle-compact-reply"), INK)
+        } else {
+            (
+                msg(if fatal {
+                    "battle-incoming-fatal"
+                } else {
+                    "battle-compact-incoming"
+                })
+                .arg("round", fight.round)
+                .arg("loss", loss),
+                if fatal { BAD_INK } else { GOLD_INK },
+            )
+        }
     };
     let mut intent = vec![line(tr(summary), 16. * scale, tint, true)];
     if !tokens.is_empty() {
-        intent.push(line(tokens, 15. * scale, TEXT, true));
+        intent.push(line(tokens, 15. * scale, INK, true));
     }
     if !replying && let Some((payoff, combo)) = signature.filter(|(i, _)| *i < footer.len()) {
-        footer[payoff].color = GOLD;
+        footer[payoff].color = GOLD_INK;
         footer.push(line(
             format!("{} · {}", tr(combo.name()), tr(combo.counter())),
             13. * scale,
-            GOLD,
+            GOLD_INK,
             true,
         ));
     }
@@ -732,16 +748,20 @@ pub(crate) fn fight_dialog(
             ht_core::message::battle_twist(card.twist).map(|(_, rule)| rule)
         };
         if let Some(rule) = rule {
-            intent.push(line(tr(rule), 14. * scale, GOLD, true));
+            intent.push(line(tr(rule), 14. * scale, GOLD_INK, true));
         }
     }
     if after.next_actions() < 3 && !replying && after.resolve > 0 {
         intent.push(line(
             tr(msg("battle-overtime-warning")),
             14. * scale,
-            BAD,
+            BAD_INK,
             true,
         ));
+    }
+    if fight.patience <= 0 {
+        intent.clear();
+        footer.clear();
     }
     let mut heading = side(
         name,
@@ -782,7 +802,7 @@ pub(crate) fn fight_dialog(
         } else {
             TEXT
         };
-        heading.push(line(tr(perk), 14. * scale, tint, triggered || change != 0));
+        heading.push(line(tr(perk), 13. * scale, tint, triggered || change != 0));
     }
     if active.is_none() && !die && after.resolve > 0 {
         for hint in ht_core::message::battle_pressure(after, attacks) {
@@ -820,8 +840,14 @@ pub(crate) fn fight_dialog(
             } else {
                 visible_actions
             },
+            pips: !replying,
+            // Judged on the table as it stands, not on the card being previewed.
+            danger: active.is_none() && !die && live.incoming_damage(intents()) >= live.patience,
             budget,
             primary,
+            paper: CARD_FACE,
+            // In line with the options button on the other side.
+            corner: size - Vec2::new(18., 154.),
             caption: active
                 .filter(|a| {
                     !replying
@@ -864,9 +890,9 @@ pub(crate) fn fight_dialog(
                 }),
         }),
         left: 16.,
-        top: top + 16.,
+        top: top + 11.,
         width: (size.x - 32.).max(120.),
-        max_height: (size.y - top - combat_fan(size).peek - 38.).max(120.),
+        max_height: (size.y - top - combat_fan(size).peek - 33.).max(120.),
         regular: fonts.regular.clone(),
         bold: fonts.bold.clone(),
         accent: if rehearsing {
@@ -1058,13 +1084,13 @@ mod dialog_tests {
         let plan = ["read_my_book"];
         let lethal = inspect(&f, &plan, None);
         assert!(lethal.intent[0].text.contains("LETHAL REPLY"));
-        assert_eq!(lethal.intent[0].color, BAD);
+        assert_eq!(lethal.intent[0].color, BAD_INK);
         assert!(!lethal.details[0].text.contains('♥'));
         f.patience = 3;
         let guard = inspect(&f, &plan, Some(Card::new(CardKind::Defense, 4)));
         assert!(guard.details[0].text.contains('♥'));
         assert_eq!(guard.meters.unwrap()[0], 0.25);
-        assert_eq!(guard.intent[0].color, GOOD);
+        assert_eq!(guard.intent[0].color, GOOD_INK);
         assert!(!guard.intent[0].text.contains("LETHAL"));
     }
 
@@ -1079,7 +1105,7 @@ mod dialog_tests {
         let plan = ["broken_projector", "read_my_book"];
         let dialog = inspect(&f, &plan, None);
         assert!(dialog.intent[1].text.contains('→'));
-        assert_eq!(dialog.footer[1].color, GOLD);
+        assert_eq!(dialog.footer[1].color, GOLD_INK);
         assert!(dialog.footer[2].text.contains("Paywall to Graduation"));
         let win = inspect(&f, &plan, Some(Card::new(CardKind::Attack, 20)));
         assert!(win.footer.is_empty());
@@ -1095,13 +1121,13 @@ mod dialog_tests {
         fight.passive = Passive::Deposit;
         let guard = inspect(&fight, &["only_luxembourgish"], None);
         assert!(guard.footer[0].text.contains("Next hit +2"));
-        assert_eq!(guard.footer[0].color, GOLD);
+        assert_eq!(guard.footer[0].color, GOLD_INK);
         fight.passive = Passive::Tenure;
         let grit = inspect(&fight, &["attendance_mandatory"], None);
         assert!(grit.footer[0].text.contains("Shield +1"));
         fight.passive = Passive::Surcharge;
         let plan = ["mandatory_tip"];
-        assert_eq!(inspect(&fight, &plan, None).footer[0].color, TEXT);
+        assert_eq!(inspect(&fight, &plan, None).footer[0].color, INK);
         fight.player_state.weak = 1;
         let fine = inspect(&fight, &plan, None);
         assert!(fine.footer[0].text.contains("Surcharge included"));

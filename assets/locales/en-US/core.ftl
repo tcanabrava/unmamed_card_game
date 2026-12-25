@@ -110,7 +110,7 @@ core-status-home = { " @ " }{ $place }
 core-travel-mode-error-before-travelling = Choose travel mode before travelling.
 core-travel-mode-error-no-transit = No cached transit connections for this map.
 
-discourse-hit = { $damage } composure lost · { $blocked } blocked
+discourse-hit = { $damage } HP lost · { $blocked } blocked
 discourse-shield = Shield +{ $power }
 discourse-chain = { $effect } · Next hit +{ $bonus } this turn
 discourse-bonus-shield = { $effect } · Shield +{ $shield }

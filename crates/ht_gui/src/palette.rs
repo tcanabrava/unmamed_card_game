@@ -64,6 +64,8 @@ pub(crate) const PENCIL: Color = Color::srgb(0.36, 0.34, 0.40);
 /// The coloured tab of a card, and accents on paper.
 pub(crate) const TAB: Color = Color::srgb(0.05, 0.37, 0.39);
 pub(crate) const GOOD_INK: Color = Color::srgb(0.08, 0.42, 0.20);
+/// Gold that stays readable on paper.
+pub(crate) const GOLD_INK: Color = Color::srgb(0.53, 0.33, 0.02);
 pub(crate) const BAD_INK: Color = Color::srgb(0.74, 0.12, 0.16);
 
 pub(crate) const CARD_FACE: Color = Color::srgb(0.97, 0.95, 0.89);
