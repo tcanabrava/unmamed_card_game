@@ -4,7 +4,7 @@ use crate::prelude::*;
 use bevy_fluent::Localization;
 use ht_battle_view::{
     BattleAction, BattleDialog, BattleInputSystems, BattleView, BattleViewPlugin,
-    BattleViewSystems, Dialog, DialogControl, DialogText, Stage,
+    BattleViewSystems, Dialog, DialogControl, DialogText, Scenery, Stage,
 };
 pub struct BattlePlugin;
 impl Plugin for BattlePlugin {
@@ -170,6 +170,33 @@ pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
         } else {
             combat_fan(size + Vec2::Y * top).peek + 78.
         },
+        scenery: scenery(background),
+        // Posed fighters bring trimmed frames; the exam shows whole pictures.
+        footing: if enemy == "jury" {
+            [6. / 372., 16. / 1293.]
+        } else {
+            [0.; 2]
+        },
+    }
+}
+
+/// The floor line lies below the furniture painted where the fighters stand
+/// (19% and 81% across), and the shadows run away from the painted light.
+fn scenery(background: &str) -> Scenery {
+    let (floor, zoom, shadow, light) = match background {
+        "cafe" => (0.825, 1.12, (0.30, 0.20), (1., 0.93, 0.85)),
+        "campus" => (0.775, 1.05, (0.34, 0.18), (1., 0.93, 0.86)),
+        "housing" => (0.86, 1.10, (-0.30, 0.18), (1., 0.93, 0.86)),
+        "market" => (0.79, 1.05, (0.10, 0.17), (0.90, 0.84, 0.90)),
+        "office" => (0.81, 1.08, (0.34, 0.18), (1., 0.94, 0.87)),
+        "street" => (0.79, 1.05, (0.32, 0.17), (0.99, 0.96, 0.93)),
+        _ => (0.79, 1.05, (0., 0.26), (0.80, 0.72, 0.92)),
+    };
+    Scenery {
+        floor,
+        zoom,
+        shadow: shadow.into(),
+        light: Color::srgb(light.0, light.1, light.2),
     }
 }
 

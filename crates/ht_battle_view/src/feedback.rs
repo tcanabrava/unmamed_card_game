@@ -21,9 +21,22 @@ pub struct HitFlashMaterial {
     /// Normalized atlas origin and extent, or (0,0,1,1) for a standalone sprite.
     #[uniform(0)]
     pub region: Vec4,
+    /// Linear colour of the light in the scene; white leaves the sprite as painted.
+    #[uniform(0)]
+    pub light: Vec4,
     #[texture(1)]
     #[sampler(2)]
     pub image: Handle<Image>,
+}
+impl Default for HitFlashMaterial {
+    fn default() -> Self {
+        Self {
+            color: Vec4::ZERO,
+            region: Vec4::new(0., 0., 1., 1.),
+            light: Vec4::ONE,
+            image: default(),
+        }
+    }
 }
 impl UiMaterial for HitFlashMaterial {
     fn fragment_shader() -> ShaderRef {
@@ -411,19 +424,11 @@ mod tests {
         let player = app
             .world_mut()
             .resource_mut::<Assets<HitFlashMaterial>>()
-            .add(HitFlashMaterial {
-                color: Vec4::ZERO,
-                region: Vec4::new(0., 0., 1., 1.),
-                image: default(),
-            });
+            .add(HitFlashMaterial::default());
         let opponent = app
             .world_mut()
             .resource_mut::<Assets<HitFlashMaterial>>()
-            .add(HitFlashMaterial {
-                color: Vec4::ZERO,
-                region: Vec4::new(0., 0., 1., 1.),
-                image: default(),
-            });
+            .add(HitFlashMaterial::default());
         app.world_mut()
             .spawn((Combatant::Player, MaterialNode(player.clone())));
         app.world_mut()

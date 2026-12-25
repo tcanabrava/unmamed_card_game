@@ -247,6 +247,7 @@ impl MockBattle {
             top: 0.,
             size,
             bottom_clearance: 0.,
+            ..default()
         })
     }
     pub fn dialog(&self, size: Vec2, regular: Handle<Font>, bold: Handle<Font>) -> Dialog {

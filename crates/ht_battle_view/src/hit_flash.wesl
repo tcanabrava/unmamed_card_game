@@ -1,12 +1,15 @@
 import bevy_ui_render::ui_vertex_output::UiVertexOutput;
-struct Flash { color: vec4<f32>, region: vec4<f32> }
+struct Flash { color: vec4<f32>, region: vec4<f32>, light: vec4<f32> }
 @group(1) @binding(0) var<uniform> flash: Flash;
 @group(1) @binding(1) var image: texture_2d<f32>;
 @group(1) @binding(2) var image_sampler: sampler;
 @fragment
 fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let uv = flash.region.xy + in.uv * flash.region.zw;
-    let pixel = textureSample(image, image_sampler, uv);
+    var pixel = textureSample(image, image_sampler, uv);
+    // Scene light, falling off towards the floor.
+    let ground = mix(1.0, 0.72, smoothstep(0.45, 1.0, in.uv.y));
+    pixel = vec4<f32>(pixel.rgb * flash.light.rgb * ground, pixel.a);
     if flash.color.a <= 0.0 { return pixel; }
     // Keep the face and costume visible. Only opaque pixels along the silhouette
     // receive the full flash. Explicit LOD keeps sampling valid in this branch.

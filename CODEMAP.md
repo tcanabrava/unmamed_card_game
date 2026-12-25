@@ -361,7 +361,12 @@ Still in `ht_gui` because they are this game's UI: edge markers and guidance
 - `ht_battle_view` renders a retained stage from `BattleView::stage`: asset paths,
   image aspect ratios and viewport geometry. Hosts update that resource before
   `BattleViewSystems`. `ht_gui/battle_view.rs` selects artwork and visibility from
-  the game phase and travel state.
+  the game phase and travel state. `Stage::scenery` says where the painted floor
+  is, how the light falls and what colour it has: the picture is placed so that
+  this floor line meets the shoes, and `cast_shadow.rs` lays the silhouette of
+  the current pose on it. When adding a background, set its line in
+  `battle_view::scenery` below any furniture at 19% and 81% of the width. Frame
+  bounds in `battle_poses/frames.rs` must end at the shoes, without empty rows.
 
 These crates do not depend on `ht_core` or load game content or translations.
 

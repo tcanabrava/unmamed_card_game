@@ -26,11 +26,12 @@
 //! ```
 //!
 //! The workspace fixture is at `crates/ht_battle_view/fixtures/negotiation.json`.
+mod cast_shadow;
 mod feedback;
 pub mod mock;
 mod wipe;
-pub use wipe::StageWipe;
 pub use feedback::*;
+pub use wipe::StageWipe;
 mod dialog;
 use bevy::prelude::*;
 pub use dialog::*;
@@ -39,7 +40,31 @@ pub use dialog::*;
 pub struct BattleView {
     pub stage: Option<Stage>,
 }
-#[derive(PartialEq, Clone)]
+/// How the fighters stand in a painted scene.
+#[derive(PartialEq, Clone, Copy, Debug)]
+pub struct Scenery {
+    /// Height in the picture, from 0 at the top to 1, where the feet stand.
+    /// Pick a line below any furniture painted behind the fighters.
+    pub floor: f32,
+    /// Enlarges the picture beyond the size that covers the stage.
+    pub zoom: f32,
+    /// Where the shadow of a fighter's head falls, relative to the feet and in
+    /// fighter heights. Positive values point right and towards the viewer.
+    pub shadow: Vec2,
+    /// Colour of the light on the fighters. White leaves them as painted.
+    pub light: Color,
+}
+impl Default for Scenery {
+    fn default() -> Self {
+        Self {
+            floor: 0.705,
+            zoom: 1.,
+            shadow: Vec2::new(0.25, 0.18),
+            light: Color::WHITE,
+        }
+    }
+}
+#[derive(PartialEq, Clone, Default)]
 pub struct Stage {
     pub background: String,
     pub player: String,
@@ -51,22 +76,23 @@ pub struct Stage {
     pub size: Vec2,
     /// Space for the host's hand and controls below the fighters.
     pub bottom_clearance: f32,
+    pub scenery: Scenery,
+    /// Empty share of the player and opponent pictures below the shoes.
+    pub footing: [f32; 2],
 }
 impl Stage {
     pub fn ground_offset(&self) -> f32 {
         let ground = (self.size.y * 0.30).max(225.).min(self.size.y * 0.37);
         ground.max(self.bottom_clearance.min(self.size.y * 0.42))
     }
-    /// Align the painted floor with the fighters when a hand raises the stage.
+    /// Align the painted floor with the fighters.
     /// Hosts use this same rectangle for effects attached to the scenery.
     pub fn backdrop_rect(&self) -> Rect {
         let area = self.size.max(Vec2::ONE);
-        let width = area.x.max(area.y * self.background_ratio);
+        let width = area.x.max(area.y * self.background_ratio) * self.scenery.zoom;
         let size = Vec2::new(width, width / self.background_ratio);
         let mut origin = (area - size) * 0.5;
-        if self.bottom_clearance > 0. {
-            origin.y = (area.y - self.ground_offset() - 0.705 * size.y).min(0.);
-        }
+        origin.y = (area.y - self.ground_offset() - self.scenery.floor * size.y).min(0.);
         Rect::from_corners(origin, origin + size)
     }
     pub fn actor_height(&self, ratio: f32) -> f32 {
@@ -90,6 +116,7 @@ impl Plugin for BattleViewPlugin {
     fn build(&self, app: &mut App) {
         dialog::install(app);
         feedback::install(app);
+        cast_shadow::install(app);
         wipe::install(app);
         app.init_resource::<BattleView>()
             .add_systems(Update, render.in_set(BattleViewSystems));
@@ -105,6 +132,7 @@ fn render(
     view: Res<BattleView>,
     assets: Res<AssetServer>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
+    mut shadows: ResMut<Assets<cast_shadow::ShadowMaterial>>,
     mut anchors: ResMut<feedback::ActorAnchors>,
     roots: Query<Entity, With<BattleStage>>,
     mut previous: Local<Option<BattleView>>,
@@ -141,39 +169,45 @@ fn render(
             BackgroundColor(base),
         ))
         .with_children(|root| {
-            root.spawn((
-                Pickable::IGNORE,
-                BattleBackdrop,
-                ImageNode {
-                    image: assets.load(background.clone()),
-                    color: Color::srgb(0.86, 0.84, 0.92),
-                    image_mode: NodeImageMode::Stretch,
-                    ..default()
-                },
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px(backdrop.min.x),
-                    top: Val::Px(backdrop.min.y),
-                    width: Val::Px(backdrop.width()),
-                    height: Val::Px(backdrop.height()),
-                    ..default()
-                },
-            ));
+            // Below the picture its floor continues as a mirror image, so the
+            // hand never lies on a void.
+            let copies = if backdrop.max.y < area.y { 2 } else { 1 };
+            for copy in 0..copies {
+                root.spawn((
+                    Pickable::IGNORE,
+                    BattleBackdrop,
+                    ImageNode {
+                        image: assets.load(background.clone()),
+                        color: Color::srgb(0.86, 0.84, 0.92),
+                        image_mode: NodeImageMode::Stretch,
+                        flip_y: copy == 1,
+                        ..default()
+                    },
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: Val::Px(backdrop.min.x),
+                        top: Val::Px(backdrop.min.y + copy as f32 * (backdrop.height() - 1.)),
+                        width: Val::Px(backdrop.width()),
+                        height: Val::Px(backdrop.height()),
+                        ..default()
+                    },
+                ));
+            }
             if stage.bottom_clearance > 0. {
-                // Fade the last strip of pavement into the area behind the fan.
-                let end = backdrop.max.y.min(area.y);
-                let fade = backdrop.height() * 0.20;
+                // Darken the floor behind the fan, down to the edge of the stage.
+                let fade = stage.ground_offset() * 0.72;
                 root.spawn((
                     Pickable::IGNORE,
                     Node {
                         position_type: PositionType::Absolute,
-                        top: Val::Px(end - fade),
+                        top: Val::Px(area.y - fade),
                         width: Val::Percent(100.),
                         height: Val::Px(fade),
                         ..default()
                     },
                     BackgroundGradient::from(LinearGradient::to_bottom(vec![
                         ColorStop::auto(base.with_alpha(0.)),
+                        ColorStop::percent(base.with_alpha(0.9), 85.),
                         ColorStop::auto(base),
                     ])),
                 ));
@@ -197,20 +231,16 @@ fn render(
                 let x = area.x * fraction;
                 let left = Val::Px(x - height * ratio / 2.);
                 let index = if actor == Combatant::Player { 0 } else { 1 };
+                let filled = 1. - stage.footing[index];
                 anchors.0[index] = Vec2::new(x, stage.top + area.y - bottom - height * 0.7);
                 root.spawn((
-                    wipe::FootShadow(actor),
+                    cast_shadow::CastShadow(actor),
                     Pickable::IGNORE,
+                    MaterialNode(shadows.add(cast_shadow::ShadowMaterial::default())),
                     Node {
                         position_type: PositionType::Absolute,
-                        left,
-                        bottom: Val::Px(bottom + height * 0.011),
-                        width: Val::Px(height * ratio),
-                        height: Val::Px(height * 0.075),
-                        border_radius: BorderRadius::MAX,
                         ..default()
                     },
-                    BackgroundColor(Color::srgba(0.035, 0.02, 0.09, 0.65)),
                 ));
                 root.spawn((
                     actor,
@@ -218,17 +248,48 @@ fn render(
                     MaterialNode(materials.add(HitFlashMaterial {
                         image: assets.load(file.to_owned()),
                         color: Vec4::ZERO,
-                        region: Vec4::new(0., 0., 1., 1.),
+                        light: stage.scenery.light.to_linear().to_vec4(),
+                        region: Vec4::new(0., 0., 1., filled),
                     })),
                     Node {
                         position_type: PositionType::Absolute,
                         left,
                         bottom: Val::Px(bottom),
                         width: Val::Px(height * ratio),
-                        height: Val::Px(height),
+                        height: Val::Px(height * filled),
                         ..default()
                     },
                 ));
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn painted_floor_meets_the_feet_at_every_window_size() {
+        for size in [(1280., 720.), (1600., 960.), (1920., 1080.), (1024., 768.)] {
+            for (floor, zoom) in [(0.775, 1.05), (0.86, 1.1)] {
+                let stage = Stage {
+                    background_ratio: 16. / 9.,
+                    size: size.into(),
+                    bottom_clearance: 320.,
+                    scenery: Scenery {
+                        floor,
+                        zoom,
+                        ..default()
+                    },
+                    ..default()
+                };
+                let picture = stage.backdrop_rect();
+                let feet = stage.size.y - stage.ground_offset();
+                assert!((picture.min.y + floor * picture.height() - feet).abs() < 0.5);
+                assert!(picture.min.x <= 0. && picture.max.x >= stage.size.x);
+                // One mirrored copy is enough to reach the bottom edge.
+                assert!(picture.max.y + picture.height() > stage.size.y);
+            }
+        }
+    }
 }

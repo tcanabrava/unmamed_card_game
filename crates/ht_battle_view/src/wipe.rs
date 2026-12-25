@@ -12,9 +12,6 @@ pub struct StageWipe {
     pub top: f32,
 }
 
-#[derive(Component)]
-pub(crate) struct FootShadow(pub Combatant);
-
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone)]
 struct Ink {
     #[uniform(0)]
@@ -57,7 +54,6 @@ fn draw(
     mut ink: ResMut<Assets<Ink>>,
     mut curtain: Single<(&MaterialNode<Ink>, &mut Node)>,
     mut actors: Query<(&Combatant, &mut UiTransform)>,
-    mut shadows: Query<(&FootShadow, &mut UiTransform), Without<Combatant>>,
 ) {
     if !wipe.is_changed() && wipe.entry_offset == 0. {
         return;
@@ -84,9 +80,6 @@ fn draw(
         for (actor, mut transform) in &mut actors {
             transform.translation.x = px(offset(*actor));
         }
-    }
-    for (shadow, mut transform) in &mut shadows {
-        transform.translation.x = px(offset(shadow.0));
     }
 }
 
