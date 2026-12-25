@@ -233,20 +233,22 @@ pub(crate) fn update_navigation(
                     top: Val::Px(TOP + 38.),
                     width: Val::Px(248.),
 
-                    padding: UiRect::all(Val::Px(12.)),
+                    padding: UiRect::all(Val::Px(10.)),
+                    border: UiRect::all(Val::Px(2.)),
                     row_gap: Val::Px(6.),
                     flex_direction: FlexDirection::Column,
-                    border_radius: BorderRadius::all(Val::Px(9.)),
+                    border_radius: BorderRadius::all(Val::Px(8.)),
                     ..default()
                 },
                 MapUiBlocker,
-                BackgroundColor(Color::srgba(0.025, 0.04, 0.065, 0.97)),
+                BackgroundColor(NAVY),
+                BorderColor::all(FRAME),
             ))
             .with_children(|container| {
                 container.spawn(Node {
                     flex_direction: FlexDirection::Column, row_gap: Val::Px(6.), ..default()
                 }).with_children(|mini| {
-                mini.spawn(bold(&fonts, msg("ui-map-n"), 13., TEXT));
+                mini.spawn(bold(&fonts, msg("ui-map-n"), 13., GOLD));
                 mini.spawn((
                     Minimap,
                     ImageNode::new(view.image.as_ref().unwrap().clone()),

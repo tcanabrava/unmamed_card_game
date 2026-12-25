@@ -126,43 +126,71 @@ fn rebuild(
         ))
         .with_children(|root| {
             let recommended = recommended_option(game);
+            let traveling = !(matches!(game.phase, Phase::Node) && node.id == game.position);
             for (i, (label, action)) in choices.iter().enumerate() {
                 let offset = choice_offset(i, choices.len());
+                // The one travel button is wider: it also carries its price.
+                let size = if traveling { TRAVEL_SIZE } else { CHOICE_SIZE };
                 root.spawn((
                     MapUiBlocker,
                     Node {
                         position_type: PositionType::Absolute,
-                        left: Val::Px(216. + offset.x - 64.),
-                        top: Val::Px(200. + offset.y - 28.),
-                        width: Val::Px(128.),
-                        height: Val::Px(56.),
+                        left: Val::Px(216. + offset.x - size.x * 0.5),
+                        top: Val::Px(200. + offset.y - size.y * 0.5),
+                        width: Val::Px(size.x),
+                        height: Val::Px(size.y),
                         ..default()
                     },
                 ))
                 .with_children(|slot| {
                     let enabled = action.is_some();
+                    let call = traveling && enabled;
+                    let fill = if call { GOLD } else { NAVY };
                     let mut choice = slot.spawn((
                         Node {
                             width: Val::Percent(100.),
-                            height: Val::Px(56.),
+                            height: Val::Percent(100.),
                             flex_direction: FlexDirection::Column,
-                            row_gap: Val::Px(4.),
+                            row_gap: Val::Px(3.),
                             justify_content: JustifyContent::Center,
                             align_items: AlignItems::Center,
-                            padding: UiRect::all(Val::Px(8.)),
-                            border: UiRect::all(Val::Px(1.)),
-                            border_radius: BorderRadius::all(Val::Px(32.)),
+                            padding: UiRect::axes(Val::Px(10.), Val::Px(6.)),
+                            border: UiRect::all(Val::Px(2.)),
+                            border_radius: BorderRadius::all(Val::Px(8.)),
                             ..default()
                         },
-                        BackgroundColor(if enabled { BUTTON } else { PANEL }),
-                        BorderColor::all(if recommended == Some(i) { GOLD } else { DIM }),
+                        BackgroundColor(fill),
+                        BorderColor::all(if call {
+                            INK
+                        } else if !traveling && recommended == Some(i) {
+                            GOLD
+                        } else if enabled {
+                            FRAME
+                        } else {
+                            Color::srgb(0.25, 0.28, 0.34)
+                        }),
+                        // A hard shadow, like a card lying on the map.
+                        BoxShadow::new(Color::srgba(0., 0., 0., 0.55), px(0.), px(4.), px(0.), px(0.)),
                     ));
-                    choice.with_child(text(
-                        &fonts,
-                        label.clone(),
-                        12.,
-                        if enabled { TEXT } else { DIM },
-                    ));
+                    let ink = if call {
+                        INK
+                    } else if enabled {
+                        TEXT
+                    } else {
+                        Color::srgb(0.70, 0.72, 0.78)
+                    };
+                    let centered = TextLayout::new(Justify::Center, bevy::text::LineBreak::WordBoundary);
+                    if traveling {
+                        let (title, detail) = travel_words(game, &node.id);
+                        if enabled {
+                            choice.with_child((bold(&fonts, title, 16., ink), centered));
+                            choice.with_child((bold(&fonts, detail, 12., ink), centered));
+                        } else {
+                            choice.with_child((text(&fonts, detail, 13., ink), centered));
+                        }
+                    } else {
+                        choice.with_child((text(&fonts, label.clone(), 12., ink), centered));
+                    }
                     if matches!(game.phase, Phase::Node) && node.id == game.position {
                         choice.insert((
                             ActionHint(option_details(game, i)),
@@ -181,14 +209,33 @@ fn rebuild(
                         choice.insert((
                             action.clone(),
                             Hoverable {
-                                base: BUTTON,
-                                hover: BUTTON_HOVER,
+                                base: fill,
+                                hover: if call { Color::srgb(1., 0.92, 0.55) } else { BUTTON_HOVER },
                             },
                         ));
                     }
                 });
             }
         });
+}
+
+const TRAVEL_SIZE: Vec2 = Vec2::new(196., 58.);
+const CHOICE_SIZE: Vec2 = Vec2::new(136., 58.);
+
+/// The travel button's title, and its price or why it cannot be used now.
+fn travel_words(game: &Game, to: &str) -> (UiText, UiText) {
+    let cost = game.travel_distances().get(to).copied();
+    let detail = match (&game.phase, cost) {
+        (Phase::Move { steps }, Some(cost)) if cost > *steps => {
+            msg("travel-too-far").arg("cost", cost).arg("steps", *steps)
+        }
+        (Phase::Move { steps }, Some(cost)) if to != game.position => {
+            msg("travel-cost").arg("cost", cost).arg("steps", *steps)
+        }
+        (Phase::Bus, Some(cost)) if to != game.position => msg("travel-roll-first").arg("cost", cost),
+        (phase, cost) => travel_status(phase, to == game.position, cost.is_some()),
+    };
+    (msg("ui-travel-here"), detail)
 }
 
 fn choice_offset(index: usize, count: usize) -> Vec2 {
@@ -231,6 +278,23 @@ fn position(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_travel_button_says_its_price_or_why_it_is_out_of_reach() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        let distances = game.travel_distances();
+        let (far, cost) = distances.iter().max_by_key(|(_, cost)| **cost).unwrap();
+        let says = |game: &Game| travel_words(game, far).1.english();
+        game.phase = Phase::Bus;
+        assert!(says(&game).contains("Roll"), "{}", says(&game));
+        game.phase = Phase::Move { steps: cost - 1 };
+        assert!(says(&game).contains("Too far"), "{}", says(&game));
+        game.phase = Phase::Move { steps: *cost };
+        assert!(says(&game).contains(&format!("{cost} of {cost}")), "{}", says(&game));
+    }
+
     #[test]
     fn call_home_shows_the_limit_and_the_configured_gain() {
         let mut data = GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();

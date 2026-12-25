@@ -36,6 +36,10 @@ pub(crate) fn node_color(kind: &str) -> Color {
 
 pub(crate) const PANEL: Color = Color::srgb(0.06, 0.06, 0.08);
 
+/// The framed look shared by the card piles, the map panel and place actions.
+pub(crate) const NAVY: Color = Color::srgb(0.075, 0.12, 0.18);
+pub(crate) const FRAME: Color = Color::srgb(0.65, 0.57, 0.35);
+
 pub(crate) const BUTTON: Color = Color::srgb(0.20, 0.22, 0.28);
 
 pub(crate) const BUTTON_HOVER: Color = Color::srgb(0.30, 0.34, 0.44);
