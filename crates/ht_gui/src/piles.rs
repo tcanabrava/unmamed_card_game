@@ -177,7 +177,7 @@ pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state:
             if matches!(state.game.phase, Phase::Encounter(_)) {
                 return;
             }
-            stack.spawn(text(
+            stack.spawn((text(
                 fonts,
                 match pile {
                     PileView::Draw if !state.game.revealed_draw_cards().is_empty() => {
@@ -194,7 +194,14 @@ pub(crate) fn pile_stacks(root: &mut ChildSpawnerCommands, fonts: &Fonts, state:
                 },
                 11.,
                 DIM,
-            ));
+            ), Node {
+                // Long card names wrap inside the pile, two lines at most.
+                max_width: Val::Percent(100.),
+                max_height: Val::Px(28.),
+                padding: UiRect::horizontal(Val::Px(4.)),
+                overflow: Overflow::clip(),
+                ..default()
+            }, TextLayout::justify(Justify::Center)));
         });
     }
 }

@@ -495,14 +495,17 @@ pub(crate) fn dice_dock(
             position_type: PositionType::Absolute,
             right: Val::Px(16.),
             bottom: Val::Px(CARD_PEEK + 20.),
-            width: Val::Px(140.),
+            width: Val::Px(160.),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             padding: UiRect::all(Val::Px(8.)),
-            border_radius: BorderRadius::all(Val::Px(14.)),
+            row_gap: Val::Px(8.),
+            border: UiRect::all(Val::Px(2.)),
+            border_radius: BorderRadius::all(Val::Px(8.)),
             ..default()
         },
-        BackgroundColor(PANEL),
+        BackgroundColor(NAVY),
+        BorderColor::all(if action.is_some() { GOLD } else { FRAME }),
     ));
     dock.with_children(|root| {
         let bonus = state.game.student.bus_bonus;
@@ -522,26 +525,43 @@ pub(crate) fn dice_dock(
             Node {
                 width: Val::Px(110.),
                 height: Val::Px(110.),
+                border_radius: BorderRadius::all(Val::Px(6.)),
                 ..default()
             },
             Pickable::IGNORE,
         ));
-        root.spawn(text(
-            &fonts,
-            if let Phase::Move { steps } = state.game.phase {
-                msg("movement-budget").arg("count", steps)
-            } else {
-                msg("movement-die-roll")
+        // The whole dock rolls; this is what says so.
+        let rolls = action.is_some();
+        root.spawn((
+            Node {
+                width: Val::Percent(100.),
+                justify_content: JustifyContent::Center,
+                padding: UiRect::axes(Val::Px(4.), Val::Px(if rolls { 9. } else { 2. })),
+                border_radius: BorderRadius::all(Val::Px(6.)),
+                ..default()
             },
-            12.,
-            GOLD,
+            BackgroundColor(if rolls { GOLD } else { Color::NONE }),
+            Pickable::IGNORE,
+        ))
+        .with_child((
+            bold(
+                &fonts,
+                if let Phase::Move { steps } = state.game.phase {
+                    msg("movement-budget").arg("count", steps)
+                } else {
+                    msg("movement-die-roll")
+                },
+                if rolls { 14. } else { 12. },
+                if rolls { INK } else { GOLD },
+            ),
+            TextLayout::justify(Justify::Center),
         ));
     });
     if let Some(action) = action {
         dock.insert((
             action,
             Hoverable {
-                base: PANEL,
+                base: NAVY,
                 hover: BUTTON_HOVER,
             },
         ));

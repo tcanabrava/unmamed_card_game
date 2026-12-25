@@ -76,6 +76,8 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
+| `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
+| `tools/make_badges.py` | Draws the pixel-art place badges (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
 | `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
 
 ## `ht_core` — the rules
@@ -198,6 +200,9 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey), the bounds, heights and whether panning is allowed. |
 | `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `travel_groups`, street preview and route notice. |
 | `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
+| `pawns.rs`, `standee.wesl`, `ground_pulse.wesl` | `PawnPlugin`: swaps the plain pawns and signs of `ht_map_view` for standees of the battle cast (`assets/ui/pawns`) and place badges (`assets/ui/places`), rings the stops in reach and dims the others while moving, and draws the target and arrow at the chosen stop. `pick_place` makes the whole piece clickable. |
+| `route_arcs.rs` | `describe_route_overlay`: which route, building outline and boarding stops to highlight. |
+| `route_ribbon.rs`, `route_ribbon.wesl` | `RouteRibbon`: the chosen route as an inked ribbon with marching chevrons. Unrolls when shown, rolls up behind the walking pawn, hidden over unexplored ground. |
 | `exploration.rs` | `update_exploration` (reveal around the student), `fog_message` (hide narration about places out of sight). |
 | `markers.rs` | `place_symbol`: which sign a place kind gets. Which piece stands for an enemy, the police or the politician is decided in `map_view.rs::rebuild_map`. |
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
@@ -205,13 +210,13 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, tooltip, destination outline. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
-| `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top), `side_panel` (turn actions + log). |
+| `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top: `stats` with bars and low-value alarms, next rent, chapter goal), `side_panel` (turn actions + log). |
 | `overlay.rs` | Game-specific draft, Final Exam and game-over panels. Fight dialogs live in `ht_battle_view`. |
 | `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
 | `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
 | `palette.rs` | Season palettes, node/edge colours, UI colour constants. |
 | `weather.rs` | `describe_weather`: the season's `WeatherStyle` and screen margins. |
-| `dev.rs` | `--screenshot`: save one frame and quit. |
+| `dev.rs` | `--screenshot`: save one frame and quit. `--travel-to ID`: play one walk without moving the game (with `--screenshot`, caught mid-walk). |
 
 ## `ht_text` — terminal front-end
 

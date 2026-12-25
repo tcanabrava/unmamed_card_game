@@ -5,6 +5,17 @@ walking/transit geometry as a series of short hops; the camera, player label,
 fog reveal and minimap follow the visible piece. Actions and arrival dialogs wait
 until it lands. Loading a save or changing chapters places the piece immediately.
 
+The student, enemies, police and politician stand on the map as die-cut standees
+of their battle artwork, drawn in their painted colours day and night. They
+breathe in two steps, waddle while walking and face the way they walk. Characters
+without a picture keep the plain pawn. Places are pixel-art badges, one colour and
+icon per kind; unexplored ones show a question mark. After a movement roll the
+stops in reach carry a ring and the others turn grey. The travel button names its
+movement cost, or why the stop cannot be reached yet. The chosen route is a ribbon whose
+chevrons march to the destination; the pawn rolls it up while walking, and it
+stays hidden over unexplored ground. F8 (reduced motion) stops the standees,
+arrow, chevrons and unrolling.
+
 Route clearance eases each building's vertex alpha between 1 and 0.18. Buildings
 move between opaque and blended mesh batches only at transition boundaries;
 positions, baked roof/wall normals and RGB stay unchanged. Blended buildings do

@@ -345,6 +345,12 @@ movement-travelling = Moving…
 ui-choose-around-place = Choose an action around your place on the map.
 hud-round-label = Round / deadline
 hud-night = Night
+hud-goal = Goal: { $objective }
+hud-goal-met-go = Goal met! Head for the star on the map.
+hud-rent = €{ $rent } in { $rounds ->
+    [one] 1 round
+   *[other] { $rounds } rounds
+}
 hud-money-label = Money — pays for rent and actions
 hud-grades-label = Grades — academic progress
 hud-social-label = Social — wellbeing
@@ -355,7 +361,7 @@ filter-on = ● { $category }
 filter-off = ○ { $category }
 filter-map-count = { $count } places match on the map
 filter-map-help = Toggle categories to combine them. Hover a marker for its name; click for actions. Your position stays visible.
-movement-die-roll = Roll movement [Space]
+movement-die-roll = Roll [Space]
 movement-die-next-turn = Movement available next turn
 ux-objective-checklist = Chapter checklist
 ux-progress = { $label }: { $current } / { $target }

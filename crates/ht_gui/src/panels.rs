@@ -114,6 +114,80 @@ pub(crate) fn rebuild_ui(
         });
 }
 
+/// One number of the top bar: how full its bar is, and whether it needs care.
+struct Stat {
+    icon: &'static str,
+    value: UiText,
+    fill: Option<f32>,
+    alarm: bool,
+    label: UiText,
+}
+
+fn stats(g: &Game) -> Vec<Stat> {
+    let s = &g.student;
+    let cfg = &g.data.config;
+    let part = |value: i32, of: i32| Some(value as f32 / of.max(1) as f32);
+    let deadline = cfg.deadline_rounds;
+    // What the next rent round will really take, after the allowance.
+    let interval = cfg.rent_interval.max(1);
+    let due = interval - g.round % interval;
+    let seasons = &g.data.seasons;
+    let then = (g.round + due - 1) / cfg.season_length.max(1);
+    let rent = seasons
+        .get((then as usize).min(seasons.len().saturating_sub(1)))
+        .map_or(s.rent, |season| (s.rent as f32 * season.rent_multiplier).round() as i32);
+    let short = rent > s.money + cfg.allowance;
+    let mut stats = vec![
+        Stat {
+            icon: "round",
+            value: format!("{}/{deadline}", g.round).into(),
+            fill: part(g.round as i32, deadline as i32),
+            alarm: g.round * 5 >= deadline * 4,
+            label: msg("hud-round-label"),
+        },
+        Stat {
+            icon: "money",
+            value: format!("€{}", s.money).into(),
+            fill: None,
+            alarm: short || s.money <= 0,
+            label: msg("hud-money-label"),
+        },
+        Stat {
+            icon: "grades",
+            value: format!("{}/20", s.grades).into(),
+            fill: part(s.grades, 20),
+            alarm: s.grades <= cfg.expel_grades + 2,
+            label: msg("hud-grades-label"),
+        },
+        Stat {
+            icon: "social",
+            value: format!("{}/10", s.social).into(),
+            fill: part(s.social, 10),
+            alarm: s.depressed || s.social <= 2,
+            label: msg("hud-social-label"),
+        },
+        Stat {
+            icon: "credits",
+            value: s.ects.to_string().into(),
+            fill: None,
+            alarm: false,
+            label: msg("hud-credits-label"),
+        },
+    ];
+    stats.push(Stat {
+        icon: "housing",
+        value: if rent > 0 {
+            msg("hud-rent").arg("rent", rent).arg("rounds", due)
+        } else {
+            UiText::default()
+        },
+        fill: None,
+        alarm: short && due <= 2,
+        label: crate::radial_menu::housing_details(g),
+    });
+    stats
+}
+
 pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, pal: &Palette, assets: &AssetServer) {
     let g = &state.game;
     root.spawn((
@@ -125,40 +199,67 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
             height: Val::Px(TOP),
             flex_direction: FlexDirection::Column,
             justify_content: JustifyContent::FlexStart,
-            padding: UiRect { left: Val::Px(16.), right: Val::Px(16.), top: Val::Px(8.), ..default() },
-            row_gap: Val::Px(4.0),
+            padding: UiRect { left: Val::Px(16.), right: Val::Px(16.), top: Val::Px(5.), ..default() },
+            border: UiRect::bottom(Val::Px(2.)),
+            row_gap: Val::Px(3.0),
             ..default()
         },
-        BackgroundColor(PANEL),
+        BackgroundColor(NAVY),
+        BorderColor::all(FRAME),
     ))
     .with_children(|h| {
-        let s = &g.student;
-        h.spawn(Node { column_gap: Val::Px(18.), align_items: AlignItems::Center, ..default() })
+        h.spawn(Node { column_gap: Val::Px(8.), align_items: AlignItems::Center, ..default() })
             .with_children(|row| {
-                for (icon, value, label) in [
-                    ("round", format!("{}/{}", g.round, state.data.config.deadline_rounds), msg("hud-round-label")),
-                    ("money", format!("€{}", s.money), msg("hud-money-label")),
-                    ("grades", format!("{}/20", s.grades), msg("hud-grades-label")),
-                    ("social", format!("{}/10", s.social), msg("hud-social-label")),
-                    ("credits", s.ects.to_string(), msg("hud-credits-label")),
-                    ("housing", String::new(), crate::radial_menu::housing_details(g)),
-                ] {
-                    row.spawn((Node { align_items: AlignItems::Center, column_gap: Val::Px(6.), ..default() },
-                        crate::map_card_fx::Meter(icon),
-                        crate::radial_menu::HeaderHint(label), bevy::picking::hover::Hovered::default()))
-                        .with_children(|tile| {
-                            tile.spawn((ImageNode::new(assets.load(format!("ui/icons/{icon}.png"))),
-                                Node { width: Val::Px(28.), height: Val::Px(28.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
-                            if !value.is_empty() { tile.spawn(bold(fonts, value, 18., pal.accent)); }
-                        });
+                for stat in stats(g) {
+                    let color = if stat.alarm { BAD } else { pal.accent };
+                    row.spawn((
+                        Node {
+                            height: Val::Px(33.),
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Px(6.),
+                            padding: UiRect::axes(Val::Px(8.), Val::Px(2.)),
+                            border: UiRect::all(Val::Px(1.)),
+                            border_radius: BorderRadius::all(Val::Px(6.)),
+                            ..default()
+                        },
+                        BackgroundColor(PANEL),
+                        BorderColor::all(if stat.alarm { BAD } else { Color::srgb(0.17, 0.23, 0.31) }),
+                        crate::map_card_fx::Meter(stat.icon),
+                        crate::radial_menu::HeaderHint(stat.label),
+                        bevy::picking::hover::Hovered::default(),
+                    ))
+                    .with_children(|tile| {
+                        tile.spawn((ImageNode::new(assets.load(format!("ui/icons/{}.png", stat.icon))),
+                            Node { width: Val::Px(24.), height: Val::Px(24.), flex_shrink: 0., ..default() }, Pickable::IGNORE));
+                        if stat.value == UiText::default() { return; }
+                        tile.spawn((Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(1.), ..default() }, Pickable::IGNORE))
+                            .with_children(|column| {
+                                column.spawn(bold(fonts, stat.value, 16., color));
+                                let Some(fill) = stat.fill else { return };
+                                column.spawn((
+                                    Node { width: Val::Percent(100.), height: Val::Px(4.), ..default() },
+                                    BackgroundColor(Color::srgb(0.2, 0.22, 0.28)),
+                                    Pickable::IGNORE,
+                                ))
+                                .with_child((
+                                    Node { width: Val::Percent(fill.clamp(0., 1.) * 100.), height: Val::Percent(100.), ..default() },
+                                    BackgroundColor(color),
+                                    Pickable::IGNORE,
+                                ));
+                            });
+                    });
                 }
                 row.spawn(text(fonts, content("season", &g.season().id, "name", &g.season().name), 13., TEXT));
-                if g.is_night() { row.spawn(text(fonts, msg("hud-night"), 13., TEXT)); }
+                if g.is_night() { row.spawn(bold(fonts, msg("hud-night"), 13., Color::srgb(0.6, 0.72, 1.))); }
             });
-        h.spawn(Node::default()).with_children(|row| {
+        h.spawn(Node { column_gap: Val::Px(12.), ..default() }).with_children(|row| {
             row.spawn(text(fonts, content("chapter", &g.map().id, "name", &g.map().name), 13., TEXT));
             if let Some(warning) = g.burnout_warning() {
                 row.spawn(bold(fonts, warning, 13., BAD));
+            } else if g.objective_met() {
+                row.spawn(bold(fonts, msg("hud-goal-met-go"), 13., GOOD));
+            } else {
+                row.spawn(bold(fonts, msg("hud-goal").arg("objective", g.objective_message()), 13., GOLD));
             }
         });
     });
@@ -427,5 +528,35 @@ mod tests {
         app.update();
         assert_eq!(app.world_mut().query_filtered::<Entity, With<MenuPanel>>().iter(app.world()).count(), 0);
 
+    }
+}
+
+#[cfg(test)]
+mod hud_tests {
+    use super::*;
+
+    #[test]
+    fn low_numbers_raise_the_alarm_and_the_rent_says_when_it_is_due() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        let mut game = Game::new(data, 1867);
+        let alarms = |game: &Game| -> Vec<_> {
+            stats(game).iter().filter(|s| s.alarm).map(|s| s.icon).collect()
+        };
+        assert!(alarms(&game).is_empty(), "a new run starts calm");
+        game.student.social = 1;
+        game.student.grades = game.data.config.expel_grades + 1;
+        game.student.rent = game.data.config.allowance + 300;
+        game.student.money = 100;
+        game.round = game.data.config.rent_interval - 1;
+        assert_eq!(alarms(&game), ["money", "grades", "social", "housing"]);
+        let rent = stats(&game).pop().unwrap().value.english();
+        let charged = game.student.rent as f32 * game.season().rent_multiplier;
+        assert!(rent.contains(&format!("€{charged:.0}")), "{rent}");
+        assert!(rent.contains("1 round"), "{rent}");
+        // The allowance arrives before the rent is taken.
+        game.student.rent = game.data.config.allowance.max(1);
+        assert!(!alarms(&game).contains(&"money"));
     }
 }
