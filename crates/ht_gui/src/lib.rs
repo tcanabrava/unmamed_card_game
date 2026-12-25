@@ -47,6 +47,7 @@ mod overlay;
 mod minimap;
 mod palette;
 mod pawns;
+mod place_tooltip;
 mod panels;
 mod radial_menu;
 mod route_arcs;
@@ -99,6 +100,7 @@ mod prelude {
     pub(crate) use crate::panels::*;
     pub(crate) use crate::persistence::*;
     pub(crate) use crate::piles::*;
+    pub(crate) use crate::place_tooltip::*;
     pub(crate) use crate::places::*;
     pub(crate) use crate::run_chooser::*;
     pub(crate) use crate::setup::*;
@@ -165,6 +167,8 @@ pub struct GuiOptions {
     pub inspect_stop: Option<String>,
     /// Play the walk to this stop once, without moving the game.
     pub travel_to: Option<String>,
+    /// Show this stop's tooltip as if the pointer were on it.
+    pub hover_stop: Option<String>,
     /// Roll the movement die once after start-up.
     pub roll_movement: bool,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
@@ -358,6 +362,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     }
     if options.roll_movement {
         app.add_systems(Update, dev_roll.before(UiStage::Input));
+    }
+    if let Some(id) = options.hover_stop {
+        app.insert_resource(place_tooltip::DevHover(id));
     }
     if let Some(id) = travel_to {
         app.insert_resource(DevTravel { to: id, frame: 0 })

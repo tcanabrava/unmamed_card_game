@@ -249,9 +249,9 @@ pub(crate) fn scroll_panels(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    fn setup() -> (UiState, Exploration, TerrainCache) {
+    pub(crate) fn setup() -> (UiState, Exploration, TerrainCache) {
         let data = Arc::new(
             GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
         );

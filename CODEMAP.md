@@ -208,7 +208,9 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
 | `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
-| `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, tooltip, destination outline. |
+| `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, destination outline. |
+| `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer. `--hover-stop ID` shows it for screenshots. |
+| `minimap.rs` | `charted_view` (the square around charted ground), `minimap_ground` (ground and streets, repainted only when more is charted), `minimap_pixels` (moving marks), clicks. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `panels.rs` | `rebuild_ui` (whole UI from state), `hud` (top: `stats` with bars and low-value alarms, next rent, chapter goal), `side_panel` (turn actions + log). |
 | `overlay.rs` | Game-specific draft, Final Exam and game-over panels. Fight dialogs live in `ht_battle_view`. |
@@ -342,7 +344,7 @@ DriveCamera → Fog → Scene`, plus `Overlays`, and `Markers` / `Labels` in
 | `bounds.rs` | — | `MapBounds`, `world()` (JSON y-down → world y-up). |
 
 Still in `ht_gui` because they are this game's UI: the minimap and guidance
-(`navigation.rs`), place filters (`places.rs`), the radial menu and the tooltip. `route_arcs.rs` chooses what `RouteOverlay` highlights.
+(`minimap.rs`, `navigation.rs`), place filters (`places.rs`), the radial menu and the tooltip. `route_arcs.rs` chooses what `RouteOverlay` highlights.
 
 ## Reusable cards and battle presentation
 
@@ -380,7 +382,9 @@ movement-die control. Toggle selections are a union and are saved with the view;
 older saves default to no extra categories. Filters affect marker retention,
 minimap markers and both picking paths; current and explicitly selected places
 remain visible. Fog never supplies a hidden category to a filter. Persistent
-place labels are suppressed; hover tooltips retain names and location details.
+place labels are suppressed; hover tooltips give the name, the actions on offer and
+whether the business is invented. Pop-ups share `widgets.rs::framed` and
+`primary_button`.
 `next_steps.rs` renders objective progress and a phase-aware first-turn guide.
 Movement guidance shows one suggestion; place menus show actual effects,
 conditional victory rewards and unavailable-action explanations before choosing.
@@ -392,7 +396,7 @@ Housing tooltips show base rent, its interval and when the next rent check occur
 action hover details include explicit rent overrides and conditional victory terms.
 Dice dialogs use a dedicated Reveal/Continue button; background clicks are ignored.
 
-Hover text uses a fixed 240-pixel column and explicit word wrapping at 12px.
+Action hints use a fixed 240-pixel column and explicit word wrapping at 12px.
 Radial buttons are compact labels; effect and rent details appear on hover.
 The ring omits Places and End turn; End turn stays in the right turn panel and
 Escape closes inspection. Node-option numbering remains unchanged.

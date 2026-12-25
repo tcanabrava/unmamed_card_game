@@ -281,6 +281,11 @@ fn badge_at(state: &UiState, place: &ScenePlace) -> Option<&'static str> {
     BADGES.iter().copied().find(|badge| *badge == name)
 }
 
+/// The badge of a kind of place.
+pub(crate) fn badge(kind: &str) -> Option<&'static str> {
+    BADGES.iter().copied().find(|name| *name == kind)
+}
+
 /// The picture of a character, if one was made.
 pub(crate) fn figure(id: &str) -> Option<&'static str> {
     CAST.iter().copied().find(|name| *name == id)

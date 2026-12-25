@@ -349,10 +349,10 @@ mod tests {
             let text = std::fs::read_to_string(path).unwrap();
             assert!(!text.contains("NUMBER(") && !text.contains("DATETIME("), "{source}.ftl");
         }
-        assert_eq!(msg("location-unexplored"), "Unexplored location");
+        assert_eq!(msg("map-tooltip-unexplored"), "Unexplored stop");
         assert_eq!(signed(-3).english(), msg("signed-number").arg("sign", "minus").arg("value", 3).english());
         assert_eq!(msg("no-such-id").fallback("plain").english(), "plain");
-        assert_eq!(Message::from("@location-unexplored"), "@location-unexplored");
+        assert_eq!(Message::from("@map-tooltip-unexplored"), "@map-tooltip-unexplored");
     }
 }
 

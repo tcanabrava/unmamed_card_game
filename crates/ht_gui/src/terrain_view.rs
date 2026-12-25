@@ -187,51 +187,21 @@ pub(crate) fn map_point(node: &ht_core::data::MapNode, terrain: &TerrainCache) -
         .unwrap_or_else(|| world(node.pos))
 }
 
-/// Never expose the identity of an unexplored place through provenance text.
-pub(crate) fn location_description(
-    terrain: &TerrainCache,
-    node: &str,
-    known: bool,
-) -> (UiText, Option<UiText>) {
+/// How a stop relates to the real city, in one short line. Only for explored
+/// places: the caller must not show it under fog.
+pub(crate) fn real_world_note(terrain: &TerrainCache, node: &str) -> UiText {
     use ht_terrain::anchors::AnchorPlacement;
-    if !known {
-        return (msg("location-unexplored"), None);
-    }
-    if let Some((_id, fictional, gap, kind)) = terrain.building_sites.get(node) {
-        let venue = msg(if *fictional {
-            "location-game-venue"
-        } else {
-            "location-building"
-        });
-        let (entrance, hint) = match kind.as_str() {
-            "mapped_main" => (msg("location-main-entrance"), msg("location-mapped-hint")),
-            "mapped" => (msg("location-entrance"), msg("location-mapped-hint")),
-            _ => (
-                msg("location-estimated").arg("metres", *gap),
-                msg("location-estimated-hint"),
-            ),
-        };
-        return (
-            msg("location-building-access")
-                .arg("venue", venue)
-                .arg("access", entrance),
-            Some(hint),
-        );
+    if let Some((_id, fictional, _gap, _entrance)) = terrain.building_sites.get(node) {
+        return msg(if *fictional { "place-invented-venue" } else { "place-real-building" });
     }
     let Some(place) = terrain.anchor_details.get(node) else {
-        return (msg("location-approximate"), Some(msg("location-unmatched")));
+        return msg("place-approximate");
     };
-    let (label, hint) = match place.placement {
-        AnchorPlacement::Site => ("location-site", "location-site-hint"),
-        AnchorPlacement::Access => ("location-access", "location-access-hint"),
-        AnchorPlacement::AreaReference => ("location-area", "location-area-hint"),
-    };
-    (
-        msg("location-anchor")
-            .arg("label", msg(label))
-            .arg("name", place.name.as_str()),
-        Some(msg(hint)),
-    )
+    msg(match place.placement {
+        AnchorPlacement::Site => "place-real-site",
+        AnchorPlacement::Access | AnchorPlacement::AreaReference => "place-near-site",
+    })
+    .arg("name", place.name.as_str())
 }
 
 #[cfg(test)]
@@ -239,75 +209,23 @@ mod location_tests {
     use super::*;
     use ht_terrain::anchors::AnchorPlacement;
     #[test]
-    fn entrance_precision_is_explicit_and_stays_hidden_under_fog() {
-        let mut cache = TerrainCache::default();
-        for (kind, label) in [
-            ("mapped_main", "mapped main entrance"),
-            ("mapped", "mapped entrance"),
-            ("estimated", "estimated access (18 m)"),
-        ] {
-            cache
-                .building_sites
-                .insert("place".into(), ("way/123".into(), true, 18, kind.into()));
-            assert!(
-                location_description(&cache, "place", true)
-                    .0
-                    .contains(label)
-            );
-            assert_eq!(
-                location_description(&cache, "place", false),
-                (msg("location-unexplored"), None)
-            );
-        }
-    }
-    #[test]
-    fn unexplored_locations_never_disclose_the_anchor_source_or_precision() {
+    fn invented_venues_and_approximate_places_say_so() {
         let mut terrain = TerrainCache::default();
-        for placement in [
-            AnchorPlacement::Site,
-            AnchorPlacement::Access,
-            AnchorPlacement::AreaReference,
-        ] {
-            terrain.anchor_details.insert(
-                "hidden".into(),
-                MappedLocation {
-                    name: "Secret source name".into(),
-                    placement,
-                },
-            );
-            assert_eq!(
-                location_description(&terrain, "hidden", false),
-                (msg("location-unexplored"), None)
-            );
+        terrain.building_sites.insert("bar".into(), ("way/1".into(), true, 18, "estimated".into()));
+        terrain.building_sites.insert("campus".into(), ("way/2".into(), false, 0, "mapped".into()));
+        for (id, placement) in [("site", AnchorPlacement::Site), ("area", AnchorPlacement::AreaReference)] {
+            terrain.anchor_details.insert(id.into(), MappedLocation { name: "Kirchberg".into(), placement });
         }
-        assert_eq!(
-            location_description(&terrain, "fictional", false),
-            (msg("location-unexplored"), None)
-        );
-    }
-    #[test]
-    fn access_area_and_site_labels_do_not_claim_an_exact_entrance() {
-        let mut terrain = TerrainCache::default();
-        for (placement, label) in [
-            (AnchorPlacement::Site, "Mapped site"),
-            (AnchorPlacement::Access, "Mapped access point"),
-            (AnchorPlacement::AreaReference, "Mapped area reference"),
+        for (id, words) in [
+            ("bar", "invented"),
+            ("campus", "Real building"),
+            ("site", "Kirchberg"),
+            ("area", "Near Kirchberg"),
+            ("elsewhere", "Approximate"),
         ] {
-            terrain.anchor_details.insert(
-                "known".into(),
-                MappedLocation {
-                    name: "Mapped name".into(),
-                    placement,
-                },
-            );
-            let (title, hint) = location_description(&terrain, "known", true);
-            assert_eq!(title, format!("{label} · Mapped name"));
-            assert!(hint.is_some());
+            let note = real_world_note(&terrain, id).english();
+            assert!(note.contains(words), "{note}");
         }
-        assert_eq!(
-            location_description(&terrain, "fictional", true).0,
-            "Approximate game location"
-        );
     }
 }
 

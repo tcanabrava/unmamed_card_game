@@ -32,27 +32,16 @@ pub(crate) fn setup(mut commands: Commands, assets: Res<AssetServer>) {
             position_type: PositionType::Absolute,
             width: Val::Px(240.),
             flex_direction: FlexDirection::Column,
-            padding: UiRect::all(Val::Px(8.)),
-            border_radius: BorderRadius::all(Val::Px(6.0)),
+            row_gap: Val::Px(8.),
+            padding: UiRect::all(Val::Px(11.)),
+            border: UiRect::all(Val::Px(2.)),
+            border_radius: BorderRadius::all(Val::Px(8.)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.85)),
+        framed(),
         GlobalZIndex(100),
         Visibility::Hidden,
         Pickable::IGNORE,
-        children![(
-            Text::new(""),
-            TranslatedText(UiText::default()),
-            Node {
-                width: Val::Percent(100.),
-                min_width: Val::Px(0.),
-                ..default()
-            },
-            TextLayout::linebreak(bevy::text::LineBreak::WordBoundary),
-            TextFont::from_font_size(12.0).with_font(fonts.regular.clone()),
-            TextColor(TEXT),
-            Pickable::IGNORE,
-        )],
     ));
     commands.insert_resource(fonts);
 }
