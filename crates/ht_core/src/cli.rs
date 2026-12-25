@@ -24,6 +24,7 @@ Developer options (window only):
   --bot-steps N     let the bot make N moves first
   --pick-card N     start with hand card N lifted out of the fan
   --inspect-stop ID open a stop inspection (for UI screenshots)
+  --travel-to ID    play the walk to a stop once (for UI screenshots)
   --zoom Z          start with camera zoom Z (1 = 1:1, bigger = further away)";
 
 #[derive(Debug, Default)]
@@ -44,6 +45,7 @@ pub struct Args {
     pub bot_steps: usize,
     pub pick_card: Option<usize>,
     pub inspect_stop: Option<String>,
+    pub travel_to: Option<String>,
     pub zoom: Option<f32>,
     pub no_map_occlusion: bool,
 }
@@ -99,6 +101,7 @@ impl Args {
                     a.text = true;
                 }
                 "--inspect-stop" => a.inspect_stop = Some(value("--inspect-stop")),
+                "--travel-to" => a.travel_to = Some(value("--travel-to")),
                 "--screenshot" => a.screenshot = Some(value("--screenshot")),
                 "--bot-steps" => {
                     a.bot_steps = value("--bot-steps")

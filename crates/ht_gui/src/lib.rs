@@ -159,6 +159,8 @@ pub struct GuiOptions {
     pub pick_card: Option<usize>,
     /// Initially inspect this stop, useful for reproducible UI screenshots.
     pub inspect_stop: Option<String>,
+    /// Play the walk to this stop once, without moving the game.
+    pub travel_to: Option<String>,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
     /// Disable screen-space ambient occlusion on the city camera.
@@ -241,7 +243,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         {
             resume_error = Some(error);
         }
-    if let Some(id) = options.inspect_stop
+    let travel_to = options.travel_to.clone();
+    if let Some(id) = options.inspect_stop.or(options.travel_to)
         && state.game.map().node(&id).is_some()
     {
         state.inspected = Some(id.clone());
@@ -346,6 +349,10 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
                 .after(camera_control)
                 .before(render_run_chooser),
         );
+    }
+    if let Some(id) = travel_to {
+        app.insert_resource(DevTravel { to: id, frame: 0 })
+            .add_systems(Update, dev_travel.after(update_street_preview).before(route_arcs::describe_route_overlay));
     }
     if let Some(path) = options.screenshot {
         app.insert_resource(DevScreenshot { path, frame: 0 })

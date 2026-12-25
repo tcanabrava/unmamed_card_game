@@ -10,6 +10,20 @@ fn roof_position(game: &Game, terrain: &TerrainCache, id: &str) -> Option<Vec3> 
         ),
     )
 }
+/// The street path between two stops, from roof to roof.
+pub(crate) fn travel_path(
+    game: &Game,
+    terrain: &TerrainCache,
+    from: &str,
+    to: &str,
+) -> Option<Vec<Vec3>> {
+    Some(order_travel_path(
+        roof_position(game, terrain, from)?,
+        roof_position(game, terrain, to)?,
+        terrain.travel_groups(game, from, to),
+    ))
+}
+
 pub(crate) fn update_travel_motion(
     time: Res<Time>,
     mut motion: ResMut<TravelMotion>,
