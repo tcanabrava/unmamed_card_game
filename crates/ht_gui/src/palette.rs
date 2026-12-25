@@ -36,7 +36,7 @@ pub(crate) fn node_color(kind: &str) -> Color {
 
 pub(crate) const PANEL: Color = Color::srgb(0.06, 0.06, 0.08);
 
-/// The framed look shared by the card piles, the map panel and place actions.
+/// Table furniture: the card piles, the die and the status chips.
 pub(crate) const NAVY: Color = Color::srgb(0.075, 0.12, 0.18);
 pub(crate) const FRAME: Color = Color::srgb(0.65, 0.57, 0.35);
 
@@ -55,5 +55,15 @@ pub(crate) const BAD: Color = Color::srgb(0.95, 0.40, 0.35);
 pub(crate) const GOLD: Color = Color::srgb(1.0, 0.82, 0.2);
 
 pub(crate) const INK: Color = Color::srgb(0.12, 0.12, 0.14);
+
+/// Paper: everything the player reads or chooses looks like a playing card.
+pub(crate) const PAPER_BUTTON: Color = Color::srgb(0.90, 0.85, 0.73);
+pub(crate) const PAPER_HOVER: Color = Color::srgb(1.0, 0.88, 0.50);
+/// Secondary ink on paper.
+pub(crate) const PENCIL: Color = Color::srgb(0.36, 0.34, 0.40);
+/// The coloured tab of a card, and accents on paper.
+pub(crate) const TAB: Color = Color::srgb(0.05, 0.37, 0.39);
+pub(crate) const GOOD_INK: Color = Color::srgb(0.08, 0.42, 0.20);
+pub(crate) const BAD_INK: Color = Color::srgb(0.74, 0.12, 0.16);
 
 pub(crate) const CARD_FACE: Color = Color::srgb(0.97, 0.95, 0.89);

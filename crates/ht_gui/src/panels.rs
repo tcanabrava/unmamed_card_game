@@ -60,7 +60,7 @@ pub(crate) fn rebuild_ui(
                 (&state.finder.filter, &state.finder.extra_filters),
                 state.finder.page
             ),
-            (exploration.revision, size, expanded, travelling, menu_open)
+            (exploration.revision, size, expanded, travelling, menu_open, terrain.open_map)
         )
     );
     if *previous == key {
@@ -329,6 +329,7 @@ pub(crate) fn side_panel(
                 );
             });
         }
+        fog_chip(p, fonts, !terrain.open_map);
         turn_compass(p, fonts, g);
         crate::next_steps::objective_checklist(p, fonts, state, exploration, terrain);
         if matches!(g.phase, Phase::Bus | Phase::Move { .. }) {
@@ -446,7 +447,7 @@ pub(crate) fn side_panel(
                         l.spawn(text(
                             fonts,
                             fog_message(line, g.map(), |node| {
-                                exploration.visible(map_point(node, terrain))
+                                in_sight(exploration, terrain, map_point(node, terrain))
                             }),
                             12.0,
                             color,

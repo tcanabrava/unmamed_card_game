@@ -67,6 +67,7 @@ impl Plugin for CityMapPlugin {
                         .chain()
                         .before(View::Overlays),
                     update_navigation.after(View::Overlays),
+                    hide_fog.after(View::Overlays),
                 )
                     .in_set(UiStage::MapOverlays),
             )

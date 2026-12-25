@@ -20,7 +20,15 @@ pub(crate) fn update_exploration(
         .city
         .clone()
         .unwrap_or_else(|| state.game.map().id.clone());
+    if !terrain.open_map && exploration.fraction() == 1. {
+        exploration.reset_run();
+    }
     if exploration.reveal(state.game.seed, key, bounds, motion.and_then(|m|m.position).map_or_else(||map_point(node,&terrain),|p|p.truncate())) {
+        state.map_dirty = true;
+        state.dirty = true;
+    }
+    if terrain.open_map && exploration.fraction() < 1. {
+        exploration.chart_for_playtest();
         state.map_dirty = true;
         state.dirty = true;
     }

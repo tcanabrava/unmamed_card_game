@@ -125,7 +125,7 @@ pub(crate) fn find_places(
         } else {
             msg("ui-unexplored-stop")
         };
-        let threat = exploration.visible(p)
+        let threat = in_sight(exploration, terrain, p)
             && (game.node_enemies.contains_key(&node.id) || game.police == node.id);
         entries.push(PlaceEntry {
             id: node.id.clone(),

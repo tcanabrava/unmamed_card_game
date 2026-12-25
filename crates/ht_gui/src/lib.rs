@@ -44,6 +44,7 @@ mod map_view;
 mod markers;
 mod navigation;
 mod overlay;
+mod map_options;
 mod minimap;
 mod palette;
 mod pawns;
@@ -93,6 +94,7 @@ mod prelude {
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
     pub(crate) use crate::menu_screen::*;
+    pub(crate) use crate::map_options::*;
     pub(crate) use crate::minimap::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
@@ -171,6 +173,8 @@ pub struct GuiOptions {
     pub hover_stop: Option<String>,
     /// Roll the movement die once after start-up.
     pub roll_movement: bool,
+    /// Start with fog of war, without changing the stored preference.
+    pub fog: bool,
     /// Initial camera zoom (1 = one map pixel per screen pixel; bigger = further away).
     pub zoom: Option<f32>,
     /// Disable screen-space ambient occlusion on the city camera.
@@ -350,6 +354,8 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
             .in_set(UiStage::Dialogs),
     );
     app.init_resource::<HistoryView>();
+    app.insert_resource(MapOptions::load(options.fog))
+        .add_systems(Update, toggle_fog.in_set(UiStage::Input));
     app.add_systems(Update, exit_from_menu);
     app.add_systems(Last, frame_pacing::keep_awake);
     if options.show_run_chooser {

@@ -86,7 +86,7 @@ pub(crate) fn next_choices(
         };
         let point = map_point(node, terrain);
         let known = exploration.known(point);
-        let threat = exploration.visible(point)
+        let threat = in_sight(exploration, terrain, point)
             && (game.police == node.id || game.node_enemies.contains_key(&node.id));
         let metres = game
             .map()
@@ -111,7 +111,7 @@ pub(crate) fn next_choices(
         if !known {
             continue;
         }
-        if exploration.visible(point)
+        if in_sight(exploration, terrain, point)
             && game
                 .laws
                 .get(&node.id)

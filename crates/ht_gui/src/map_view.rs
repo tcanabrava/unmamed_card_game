@@ -56,7 +56,7 @@ pub(crate) fn node_role(
     reachable: bool,
 ) -> MapRole {
     let g = &state.game;
-    let visible = exploration.visible(map_point(node, terrain));
+    let visible = in_sight(exploration, terrain, map_point(node, terrain));
     if node.id == g.position {
         MapRole::Player
     } else if state.inspected.as_deref() == Some(&node.id) {
@@ -126,7 +126,7 @@ pub(crate) fn rebuild_map(
     for n in &map.nodes {
                 if !map_place_visible(state, n, &exploration, &terrain) { continue; }
                 let known = exploration.known(map_point(n, &terrain));
-                let visible = exploration.visible(map_point(n, &terrain));
+                let visible = in_sight(&exploration, &terrain, map_point(n, &terrain));
                 let selected = state.inspected.as_deref() == Some(&n.id);
                 let reachable_stop = reachable.contains(&n.id);
                 if !known

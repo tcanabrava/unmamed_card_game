@@ -59,13 +59,13 @@ pub(crate) fn describe_place(
         });
     }
     let kind = state.data.node_types.get(&node.kind);
-    let in_sight = exploration.visible(p) || here;
+    let seen = in_sight(exploration, terrain, p) || here;
     let present = node_tags(state, &palette(&g.season().id), id)
         .into_iter()
-        .filter(|(_, _, role)| in_sight || matches!(role, MapRole::Home | MapRole::Goal))
+        .filter(|(_, _, role)| seen || matches!(role, MapRole::Home | MapRole::Goal))
         .map(|(text, color, _)| (text, color))
         .collect();
-    let closed = in_sight && g.laws.get(id).is_some_and(|law| state.data.laws[&law.law].blocks);
+    let closed = seen && g.laws.get(id).is_some_and(|law| state.data.laws[&law.law].blocks);
     let offers = kind
         .into_iter()
         .filter(|_| !closed)

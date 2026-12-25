@@ -13,6 +13,8 @@ pub(crate) struct MappedLocation {
 pub(crate) struct TerrainCache {
     key: Option<(String, Season, usize)>,
     pub(crate) revision: u64,
+    /// Fog of war is off: everything is explored and in sight.
+    pub(crate) open_map: bool,
     pub(crate) streets: Arc<ht_terrain::street_routes::StreetRoutes>,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
