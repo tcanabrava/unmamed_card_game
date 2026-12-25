@@ -341,20 +341,23 @@ fn dress(
     markers: Query<(Entity, Option<&Dressed>), With<MapMarker>>,
     fresh: Query<(), Added<MapMarker>>,
     reduced: Option<Res<ReducedMotion>>,
-    mut revision: Local<u64>,
+    rolling: Option<Res<Presentation>>,
+    mut drawn: Local<(u64, bool)>,
 ) {
     let Some(art) = art else { return };
+    let rolling = rolling.is_some_and(|roll| roll.busy());
     let rings = if reduced.as_ref().is_some_and(|r| r.0) { 0. } else { RINGS };
     if reduced.is_some_and(|r| r.is_changed()) {
         for (_, pulse) in pulses.iter_mut() {
             pulse.style.x = rings;
         }
     }
-    if *revision == scene.revision && fresh.is_empty() {
+    if *drawn == (scene.revision, rolling) && fresh.is_empty() {
         return;
     }
-    *revision = scene.revision;
-    let moving = matches!(state.game.phase, Phase::Move { .. });
+    *drawn = (scene.revision, rolling);
+    // The rings would give the result away while the die still tumbles.
+    let moving = !rolling && matches!(state.game.phase, Phase::Move { .. });
     let reachable: BTreeSet<_> = state.game.destinations().into_iter().map(|(id, _)| id).collect();
     for place in &scene.places {
         let Some(group) = cache

@@ -117,14 +117,19 @@ fn draw(tip: &mut ChildSpawnerCommands, fonts: &Fonts, assets: &AssetServer, car
             Pickable::IGNORE,
         ));
         head.spawn((column(2.), Pickable::IGNORE)).with_children(|words| {
-            words.spawn(bold(fonts, card.title.clone(), 15., TEXT));
+            words.spawn(bold(fonts, card.title.clone(), 16., INK));
             if let Some(kind) = &card.kind {
-                words.spawn(text(fonts, kind.clone(), 12., SOFT));
+                words.spawn(text(fonts, kind.clone(), 12., PENCIL));
             }
         });
     });
     for (who, color) in &card.present {
-        tip.spawn(bold(fonts, who.clone(), 13., *color));
+        tip.spawn((
+            Node { align_self: AlignSelf::FlexStart, padding: UiRect::axes(px(8.), px(3.)), ..default() },
+            BackgroundColor(*color),
+            Pickable::IGNORE,
+        ))
+        .with_child(bold(fonts, who.clone(), 13., INK));
     }
     if !card.offers.is_empty() {
         tip.spawn((column(4.), Pickable::IGNORE)).with_children(|list| {
@@ -134,25 +139,23 @@ fn draw(tip: &mut ChildSpawnerCommands, fonts: &Fonts, assets: &AssetServer, car
                     Pickable::IGNORE,
                 ))
                 .with_children(|row| {
-                    row.spawn(bold(fonts, UiText::Raw("›".into()), 13., FRAME));
+                    row.spawn(bold(fonts, UiText::Raw("›".into()), 13., TAB));
                     row.spawn((column(0.), Pickable::IGNORE))
-                        .with_child(text(fonts, offer.clone(), 13., TEXT));
+                        .with_child(text(fonts, offer.clone(), 13., INK));
                 });
             }
         });
     }
     tip.spawn((
         Node { height: Val::Px(1.), width: Val::Percent(100.), ..default() },
-        BackgroundColor(FRAME.with_alpha(0.45)),
+        BackgroundColor(INK.with_alpha(0.25)),
         Pickable::IGNORE,
     ));
-    tip.spawn(bold(fonts, card.walk.clone(), 13., if card.reachable { GOLD } else { SOFT }));
+    tip.spawn(bold(fonts, card.walk.clone(), 13., if card.reachable { TAB } else { PENCIL }));
     if let Some(note) = &card.note {
-        tip.spawn(text(fonts, note.clone(), 11., DIM));
+        tip.spawn(text(fonts, note.clone(), 11., PENCIL));
     }
 }
-
-const SOFT: Color = Color::srgb(0.70, 0.75, 0.82);
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn update_tooltip(

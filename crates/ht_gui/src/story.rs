@@ -95,7 +95,6 @@ pub(crate) fn render_story(
             country_text(state.game.nationality.unwrap(), "description"),
         )
         .arg("money", state.game.student.money)
-        .arg("modifiers", state.data.config.max_modifiers)
         .arg(
             "enemy",
             match &state.game.phase {
@@ -121,81 +120,64 @@ pub(crate) fn render_story(
                 justify_content: JustifyContent::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.01, 0.025, 0.035, 0.88)),
+            BackgroundColor(Color::srgba(0.01, 0.01, 0.06, 0.45)),
         ))
         .with_children(|root| {
             root.spawn((
                 ScrollablePanel,
                 ScrollPosition::default(),
                 Node {
-                    width: Val::Px(780.),
-                    max_width: Val::Percent(92.),
-                    max_height: Val::Percent(90.),
-                    padding: UiRect::all(Val::Px(26.)),
-                    column_gap: Val::Px(26.),
-                    border: UiRect::all(Val::Px(2.)),
+                    width: px(760.),
+                    max_width: percent(94.),
+                    max_height: percent(92.),
+                    border: UiRect::all(px(5.)),
+                    border_radius: BorderRadius::all(px(15.)),
                     overflow: Overflow::scroll_y(),
-                    border_radius: BorderRadius::all(Val::Px(12.)),
                     ..default()
                 },
                 framed(),
             ))
-            .with_children(|outer| {
-                portrait(outer, &assets, speaker(&state.game, scene));
-                outer
-                    .spawn(Node {
-                        flex_direction: FlexDirection::Column,
-                        row_gap: Val::Px(18.),
-                        flex_grow: 1.,
-                        flex_basis: Val::Px(0.),
-                        min_width: Val::Px(0.),
+            .with_children(|card| {
+                illustration(card, &assets, scene, &state.game);
+                card.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(16.),
+                    padding: UiRect { left: px(0.), right: px(26.), top: px(0.), bottom: px(24.) },
+                    flex_grow: 1.,
+                    flex_basis: px(0.),
+                    min_width: px(0.),
+                    ..default()
+                })
+                .with_children(|page| {
+                    tab(page, &fonts, msg(format!("{prefix}-speaker")), TAB);
+                    let left = UiRect::left(px(24.));
+                    page.spawn((bold(&fonts, msg(format!("{prefix}-title")), 28., INK), Node { margin: left, ..default() }));
+                    page.spawn((text(&fonts, body, 18., INK), Node { margin: left, flex_grow: 1., ..default() }));
+                    if scene == StoryScene::Arrival(1) {
+                        page.spawn((text(&fonts, msg("arrival-1-note"), 12., PENCIL), Node { margin: left, ..default() }));
+                    }
+                    page.spawn(Node {
+                        margin: left,
+                        column_gap: px(12.),
+                        align_items: AlignItems::Center,
                         ..default()
                     })
-                    .with_children(|panel| {
-                        panel.spawn(bold(
-                            &fonts,
-                            match scene {
-                                StoryScene::Arrival(page) => msg("story-page")
-                                    .arg("speaker", msg(format!("{prefix}-speaker")))
-                                    .arg("page", page as usize + 1)
-                                    .arg("total", 3usize),
-                                StoryScene::Moment(_) => msg(format!("{prefix}-speaker")),
-                            },
-                            14.,
-                            GOLD,
-                        ));
-                        panel.spawn(bold(&fonts, msg(format!("{prefix}-title")), 28., TEXT));
-                        panel.spawn(text(&fonts, body, 18., TEXT));
-                        if scene == StoryScene::Arrival(1) {
-                            panel.spawn(text(&fonts, msg(format!("{prefix}-note")), 12., DIM));
-                        }
-                        if let StoryScene::Moment(i) = scene
-                            && i < 3
-                        {
-                            panel.spawn(bold(
-                                &fonts,
-                                msg("story-objective")
-                                    .arg("objective", objective_text(&state.game)),
-                                14.,
-                                GOLD,
-                            ));
-                        }
-                        panel.spawn(Node {
-                            column_gap: Val::Px(12.),
-                            align_items: AlignItems::Center,
-                            ..default()
-                        }).with_children(|row| {
-                            primary_button(
-                                row,
-                                &fonts,
-                                msg(format!("{prefix}-action")),
-                                UiAction::StoryNext,
-                            );
-                            if matches!(scene, StoryScene::Arrival(page) if page > 0) {
+                    .with_children(|row| {
+                        primary_button(row, &fonts, msg(format!("{prefix}-action")), UiAction::StoryNext);
+                        if let StoryScene::Arrival(page) = scene {
+                            if page > 0 {
                                 button(row, &fonts, msg("ui-back"), Some(UiAction::StoryBack));
                             }
-                        });
+                            for dot in 0..3 {
+                                row.spawn((
+                                    Node { width: px(9.), height: px(9.), border_radius: BorderRadius::all(px(5.)), ..default() },
+                                    BackgroundColor(if dot == page { TAB } else { PAPER_BUTTON }),
+                                    Pickable::IGNORE,
+                                ));
+                            }
+                        }
                     });
+                });
             });
         });
 }
@@ -213,29 +195,58 @@ fn speaker(game: &Game, scene: StoryScene) -> &str {
     }
 }
 
-fn portrait(parent: &mut ChildSpawnerCommands, assets: &AssetServer, who: &str) {
-    parent
-        .spawn((
+fn backdrop(game: &Game, scene: StoryScene) -> &'static str {
+    match (scene, &game.phase) {
+        (StoryScene::Arrival(0), _) => "street",
+        (StoryScene::Arrival(1), _) => "office",
+        (StoryScene::Arrival(_), _) => "grund",
+        (StoryScene::Moment(0), _) => "housing",
+        (StoryScene::Moment(3), Phase::Encounter(encounter)) => crate::battle_view::art(&encounter.enemy).0,
+        (StoryScene::Moment(_), _) => "campus",
+    }
+}
+
+/// The card's picture: the speaker in front of the place it happens.
+fn illustration(card: &mut ChildSpawnerCommands, assets: &AssetServer, scene: StoryScene, game: &Game) {
+    card.spawn((
+        Node {
+            width: px(284.),
+            min_height: px(330.),
+            flex_shrink: 0.,
+            align_self: AlignSelf::Stretch,
+            align_items: AlignItems::End,
+            justify_content: JustifyContent::Center,
+            border: UiRect::right(px(5.)),
+            overflow: Overflow::clip(),
+            ..default()
+        },
+        BackgroundColor(TAB),
+        BorderColor::all(INK),
+        Pickable::IGNORE,
+    ))
+    .with_children(|art| {
+        art.spawn((
+            ImageNode {
+                image_mode: NodeImageMode::Stretch,
+                ..ImageNode::new(assets.load(format!("battle/backgrounds/{}.png", backdrop(game, scene))))
+            },
             Node {
-                width: Val::Px(188.),
-                height: Val::Px(208.),
-                flex_shrink: 0.,
-                align_items: AlignItems::End,
-                justify_content: JustifyContent::Center,
-                border: UiRect::all(Val::Px(2.)),
-                border_radius: BorderRadius::all(Val::Px(8.)),
-                overflow: Overflow::clip(),
+                position_type: PositionType::Absolute,
+                // Larger than the frame, which clips it.
+                left: px(-250.),
+                top: px(0.),
+                width: px(782.),
+                height: px(440.),
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.16, 0.27, 0.36)),
-            BorderColor::all(FRAME),
-            Pickable::IGNORE,
-        ))
-        .with_child((
-            ImageNode::new(assets.load(format!("ui/pawns/{who}.png"))),
-            Node { width: Val::Px(180.), height: Val::Px(180.), ..default() },
             Pickable::IGNORE,
         ));
+        art.spawn((
+            ImageNode::new(assets.load(format!("ui/pawns/{}.png", speaker(game, scene)))),
+            Node { width: px(256.), height: px(256.), margin: UiRect::bottom(px(6.)), ..default() },
+            Pickable::IGNORE,
+        ));
+    });
 }
 
 #[cfg(test)]

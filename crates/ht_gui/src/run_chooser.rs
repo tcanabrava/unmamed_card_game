@@ -275,30 +275,32 @@ pub(crate) fn run_button(
     selected: bool,
 ) {
     let color = if selected {
-        Color::srgb(0.05, 0.32, 0.35)
+        TAB
     } else {
-        BUTTON
+        PAPER_BUTTON
     };
     let mut entity = parent.spawn((
         Node {
-            padding: UiRect::all(Val::Px(12.)),
+            padding: UiRect::axes(Val::Px(14.), Val::Px(10.)),
+            border: UiRect::all(Val::Px(2.)),
             border_radius: BorderRadius::all(Val::Px(6.)),
             ..default()
         },
-        BackgroundColor(color),
+        BackgroundColor(if action.is_some() { color } else { CARD_FACE }),
+        BorderColor::all(if action.is_some() { INK } else { PAPER_BUTTON }),
     ));
     entity.with_child(text(
         fonts,
         label,
         15.,
-        if action.is_some() { TEXT } else { DIM },
+        if selected { Color::WHITE } else if action.is_some() { INK } else { PENCIL },
     ));
     if let Some(action) = action {
         entity.insert((
             action,
             Hoverable {
                 base: color,
-                hover: BUTTON_HOVER,
+                hover: if selected { TAB } else { PAPER_HOVER },
             },
         ));
     }

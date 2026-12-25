@@ -148,9 +148,9 @@ pub(crate) fn chip(
     active: bool,
 ) {
     let base = if active {
-        Color::srgb(0.05, 0.32, 0.35)
+        TAB
     } else {
-        BUTTON
+        PAPER_BUTTON
     };
     let mut entity = parent.spawn((
         Node {
@@ -165,11 +165,11 @@ pub(crate) fn chip(
         label,
         12.,
         if active {
-            PLAYER_COLOR
+            Color::WHITE
         } else if action.is_some() {
-            TEXT
+            INK
         } else {
-            DIM
+            PENCIL
         },
     ));
     if let Some(action) = action {
@@ -177,7 +177,7 @@ pub(crate) fn chip(
             action,
             Hoverable {
                 base,
-                hover: BUTTON_HOVER,
+                hover: if active { TAB } else { PAPER_HOVER },
             },
         ));
     }

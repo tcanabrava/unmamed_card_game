@@ -145,7 +145,8 @@ fn rebuild(
                 .with_children(|slot| {
                     let enabled = action.is_some();
                     let call = traveling && enabled;
-                    let fill = if call { GOLD } else { NAVY };
+                    let best = !traveling && recommended == Some(i);
+                    let fill = if call { GOLD } else if best { PAPER_HOVER } else if enabled { CARD_FACE } else { PAPER_BUTTON };
                     let mut choice = slot.spawn((
                         Node {
                             width: Val::Percent(100.),
@@ -160,25 +161,11 @@ fn rebuild(
                             ..default()
                         },
                         BackgroundColor(fill),
-                        BorderColor::all(if call {
-                            INK
-                        } else if !traveling && recommended == Some(i) {
-                            GOLD
-                        } else if enabled {
-                            FRAME
-                        } else {
-                            Color::srgb(0.25, 0.28, 0.34)
-                        }),
+                        BorderColor::all(if enabled { INK } else { PENCIL }),
                         // A hard shadow, like a card lying on the map.
                         BoxShadow::new(Color::srgba(0., 0., 0., 0.55), px(0.), px(4.), px(0.), px(0.)),
                     ));
-                    let ink = if call {
-                        INK
-                    } else if enabled {
-                        TEXT
-                    } else {
-                        Color::srgb(0.70, 0.72, 0.78)
-                    };
+                    let ink = if enabled { INK } else { PENCIL };
                     let centered = TextLayout::new(Justify::Center, bevy::text::LineBreak::WordBoundary);
                     if traveling {
                         let (title, detail) = travel_words(game, &node.id);
@@ -189,7 +176,7 @@ fn rebuild(
                             choice.with_child((text(&fonts, detail, 13., ink), centered));
                         }
                     } else {
-                        choice.with_child((text(&fonts, label.clone(), 12., ink), centered));
+                        choice.with_child((bold(&fonts, label.clone(), 12., ink), centered));
                     }
                     if matches!(game.phase, Phase::Node) && node.id == game.position {
                         choice.insert((
@@ -210,7 +197,7 @@ fn rebuild(
                             action.clone(),
                             Hoverable {
                                 base: fill,
-                                hover: if call { Color::srgb(1., 0.92, 0.55) } else { BUTTON_HOVER },
+                                hover: if call || best { Color::srgb(1., 0.92, 0.55) } else { PAPER_HOVER },
                             },
                         ));
                     }
@@ -224,6 +211,9 @@ const CHOICE_SIZE: Vec2 = Vec2::new(136., 58.);
 
 /// The travel button's title, and its price or why it cannot be used now.
 pub(crate) fn travel_words(game: &Game, to: &str) -> (UiText, UiText) {
+    if to == game.position && matches!(game.phase, Phase::Move { .. }) {
+        return (msg("ui-stay-here"), msg("travel-stay"));
+    }
     let cost = game.travel_distances().get(to).copied();
     let detail = match (&game.phase, cost) {
         (Phase::Move { steps }, Some(cost)) if cost > *steps => {
@@ -447,13 +437,13 @@ fn header_hints(
                 width: Val::Px(240_f32.min((window.width() - 16.).max(1.))),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::all(Val::Px(9.)),
-                border: UiRect::all(Val::Px(2.)),
+                border: UiRect::all(Val::Px(3.)),
                 border_radius: BorderRadius::all(Val::Px(8.)),
                 ..default()
             },
             framed(),
         ))
-        .with_child((text(&fonts, hint, 12., TEXT),
+        .with_child((text(&fonts, hint, 12., INK),
             Node { width: Val::Percent(100.), min_width: Val::Px(0.), ..default() },
             TextLayout::linebreak(bevy::text::LineBreak::WordBoundary)));
 }

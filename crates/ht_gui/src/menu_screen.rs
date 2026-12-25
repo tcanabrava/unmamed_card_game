@@ -59,7 +59,7 @@ pub(crate) fn country_choices(
     style: DeckStyle,
     available: impl Fn(ht_core::game::Nationality) -> bool,
 ) {
-    panel.spawn(bold(fonts, msg("ui-select-your-country"), 28., TEXT));
+    panel.spawn(bold(fonts, msg("ui-select-your-country"), 28., INK));
     panel
         .spawn(Node {
             column_gap: Val::Px(12.),
@@ -77,12 +77,12 @@ pub(crate) fn country_choices(
                         flex_direction: FlexDirection::Column,
                         align_items: AlignItems::Center,
                         row_gap: Val::Px(14.),
-                        border: UiRect::all(Val::Px(2.)),
+                        border: UiRect::all(Val::Px(3.)),
                         border_radius: BorderRadius::all(Val::Px(8.)),
                         ..default()
                     },
-                    BackgroundColor(if selected { BUTTON_HOVER } else { BUTTON }),
-                    BorderColor::all(if selected { GOLD } else { BUTTON }),
+                    BackgroundColor(if selected { PAPER_HOVER } else { CARD_FACE }),
+                    BorderColor::all(if selected { INK } else { PAPER_BUTTON }),
                     RunAction::Nationality(n),
                 ))
                 .with_children(|card| {
@@ -91,9 +91,9 @@ pub(crate) fn country_choices(
                         country_text(n, "country"),
                         18.,
                         if available(n) {
-                            TEXT
+                            INK
                         } else {
-                            DIM
+                            PENCIL
                         },
                     ));
                     flag(card, n.index());
@@ -109,7 +109,7 @@ pub(crate) fn country_choices(
             ..default()
         })
         .with_children(|info| {
-            info.spawn(text(fonts, country_text(n, "description"), 15., TEXT));
+            info.spawn(text(fonts, country_text(n, "description"), 15., INK));
             if !available(n) {
                 info.spawn(text(
                     fonts,
@@ -118,7 +118,7 @@ pub(crate) fn country_choices(
                         country_text(ht_core::game::Nationality::ALL[n.index() - 1], "country"),
                     ),
                     13.,
-                    GOLD,
+                    PENCIL,
                 ));
             }
         });
@@ -129,7 +129,7 @@ pub(crate) fn country_choices(
             ..default()
         })
         .with_children(|deck| {
-            deck.spawn(bold(fonts, msg("ui-starting-deck"), 18., GOLD));
+            deck.spawn(bold(fonts, msg("ui-starting-deck"), 18., TAB));
             deck.spawn(Node {
                 column_gap: Val::Px(10.),
                 row_gap: Val::Px(8.),
@@ -147,7 +147,7 @@ pub(crate) fn country_choices(
                     );
                 }
             });
-            deck.spawn(text(fonts, style.hint(), 15., TEXT));
+            deck.spawn(text(fonts, style.hint(), 15., INK));
         });
 }
 
@@ -188,7 +188,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
             });
     }
     if let Some(error) = chooser.error.as_ref().or(chooser.progress.error.as_ref()) {
-        panel.spawn(text(fonts, error, 13., BAD));
+        panel.spawn(text(fonts, error, 13., BAD_INK));
     }
     panel
         .spawn(Node {
@@ -201,7 +201,7 @@ fn country_picker(panel: &mut ChildSpawnerCommands, fonts: &Fonts, chooser: &Run
                 fonts,
                 msg("ui-start"),
                 chooser.progress.available(n).then_some(RunAction::Start),
-                false,
+                true,
             );
             run_button(buttons, fonts, msg("ui-back"), Some(RunAction::Cancel), false);
         });
@@ -212,6 +212,7 @@ pub(crate) fn render_run_chooser(
     chooser: Res<RunChooser>,
     session: Res<SaveSession>,
     fonts: Option<Res<Fonts>>,
+    assets: Option<Res<AssetServer>>,
     roots: Query<Entity, With<RunChooserRoot>>,
 ) {
     if !chooser.is_changed() && (!chooser.open || !roots.is_empty()) {
@@ -228,6 +229,18 @@ pub(crate) fn render_run_chooser(
     };
     commands.spawn((RunChooserRoot,MapUiBlocker,GlobalZIndex(1000),Node {position_type:PositionType::Absolute,width:Val::Percent(100.),height:Val::Percent(100.),align_items:AlignItems::Center,justify_content:JustifyContent::Center,..default()},BackgroundColor(Color::BLACK)))
     .with_children(|root| {
+        if let Some(assets) = &assets {
+            // The city waits behind the menu.
+            root.spawn((
+                ImageNode {
+                    color: Color::srgb(0.62, 0.62, 0.72),
+                    image_mode: NodeImageMode::Stretch,
+                    ..ImageNode::new(assets.load("battle/backgrounds/grund.png"))
+                },
+                Node { position_type: PositionType::Absolute, width: Val::Percent(100.), height: Val::Percent(100.), ..default() },
+                Pickable::IGNORE,
+            ));
+        }
         menu_panel(root, |panel| {
             match chooser.page {
                 MenuPage::Home => {
@@ -237,16 +250,16 @@ pub(crate) fn render_run_chooser(
                 }
                 MenuPage::NewGame => country_picker(panel,&fonts,&chooser),
                 MenuPage::Credits => {
-                    panel.spawn(bold(&fonts,msg("ui-credits"),28.,TEXT));
-                    panel.spawn(text(&fonts,msg("ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university-of-luxembour"),16.,TEXT));
-                    panel.spawn(text(&fonts,msg("ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration"),14.,DIM));
-                    panel.spawn(text(&fonts,msg("ui-all-student-countries-and-flags-are-fictional"),13.,DIM));
+                    panel.spawn(bold(&fonts,msg("ui-credits"),28.,INK));
+                    panel.spawn(text(&fonts,msg("ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university-of-luxembour"),16.,INK));
+                    panel.spawn(text(&fonts,msg("ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration"),14.,PENCIL));
+                    panel.spawn(text(&fonts,msg("ui-all-student-countries-and-flags-are-fictional"),13.,PENCIL));
                     run_button(panel,&fonts,msg("ui-back"),Some(RunAction::Cancel),false);
                 }
                 MenuPage::Resume => {
-                    panel.spawn(bold(&fonts,msg("ui-resume"),28.,TEXT));
-                    panel.spawn(text(&fonts,session.resume_label(),14.,DIM));
-                    if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD));}
+                    panel.spawn(bold(&fonts,msg("ui-resume"),28.,INK));
+                    panel.spawn(text(&fonts,session.resume_label(),14.,PENCIL));
+                    if let Some(error)=&chooser.error {panel.spawn(text(&fonts,error,13.,BAD_INK));}
                     run_button(panel,&fonts,msg("ui-resume"),session.has_save().then_some(RunAction::Resume),false);
                     run_button(panel,&fonts,msg("ui-back"),Some(RunAction::Cancel),false);
                 }
@@ -256,7 +269,7 @@ pub(crate) fn render_run_chooser(
 }
 
 pub(crate) fn menu_panel(root: &mut ChildSpawnerCommands, body: impl FnOnce(&mut ChildSpawnerCommands)) {
-    root.spawn((ScrollablePanel,ScrollPosition::default(),Node {width:Val::Percent(90.),max_width:Val::Px(680.),max_height:Val::Percent(90.),overflow:Overflow::scroll_y(),..default()}))
-        .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(28.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(body); });
+    root.spawn((ScrollablePanel,ScrollPosition::default(),Node {width:Val::Percent(90.),max_width:Val::Px(740.),max_height:Val::Percent(94.),padding:UiRect::all(Val::Px(22.)),border:UiRect::all(Val::Px(5.)),border_radius:BorderRadius::all(Val::Px(15.)),overflow:Overflow::scroll_y(),..default()},framed()))
+        .with_children(|scroll| {scroll.spawn(Node {width:Val::Percent(100.),flex_direction:FlexDirection::Column,row_gap:Val::Px(24.),flex_shrink:0.,padding:UiRect::all(Val::Px(8.)),..default()}).with_children(body); });
 
 }

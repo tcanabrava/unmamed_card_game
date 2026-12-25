@@ -629,38 +629,39 @@ pub(crate) fn hand_fan(
                 padding: UiRect::axes(px(13.), px(10.)),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(5.),
+                border: UiRect::all(px(3.)),
                 border_radius: BorderRadius::all(px(8.)),
                 ..default()
             },
-            BackgroundColor(PANEL.with_alpha(0.97)),
+            framed(),
             GlobalZIndex(19),
             Pickable::IGNORE,
         ))
         .with_children(|panel| {
-            panel.spawn(bold(fonts, card_hint(state, card), 14., GOLD));
+            panel.spawn(bold(fonts, card_hint(state, card), 14., TAB));
             let effects = map_effects(card);
             if !effects.is_empty() {
                 panel.spawn(bold(
                     fonts,
                     msg("card-map-preview").arg("effects", effects_text(&effects)),
                     13.,
-                    READY,
+                    GOOD_INK,
                 ));
             }
             panel.spawn(bold(
                 fonts,
                 battle_card_text(battle_preview(card.battle)),
                 13.,
-                TEXT,
+                INK,
             ));
             if let Some((_, rule)) = ht_core::message::battle_twist(card.battle.twist) {
-                panel.spawn(text(fonts, rule, 13., TEXT));
+                panel.spawn(text(fonts, rule, 13., INK));
             }
             panel.spawn(text(
                 fonts,
                 content("card", id, "text", &card.text),
                 13.,
-                Color::srgb(0.77, 0.78, 0.80),
+                PENCIL,
             ));
         });
     }

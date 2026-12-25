@@ -52,7 +52,7 @@ impl Plugin for BattlePlugin {
             );
     }
 }
-fn art(enemy: &str) -> (&'static str, &str) {
+pub(crate) fn art(enemy: &str) -> (&'static str, &str) {
     let background = match enemy {
         "jury" | "exam_proctor" | "thesis_supervisor" | "sabotaging_colleague" => "campus",
         "police" => "street",

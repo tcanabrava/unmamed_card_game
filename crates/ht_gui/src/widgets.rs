@@ -34,35 +34,51 @@ pub(crate) fn button(
     let mut e = p.spawn((
         Node {
             padding: UiRect::axes(Val::Px(12.0), Val::Px(8.0)),
+            border: UiRect::all(px(2.)),
             border_radius: BorderRadius::all(Val::Px(6.0)),
             ..default()
         },
         BackgroundColor(if enabled {
-            BUTTON
+            PAPER_BUTTON
         } else {
-            Color::srgb(0.13, 0.13, 0.15)
+            CARD_FACE
         }),
+        BorderColor::all(if enabled { INK } else { PAPER_BUTTON }),
     ));
-    e.with_child(text(fonts, label, 15.0, if enabled { TEXT } else { DIM }));
+    e.with_child(text(fonts, label, 15.0, if enabled { INK } else { PENCIL }));
     if let Some(a) = action {
         e.insert((
             a,
             Hoverable {
-                base: BUTTON,
-                hover: BUTTON_HOVER,
+                base: PAPER_BUTTON,
+                hover: PAPER_HOVER,
             },
         ));
     }
 }
 
-/// Navy card with a gold edge: every pop-up over the map. Give the node a
-/// 2 px border to show the edge.
+/// A paper card with an inked edge: every pop-up. Give the node a 3 px border
+/// to show the edge.
 pub(crate) fn framed() -> impl Bundle {
     (
-        BackgroundColor(NAVY),
-        BorderColor::all(FRAME),
-        BoxShadow::new(Color::srgba(0., 0., 0., 0.55), px(0.), px(6.), px(0.), px(14.)),
+        BackgroundColor(CARD_FACE),
+        BorderColor::all(INK),
+        BoxShadow::new(Color::srgba(0.02, 0.01, 0.08, 0.5), px(5.), px(7.), px(0.), px(4.)),
     )
+}
+
+/// The coloured label in a card's corner.
+pub(crate) fn tab(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: impl Into<UiText>, color: Color) {
+    p.spawn((
+        Node {
+            padding: UiRect::axes(px(10.), px(4.)),
+            align_self: AlignSelf::FlexStart,
+            ..default()
+        },
+        BackgroundColor(color),
+        Pickable::IGNORE,
+    ))
+    .with_child(bold(fonts, label, 13., Color::WHITE));
 }
 
 /// The one gold button that moves the game on.

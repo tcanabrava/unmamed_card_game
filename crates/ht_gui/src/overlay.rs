@@ -33,7 +33,7 @@ pub(crate) fn overlay(
         flex_direction: FlexDirection::Column,
         padding: UiRect::all(Val::Px(18.0)),
         row_gap: Val::Px(10.0),
-        border: UiRect::all(Val::Px(2.0)),
+        border: UiRect::all(Val::Px(3.0)),
         border_radius: BorderRadius::all(Val::Px(12.0)),
         ..default()
     };
@@ -85,7 +85,7 @@ pub(crate) fn overlay(
                     fonts,
                     msg("exam-name").fallback(&cfg.name),
                     22.0,
-                    pal.accent,
+                    TAB,
                 ));
                 p.spawn(text(
                     fonts,
@@ -96,13 +96,13 @@ pub(crate) fn overlay(
                             pips(exam.patience.max(0), cfg.patience, '●', '○'),
                         ),
                     15.0,
-                    TEXT,
+                    PENCIL,
                 ));
                 p.spawn(bold(
                     fonts,
                     msg("quoted-text").arg("text", memory_text(g, &exam.question)),
-                    18.0,
-                    TEXT,
+                    20.0,
+                    INK,
                 ));
                 for (i, o) in exam.options.iter().enumerate() {
                     button(
@@ -118,7 +118,7 @@ pub(crate) fn overlay(
                     fonts,
                     msg("ui-only-one-of-these-really-happened-do-you-remember"),
                     12.0,
-                    DIM,
+                    PENCIL,
                 ));
             });
         }
@@ -132,11 +132,11 @@ pub(crate) fn overlay(
                     fonts,
                     msg(format!("ending-{}", format!("{cause:?}").to_lowercase())),
                     30.0,
-                    if won { GOOD } else { BAD },
+                    if won { GOOD_INK } else { BAD_INK },
                 ));
                 let line =
                     msg(if won { "ending-won" } else { "ending-lost" }).arg("rounds", g.round);
-                p.spawn(text(fonts, line, 16.0, TEXT));
+                p.spawn(text(fonts, line, 16.0, PENCIL));
                 let ending_text = state
                     .data
                     .endings
@@ -146,12 +146,12 @@ pub(crate) fn overlay(
                         || UiText::from(ending.clone()),
                         |e| content("ending", &e.id, "text", ending),
                     );
-                p.spawn(bold(fonts, ending_text, 18., TEXT));
+                p.spawn(bold(fonts, ending_text, 18., INK));
                 p.spawn(text(
                     fonts,
                     msg("ending-seed").arg("seed", g.seed.to_string()),
                     12.0,
-                    DIM,
+                    PENCIL,
                 ));
                 button(p, fonts, msg("ui-new-game-n"), Some(UiAction::NewGame));
             });
