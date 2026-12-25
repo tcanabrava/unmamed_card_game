@@ -49,6 +49,7 @@ mod pawns;
 mod panels;
 mod radial_menu;
 mod route_arcs;
+mod route_ribbon;
 mod next_steps;
 mod persistence;
 mod playtest;

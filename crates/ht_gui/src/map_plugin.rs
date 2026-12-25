@@ -9,6 +9,7 @@ impl Plugin for CityMapPlugin {
         app.add_plugins((
             ht_map_view::MapViewPlugin,
             crate::pawns::PawnPlugin,
+            crate::route_ribbon::RouteRibbonPlugin,
         ))
             .init_resource::<MapLabelTexts>()
             .init_resource::<NavigationView>()
@@ -60,6 +61,7 @@ impl Plugin for CityMapPlugin {
                         update_tooltip,
                         update_street_preview,
                         crate::route_arcs::describe_route_overlay,
+                        crate::route_ribbon::draw_ribbon,
                         describe_weather,
                     )
                         .chain()

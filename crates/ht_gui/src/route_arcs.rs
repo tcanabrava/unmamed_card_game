@@ -16,6 +16,7 @@ pub(crate) fn describe_route_overlay(
     exploration: Res<Exploration>,
     motion: Res<TravelMotion>,
     mut overlay: ResMut<RouteOverlay>,
+    mut ribbon: ResMut<crate::route_ribbon::RouteRibbon>,
     mut cache: Local<RouteOverlayCache>,
 ) {
     let map = (
@@ -51,9 +52,6 @@ pub(crate) fn describe_route_overlay(
                         .collect(),
                 );
             }
-            overlay
-                .pins
-                .push((world(building.access).extend(building.access_z + 1.), GOLD));
         }
         for point in &terrain.boarding_markers {
             if exploration.known(Vec2::new(point[0], point[1])) {
@@ -66,22 +64,31 @@ pub(crate) fn describe_route_overlay(
     } else {
         GOLD
     };
-    if overlay.route_color != route_color {
-        overlay.route_color = route_color;
-    }
-    let can_preview = !motion.busy()
-        && matches!(
-            state.game.phase,
-            Phase::Bus | Phase::Move { .. } | Phase::Node
-        );
     let from_id = state.game.position.as_str();
+    if motion.busy() {
+        // The pawn rolls up the ribbon it walks on; any other one is stale.
+        let walking = cache
+            .route
+            .as_ref()
+            .is_some_and(|(from, to, _)| from == from_id || to == from_id);
+        if walking && let Some(at) = motion.position {
+            ribbon.follow(at);
+        } else if cache.route.take().is_some() {
+            ribbon.clear();
+        }
+        return;
+    }
+    let can_preview = matches!(
+        state.game.phase,
+        Phase::Bus | Phase::Move { .. } | Phase::Node
+    );
     let destination = state
         .inspected
         .as_deref()
         .filter(|id| *id != from_id && can_preview);
     let Some(to) = destination else {
         if cache.route.take().is_some() {
-            overlay.clear_route();
+            ribbon.clear();
         }
         return;
     };
@@ -96,19 +103,12 @@ pub(crate) fn describe_route_overlay(
     {
         return;
     }
-    let Some(node) = state.game.map().node(from_id) else {
+    let Some(path) = travel_path(&state.game, &terrain, from_id, to) else {
         if cache.route.take().is_some() {
-            overlay.clear_route();
+            ribbon.clear();
         }
         return;
     };
     cache.route = Some((from_id.to_owned(), to.to_owned(), mode));
-    let from = map_point(node, &terrain).extend(
-        node.building
-            .as_ref()
-            .map_or(terrain.navigation_height.max(MAP_HEIGHT), |building| {
-                building.roof_z
-            }),
-    );
-    overlay.set_route(from, terrain.travel_groups(&state.game, from_id, to));
+    ribbon.show(path, route_color);
 }
