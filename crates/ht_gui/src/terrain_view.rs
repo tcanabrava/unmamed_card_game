@@ -13,7 +13,7 @@ pub(crate) struct MappedLocation {
 pub(crate) struct TerrainCache {
     key: Option<(String, Season, usize)>,
     pub(crate) revision: u64,
-    streets: Arc<ht_terrain::street_routes::StreetRoutes>,
+    pub(crate) streets: Arc<ht_terrain::street_routes::StreetRoutes>,
     pub(crate) route_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) ride_segments: Vec<[[f32; 3]; 2]>,
     pub(crate) boarding_markers: Vec<[f32; 3]>,

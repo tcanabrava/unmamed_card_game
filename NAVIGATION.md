@@ -50,9 +50,9 @@
   sight, dim areas are remembered, and dark areas are unexplored. Camera movement,
   minimap clicks and inspection do not explore. Memory persists through chapters
   in the same city for the current run; new games reset it.
-- **Minimap:** north-up overview with physical extent, explored percentage, camera
-  footprint, selected route, visible threats, goal and cyan player dot. Click or
-  drag to pan. Click Find me, the player beacon, or press **C** to return.
+- **Minimap:** north-up view zoomed to the charted ground (it grows as you explore)
+  with its streets, physical extent, explored percentage, camera footprint,
+  selected route, visible threats, goal and cyan player dot. Click or drag to pan. Click Find me, the player beacon, or press **C** to return.
 - **3D markers:** the player is a cyan board-game pawn, enemies are red pointed
   pawns, police have blue faceted heads, and the politician wears an amber/black
   hat. Your home is a house token and the chapter goal a flag. Destinations use

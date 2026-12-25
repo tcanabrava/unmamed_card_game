@@ -44,6 +44,7 @@ mod map_view;
 mod markers;
 mod navigation;
 mod overlay;
+mod minimap;
 mod palette;
 mod pawns;
 mod panels;
@@ -91,6 +92,7 @@ mod prelude {
     pub(crate) use crate::map_view::*;
     pub(crate) use crate::markers::*;
     pub(crate) use crate::menu_screen::*;
+    pub(crate) use crate::minimap::*;
     pub(crate) use crate::navigation::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
