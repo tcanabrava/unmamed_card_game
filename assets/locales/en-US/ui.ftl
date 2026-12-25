@@ -170,10 +170,10 @@ difficulty-dropdown = { $difficulty }  ▾
 difficulty-easy = easy
 difficulty-normal = normal
 difficulty-hard = hard
-objective-ects = { $count } ECTS
-objective-grades = grades { $count }+
-objective-money = €{ $count }
-objective-housing = housing: { $housing } or better
+objective-ects = Earn { $count } ECTS
+objective-grades = Reach { $count } grades
+objective-money = Save €{ $count }
+objective-housing = Find housing: { $housing } or better
 objective-go = { $requirements }, then go to { $place }
 action-cost = { $action } (€{ $cost })
 action-rest = Rest at home
@@ -325,7 +325,7 @@ place-approximate = Approximate position
 movement-travelling = Moving…
 
 ui-choose-around-place = Choose an action around your place on the map.
-hud-round-label = Round / deadline
+hud-round-label = Round { $round }. Finish by round { $deadline }.
 hud-night = Night
 goal-credits = Earn credits: { $current } / { $target }
 goal-grades = Raise your grades: { $current } / { $target }
@@ -343,9 +343,9 @@ hud-rent = €{ $rent } in { $rounds ->
     [one] 1 round
    *[other] { $rounds } rounds
 }
-hud-money-label = Money — pays for rent and actions
-hud-grades-label = Grades — academic progress
-hud-social-label = Social — wellbeing
+hud-money-label = Money for rent and actions
+hud-grades-label = Grades out of 20. At { $expel } you are expelled.
+hud-social-label = Social life out of 10. At 0 you start to burn out.
 hud-credits-label = ECTS — credits toward your objective
 radial-place-actions = Choose one action. This ends your turn.
 

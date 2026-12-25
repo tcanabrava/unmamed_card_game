@@ -197,8 +197,8 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `setup.rs` | Camera, fonts (`Fonts`), circle mesh (`MapAssets`), the hover tooltip entity. |
 | `input.rs` | UI presses (`PointerPress` messages → `UiAction`), keyboard shortcuts, map mouse (wheel zoom, drag pan, click to travel), hover effects (button colour, card lift). |
 | `map_plugin.rs` | `CityMapPlugin`: adds `ht_map_view::MapViewPlugin` and schedules the describing systems below around `MapViewSystems`. |
-| `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey), the bounds, heights and whether panning is allowed. |
-| `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `travel_groups`, street preview and route notice. |
+| `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey; `frame` fits the student and a chosen stop into `clear_area`, the part no panel covers), the bounds, heights and whether panning is allowed. |
+| `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `moonlight` (the crate's night, brighter), `travel_groups`, street preview and route notice. |
 | `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
 | `pawns.rs`, `standee.wesl`, `ground_pulse.wesl` | `PawnPlugin`: swaps the plain pawns and signs of `ht_map_view` for standees of the battle cast (`assets/ui/pawns`) and place badges (`assets/ui/places`), rings the stops in reach and dims the others while moving, and draws the target and arrow at the chosen stop. `pick_place` makes the whole piece clickable. |
 | `route_arcs.rs` | `describe_route_overlay`: which route, building outline and boarding stops to highlight. |
@@ -209,7 +209,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, destination outline. |
-| `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer. `--hover-stop ID` shows it for screenshots. |
+| `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer, never over a fight still playing out or the chosen stop. `--hover-stop ID` shows it for screenshots. |
 | `edge_markers.rs` | Tokens at the screen edge pointing to the student, or to the exit once the chapter goal is met, while off screen. Clicking one moves the camera there. |
 | `map_options.rs` | `MapOptions` (fog of war on/off, off by default, kept in `map-options.json`), the menu switch, `in_sight`. The rules never use fog. `--fog` forces it for a session. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |

@@ -82,6 +82,15 @@ pub(crate) fn walking_groups(map: &ht_core::data::Map, streets: &ht_terrain::str
     }
     groups
 }
+/// Night, bright enough to follow streets and tell parks from roofs.
+fn moonlight(season: Season) -> ht_map_view::MapLighting {
+    ht_map_view::MapLighting {
+        sun_illuminance: 1500.,
+        sky_brightness: 260.,
+        ..ht_map_view::MapLighting::night(season)
+    }
+}
+
 /// Tells `ht_map_view` which baked city, season and light to show, and
 /// looks up this game's anchors for it.
 pub(crate) fn update_terrain(
@@ -101,7 +110,7 @@ pub(crate) fn update_terrain(
         ambient_occlusion: lighting.ambient_occlusion,
         shadows: lighting.shadows,
         ..if state.game.is_night() {
-            ht_map_view::MapLighting::night(key.1)
+            moonlight(key.1)
         } else {
             ht_map_view::MapLighting::season(key.1)
         }

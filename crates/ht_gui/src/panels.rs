@@ -136,7 +136,7 @@ fn stats(g: &Game) -> Vec<Stat> {
             value: s.grades.to_string().into(),
             fill: part(s.grades, 20),
             alarm: s.grades <= cfg.expel_grades + 2,
-            label: msg("hud-grades-label"),
+            label: msg("hud-grades-label").arg("expel", cfg.expel_grades),
         },
         Stat {
             icon: "social",
@@ -168,7 +168,7 @@ fn round_stat(g: &Game) -> Stat {
         fill: Some(g.round as f32 / deadline.max(1) as f32),
         alarm: g.round * 5 >= deadline * 4,
         label: text_list([
-            msg("hud-round-label"),
+            msg("hud-round-label").arg("round", g.round).arg("deadline", deadline),
             content("chapter", &g.map().id, "name", &g.map().name),
             season,
         ]),

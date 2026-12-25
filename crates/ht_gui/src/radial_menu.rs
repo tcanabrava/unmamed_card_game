@@ -169,12 +169,14 @@ fn rebuild(
                     let centered = TextLayout::new(Justify::Center, bevy::text::LineBreak::WordBoundary);
                     if traveling {
                         let (title, detail) = travel_words(game, &node.id);
+                        let place = place_name(game, &node.id);
                         if enabled {
                             choice.with_child((bold(&fonts, title, 16., ink), centered));
-                            choice.with_child((bold(&fonts, detail, 12., ink), centered));
+                            choice.with_child((text(&fonts, place, 12., ink), centered));
                         } else {
-                            choice.with_child((text(&fonts, detail, 13., ink), centered));
+                            choice.with_child((bold(&fonts, place, 13., INK), centered));
                         }
+                        choice.with_child((bold(&fonts, detail, 12., ink), centered));
                     } else {
                         choice.with_child((bold(&fonts, label.clone(), 12., ink), centered));
                     }
@@ -206,7 +208,7 @@ fn rebuild(
         });
 }
 
-const TRAVEL_SIZE: Vec2 = Vec2::new(196., 58.);
+const TRAVEL_SIZE: Vec2 = Vec2::new(236., 74.);
 const CHOICE_SIZE: Vec2 = Vec2::new(136., 58.);
 
 /// The travel button's title, and its price or why it cannot be used now.
@@ -245,7 +247,7 @@ fn position(
         };
         *visibility = Visibility::Inherited;
         // Keep choices inside the map on small windows and near the viewport edges.
-        let left = 280_f32.min((window.width() - RIGHT).max(1.) * 0.35);
+        let left = 8.;
         let width = (window.width() - RIGHT - left).max(1.);
         let height = (window.height() - TOP - CARD_PEEK).max(1.);
         let scale = (width / 432.).min(height / 400.).min(1.);

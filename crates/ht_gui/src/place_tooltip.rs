@@ -172,7 +172,7 @@ pub(crate) fn update_tooltip(
         Res<AssetServer>,
     ),
     cam: Res<CameraControl>,
-    (hover, dev): (Res<HoverMap>, Option<Res<DevHover>>),
+    (hover, dev, pointer): (Res<HoverMap>, Option<Res<DevHover>>, Res<MapPointer>),
     ui_nodes: Query<(), With<Node>>,
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform), With<CityCamera>>,
@@ -180,7 +180,9 @@ pub(crate) fn update_tooltip(
     mut previous: Local<Option<(u64, String, PlaceCard)>>,
 ) {
     let (entity, node, visibility, computed) = &mut *tip;
-    let blocked = !matches!(state.game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
+    // The rules may already be back on the map while a fight still plays out.
+    let blocked = !pointer.enabled
+        || !matches!(state.game.phase, Phase::Bus | Phase::Move { .. } | Phase::Node)
         || story_active(&state.game)
         || chooser.as_ref().is_some_and(|chooser| chooser.open)
         || presentation.as_ref().is_some_and(|presentation| presentation.busy())
@@ -198,6 +200,8 @@ pub(crate) fn update_tooltip(
             .flatten()
             .and_then(|p| Some((p, crate::pawns::pick_place(&scene, &state, p, cam.zoom, camera, tf)?)))
     };
+    // The chosen stop has its own label; a second one would cover the route.
+    let target = target.filter(|(_, id)| dev.is_some() || state.inspected.as_deref() != Some(*id));
     let (Some((pointer, id)), Some(fonts)) = (target, fonts) else {
         visibility.set_if_neq(Visibility::Hidden);
         return;
