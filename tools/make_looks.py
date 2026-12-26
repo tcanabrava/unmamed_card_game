@@ -119,6 +119,16 @@ def keyed_parts(rgb, solid, frames):
     skin = lit & (h > 285) & (h < 338) & (s > 0.35)
     hair = lit & (h > 85) & (h < 150) & (s > 0.35)
     cloth = lit & ~boots & (h > 38) & (h < 70) & (s > 0.5)
+    # Deep folds shade into ochre. Follow them from yellow fabric, keeping
+    # similarly coloured coffee and leather outside the mask.
+    fabric, _ = split_by_size(cloth, 0.0004 * solid.size / len(frames))
+    gold = lit & ~boots & (h > 24) & (h < 70) & (s > 0.4)
+    cloth |= ndimage.binary_propagation(fabric, mask=gold)
+    # As in the original, a fleck of green inside an ear belongs to skin.
+    _, flecks = split_by_size(hair, 0.0004 * solid.size / len(frames))
+    ear = flecks & (ndimage.uniform_filter(skin.astype(float), 21) > 0.3)
+    skin |= ear
+    hair &= ~ear
     return skin, hair, cloth
 
 

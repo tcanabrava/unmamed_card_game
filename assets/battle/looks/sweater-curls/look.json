@@ -1,0 +1,86 @@
+{
+  "frames": [
+    [
+      60,
+      64,
+      379,
+      432,
+      205
+    ],
+    [
+      513,
+      66,
+      807,
+      432,
+      659
+    ],
+    [
+      952,
+      65,
+      1247,
+      432,
+      1099
+    ],
+    [
+      63,
+      500,
+      376,
+      872,
+      217
+    ],
+    [
+      493,
+      501,
+      827,
+      872,
+      641
+    ],
+    [
+      950,
+      527,
+      1250,
+      872,
+      1099
+    ],
+    [
+      53,
+      928,
+      386,
+      1312,
+      236
+    ],
+    [
+      509,
+      924,
+      811,
+      1312,
+      659
+    ],
+    [
+      947,
+      998,
+      1252,
+      1312,
+      1099
+    ]
+  ],
+  "poses": {
+    "picture": "battle/looks/sweater-curls/poses.png",
+    "tones": "battle/looks/sweater-curls/poses-tones.png"
+  },
+  "tired": {
+    "picture": "battle/looks/sweater-curls/tired.png",
+    "tones": "battle/looks/sweater-curls/tired-tones.png",
+    "frame": [
+      0,
+      0,
+      936,
+      1073,
+      467
+    ]
+  },
+  "pawn": {
+    "picture": "battle/looks/sweater-curls/pawn.png",
+    "tones": "battle/looks/sweater-curls/pawn-tones.png"
+  }
+}
