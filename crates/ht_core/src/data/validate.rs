@@ -12,6 +12,9 @@ impl GameData {
         if let Some(rarities) = &self.rarities {
             rarities.validate(self, errs);
         }
+        if let Some(injuries) = &self.injuries {
+            injuries.validate(self, errs);
+        }
         if let Some(bosses) = &self.bosses {
             bosses.validate(self, errs);
         }

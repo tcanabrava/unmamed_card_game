@@ -37,6 +37,9 @@ pub fn smart_step(game: &mut Game, rng: &mut Rng) -> bool {
 /// the most needed type (avoiding the police).
 fn goal(game: &Game) -> Option<String> {
     let map = game.map();
+    if let Some(id) = treatment(game) {
+        return Some(id);
+    }
     if game.objective_met() {
         return Some(map.exit.clone());
     }
@@ -59,6 +62,35 @@ fn goal(game: &Game) -> Option<String> {
         }
     }
     None
+}
+
+/// What one point of missing health is worth.
+const HEAL_VALUE: f32 = 2.0;
+/// A detour to the hospital starts at this injury, and is at most this long.
+const BADLY_HURT: i32 = 2;
+const DETOUR: u32 = 3;
+
+/// Where a badly hurt student gets help without a long trip.
+fn treatment(game: &Game) -> Option<String> {
+    if game.student.injury < BADLY_HURT {
+        return None;
+    }
+    // Not with the rent money.
+    let (rent, debt) = game.rent_day(game.season(), game.student.money);
+    let spare = rent + debt;
+    let dist = game.map().distances(&game.position);
+    let pays = |id: &str| {
+        game.hospital_price(id)
+            .is_some_and(|price| game.student.money - price >= spare)
+    };
+    game.map()
+        .nodes
+        .iter()
+        .filter(|n| n.id != game.police && pays(&n.id))
+        .filter_map(|n| Some((*dist.get(&n.id)?, n.id.clone())))
+        .filter(|(d, _)| *d <= DETOUR)
+        .min()
+        .map(|(_, id)| id)
 }
 
 fn bus(game: &mut Game) -> ActionResult {
@@ -126,7 +158,13 @@ fn node(game: &mut Game) -> ActionResult {
             NodeOptionKind::Leave => 0.0,
             NodeOptionKind::Store if game.deals_left() > 0 && shop::deal(game, &game.position).is_some() => 50.0,
             NodeOptionKind::Store => -1.0,
-            NodeOptionKind::Rest => 0.8 + data.config.rest_social as f32 * needs.social,
+            // It leaves the turn free, so go before anything else.
+            NodeOptionKind::Hospital => 60.0,
+            NodeOptionKind::Rest => {
+                let sleep = data.injuries.as_ref().map_or(0, |i| i.sleep);
+                let healed = sleep.min(game.student.injury) as f32;
+                0.8 + HEAL_VALUE * healed + data.config.rest_social as f32 * needs.social
+            }
             NodeOptionKind::Action(a) => {
                 let action = &data.node_types[&kind].actions[a];
                 let cost = game.scaled_cost(action.cost) as f32 * needs.money;

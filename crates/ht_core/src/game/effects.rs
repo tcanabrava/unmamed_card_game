@@ -21,6 +21,30 @@ impl Game {
         }
     }
 
+    /// Losing a battle hurts until it is treated.
+    pub(crate) fn hurt(&mut self) {
+        let rules = self.data.wounds();
+        let injury = (self.student.injury + rules.per_loss).min(rules.most);
+        if injury > self.student.injury {
+            self.student.injury = injury;
+            self.say_health("core-injury-hurt");
+        }
+    }
+
+    pub(crate) fn heal(&mut self, amount: i32) {
+        if self.student.injury > 0 && amount > 0 {
+            self.student.injury = (self.student.injury - amount).max(0);
+            self.say_health("core-injury-healed");
+        }
+    }
+
+    fn say_health(&mut self, key: &str) {
+        let line = message(key)
+            .arg("health", self.health())
+            .arg("full", self.data.config.battle_composure);
+        self.say(line);
+    }
+
     pub(crate) fn evict(&mut self) {
         if self.student.housing == 0 {
             self.say(message(

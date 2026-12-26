@@ -42,8 +42,8 @@
     }
   },
   "difficulties": {
-    "easy": { "resolve": -6, "second_phase": false },
-    "normal": { "resolve": 0, "second_phase": true },
-    "hard": { "resolve": 4, "second_phase": true }
+    "easy": { "resolve": -8, "second_phase": false },
+    "normal": { "resolve": -8, "second_phase": true },
+    "hard": { "resolve": 0, "second_phase": true }
   }
 }

@@ -96,6 +96,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `rarity.rs` | `Rarity`, `Rarities` (`rarities.json`), `deal_by_rarity`: which cards rewards and stocks offer. |
 | `stores.rs` | `Stores`, `StoreKind` (`stores.json`). |
 | `boss.rs` | `Bosses`, `Boss`, `SecondPhase` (`bosses.json`): who guards each exit, and what each difficulty changes. |
+| `injury.rs` | `Injuries`, `Wounds` (`injuries.json`): what a defeat costs in health, and where it is treated. |
 | `street.rs` | `Street` (`street.json`): who gets in the way on arrival, how often, and what beating them brings. |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
@@ -285,6 +286,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `rarities.json` | Optional: odds and bookshop price of photocopies, stamped and notarised cards. |
 | `stores.json` | Optional: where cards are bought and removed, prices, and the debt instalment. |
 | `bosses.json` | Optional: the boss of each chapter, its second phase and prize, and health per difficulty. |
+| `injuries.json` | Optional: health lost per defeat and difficulty, healing at home, hospitals and their price. |
 | `street.json` | Optional: chance of a fight on arrival per chapter, and who picks it at each kind of place. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |

@@ -171,6 +171,7 @@ pub(crate) fn present(
                     (Combatant::Player, "battle-stat-housing", change.amount < 0)
                 }
                 BattleStat::Rent => (Combatant::Player, "battle-stat-rent", change.amount > 0),
+                BattleStat::Health => (Combatant::Player, "battle-stat-health", change.amount < 0),
             };
             impacts.write(BattleImpact {
                 target,

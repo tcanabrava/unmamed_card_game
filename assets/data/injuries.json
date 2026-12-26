@@ -1,0 +1,10 @@
+{
+  "difficulties": {
+    "easy": { "per_loss": 1, "most": 2 },
+    "normal": { "per_loss": 1, "most": 3 },
+    "hard": { "per_loss": 2, "most": 4 }
+  },
+  "sleep": 2,
+  "price": 60,
+  "hospitals": ["place_paris", "auchan", "building_way_157934780"]
+}

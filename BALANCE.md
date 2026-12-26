@@ -172,15 +172,18 @@ and, from the next round, its cards. The rule is on screen from the first round.
 
 | Chapter | Boss | Health | Second phase |
 | --- | --- | ---: | --- |
-| Arrival | The Landlord | 28 | Your Guards give half shield |
-| The Semester | Prof. Schmit | 24 | Repeating a kind of card in a turn does nothing |
-| Winter Exams | Exam Proctor | 28 | Two actions a round |
-| The Thesis | Thesis Supervisor | 28 | Viva, recovers 4 |
+| Arrival | The Landlord | 20 | Your Guards give half shield |
+| The Semester | Prof. Schmit | 16 | Repeating a kind of card in a turn does nothing |
+| Winter Exams | Exam Proctor | 20 | Two actions a round |
+| The Thesis | Thesis Supervisor | 20 | Viva, recovers 4 |
 
 Losing or running costs the turn and the boss recovers. Winning brings a notarised
-card and the chapter reward. Easy: 6 less health and no second phase (the Supervisor
-keeps the usual Viva). Hard: 4 more health. Street fights are rarer after the first
-chapter to make room. Seeds 0–1499, Smart bot:
+card and the chapter reward. The table shows normal. Easy has the same health and no
+second phase (the Supervisor keeps the usual Viva). Hard adds 8. Street fights are
+rarer after the first chapter to make room.
+
+Bosses were first measured without injuries, when they had 2 more health on easy, 8 on
+normal and 4 on hard (seeds 0–1499, Smart bot):
 
 | Difficulty | Graduated | Battles in a full run | Boss fights won, by chapter |
 | --- | ---: | ---: | --- |
@@ -188,5 +191,35 @@ chapter to make room. Seeds 0–1499, Smart bot:
 | Normal | 31.4% | 33.8 | 78% / 46% / 43% / 25% |
 | Hard | 22.4% | 35.2 | 70% / 36% / 35% / 18% |
 
-The targets are 30% on normal and 10% on hard. Bosses alone could bring hard to
-about 13%, but at 4 to 8 attempts per boss from the second chapter on.
+On hard, bosses alone could reach about 13%, but at 4 to 8 attempts per boss from the
+second chapter on. Injuries close the gap instead.
+
+## Injuries
+
+Every defeat takes the turn or the student's health. Losing to a boss, in a class or
+on a viewing already costs the turn. Losing a street fight, or being caught during
+the System's turn, leaves the turn and starts the next battles with less than 12
+health (`injuries.json`; delete it and nothing hurts).
+
+| Difficulty | Per defeat | At most |
+| --- | ---: | ---: |
+| Easy | 1 | 2 |
+| Normal | 1 | 3 |
+| Hard | 2 | 4 |
+
+A night at home heals 2 and takes the turn. A hospital heals everything for €60 (€90
+in summer, like all prices) and leaves the turn free, so a bed costs time and a doctor costs money. The hospitals are
+at Place de Paris, Auchan Kirchberg and Confucius, the stops nearest to the real ones.
+
+The targets are 30% on normal, 10% on hard, and about 30 battles. Seeds 0–1499,
+Smart bot (graduation without injuries: seeds 0–599):
+
+| Difficulty | Graduated | Without injuries | Battles | Boss fights won, by chapter |
+| --- | ---: | ---: | ---: | --- |
+| Easy | 49.9% | 62.0% | 32.0 | 95% / 74% / 76% / 45% |
+| Normal | 28.1% | 41.5% | 31.7 | 92% / 74% / 52% / 38% |
+| Hard | 11.9% | 32.3% | 34.5 | 76% / 42% / 29% / 16% |
+
+What did not work (seeds 0–499): 3 health for every defeat left normal at about 2%.
+One point for every defeat reached the target on hard, but a bot that never went to a
+hospital did as well as one that did, because the next lost class undid the treatment.

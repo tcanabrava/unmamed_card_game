@@ -8,6 +8,7 @@ die-cut edge like the pawns, a colour per kind of place and a 13x13 icon.
 W cream, Y yellow, K ink, D the badge colour darkened, R red, B blue.
 
 Stores add a small round tag to the badge: a card to buy or to get rid of.
+Hospitals add the H of their road sign.
 """
 from pathlib import Path
 
@@ -239,6 +240,16 @@ TAGS = {
 .WWWWWWW.
 .WWWWWWW.
 .WWWWWWW."""),
+    "hospital": ((36, 92, 176), """
+.........
+.WW...WW.
+.WW...WW.
+.WW...WW.
+.WWWWWWW.
+.WWWWWWW.
+.WW...WW.
+.WW...WW.
+.WW...WW."""),
 }
 
 

@@ -46,7 +46,7 @@ const BADGES: [&str; 14] = [
 ];
 
 /// Hung on the badge of a place with a store.
-const TAGS: [&str; 2] = ["store_buy", "store_remove"];
+const TAGS: [&str; 3] = ["store_buy", "store_remove", "hospital"];
 const TAG_SIZE: f32 = 33.;
 
 /// The cast with a picture in `assets/ui/pawns` (see `tools/make_pawns.py`).
@@ -292,14 +292,18 @@ fn badge_at(state: &UiState, place: &ScenePlace) -> Option<&'static str> {
     BADGES.iter().copied().find(|badge| *badge == name)
 }
 
-/// The tag for a store. Unexplored places keep theirs secret.
+/// The tag for a store or a hospital. Unexplored places keep theirs secret.
 fn tag_at(game: &Game, exploration: &Exploration, place: &ScenePlace) -> Option<&'static str> {
     use ht_core::data::StoreKind;
     let known = !place.travels && exploration.known(place.position.truncate());
-    Some(match game.store_at(&place.id).filter(|_| known)? {
-        StoreKind::Bookshop => TAGS[0],
-        StoreKind::Recycling => TAGS[1],
-    })
+    if !known {
+        return None;
+    }
+    match game.store_at(&place.id) {
+        Some(StoreKind::Bookshop) => Some(TAGS[0]),
+        Some(StoreKind::Recycling) => Some(TAGS[1]),
+        None => game.hospital_price(&place.id).map(|_| TAGS[2]),
+    }
 }
 
 /// The badge of a kind of place.

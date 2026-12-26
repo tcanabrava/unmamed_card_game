@@ -519,14 +519,31 @@ fn option_preview(game: &Game, index: usize) -> UiText {
         }
         NodeOptionKind::Leave => msg("ux-action-end-turn"),
         NodeOptionKind::CallHome => msg("ux-action-call-home"),
-        NodeOptionKind::Rest => effects_text(&[
-            Effect::Draw {
-                amount: game.data.config.rest_draw,
-            },
-            Effect::Social {
-                amount: game.data.config.rest_social,
-            },
-        ]),
+        NodeOptionKind::Hospital => {
+            if game.student.injury == 0 {
+                msg("ux-action-hospital-fine")
+            } else if option.available {
+                msg("ux-action-hospital")
+            } else {
+                msg("ux-action-unaffordable")
+            }
+        }
+        NodeOptionKind::Rest => {
+            let mut parts = vec![effects_text(&[
+                Effect::Draw {
+                    amount: game.data.config.rest_draw,
+                },
+                Effect::Social {
+                    amount: game.data.config.rest_social,
+                },
+            ])];
+            let sleep = game.data.injuries.as_ref().map_or(0, |i| i.sleep);
+            let healed = sleep.min(game.student.injury);
+            if healed > 0 {
+                parts.push(msg("ux-action-rest-heals").arg("n", healed));
+            }
+            text_list(parts)
+        }
         NodeOptionKind::Exit => {
             if game.waiting_boss().is_some() {
                 msg("ux-exit-boss-action")

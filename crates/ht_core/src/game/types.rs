@@ -18,6 +18,9 @@ pub struct Student {
     /// Bills nobody could pay yet, collected in instalments on rent days.
     #[serde(default)]
     pub debt: i32,
+    /// Health missing at the start of every battle.
+    #[serde(default)]
+    pub injury: i32,
     pub depressed: bool,
     pub depressed_rounds: u32,
     /// One emergency call for the whole campaign, including across chapters.
@@ -126,6 +129,8 @@ pub enum Phase {
 pub enum NodeOptionKind {
     Action(usize),
     Store,
+    /// Treats every injury.
+    Hospital,
     Rest,
     CallHome,
     Exit,
@@ -166,6 +171,8 @@ pub struct DiceRoll {
 /// Exact resolved changes for presentation; never serialized into a saved run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BattleStat {
+    /// Health the student starts battles with.
+    Health,
     Resolve,
     Composure,
     Shield,

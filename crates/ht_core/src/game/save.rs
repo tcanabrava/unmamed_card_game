@@ -74,7 +74,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 8,
+            version: 9,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -122,14 +122,17 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=8) {
+        if !matches!(self.version, 2..=9) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 8 {
+        let signature = if self.version < 9 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.bosses = None;
+            legacy.injuries = None;
+            if self.version < 8 {
+                legacy.bosses = None;
+            }
             if self.version < 7 {
                 legacy.street = None;
             }
@@ -240,6 +243,7 @@ impl GameSnapshot {
             || self.student.ects < 0
             || self.student.rent < 0
             || self.student.debt < 0
+            || !(0..=data.wounds().most).contains(&self.student.injury)
             || self.sold.iter().any(|s| !data.cards.contains_key(&s.card))
             || self.memories.is_empty()
         {
@@ -714,6 +718,7 @@ mod tests {
 
     /// The content of version 5 and earlier.
     fn before_rarity(data: &mut GameData) {
+        data.injuries = None;
         data.bosses = None;
         data.street = None;
         data.rarities = None;
@@ -723,9 +728,28 @@ mod tests {
     }
 
     #[test]
+    fn version_eight_starts_unhurt() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.injuries = None;
+        let game = Game::new(data.clone(), 1867);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 8;
+        let mut json = serde_json::to_value(&save).unwrap();
+        json["state"]["student"].as_object_mut().unwrap().remove("injury").unwrap();
+        let save: GameSave = serde_json::from_value(json).unwrap();
+        assert_eq!(save.clone().restore(data.clone()).unwrap().student.injury, 0);
+        old.bosses = None;
+        let mut changed = save;
+        changed.signature = data_signature(&old).unwrap();
+        assert!(changed.restore(data).is_err());
+    }
+
+    #[test]
     fn version_seven_gains_the_bosses() {
         let data = data();
         let mut old = (*data).clone();
+        old.injuries = None;
         old.bosses = None;
         let game = Game::new(data.clone(), 1867);
         let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
@@ -741,6 +765,7 @@ mod tests {
     fn version_six_starts_counting_quiet_arrivals() {
         let data = data();
         let mut old = (*data).clone();
+        old.injuries = None;
         old.bosses = None;
         old.street = None;
         let game = Game::new(data.clone(), 1867);

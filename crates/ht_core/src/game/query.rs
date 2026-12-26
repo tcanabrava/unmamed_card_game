@@ -199,6 +199,14 @@ impl Game {
                 available: true,
             });
         }
+        // Emergencies stay open whatever the law of the day says.
+        if let Some(price) = self.hospital_price(&self.position) {
+            v.push(NodeOption {
+                label: message("action-hospital").arg("cost", price).english(),
+                kind: NodeOptionKind::Hospital,
+                available: self.student.injury > 0 && self.student.money >= price,
+            });
+        }
         if self.student.home.as_deref() == Some(self.position.as_str()) {
             v.push(NodeOption {
                 label: message("action-rest").english(),
@@ -263,6 +271,18 @@ impl Game {
         }
     }
 
+    /// What the student starts the next battle with.
+    pub fn health(&self) -> i32 {
+        self.data.config.battle_composure - self.student.injury
+    }
+
+    /// What a hospital at `node` asks for treating everything today.
+    pub fn hospital_price(&self, node: &str) -> Option<i32> {
+        let rules = self.data.injuries.as_ref()?;
+        let here = rules.hospitals.iter().any(|id| id == node);
+        here.then(|| self.scaled_cost(rules.price))
+    }
+
     /// The boss waiting at the exit, once there is a reason to go there.
     pub fn waiting_boss(&self) -> Option<&Boss> {
         self.data
@@ -318,6 +338,15 @@ impl Game {
             )
             .arg("grades", s.grades)
             .arg("social", s.social)
+            .arg(
+                "injury",
+                match s.injury {
+                    0 => Message::default(),
+                    _ => message("core-status-injury")
+                        .arg("health", self.health())
+                        .arg("full", self.data.config.battle_composure),
+                },
+            )
             .arg("ects", s.ects)
             .arg(
                 "housing",

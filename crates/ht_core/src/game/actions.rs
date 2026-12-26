@@ -183,7 +183,16 @@ impl Game {
                     ],
                     None,
                 );
+                let sleep = self.data.injuries.as_ref().map_or(0, |i| i.sleep);
+                self.heal(sleep);
                 self.system_turn();
+            }
+            NodeOptionKind::Hospital => {
+                let price = self.hospital_price(&self.position).expect("offered here");
+                self.say(message("core-actions-hospital"));
+                self.apply_effects(&[Effect::Money { amount: -price }], None);
+                // Sleeping it off takes the turn. A doctor takes the money.
+                self.heal(self.student.injury);
             }
             NodeOptionKind::CallHome => {
                 self.student.called_home = true;

@@ -247,7 +247,10 @@ impl Game {
         let mut fight = ht_battle::Fight::start(
             enemy_id,
             boss.map_or_else(|| profile.resolve(enemy), |boss| data.boss_resolve(boss)),
-            data.config.battle_composure,
+            match context {
+                Context::Practice => data.config.battle_composure,
+                _ => self.health(),
+            },
             deck.clone(),
             &mut self.rng,
         );
@@ -368,6 +371,10 @@ impl Game {
                         .arg("v0", content("enemy", &enemy.id, "name", &enemy.name)),
                 );
                 self.apply_effects(&enemy.lose, None);
+                // Every defeat takes the turn or the student's health.
+                if matches!(enc.source, Source::Street) || enc.context == Context::SystemTurn {
+                    self.hurt();
+                }
             }
             EncounterResult::Fled => {
                 self.say(message("core-encounter-you-run"));
@@ -451,6 +458,7 @@ fn student_changes(before: &Student, after: &Student) -> Vec<BattleChange> {
             after.housing as i32 - before.housing as i32,
         ),
         (BattleStat::Rent, after.rent - before.rent),
+        (BattleStat::Health, before.injury - after.injury),
     ]
     .into_iter()
     .filter(|(_, amount)| *amount != 0)
@@ -532,7 +540,7 @@ mod discourse_tests {
         face_the_boss(&mut g);
         g.snapshot().unwrap().restore(g.data.clone()).unwrap();
         let enc = boss_fight(&mut g);
-        enc.fight.resolve = 13;
+        enc.fight.resolve = enc.initial_resolve / 2 + 1;
         enc.fight.patience = 12;
         let promise = enc.enemy_plan.clone();
         let hit = ht_battle::Card::new(ht_battle::CardKind::Attack, 2);
@@ -547,6 +555,53 @@ mod discourse_tests {
         assert!(same_cards(enc.deck(), &second));
         assert!(enc.enemy_plan.iter().all(|id| second.contains(id)));
         g.snapshot().unwrap().restore(g.data.clone()).unwrap();
+    }
+
+    #[test]
+    fn a_defeat_takes_the_turn_or_the_health() {
+        let base = at_the_exit("hard", 0);
+        let wounds = base.data.wounds();
+        let after = |source: Source, context: Context, injury: i32| {
+            let mut g = base.clone();
+            g.student.injury = injury;
+            g.start_encounter("aggressive_drunk", context, source);
+            let Phase::Encounter(enc) = std::mem::replace(&mut g.phase, Phase::Node) else {
+                panic!()
+            };
+            assert_eq!(enc.patience, 12 - injury);
+            g.end_encounter(enc, EncounterResult::Lost);
+            g.student.injury
+        };
+        assert_eq!(after(Source::Street, Context::Arrival, 0), wounds.per_loss);
+        assert_eq!(after(Source::Police, Context::SystemTurn, 0), wounds.per_loss);
+        assert_eq!(after(Source::Boss, Context::NodeAction, 1), 1);
+        assert_eq!(after(Source::Action(vec![]), Context::NodeAction, 0), 0);
+        // It never gets hopeless.
+        assert_eq!(after(Source::Street, Context::Arrival, wounds.most), wounds.most);
+    }
+
+    #[test]
+    fn a_hospital_heals_everything_for_money_and_a_bed_a_little_for_the_turn() {
+        let mut g = at_the_exit("hard", 0);
+        let choose = |g: &mut Game, kind: NodeOptionKind| {
+            let option = g.node_options().iter().position(|o| o.kind == kind).unwrap();
+            g.choose_option(option)
+        };
+        g.position = g.data.injuries.as_ref().unwrap().hospitals[0].clone();
+        assert!(choose(&mut g, NodeOptionKind::Hospital).is_err(), "nothing to treat");
+        g.student.injury = 4;
+        let (money, round) = (g.student.money, g.round);
+        let price = g.hospital_price(&g.position).unwrap();
+        choose(&mut g, NodeOptionKind::Hospital).unwrap();
+        assert_eq!((g.student.injury, g.student.money), (0, money - price));
+        assert!(matches!(g.phase, Phase::Node) && g.round == round);
+        g.student.injury = 4;
+        g.student.money = price - 1;
+        assert!(choose(&mut g, NodeOptionKind::Hospital).is_err());
+        g.student.home = Some(g.position.clone());
+        choose(&mut g, NodeOptionKind::Rest).unwrap();
+        assert_eq!(g.student.injury, 4 - g.data.injuries.as_ref().unwrap().sleep);
+        assert!(!matches!(g.phase, Phase::Node));
     }
 
     #[test]

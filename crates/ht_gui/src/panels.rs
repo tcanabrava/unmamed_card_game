@@ -152,6 +152,21 @@ fn stats(g: &Game) -> Vec<Stat> {
             label: msg("hud-social-label"),
         },
     ];
+    // So does health, while something still hurts.
+    if s.injury > 0 {
+        let sleep = g.data.injuries.as_ref().map_or(0, |i| i.sleep);
+        let full = cfg.battle_composure;
+        stats.push(Stat {
+            icon: "health",
+            value: format!("{}/{full}", g.health()).into(),
+            fill: part(g.health(), full),
+            alarm: s.injury >= g.data.wounds().most,
+            label: msg("hud-health-label")
+                .arg("health", g.health())
+                .arg("full", full)
+                .arg("sleep", sleep),
+        });
+    }
     // Rent speaks up only when it is close or out of reach.
     if rent > 0 && (due <= 2 || short) {
         stats.push(Stat {

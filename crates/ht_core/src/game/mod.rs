@@ -159,6 +159,7 @@ impl Game {
                 home: None,
                 rent: cfg.housing[housing].rent,
                 debt: 0,
+                injury: 0,
                 depressed: false,
                 depressed_rounds: 0,
                 called_home: false,

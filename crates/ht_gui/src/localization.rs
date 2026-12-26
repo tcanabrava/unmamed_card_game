@@ -140,6 +140,7 @@ pub(crate) fn node_option_text(game: &Game, option: &ht_core::game::NodeOption) 
         }
         NodeOptionKind::Store => store_text(game, &game.position).unwrap_or_default(),
         NodeOptionKind::Rest => msg("action-rest"),
+        NodeOptionKind::Hospital => hospital_text(game, &game.position).unwrap_or_default(),
         NodeOptionKind::CallHome => game.call_home_label(),
         NodeOptionKind::Leave => msg("ui-end-turn"),
         NodeOptionKind::Exit if game.objective_met() => game.exit_label(),
@@ -156,6 +157,12 @@ pub(crate) fn store_text(game: &Game, place: &str) -> Option<UiText> {
         StoreKind::Recycling => "action-recycling",
     };
     Some(msg(label).arg("cost", game.store_price_from(place)))
+}
+
+/// The hospital at a place, with today's price.
+pub(crate) fn hospital_text(game: &Game, place: &str) -> Option<UiText> {
+    let price = game.hospital_price(place)?;
+    Some(msg("action-hospital").arg("cost", price))
 }
 
 pub(crate) fn journey_text(game: &Game, to: &str) -> UiText {

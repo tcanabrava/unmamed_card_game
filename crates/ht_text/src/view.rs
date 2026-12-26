@@ -57,6 +57,9 @@ pub(crate) fn markers(game: &Game, node: &str) -> String {
     if let Some(l) = game.laws.get(node) {
         m.push(format!("law: {}", game.data.laws[&l.law].name));
     }
+    if game.hospital_price(node).is_some() {
+        m.push("hospital".into());
+    }
     match game.store_at(node) {
         Some(StoreKind::Bookshop) => m.push("buy cards".into()),
         Some(StoreKind::Recycling) => m.push("remove cards".into()),
