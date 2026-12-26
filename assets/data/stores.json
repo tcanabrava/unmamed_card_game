@@ -1,0 +1,11 @@
+{
+  "bookshops": ["belval", "kirchberg_campus", "limpertsberg"],
+  "recycling": ["gare", "cloche_tram", "pfaffenthal_lift"],
+  "restock_rounds": 3,
+  "deals": 2,
+  "buy_price": 90,
+  "remove_price": 70,
+  "remove_step": 30,
+  "min_deck": 10,
+  "debt_instalment": 100
+}

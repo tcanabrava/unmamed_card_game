@@ -1,8 +1,17 @@
 //! The interactive loop: show the current phase, read a command, act.
 
 use crate::view::*;
+use ht_core::data::StoreKind;
 use ht_core::game::{Game, Phase};
 use std::io::{self, BufRead, Write};
+
+/// The stock of a bookshop, or the cards that could be thrown away.
+fn store_cards(game: &Game) -> Vec<String> {
+    match game.store_at(&game.position) {
+        Some(StoreKind::Bookshop) => game.store_stock(&game.position),
+        _ => game.owned_cards(),
+    }
+}
 
 pub(crate) fn prompt(text: &str) -> Option<String> {
     print!("{text} > ");
@@ -61,6 +70,25 @@ pub(crate) fn play(game: &mut Game) {
                     );
                 }
                 prompt("Choose")
+            }
+            Phase::Store => {
+                let price = game
+                    .store_at(&game.position)
+                    .map_or(0, |kind| game.store_price(kind));
+                println!(
+                    "€{} · €{price} a card · deals left this round: {}",
+                    game.student.money,
+                    game.deals_left()
+                );
+                for (i, c) in store_cards(game).iter().enumerate() {
+                    println!(
+                        "  {:>2}. {} — {}",
+                        i + 1,
+                        game.card_label(c),
+                        game.data.cards[c].text
+                    );
+                }
+                prompt("Card number, [l]eave")
             }
             Phase::Encounter(enc) => {
                 let enemy = &game.data.enemies[&enc.enemy];
@@ -228,6 +256,19 @@ pub(crate) fn play(game: &mut Game) {
                     }
                 }
             },
+            Phase::Store if matches!(input.as_str(), "l" | "leave") => {
+                game.store_leave().map_err(String::from)
+            }
+            Phase::Store => {
+                let cards = store_cards(game);
+                match number(&input).filter(|i| *i < cards.len()) {
+                    Some(i) if game.store_at(&game.position) == Some(StoreKind::Bookshop) => {
+                        game.store_buy(i).map_err(String::from)
+                    }
+                    Some(i) => game.store_remove(&cards[i]).map_err(String::from),
+                    None => Err("Type a card number or 'l'.".into()),
+                }
+            }
             Phase::Draft { .. } => number(&input)
                 .ok_or_else(|| "Pick a number.".to_string())
                 .and_then(|i| game.choose_draft(i).map_err(String::from)),

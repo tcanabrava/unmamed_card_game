@@ -66,7 +66,7 @@ pub(crate) fn describe_place(
         .map(|(text, color, _)| (text, color))
         .collect();
     let closed = seen && g.laws.get(id).is_some_and(|law| state.data.laws[&law.law].blocks);
-    let offers = kind
+    let mut offers: Vec<UiText> = kind
         .into_iter()
         .filter(|_| !closed)
         .flat_map(|kind| kind.actions_on(g.round))
@@ -81,6 +81,14 @@ pub(crate) fn describe_place(
             }
         })
         .collect();
+    // The stock is worth a detour, so a known store shows it from any distance.
+    if !closed && let Some(store) = crate::localization::store_text(g, id) {
+        offers.push(store);
+        offers.extend(g.store_stock(id).iter().map(|card| {
+            msg("store-tooltip-card")
+                .arg("name", content("card", card, "name", &g.data.cards[card].name))
+        }));
+    }
     Some(PlaceCard {
         badge: token(crate::pawns::badge(&node.kind).unwrap_or("street")),
         title: place_name(g, id),
@@ -280,5 +288,17 @@ mod tests {
         let remembered = describe_place(&state, &exploration, &terrain, &far.id).unwrap();
         assert!(!words(&remembered).contains("Landlord"));
         assert!(!remembered.offers.is_empty());
+    }
+
+    #[test]
+    fn a_known_bookshop_lists_its_stock() {
+        let (mut state, exploration, terrain) = crate::places::tests::setup();
+        let shop = state.data.stores.as_ref().unwrap().bookshops[0].clone();
+        state.game.position = shop.clone();
+        let shown = words(&describe_place(&state, &exploration, &terrain, &shop).unwrap());
+        assert!(shown.contains("Buy cards (€90)"), "{shown}");
+        for card in state.game.store_stock(&shop) {
+            assert!(shown.contains(&state.data.cards[&card].name), "{shown}");
+        }
     }
 }

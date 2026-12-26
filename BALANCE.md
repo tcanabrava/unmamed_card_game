@@ -79,3 +79,43 @@ often players would choose either strategy.
 ```sh
 cargo run --release -p ht_core --example sim -- --courses 500 normal
 ```
+
+## Stores and debt
+
+Rules and prices are in `assets/data/stores.json` (delete the file and there are
+no stores and no debt). Bookshops sell three cards for €90 each and restock every
+three rounds. Recycling points remove a card for good: €70, then €30 more each
+time, never below 10 cards. Two deals a round; trading leaves the turn's action
+free. Bills nobody could pay used to vanish. They are now debt, collected in
+instalments of up to €100 on rent days, still on top of the eviction.
+
+Seeds 0–1999, Smart bot:
+
+| Difficulty | Stores | Graduated | Deadline | Broke | Exam Proctor won | Final deck | Removed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Easy | no | 48.6% | 19.1% | 0.2% | 42% | 26.3 | – |
+| Easy | yes | 52.5% | 21.9% | 0.2% | 53% | 25.4 | 3.4 |
+| Normal | no | 28.9% | 35.7% | 0.8% | 44% | 25.0 | – |
+| Normal | yes | 32.9% | 39.0% | 1.0% | 54% | 24.0 | 2.2 |
+| Hard | no | 22.6% | 37.6% | 1.4% | 46% | 24.2 | – |
+| Hard | yes | 28.9% | 40.2% | 4.3% | 56% | 23.5 | 2.2 |
+
+```sh
+cargo run --release -p ht_core --example sim -- 2000 smart normal
+cargo run --release -p ht_core --example sim -- 2000 smart normal --no-stores
+```
+
+In 600-game trials where a deal took the turn, every layout lowered graduation:
+the deadline costs more than a better deck earns.
+
+These rates cannot be compared with the older tables above. The bot also drafts
+better now: it values cards by measured wins, which alone moved Normal from about
+21% to 27% (seeds 0–999, without stores).
+
+### What a card is worth
+
+`battle_balance 300 --cards --season winter` adds three copies of one card to the
+starting deck. That deck wins 74.1%. Only 7 of the 72 cards improve it: the
+strong Guards (power 3–4) and one Expose with Recruit. Web-search cards are the
+worst (30–50%). So most cards gained during a run make the deck weaker, which is
+what the recycling points are for.

@@ -143,6 +143,13 @@ impl Game {
         self.journey_message(to).english()
     }
 
+    /// Rent and the part of the debt collected on a rent day in `season`.
+    pub fn rent_day(&self, season: &Season) -> (i32, i32) {
+        let rent = (self.student.rent as f32 * season.rent_multiplier).round() as i32;
+        let instalment = self.data.stores.as_ref().map_or(0, |s| s.debt_instalment);
+        (rent, self.student.debt.min(instalment))
+    }
+
     pub fn scaled_cost(&self, cost: i32) -> i32 {
         (cost as f32 * self.season().cost_multiplier).round() as i32
     }
@@ -176,6 +183,18 @@ impl Game {
                     available: self.student.money >= cost,
                 });
             }
+        }
+        if !blocked && let Some(kind) = self.store_at(&self.position) {
+            v.push(NodeOption {
+                label: message(match kind {
+                    StoreKind::Bookshop => "action-bookshop",
+                    StoreKind::Recycling => "action-recycling",
+                })
+                .arg("cost", self.store_price(kind))
+                .english(),
+                kind: NodeOptionKind::Store,
+                available: true,
+            });
         }
         if self.student.home.as_deref() == Some(self.position.as_str()) {
             v.push(NodeOption {

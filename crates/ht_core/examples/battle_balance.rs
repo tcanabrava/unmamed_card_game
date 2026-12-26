@@ -7,11 +7,13 @@ use ht_core::{
     bot::fight as planner,
     data::BattleSeason,
     game::{DeckStyle, EncounterResult},
+    rng::Rng,
 };
 use std::{process::ExitCode, sync::Arc};
 
 const USAGE: &str = "Usage: battle_balance [DEALS] [COURSE|--compare] [--season SEASON]
        battle_balance [DEALS] --seasons
+       battle_balance [DEALS] --cards [--season SEASON]
        battle_balance --replay ENEMY COURSE SEED [--roll|--setup] [--season SEASON]";
 
 #[derive(Clone, Copy)]
@@ -204,6 +206,68 @@ fn compare(data: &Arc<GameData>, count: u64, season: BattleSeason) -> Result<(),
     Ok(())
 }
 
+/// The starting deck with three more copies of `extra`, dealt afresh.
+fn with_extra(
+    data: &Arc<GameData>,
+    seed: u64,
+    enemy: &str,
+    season: BattleSeason,
+    extra: Option<&str>,
+) -> Result<Game, String> {
+    let mut game =
+        Game::practice_in_season(data.clone(), seed, enemy, DeckStyle::default(), season)?;
+    let size = game.hand.len();
+    let mut cards = game.owned_cards();
+    cards.extend(extra.into_iter().flat_map(|id| vec![id.to_string(); 3]));
+    Rng::new(seed ^ 0xca2d).shuffle(&mut cards);
+    game.hand = cards.split_off(cards.len() - size);
+    game.deck.draw = cards;
+    game.deck.discard.clear();
+    Ok(game)
+}
+
+/// What each card is worth: wins with three more copies in the starting deck.
+fn cards(data: &Arc<GameData>, count: u64, season: BattleSeason) -> Result<(), String> {
+    let tally = |extra: Option<&str>| -> Result<Tally, String> {
+        let mut tally = Tally::default();
+        for enemy in data.enemies.keys() {
+            for seed in 0..count {
+                let game = with_extra(data, seed, enemy, season, extra)?;
+                tally.record(&play(game, Strategy::Setup, false));
+            }
+        }
+        Ok(tally)
+    };
+    let ids: Vec<Option<&str>> = std::iter::once(None)
+        .chain(data.cards.keys().map(|id| Some(id.as_str())))
+        .collect();
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
+    let mut rows = Vec::new();
+    std::thread::scope(|scope| {
+        let work: Vec<_> = ids
+            .chunks(ids.len().div_ceil(threads))
+            .map(|chunk| scope.spawn(|| chunk.iter().map(|id| Ok((*id, tally(*id)?))).collect()))
+            .collect();
+        for thread in work {
+            let part: Result<Vec<_>, String> = thread.join().expect("no panic");
+            rows.extend(part?);
+        }
+        Ok::<_, String>(())
+    })?;
+    rows.sort_by_key(|(_, tally)| std::cmp::Reverse(tally.wins));
+    println!("{} · {count} matched deals per opponent", season.id());
+    for (id, tally) in &rows {
+        let battle = id.map(|id| data.cards[id].battle);
+        println!(
+            "{:<28} {:>7}  {}",
+            id.unwrap_or("(starting deck)"),
+            tally.rate(),
+            battle.map_or(String::new(), |b| format!("{:?} {} {:?}", b.kind, b.power, b.twist))
+        );
+    }
+    Ok(())
+}
+
 fn print_row(name: &str, row: &[Tally; 4], replay: Option<u64>) {
     let [bot, plan, setup, roll] = row;
     let seed = replay.map_or_else(|| "—".into(), |s| s.to_string());
@@ -261,7 +325,7 @@ fn run() -> Result<(), String> {
         println!("{}", if outcome.won { "Victory" } else { "Defeat" });
         return Ok(());
     }
-    if matches!(args.as_slice(), [flag] if flag == "--compare" || flag == "--seasons") {
+    if matches!(args.as_slice(), [flag] if flag == "--compare" || flag == "--seasons" || flag == "--cards") {
         args.insert(0, "100".into());
     }
     if args.len() > 2 {
@@ -273,6 +337,9 @@ fn run() -> Result<(), String> {
         .ok()
         .filter(|&n| n > 0)
         .ok_or_else(|| format!("Deals must be a positive integer.\n{USAGE}"))?;
+    if args.get(1).is_some_and(|s| s == "--cards") {
+        return cards(&data, count, season);
+    }
     if args.get(1).is_some_and(|s| s == "--compare") {
         return compare(&data, count, season);
     }

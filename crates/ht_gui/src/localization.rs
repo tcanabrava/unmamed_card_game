@@ -138,12 +138,24 @@ pub(crate) fn node_option_text(game: &Game, option: &ht_core::game::NodeOption) 
                 label
             }
         }
+        NodeOptionKind::Store => store_text(game, &game.position).unwrap_or_default(),
         NodeOptionKind::Rest => msg("action-rest"),
         NodeOptionKind::CallHome => game.call_home_label(),
         NodeOptionKind::Leave => msg("ui-end-turn"),
         NodeOptionKind::Exit if game.objective_met() => msg("action-next-chapter"),
         NodeOptionKind::Exit => msg("action-exit-locked").arg("objective", objective_text(game)),
     }
+}
+
+/// The store at a place, with today's price.
+pub(crate) fn store_text(game: &Game, place: &str) -> Option<UiText> {
+    use ht_core::data::StoreKind;
+    let kind = game.store_at(place)?;
+    let label = match kind {
+        StoreKind::Bookshop => "action-bookshop",
+        StoreKind::Recycling => "action-recycling",
+    };
+    Some(msg(label).arg("cost", game.store_price(kind)))
 }
 
 pub(crate) fn journey_text(game: &Game, to: &str) -> UiText {

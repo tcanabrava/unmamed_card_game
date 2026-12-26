@@ -240,7 +240,8 @@ pub(crate) fn handle_keys(
     let digit = hand_digit(&keys);
     let action = match &state.game.phase {
         Phase::Encounter(_) => battle_shortcut(&state, &keys),
-        Phase::Draft { .. } => None, // reward::input handles inspection and confirmation.
+        // reward::input and store_view::input handle inspection and confirmation.
+        Phase::Draft { .. } | Phase::Store => None,
         _ if keys.just_pressed(KeyCode::Enter) && state.picked.is_some() => {
             Some(UiAction::PlayPicked)
         }

@@ -9,7 +9,7 @@ pub(crate) fn card_unavailable(phase: &Phase, card: &Card) -> Option<UiText> {
         Phase::Bus => Some(msg("ui-encounter-only")),
         Phase::Encounter(_) => None,
         Phase::Move { .. } => Some(msg("ui-choose-a-destination")),
-        Phase::Node => Some(msg("ui-choose-a-place-action")),
+        Phase::Node | Phase::Store => Some(msg("ui-choose-a-place-action")),
         Phase::Draft { .. } => Some(msg("ui-choose-your-chapter-reward-first")),
         Phase::FinalExam(_) => Some(msg(
             "ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played",

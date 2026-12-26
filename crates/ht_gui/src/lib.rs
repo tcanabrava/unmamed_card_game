@@ -27,6 +27,7 @@ mod map_card_fx;
 mod cards_plugin;
 mod card_gallery;
 mod reward;
+mod store_view;
 mod dice_plugin;
 mod ending_view;
 mod exam_view;
@@ -307,6 +308,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(presentation)
     .insert_resource(chooser)
     .init_resource::<reward::Focus>()
+    .init_resource::<store_view::Focus>()
     .insert_resource(initial_exploration)
     .insert_resource(session)
     .insert_resource(PileBrowser::preview(options.show_pile.as_deref()))
@@ -336,7 +338,13 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         CardsPlugin,
     ))
     .add_systems(Startup, setup)
-    .add_systems(Update, reward::input.in_set(UiStage::Input).before(handle_clicks))
+    .add_systems(
+        Update,
+        (reward::input, store_view::input)
+            .chain()
+            .in_set(UiStage::Input)
+            .before(handle_clicks),
+    )
     .add_systems(
         Update,
         (handle_clicks, handle_keys, scroll_panels, handle_hover)

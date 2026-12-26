@@ -18,7 +18,7 @@ pub(crate) fn story_scene(game: &Game) -> Option<StoryScene> {
     if game.story_page < 3 {
         return Some(StoryScene::Arrival(game.story_page));
     }
-    if matches!(game.phase, Phase::GameOver { .. } | Phase::Draft { .. }) {
+    if matches!(game.phase, Phase::GameOver { .. } | Phase::Draft { .. } | Phase::Store) {
         return None;
     }
     if game.map_index < game.data.maps.len()

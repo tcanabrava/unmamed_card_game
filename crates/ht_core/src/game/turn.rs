@@ -8,6 +8,7 @@ impl Game {
             return;
         }
         self.round += 1;
+        self.deals = 0;
         let data = Arc::clone(&self.data);
         let cfg = &data.config;
         if self.round > cfg.deadline_rounds {
@@ -47,10 +48,18 @@ impl Game {
                 None,
             );
         }
-        if self.round.is_multiple_of(cfg.rent_interval) && self.student.rent > 0 {
-            let amount = (self.student.rent as f32 * season.rent_multiplier).round() as i32;
-            self.say(message("core-turn-rent-is-due").arg("amount", amount));
-            self.apply_effects(&[Effect::Money { amount: -amount }], None);
+        if self.round.is_multiple_of(cfg.rent_interval) {
+            let (rent, debt) = self.rent_day(&season);
+            if rent > 0 {
+                self.say(message("core-turn-rent-is-due").arg("amount", rent));
+            }
+            if debt > 0 {
+                self.say(message("core-turn-debt-is-due").arg("amount", debt));
+                self.student.debt -= debt;
+            }
+            if rent + debt > 0 {
+                self.apply_effects(&[Effect::Money { amount: -rent - debt }], None);
+            }
         }
         // Rent may just have evicted the student: upkeep is for where they live now.
         let tier = self.housing().clone();

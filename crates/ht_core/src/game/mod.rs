@@ -16,6 +16,8 @@ mod encounter;
 mod exam;
 mod query;
 mod save;
+mod store;
+pub use store::Sold;
 pub use save::{GameSave, data_signature};
 mod tactics;
 pub use tactics::{Signature, enemy_plan};
@@ -27,6 +29,7 @@ pub use types::*;
 use crate::data::*;
 use crate::message::{Message, content, msg as message, signed};
 use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -51,6 +54,12 @@ pub struct Game {
     pub student: Student,
     pub hand: Vec<String>,
     pub deck: Pile,
+    /// Bought since the last delivery.
+    pub(crate) sold: Vec<Sold>,
+    /// Deals made this round.
+    pub(crate) deals: u32,
+    /// Cards thrown away in this run; each makes the next one dearer.
+    pub cards_removed: u32,
     pub(crate) deck_peek: Vec<String>,
     /// node id -> enemy id
     pub node_enemies: BTreeMap<String, String>,
@@ -147,6 +156,7 @@ impl Game {
                 housing,
                 home: None,
                 rent: cfg.housing[housing].rent,
+                debt: 0,
                 depressed: false,
                 depressed_rounds: 0,
                 called_home: false,
@@ -154,6 +164,9 @@ impl Game {
             },
             hand: Vec::new(),
             deck,
+            sold: Vec::new(),
+            deals: 0,
+            cards_removed: 0,
             deck_peek: Vec::new(),
             node_enemies: BTreeMap::new(),
             police: String::new(),

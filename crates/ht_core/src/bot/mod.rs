@@ -9,6 +9,7 @@
 pub mod fight;
 mod needs;
 mod random;
+mod shop;
 mod smart;
 
 pub use random::step;

@@ -102,6 +102,20 @@
       "inspection_without_commit": null,
       "course_match_and_destination_clear": null,
       "notes": ""
+    },
+    {
+      "scenario": "14-bookshop-normal",
+      "performed": false,
+      "stock_and_price_clear": null,
+      "turn_still_available_after_buying": null,
+      "notes": ""
+    },
+    {
+      "scenario": "15-recycling-normal",
+      "performed": false,
+      "removal_and_rising_price_clear": null,
+      "turn_still_available_after_removing": null,
+      "notes": ""
     }
   ],
   "bugs": [],

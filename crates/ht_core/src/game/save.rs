@@ -1,6 +1,5 @@
 //! Versioned complete game snapshots, including RNG and private deck state.
 use super::*;
-use serde::{Deserialize, Serialize};
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameSave {
@@ -32,6 +31,12 @@ struct GameSnapshot {
     student: Student,
     hand: Vec<String>,
     deck: Pile,
+    #[serde(default)]
+    sold: Vec<Sold>,
+    #[serde(default)]
+    deals: u32,
+    #[serde(default)]
+    cards_removed: u32,
     #[serde(default)]
     deck_peek: Vec<String>,
     node_enemies: BTreeMap<String, String>,
@@ -67,7 +72,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 4,
+            version: 5,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -86,6 +91,9 @@ impl Game {
                 student: game.student,
                 hand: game.hand,
                 deck: game.deck,
+                sold: game.sold,
+                deals: game.deals,
+                cards_removed: game.cards_removed,
                 deck_peek: game.deck_peek,
                 node_enemies: game.node_enemies,
                 police: game.police,
@@ -111,15 +119,18 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=4) {
+        if !matches!(self.version, 2..=5) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 4 {
+        let signature = if self.version < 5 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            for node in legacy.node_types.values_mut() {
-                node.actions.retain(|action| action.rotates_with.is_none());
+            legacy.stores = None;
+            if self.version < 4 {
+                for node in legacy.node_types.values_mut() {
+                    node.actions.retain(|action| action.rotates_with.is_none());
+                }
             }
             if self.version == 2 {
                 legacy.battle_seasons.clear();
@@ -154,6 +165,9 @@ impl GameSave {
             student: state.student,
             hand: state.hand,
             deck: state.deck,
+            sold: state.sold,
+            deals: state.deals,
+            cards_removed: state.cards_removed,
             deck_peek: state.deck_peek,
             node_enemies: state.node_enemies,
             police: state.police,
@@ -209,6 +223,8 @@ impl GameSnapshot {
             || !(0..=10).contains(&self.student.social)
             || self.student.ects < 0
             || self.student.rent < 0
+            || self.student.debt < 0
+            || self.sold.iter().any(|s| !data.cards.contains_key(&s.card))
             || self.memories.is_empty()
         {
             return Err(bad());
@@ -273,6 +289,15 @@ impl GameSnapshot {
             return Err(bad());
         }
         match &self.phase {
+            Phase::Store => {
+                if !data
+                    .stores
+                    .as_ref()
+                    .is_some_and(|s| s.at(&self.position).is_some())
+                {
+                    return Err(bad());
+                }
+            }
             Phase::Encounter(e) => {
                 if !data.enemies.contains_key(&e.enemy)
                     || e.deck().is_empty()
@@ -592,6 +617,7 @@ mod tests {
     fn version_two_keeps_an_in_progress_deal_until_the_next_encounter() {
         let data = data();
         let mut old = (*data).clone();
+        old.stores = None;
         old.battle_seasons.clear();
         old.node_types
             .get_mut("university")
@@ -621,6 +647,7 @@ mod tests {
     fn version_three_keeps_the_day_and_original_cards_when_the_timetable_arrives() {
         let data = data();
         let mut old = (*data).clone();
+        old.stores = None;
         old.node_types
             .get_mut("university")
             .unwrap()
@@ -646,6 +673,34 @@ mod tests {
         old.config.allowance += 1;
         save.signature = data_signature(&old).unwrap();
         assert!(save.restore(data).is_err());
+    }
+
+    #[test]
+    fn version_four_gains_the_stores_and_keeps_everything_else() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.stores = None;
+        let mut game = Game::new(data.clone(), 1867);
+        game.position = data.stores.as_ref().unwrap().bookshops[0].clone();
+        game.phase = Phase::Node;
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        // Exactly what a version 4 file holds.
+        save.version = 4;
+        let mut json = serde_json::to_value(&save).unwrap();
+        let state = json["state"].as_object_mut().unwrap();
+        for field in ["sold", "deals", "cards_removed"] {
+            state.remove(field).unwrap();
+        }
+        state["student"].as_object_mut().unwrap().remove("debt").unwrap();
+        let save: GameSave = serde_json::from_value(json).unwrap();
+        let loaded = save.clone().restore(data.clone()).unwrap();
+        assert_eq!((loaded.student.debt, loaded.cards_removed), (0, 0));
+        assert_eq!(loaded.owned_cards(), game.owned_cards());
+        assert_eq!(loaded.store_stock(&loaded.position).len(), 3);
+        old.config.allowance += 1;
+        let mut changed = save;
+        changed.signature = data_signature(&old).unwrap();
+        assert!(changed.restore(data).is_err());
     }
 
     #[test]

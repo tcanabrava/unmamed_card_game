@@ -464,7 +464,7 @@ pub(crate) fn hand_fan(
     if n == 0
         || matches!(
             g.phase,
-            Phase::GameOver { .. } | Phase::Draft { .. } | Phase::FinalExam(_)
+            Phase::GameOver { .. } | Phase::Draft { .. } | Phase::Store | Phase::FinalExam(_)
         )
     {
         return;

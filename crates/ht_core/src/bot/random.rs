@@ -1,7 +1,7 @@
 //! The random bot: mostly random legal moves, heading for the exit once the
 //! map objective is met. Good for smoke tests (it reaches odd corners).
 
-use crate::data::CardKind;
+use crate::data::{CardKind, StoreKind};
 use crate::game::{Game, NodeOptionKind, Phase};
 use crate::rng::Rng;
 
@@ -44,6 +44,21 @@ pub fn step(game: &mut Game, rng: &mut Rng) -> bool {
             let choice = exit
                 .unwrap_or_else(|| *rng.pick(&available).expect("'Do nothing' is always there"));
             game.choose_option(choice)
+        }
+        Phase::Store => {
+            let node = game.position.clone();
+            if game.store_refusal().is_some() || rng.chance(30) {
+                game.store_leave()
+            } else if game.store_at(&node) == Some(StoreKind::Bookshop) {
+                let stock = game.store_stock(&node);
+                match stock.len() {
+                    0 => game.store_leave(),
+                    n => game.store_buy(rng.below(n)),
+                }
+            } else {
+                let id = rng.pick(&game.owned_cards()).expect("not empty").clone();
+                game.store_remove(&id)
+            }
         }
         Phase::Encounter(enc) => {
             if !enc.opening_locked && rng.chance(25) {

@@ -57,6 +57,9 @@ pub(crate) enum UiAction {
     Pass,
     Flee,
     Draft(usize),
+    StoreBuy(usize),
+    StoreRemove(String),
+    StoreLeave,
     Answer(usize),
     NewGame,
 }
@@ -187,6 +190,9 @@ impl UiState {
             UiAction::Pass => self.game.encounter_pass(),
             UiAction::Flee => self.game.encounter_flee(),
             UiAction::Draft(i) => self.game.choose_draft(i),
+            UiAction::StoreBuy(i) => self.game.store_buy(i),
+            UiAction::StoreRemove(id) => self.game.store_remove(&id),
+            UiAction::StoreLeave => self.game.store_leave(),
             UiAction::Answer(i) => self.game.exam_answer(i),
             UiAction::NewGame => {
                 self.restart(self.data.clone(), ht_core::assets::time_seed());

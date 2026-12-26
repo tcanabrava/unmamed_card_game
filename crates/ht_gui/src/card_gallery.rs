@@ -121,6 +121,7 @@ pub(crate) enum Group {
     Draw { hidden: bool },
     Discard,
     Reward,
+    Store,
     Study,
 }
 

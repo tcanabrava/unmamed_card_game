@@ -66,6 +66,10 @@ impl Game {
                 }
                 if *amount < 0 && m <= 0 {
                     self.student.money = 0;
+                    if m < 0 && self.data.stores.is_some() {
+                        self.student.debt -= m;
+                        self.say(message("core-effects-debt").arg("debt", self.student.debt));
+                    }
                     self.evict();
                 }
             }

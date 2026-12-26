@@ -124,7 +124,10 @@ fn stats(g: &Game) -> Vec<Stat> {
     let then = (g.round + due - 1) / cfg.season_length.max(1);
     let rent = seasons
         .get((then as usize).min(seasons.len().saturating_sub(1)))
-        .map_or(s.rent, |season| (s.rent as f32 * season.rent_multiplier).round() as i32);
+        .map_or(s.rent, |season| {
+            let (rent, debt) = g.rent_day(season);
+            rent + debt
+        });
     let short = rent > s.money + cfg.allowance;
     let mut stats = vec![
         Stat {

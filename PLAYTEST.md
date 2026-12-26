@@ -87,3 +87,8 @@ Repeat from the fixture with the gold button.
 cp target/playtests/fixtures/13-chapter-reward-law.json target/playtests/reward-session.json
 ./target/release/hostile_takeover --resume --save-file target/playtests/reward-session.json
 ```
+
+`14-bookshop-normal` and `15-recycling-normal` start at a store. Hover the
+place first: the tooltip lists what is on sale. Open the store, browse with
+the arrow keys, confirm with Enter and leave with Escape. The round's action
+must still be available afterwards, and a third deal in one round is refused.

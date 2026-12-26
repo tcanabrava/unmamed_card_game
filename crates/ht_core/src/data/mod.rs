@@ -13,6 +13,7 @@ mod cards;
 mod config;
 mod effect;
 mod load;
+mod stores;
 mod validate;
 mod world;
 
@@ -20,6 +21,7 @@ pub use cards::*;
 pub use config::*;
 pub use effect::*;
 pub use load::*;
+pub use stores::*;
 pub use world::*;
 
 mod difficulty;

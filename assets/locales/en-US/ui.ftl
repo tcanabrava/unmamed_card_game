@@ -177,6 +177,8 @@ objective-housing = Find housing: { $housing } or better
 objective-go = { $requirements }, then go to { $place }
 action-cost = { $action } (€{ $cost })
 action-rest = Rest at home
+action-bookshop = Buy cards (€{ $cost })
+action-recycling = Remove a card (€{ $cost })
 action-call-home = Call home (+{ $amount } Social, once)
 ux-action-call-home = One call per campaign. Ends your turn.
 action-next-chapter = Leave for the next chapter
@@ -383,6 +385,8 @@ ux-recommended = Suggested next step
 ux-action-encounter = Encounter: { $enemy }
 ux-action-on-win = On victory: { $effects }
 ux-action-unaffordable = Not enough money.
+ux-action-store = Doesn’t end your turn. Deals left this round: { $deals }.
+ux-debt-details = You also owe €{ $debt }, collected in parts on rent days.
 ux-action-end-turn = Skip this place. Next round brings upkeep.
 ux-action-rest = Recover at home; ends your turn.
 ux-exit-ready-action = Continue to the next chapter.
@@ -666,6 +670,24 @@ battle-course-mixed = Liberal Arts · Start with 1 shield
 battle-course-paperwork = Law · Start with 1 file
 battle-course-caffeine = Computer Science · Start with 2 Rush
 battle-course-union = Social Work · Start with 1 Chain
+
+# Stores
+store-bookshop = Second-hand books and cards
+store-bookshop-hint = A bought card stays in your deck. New stock in { $rounds ->
+    [one] 1 round.
+   *[other] { $rounds } rounds.
+    }
+store-sold-out = Sold out. New stock in { $rounds ->
+    [one] 1 round.
+   *[other] { $rounds } rounds.
+    }
+store-recycling = Paper recycling
+store-recycling-hint = Fewer weak cards means drawing the good ones more often. Each one costs more than the last.
+store-purse = €{ $money }  ·  Deals left this round: { $deals }  ·  Cards in your deck: { $cards }
+store-buy = Buy for €{ $cost } [Enter]
+store-remove = Throw away for €{ $cost } [Enter]
+store-leave = Leave [Esc]
+store-tooltip-card = On sale: { $name }
 
 # Card rewards and study
 draft-keep-hand = Add to hand [Enter]

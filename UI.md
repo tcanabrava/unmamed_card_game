@@ -155,3 +155,11 @@ At a Routes study stop, each badge shows the current and upgraded values.
 The card text describes the result after upgrading. Enter or the mint button
 upgrades every copy of that card for the run. Press B or click Boss shield
 to spend the study turn on extra opening shield for the boss instead.
+
+## Stores
+
+A place with a store has one more entry in its menu, and its map tooltip lists
+the cards on sale. The store is a card fan like the chapter reward: arrows or
+number keys browse, Enter makes the deal, Escape leaves. The header shows money,
+deals left this round and deck size. When no deal is possible the button says why.
+The recycling list is sorted by card, so it never gives away the draw order.

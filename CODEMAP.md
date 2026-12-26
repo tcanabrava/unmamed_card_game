@@ -92,6 +92,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `effect.rs` | `Effect` (the one change-the-world format: `{"type": "money", "amount": -50}`), `Outcome`, `Memory`. |
 | `cards.rs` | `Card`/`CardKind` (student), `EnemyCard` (intents), `Enemy`, `SystemCard`/`SystemKind`, `Law`. |
 | `world.rs` | `Season`, `NodeType`/`NodeAction`, `Objective`, `Map` (one chapter: start, exit, police, objectives, enemies; derefs to its `ht_map::Map` graph). Re-exports `ht_map`. |
+| `stores.rs` | `Stores`, `StoreKind` (`stores.json`). |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
 | `validate.rs` | Cross-file checks: every id points at something real, ranges, reachability. |
@@ -108,6 +109,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `types.rs` | `Phase` (Bus → Move → Node / Encounter / Draft / FinalExam / GameOver), `Student`, `Pile` (re-exported from `ht_cards`, draw + discard), `Encounter`, `Context`, `Source`, `Exam`, `NodeOption`, `ActiveLaw`, `ActionResult`. |
 | `query.rs` | Read-only: `map`, `season`, `destinations`, `node_options`, `objective_met/text`, `status`, `card_label`... |
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
+| `store.rs` | Stores: deterministic stock, `store_buy`, `store_remove`, `store_leave`, prices and refusals. |
 | `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
 | `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
@@ -120,9 +122,10 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/mod.rs` | `Bot`, `play_out` (whole game with a bot). |
 | `bot/random.rs` | `bot::step`: random legal moves (smoke tests, `--auto`). |
 | `bot/smart.rs` | `bot::smart_step`: goal-directed play: walks to what it needs, scores node options, remembers 75% of exam answers. Used by balance tests, the `sim` example, `--bot-steps`. |
+| `bot/shop.rs` | When the smart bot trades cards, and `strength`: what a card is worth (from `battle_balance --cards`), also used for drafts. |
 | `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
 | `bot/fight.rs` | Discourse card choice: attack, useful defense, growth and temporary boosts under the action budget. |
-| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. |
+| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. `--no-stores` and `--data=DIR` compare rules. |
 | `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
@@ -214,6 +217,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `map_options.rs` | `MapOptions` (fog of war on/off, off by default, kept in `map-options.json`), the menu switch, `in_sight`. The rules never use fog. `--fog` forces it for a session. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `CardView::Upgrade` (study), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `card_gallery.rs` | The fan of full-size cards and its keys, shared by the pile browser, chapter rewards and Routes study. Hosts supply actions and card contents. |
+| `store_view.rs` | Bookshop and recycling screens: `Focus` moves the preview, `StoreAction::Deal` pays. |
 | `reward.rs` | Chapter rewards: `Focus` moves the preview, only `RewardAction::Keep` takes the card. |
 | `panels.rs` | `rebuild_ui`, `hud` (status chips: `stats`, rent only when close; the goal ticket: `next_goal`, `goal_place`), `side_panel` (menu: save, checklist, map filters, fog, log). Hidden during fights and the exam. |
 | `overlay.rs` | Shows the card draft over the map. Fight dialogs live in `ht_battle_view`. |
@@ -274,6 +278,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `node_types.json` | Actions available at each kind of node. An action can set `rotates_with` to the zero-based index of a base action. The base goes first, then its alternates in file order, one per campaign round. |
 | `seasons.json` | Calendar rules and weather texts. |
 | `battle_seasons.json` | Chapter combat rules, enemy reinforcements, opening perks and featured course drafts. |
+| `stores.json` | Optional: where cards are bought and removed, prices, and the debt instalment. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |
 | `cities/luxembourg.json` | **Generated** by `tools/gen_luxembourg.py`: 282 nodes, edges, districts (+ style), rivers, forests/parks. |

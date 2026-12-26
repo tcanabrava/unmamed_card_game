@@ -2,6 +2,7 @@
 
 use super::fight;
 use super::needs::Needs;
+use super::shop;
 use crate::data::CardKind;
 use crate::game::{ActionResult, Game, NodeOptionKind, Phase};
 use crate::rng::Rng;
@@ -13,6 +14,7 @@ pub fn smart_step(game: &mut Game, rng: &mut Rng) -> bool {
         Phase::Bus => bus(game),
         Phase::Move { .. } => travel(game, rng),
         Phase::Node => node(game),
+        Phase::Store => shop::act(game),
         Phase::Encounter(_) => fight::act(game),
         Phase::Draft { .. } => draft(game),
         Phase::FinalExam(exam) => {
@@ -39,6 +41,11 @@ fn goal(game: &Game) -> Option<String> {
         return Some(map.exit.clone());
     }
     let needs = Needs::of(game);
+    if !needs.urgent()
+        && let Some(id) = shop::errand(game)
+    {
+        return Some(id);
+    }
     let dist = map.distances(&game.position);
     for kinds in [needs.wanted_node_types(), &["university"][..]] {
         let best = map
@@ -117,6 +124,8 @@ fn node(game: &mut Game) -> ActionResult {
             NodeOptionKind::Exit => 1000.0,
             NodeOptionKind::CallHome => 100.0,
             NodeOptionKind::Leave => 0.0,
+            NodeOptionKind::Store if game.deals_left() > 0 && shop::deal(game, &game.position).is_some() => 50.0,
+            NodeOptionKind::Store => -1.0,
             NodeOptionKind::Rest => 0.8 + data.config.rest_social as f32 * needs.social,
             NodeOptionKind::Action(a) => {
                 let action = &data.node_types[&kind].actions[a];
@@ -150,19 +159,7 @@ fn draft(game: &mut Game) -> ActionResult {
         return Err("no draft".into());
     };
     let data = game.data.clone();
-    let score = |id: &String| {
-        let c = &data.cards[id];
-        match c.battle.kind {
-            ht_battle::CardKind::CashIn
-            | ht_battle::CardKind::DoubleStrike
-            | ht_battle::CardKind::Attack => 12. + c.battle.power as f32 * 3.,
-            ht_battle::CardKind::Expose | ht_battle::CardKind::Defense => {
-                10. + c.battle.power as f32 * 2.
-            }
-            ht_battle::CardKind::PowerTrip => 14. + c.battle.power as f32 * 2.,
-            ht_battle::CardKind::WebSearch => 10. + c.battle.power as f32 * 2.,
-        }
-    };
+    let score = |id: &String| shop::strength(&data.cards[id]);
     let best = (0..choices.len())
         .max_by(|a, b| score(&choices[*a]).total_cmp(&score(&choices[*b])))
         .unwrap_or(0);

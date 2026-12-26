@@ -171,6 +171,7 @@ impl Game {
                     self.system_turn();
                 }
             }
+            NodeOptionKind::Store => self.phase = Phase::Store,
             NodeOptionKind::Rest => {
                 self.say(message("core-actions-you-rest"));
                 let cfg = &self.data.config;

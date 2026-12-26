@@ -84,6 +84,11 @@ impl Needs {
             .sum()
     }
 
+    /// Something is about to go wrong, so no shopping.
+    pub(crate) fn urgent(&self) -> bool {
+        self.social >= 2.0 || self.money >= 0.05 || self.grades >= 4.0
+    }
+
     /// Node types worth walking to, most urgent first.
     pub(crate) fn wanted_node_types(&self) -> &'static [&'static str] {
         if self.social >= 2.0 {

@@ -15,6 +15,9 @@ pub struct Student {
     /// Node where the student lives (where they can rest), if anywhere.
     pub home: Option<String>,
     pub rent: i32,
+    /// Bills nobody could pay yet, collected in instalments on rent days.
+    #[serde(default)]
+    pub debt: i32,
     pub depressed: bool,
     pub depressed_rounds: u32,
     /// One emergency call for the whole campaign, including across chapters.
@@ -101,6 +104,8 @@ pub enum Phase {
     },
     /// Pick a node option.
     Node,
+    /// In the store at the current place.
+    Store,
     Encounter(Encounter),
     /// Map cleared: choose one of these cards.
     Draft {
@@ -116,6 +121,7 @@ pub enum Phase {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NodeOptionKind {
     Action(usize),
+    Store,
     Rest,
     CallHome,
     Exit,

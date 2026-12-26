@@ -69,7 +69,7 @@ pub(crate) fn travel_status(phase: &Phase, current: bool, connected: bool) -> Ui
             msg("ui-no-route-connects-this-place-to-your-current-stop")
         }
         Phase::Move { .. } => msg("ui-travel-ends-movement"),
-        Phase::Node => msg("ui-finish-this-turn-first"),
+        Phase::Node | Phase::Store => msg("ui-finish-this-turn-first"),
         Phase::Encounter(_) => msg("ui-finish-the-encounter-first"),
         Phase::Draft { .. } => msg("ui-choose-your-reward-first"),
         Phase::FinalExam(_) => msg("ui-defence-in-progress"),

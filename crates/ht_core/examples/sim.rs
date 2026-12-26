@@ -2,6 +2,9 @@
 //!
 //!     cargo run --release -p ht_core --example sim -- [GAMES] [smart|random] [easy|normal|hard] [trace]
 //!     cargo run --release -p ht_core --example sim -- --courses [GAMES] [easy|normal|hard]
+//!
+//! Anywhere on the line: `--no-stores` plays without stores and debt, for
+//! comparison; `--data=DIR` tries other rules.
 
 use ht_core::bot::{Bot, play_out};
 use ht_core::data::EndingCause;
@@ -12,7 +15,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).filter(|arg| arg != "--no-stores" && !arg.starts_with("--data="));
     let first = args.next();
     if first.as_deref() == Some("--courses") {
         let count = args.next().unwrap_or_else(|| "100".into());
@@ -38,18 +41,14 @@ fn main() {
         .filter(|value| *value != "trace")
         .unwrap_or("normal");
     let trace = option.as_deref() == Some("trace") || args.next().as_deref() == Some("trace");
-    let data = Arc::new(
-        GameData::load_difficulty(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"),
-            difficulty,
-        )
-        .expect("data loads"),
-    );
+    let data = load(difficulty).expect("data loads");
     let mut endings: BTreeMap<String, u64> = BTreeMap::new();
     let mut chapters = vec![0u64; data.maps.len() + 1];
     let (mut rounds, mut ects) = (0u64, 0i64);
     // enemy name -> (won, lost)
     let mut fights: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+    let (mut deck, mut gained, mut removed) = (0usize, 0usize, 0u32);
+    let (mut evictions, mut evicted, mut in_debt) = (0usize, 0u64, 0u64);
     for seed in 0..games {
         let mut game = Game::new(data.clone(), seed);
         let mut rng = Rng::new(seed ^ 0x51u64);
@@ -75,6 +74,14 @@ fn main() {
                 println!("{line}");
             }
         }
+        let count = |start: &str| log.iter().filter(|line| line.starts_with(start)).count();
+        let times = count("EVICTED");
+        evictions += times;
+        evicted += u64::from(times > 0);
+        gained += count("New card:");
+        removed += game.cards_removed;
+        deck += game.owned_cards().len();
+        in_debt += u64::from(game.student.debt > 0);
         for line in log {
             if let Some(name) = line
                 .strip_prefix("You beat ")
@@ -116,18 +123,37 @@ fn main() {
         rounds as f64 / games as f64,
         ects as f64 / games as f64
     );
+    let per = |n: usize| n as f64 / games as f64;
+    println!(
+        "  deck at the end {:.1} (per game: {:.1} gained, {:.2} thrown away)",
+        per(deck),
+        per(gained),
+        per(removed as usize)
+    );
+    println!(
+        "  evictions per game {:.2}, evicted at least once {:.1}%, in debt at the end {:.1}%",
+        per(evictions),
+        evicted as f64 * 100.0 / games as f64,
+        in_debt as f64 * 100.0 / games as f64
+    );
+}
+
+fn load(difficulty: &str) -> Result<Arc<GameData>, String> {
+    let dir = std::env::args()
+        .find_map(|arg| arg.strip_prefix("--data=").map(str::to_owned))
+        .unwrap_or_else(|| concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data").into());
+    let mut data =
+        GameData::load_difficulty(&dir, difficulty).map_err(|errors| errors.join("\n"))?;
+    if std::env::args().any(|arg| arg == "--no-stores") {
+        data.stores = None;
+    }
+    Ok(Arc::new(data))
 }
 
 /// Match seeds across every actual starting deck and grant. The regular
 /// simulation uses the neutral deck for comparison with historical runs.
 fn courses(count: u64, difficulty: &str) -> Result<(), String> {
-    let data = Arc::new(
-        GameData::load_difficulty(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"),
-            difficulty,
-        )
-        .map_err(|errors| errors.join("\n"))?,
-    );
+    let data = load(difficulty)?;
     let unit = if count == 1 { "campaign" } else { "campaigns" };
     println!("Smart bot · {difficulty} · {count} {unit} per course and country");
     println!(

@@ -52,6 +52,8 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("11-call-home-dovaryn", "normal", "recovery"),
         ("12-map-cards-law", "normal", "map-cards"),
         ("13-chapter-reward-law", "normal", "reward"),
+        ("14-bookshop-normal", "normal", "bookshop"),
+        ("15-recycling-normal", "normal", "recycling"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -94,19 +96,27 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
         } else if kind == "recovery" {
             // Stop before the first call. Keep the actual hand, opponents and clock.
-            let mut rng = ht_core::rng::Rng::new(game.seed ^ 0x51);
-            for _ in 0..50_000 {
-                while crate::story::story_active(&game) {
-                    crate::story::advance_story(&mut game);
+            // Which run gets there depends on how well the bot plays, so try a few.
+            let mut found = false;
+            for seed in 1867..1967 {
+                let mut candidate =
+                    Game::new_campaign(data.clone(), seed, ht_core::game::Nationality::Dovaryn)?;
+                let mut rng = ht_core::rng::Rng::new(seed ^ 0x51);
+                for _ in 0..50_000 {
+                    while crate::story::story_active(&candidate) {
+                        crate::story::advance_story(&mut candidate);
+                    }
+                    found = matches!(candidate.phase, Phase::Node) && candidate.student.depressed;
+                    if found || !ht_core::bot::smart_step(&mut candidate, &mut rng) {
+                        break;
+                    }
                 }
-                if matches!(game.phase, Phase::Node) && game.student.depressed {
-                    break;
-                }
-                if !ht_core::bot::smart_step(&mut game, &mut rng) {
+                if found {
+                    game = candidate;
                     break;
                 }
             }
-            if !matches!(game.phase, Phase::Node) || !game.student.depressed {
+            if !found {
                 return Err("Recovery fixture did not reach the first call.".into());
             }
         } else if kind == "peek" {
@@ -132,7 +142,13 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         } else if kind != "arrival" {
             game.roll_bus()?;
         }
-        if kind == "transit" {
+        if matches!(kind, "bookshop" | "recycling") {
+            // Arrive at the first store of its kind; trading is up to the player.
+            let stores = data.stores.as_ref().ok_or("Missing stores.json")?;
+            let places = if kind == "bookshop" { &stores.bookshops } else { &stores.recycling };
+            game.position = places.first().ok_or("No such store")?.clone();
+            game.phase = Phase::Node;
+        } else if kind == "transit" {
             // Use an actual high roll, rather than silently changing the movement rules.
             for seed in 1867..1967 {
                 let mut candidate = Game::new(data.clone(), seed);

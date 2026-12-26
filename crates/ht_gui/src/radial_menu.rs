@@ -511,6 +511,9 @@ fn option_preview(game: &Game, index: usize) -> UiText {
                 text_list(parts)
             }
         }
+        NodeOptionKind::Store => {
+            msg("ux-action-store").arg("deals", game.deals_left())
+        }
         NodeOptionKind::Leave => msg("ux-action-end-turn"),
         NodeOptionKind::CallHome => msg("ux-action-call-home"),
         NodeOptionKind::Rest => effects_text(&[
@@ -534,14 +537,18 @@ fn option_preview(game: &Game, index: usize) -> UiText {
 /// Base rent is explicit: future seasonal multipliers can change the amount paid.
 pub(crate) fn housing_details(game: &Game) -> UiText {
     let interval = game.data.config.rent_interval.max(1);
-    msg("ux-housing-details")
+    let home = msg("ux-housing-details")
         .arg(
             "housing",
             content("housing", &game.housing().id, "name", &game.housing().name),
         )
         .arg("rent", game.student.rent)
         .arg("interval", interval)
-        .arg("rounds", interval - game.round % interval)
+        .arg("rounds", interval - game.round % interval);
+    if game.student.debt == 0 {
+        return home;
+    }
+    text_list([home, msg("ux-debt-details").arg("debt", game.student.debt)])
 }
 fn option_details(game: &Game, index: usize) -> UiText {
     use ht_core::game::NodeOptionKind;

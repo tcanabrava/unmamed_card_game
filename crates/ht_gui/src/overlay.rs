@@ -1,4 +1,4 @@
-//! The panel over the map: the card draft.
+//! The panel over the map: the card draft and the stores.
 
 use crate::prelude::*;
 
@@ -8,10 +8,13 @@ pub(crate) fn overlay(
     state: &UiState,
     size: Vec2,
     selection: usize,
+    counter: usize,
 ) {
     let g = &state.game;
     if let Phase::Draft { choices } = &g.phase {
         crate::reward::show(root, fonts, state, size, choices, selection);
+    } else {
+        crate::store_view::show(root, fonts, state, size, counter);
     }
 }
 
@@ -22,6 +25,7 @@ pub(crate) fn rebuild_encounter_overlay(
     mut commands: Commands,
     state: Res<UiState>,
     selection: Res<crate::reward::Focus>,
+    counter: Res<crate::store_view::Focus>,
     motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
@@ -40,7 +44,8 @@ pub(crate) fn rebuild_encounter_overlay(
             state.game.round,
             &state.game.phase,
             &state.game.hand,
-            selection.0,
+            (state.game.student.money, state.game.cards_removed),
+            (selection.0, counter.0),
             state.picked,
             &state.selected,
             motion.as_ref().is_some_and(|m| m.busy()),
@@ -58,7 +63,7 @@ pub(crate) fn rebuild_encounter_overlay(
     commands
         .spawn((
             EncounterOverlayRoot,
-            GlobalZIndex(if matches!(state.game.phase, Phase::Draft { .. }) { 550 } else { 9 }),
+            GlobalZIndex(if matches!(state.game.phase, Phase::Draft { .. } | Phase::Store) { 550 } else { 9 }),
             Node {
                 width: Val::Percent(100.),
                 height: Val::Percent(100.),
@@ -68,7 +73,7 @@ pub(crate) fn rebuild_encounter_overlay(
         ))
         .with_children(|root| {
             if !motion.as_ref().is_some_and(|m| m.busy()) {
-                overlay(root, &fonts, &state, size, selection.0);
+                overlay(root, &fonts, &state, size, selection.0, counter.0);
             }
         });
 }
