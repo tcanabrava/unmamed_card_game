@@ -82,6 +82,9 @@ pub(crate) fn describe_place(
         })
         .collect();
     offers.extend(crate::localization::hospital_text(g, id));
+    if !closed {
+        offers.extend(g.garments_at(id).into_iter().map(|(i, price)| g.garment_label(i, price)));
+    }
     // The stock is worth a detour, so a known store shows it from any distance.
     if !closed && let Some(store) = crate::localization::store_text(g, id) {
         offers.push(store);

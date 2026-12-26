@@ -255,3 +255,35 @@ picks the best target for every card:
 | Easy | 49.9% | 49.9% | 32.0 |
 | Normal | 27.9% | 28.1% | 31.3 |
 | Hard | 12.0% | 11.9% | 34.4 |
+
+## Clothes
+
+Some people judge the student by their clothes (`garments.json`; delete it and nobody
+cares). Whoever is impressed gives the student 5 shield at the start of the fight (3 on
+hard); whoever is put off starts with 5 shield themselves. Skin and hair never matter.
+
+| Garment | Price | Helps against | Hurts against |
+| --- | ---: | --- | --- |
+| Hoodie | €20 | | |
+| Suit | €60 | Landlord, Housing Office, Councillor, Thesis Supervisor | Drunk, Shift Manager, Colleague |
+| Coat | €50 | Drunk, Police, Shift Manager, Christmas Vendor | Prof. Schmit, Waiter |
+| Sweater | €50 | Prof. Schmit, Colleague | Landlord, Waiter, Police |
+
+The first set is free. Another one is sold at `grand_rue`, `cloche_mall` and `kirchberg`, at
+that place's price level (a €60 suit is €90 on Grand Rue), and
+replaces the old one. Seeds 0–699, Smart bot, by the clothes it started in (one point is
+within the noise, about 2 points on normal):
+
+| Difficulty | No rules | Hoodie | Suit | Coat | Sweater |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Easy | 51.6% | 54.7% | 51.1% | 51.6% | 55.1% |
+| Normal | 28.7% | 29.9% | 28.7% | 30.9% | 33.0% |
+| Hard | 10.7% | 10.9% | 15.0% | 12.4% | 14.9% |
+
+Nobody dresses for the Exam Proctor: when the sweater helped there, too, it graduated 52%
+of the games on normal. The bot buys only where it already is, because a detour costs a
+round and that is worth more than the shield. `--no-clothes` and `--wear=ID` repeat this:
+
+```sh
+cargo run --release -p ht_core --example sim -- 700 smart normal --wear=suit
+```

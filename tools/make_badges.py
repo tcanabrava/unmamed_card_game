@@ -240,6 +240,16 @@ TAGS = {
 .WWWWWWW.
 .WWWWWWW.
 .WWWWWWW."""),
+    "clothes": ((150, 60, 140), """
+.........
+.WW...WW.
+WWWW.WWWW
+WWWWWWWWW
+W.WWWWW.W
+..WWWWW..
+..WWWWW..
+..WWWWW..
+..WWWWW.."""),
     "hospital": ((36, 92, 176), """
 .........
 .WW...WW.

@@ -1,6 +1,6 @@
 //! When the smart bot trades cards, and which.
 
-use crate::data::{Card, StoreKind};
+use crate::data::{Card, Garment, Impression, StoreKind};
 use crate::game::{ActionResult, Game, Phase};
 
 /// How much a card helps in fights: roughly the percentage won with three more
@@ -67,7 +67,42 @@ pub(super) fn deal(game: &Game, node: &str) -> Option<Deal> {
     }
 }
 
-/// The nearest store with a deal, if the detour is short.
+/// How well a garment suits the people of this chapter; the boss counts most.
+fn fit(game: &Game, garment: &Garment) -> i32 {
+    let worth = |enemy: &str| match garment.impression(enemy) {
+        Impression::Good => 1,
+        Impression::None => 0,
+        Impression::Bad => -1,
+    };
+    let chapter = &game.data.maps[game.map_index].id;
+    let street = game.data.street.as_ref().map_or(0, |s| {
+        let seasonal = s.seasonal.get(chapter).into_iter().flatten();
+        s.places.values().flatten().chain(&s.anywhere).chain(seasonal).map(|e| worth(e)).sum()
+    });
+    let boss = game.data.boss(game.map_index).map_or(0, |b| 4 * worth(&b.enemy));
+    // Classes and exams, where most credits come from.
+    let class: i32 = game.data.node_types.get("university").map_or(0, |kind| {
+        kind.actions.iter().filter_map(|a| a.encounter.as_deref()).map(worth).sum()
+    });
+    street + boss + class
+}
+
+/// The garment worth buying at `node` now, with the next rent put aside.
+pub(super) fn outfit(game: &Game, node: &str) -> Option<usize> {
+    let garments = &game.data.garments.as_ref()?.garments;
+    let (rent, debt) = game.rent_day(game.season(), game.student.money);
+    let now = game.garment().map_or(0, |g| fit(game, g));
+    game.garments_at(node)
+        .into_iter()
+        .filter(|(_, price)| game.student.money - price >= rent + debt + 60)
+        .map(|(i, _)| (fit(game, &garments[i]), i))
+        .max()
+        .filter(|(best, _)| *best >= now + 4)
+        .map(|(_, i)| i)
+}
+
+/// The nearest store with a deal, if the detour is short. Clothes are
+/// bought in passing: going there costs a round, more than they are worth.
 pub(super) fn errand(game: &Game) -> Option<String> {
     let dist = game.map().distances(&game.position);
     game.map()

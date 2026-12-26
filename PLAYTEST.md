@@ -92,3 +92,9 @@ cp target/playtests/fixtures/13-chapter-reward-law.json target/playtests/reward-
 place first: the tooltip lists what is on sale. Open the store, browse with
 the arrow keys, confirm with Enter and leave with Escape. The round's action
 must still be available afterwards, and a third deal in one round is refused.
+
+`16-clothes-normal` starts at a clothes shop: hover the place, open its menu and
+compare the outfits. Buying one changes the student at once and must not end
+the round. `17-impression-good-normal` and `18-impression-bad-normal` open a
+fight with the Landlord, who likes the suit and not the sweater: ask why
+somebody already has 5 shield.

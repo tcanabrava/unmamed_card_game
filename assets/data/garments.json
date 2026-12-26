@@ -1,0 +1,22 @@
+{
+  "difficulties": {
+    "easy": { "good": 5, "bad": 5 },
+    "normal": { "good": 5, "bad": 5 },
+    "hard": { "good": 3, "bad": 5 }
+  },
+  "shops": ["grand_rue", "cloche_mall", "kirchberg"],
+  "garments": [
+    { "id": "hoodie", "name": "Hoodie", "price": 20,
+      "helps": [],
+      "hurts": [] },
+    { "id": "suit", "name": "Second-hand suit", "price": 60,
+      "helps": ["landlord", "housing_office", "politician", "thesis_supervisor"],
+      "hurts": ["aggressive_drunk", "shift_manager", "sabotaging_colleague"] },
+    { "id": "coat", "name": "Winter coat", "price": 50,
+      "helps": ["aggressive_drunk", "police", "shift_manager", "christmas_vendor"],
+      "hurts": ["bad_professor", "expensive_waiter"] },
+    { "id": "sweater", "name": "University sweater", "price": 50,
+      "helps": ["bad_professor", "sabotaging_colleague"],
+      "hurts": ["landlord", "expensive_waiter", "police"] }
+  ]
+}

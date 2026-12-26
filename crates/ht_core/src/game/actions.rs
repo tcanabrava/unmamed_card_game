@@ -194,6 +194,7 @@ impl Game {
                 // Sleeping it off takes the turn. A doctor takes the money.
                 self.heal(self.student.injury);
             }
+            NodeOptionKind::Garment(index) => self.change_clothes(index),
             NodeOptionKind::CallHome => {
                 self.student.called_home = true;
                 self.say(message("core-actions-call-home"));

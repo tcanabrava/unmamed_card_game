@@ -134,6 +134,8 @@ pub enum NodeOptionKind {
     Store,
     /// Treats every injury.
     Hospital,
+    /// Buys and puts on this garment.
+    Garment(usize),
     Rest,
     CallHome,
     Exit,

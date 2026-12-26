@@ -519,6 +519,14 @@ fn option_preview(game: &Game, index: usize) -> UiText {
         }
         NodeOptionKind::Leave => msg("ux-action-end-turn"),
         NodeOptionKind::CallHome => msg("ux-action-call-home"),
+        NodeOptionKind::Garment(index) => {
+            let garment = &game.data.garments.as_ref().expect("offered").garments[index];
+            let mut parts = vec![game.garment_effect(garment), msg("ux-action-garment")];
+            if !option.available {
+                parts.push(msg("ux-action-unaffordable"));
+            }
+            ht_core::message::sentences(parts)
+        }
         NodeOptionKind::Hospital => {
             if game.student.injury == 0 {
                 msg("ux-action-hospital-fine")

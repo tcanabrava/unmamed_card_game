@@ -4,7 +4,8 @@
 //!     cargo run --release -p ht_core --example sim -- --courses [GAMES] [easy|normal|hard]
 //!
 //! Anywhere on the line: `--no-stores` plays without stores and debt, for
-//! comparison; `--data=DIR` tries other rules.
+//! comparison; `--no-clothes` does the same for clothes; `--wear=suit` starts in
+//! other clothes; `--data=DIR` tries other rules.
 
 use ht_core::bot::{Bot, play_out};
 use ht_core::data::EndingCause;
@@ -15,7 +16,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn main() {
-    let mut args = std::env::args().skip(1).filter(|arg| arg != "--no-stores" && !arg.starts_with("--data="));
+    let mut args = std::env::args().skip(1).filter(|arg| arg != "--no-stores" && arg != "--no-clothes" && !arg.starts_with("--data=") && !arg.starts_with("--wear="));
     let first = args.next();
     if first.as_deref() == Some("--courses") {
         let count = args.next().unwrap_or_else(|| "100".into());
@@ -42,6 +43,8 @@ fn main() {
         .unwrap_or("normal");
     let trace = option.as_deref() == Some("trace") || args.next().as_deref() == Some("trace");
     let data = load(difficulty).expect("data loads");
+    let wear = std::env::args().find_map(|arg| arg.strip_prefix("--wear=").map(str::to_owned));
+    let mut bought = 0usize;
     let mut endings: BTreeMap<String, u64> = BTreeMap::new();
     let mut chapters = vec![0u64; data.maps.len() + 1];
     let (mut rounds, mut ects) = (0u64, 0i64);
@@ -58,6 +61,9 @@ fn main() {
     let mut pairs = (0usize, 0usize);
     for seed in 0..games {
         let mut game = Game::new(data.clone(), seed);
+        if let Some(garment) = &wear {
+            game.look.garment = garment.clone();
+        }
         let mut rng = Rng::new(seed ^ 0x51u64);
         let end = play_out(&mut game, &mut rng, bot, 50_000);
         *endings
@@ -87,6 +93,7 @@ fn main() {
         evicted += u64::from(times > 0);
         gained += count("New card:");
         removed += game.cards_removed;
+        bought += count("You change behind the rack");
         deck += game.owned_cards().len();
         in_debt += u64::from(game.student.debt > 0);
         let (mut chapter, mut boss) = (0usize, false);
@@ -194,6 +201,10 @@ fn main() {
         per(removed as usize)
     );
     println!(
+        "  clothes bought per game {:.2}",
+        per(bought)
+    );
+    println!(
         "  evictions per game {:.2}, evicted at least once {:.1}%, in debt at the end {:.1}%",
         per(evictions),
         evicted as f64 * 100.0 / games as f64,
@@ -207,6 +218,9 @@ fn load(difficulty: &str) -> Result<Arc<GameData>, String> {
         .unwrap_or_else(|| concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data").into());
     let mut data =
         GameData::load_difficulty(&dir, difficulty).map_err(|errors| errors.join("\n"))?;
+    if std::env::args().any(|arg| arg == "--no-clothes") {
+        data.garments = None;
+    }
     if std::env::args().any(|arg| arg == "--no-stores") {
         data.stores = None;
     }

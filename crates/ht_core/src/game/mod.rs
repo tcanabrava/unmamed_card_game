@@ -14,6 +14,7 @@ pub use deck_style::DeckStyle;
 mod effects;
 mod encounter;
 mod exam;
+mod garment;
 mod look;
 pub use look::Look;
 mod pair;
@@ -46,7 +47,7 @@ pub struct Game {
     battle_feedback: Vec<BattleExchange>,
     pub deck_style: DeckStyle,
     pub nationality: Option<Nationality>,
-    /// Only for show; see [`Look`].
+    /// The rules read only the garment; see [`Look`].
     pub look: Look,
     /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
     pub story_page: u8,

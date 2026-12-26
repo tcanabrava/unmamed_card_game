@@ -99,6 +99,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `boss.rs` | `Bosses`, `Boss`, `SecondPhase` (`bosses.json`): who guards each exit, and what each difficulty changes. |
 | `injury.rs` | `Injuries`, `Wounds` (`injuries.json`): what a defeat costs in health, and where it is treated. |
 | `pair.rs` | `Pairs`, `Pair`, `PairLevel` (`pairs.json`): who works together, the helper's trick, their health and how often they meet the student. |
+| `garment.rs` | `Garments`, `Garment`, `Impression` (`garments.json`): who is impressed by which clothes, prices and shops. |
 | `street.rs` | `Street` (`street.json`): who gets in the way on arrival, how often, and what beating them brings. |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
@@ -118,7 +119,8 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
 | `store.rs` | Stores: deterministic stock, `store_buy`, `store_remove`, `store_leave`, prices and refusals. |
 | `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
-| `look.rs` | `Look`: skin, hair and clothes by id. Saved with the run, never read by the rules. |
+| `look.rs` | `Look`: skin, hair and clothes by id, saved with the run. Only the garment has rules. |
+| `garment.rs` | `first_impression` (shield at the start of a fight), `garments_at` (what a shop sells), changing clothes. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
 | `pair.rs` | Two enemies at once: `Table` (the second one's cards), `encounter_aim`, `street_pair`, and what happens when one of them falls. |
 | `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
@@ -134,7 +136,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/shop.rs` | When the smart bot trades cards, and `strength`: what a card is worth (from `battle_balance --cards`), also used for drafts. |
 | `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
 | `bot/fight.rs` | Discourse card choice: attack, useful defense, growth and temporary boosts under the action budget. |
-| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, battles per chapter in full runs, boss fights won per chapter, `trace` prints a full log. `--no-stores` and `--data=DIR` compare rules. |
+| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, battles per chapter in full runs, boss fights won per chapter, `trace` prints a full log. `--no-stores`, `--no-clothes`, `--wear=ID` (start in those clothes) and `--data=DIR` compare rules. |
 | `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
@@ -297,6 +299,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `bosses.json` | Optional: the boss of each chapter, its second phase and prize, and health per difficulty. |
 | `injuries.json` | Optional: health lost per defeat and difficulty, healing at home, hospitals and their price. |
 | `pairs.json` | Optional: enemies who fight together, the helper's trick, health in percent and chance per chapter and difficulty. |
+| `garments.json` | Optional: clothes, their price and shops, who is impressed or put off, and how much shield that is worth per difficulty. |
 | `street.json` | Optional: chance of a fight on arrival per chapter, and who picks it at each kind of place. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |

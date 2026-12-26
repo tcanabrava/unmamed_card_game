@@ -31,7 +31,8 @@ The loader checks the difficulty, data signature, embedded map availability, sta
 references/indices, view values, fog dimensions and map keys before replacing any
 active state. Changed rules, maps or data presets require a new run (or the matching
 older data/build). Save format/rules changes must receive an appropriate version
-change; compatibility is deliberately conservative. Version 11 added the
+change; compatibility is deliberately conservative. Version 12 added what
+people think of clothes; version 11 saves still load. Version 11 added the
 student's look; version 10 saves still load, as the first student. Version 10 added
 pairs; version 9 saves still load. Version 9 added injuries; version 8 saves still load, unhurt. Version 8 added bosses; version 7 saves still load. Version 7 added street fights; version 6 saves still load. Version 6 added card rarity; version 5
 saves still load. Version 5 added stores and

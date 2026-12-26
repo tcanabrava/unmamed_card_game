@@ -116,6 +116,25 @@
       "removal_and_rising_price_clear": null,
       "turn_still_available_after_removing": null,
       "notes": ""
+    },
+    {
+      "scenario": "16-clothes-normal",
+      "performed": false,
+      "effect_of_each_outfit_clear": null,
+      "turn_still_available_after_buying": null,
+      "notes": ""
+    },
+    {
+      "scenario": "17-impression-good-normal",
+      "performed": false,
+      "reason_for_shield_understood": null,
+      "notes": ""
+    },
+    {
+      "scenario": "18-impression-bad-normal",
+      "performed": false,
+      "reason_for_shield_understood": null,
+      "notes": ""
     }
   ],
   "bugs": [],

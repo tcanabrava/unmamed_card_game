@@ -11,6 +11,7 @@ pub(crate) fn student_choices(
     assets: Option<&AssetServer>,
     wardrobe: &Wardrobe,
     look: &Look,
+    effect: Option<UiText>,
 ) {
     panel.spawn(bold(fonts, msg("look-title"), 28., INK));
     panel
@@ -21,7 +22,21 @@ pub(crate) fn student_choices(
             ..default()
         })
         .with_children(|page| {
-            mirror(page, assets);
+            page.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: px(12.),
+                width: px(280.),
+                ..default()
+            })
+            .with_children(|side| {
+                mirror(side, assets);
+                // The only choice here that people will hold against you. It
+                // has its own space, so no button moves when it changes.
+                if let Some(effect) = effect.filter(|_| wardrobe.garments().len() > 1) {
+                    side.spawn(Node { height: px(106.), ..default() })
+                        .with_child(text(fonts, effect, 13., PENCIL));
+                }
+            });
             page.spawn(Node {
                 flex_direction: FlexDirection::Column,
                 row_gap: px(16.),

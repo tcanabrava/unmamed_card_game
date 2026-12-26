@@ -189,3 +189,7 @@ deck-caffeine-name = Computer Science
 deck-caffeine-hint = Espresso boosts both hits of a Double. Recover clears the debt.
 deck-union-name = Social Work
 deck-union-hint = Recruit up to 2 classmates. Each adds 1 to Rally and 1 shield per round.
+
+core-garment-bought = You change behind the rack and leave your old clothes in the box. New: { $name }.
+core-impression-good = { $enemy } looks at your { $name } and takes you seriously. { $shield } shield for you.
+core-impression-bad = { $enemy } looks at your { $name } and stops listening. { $shield } shield for them.

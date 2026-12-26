@@ -54,6 +54,9 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("13-chapter-reward-law", "normal", "reward"),
         ("14-bookshop-normal", "normal", "bookshop"),
         ("15-recycling-normal", "normal", "recycling"),
+        ("16-clothes-normal", "normal", "clothes"),
+        ("17-impression-good-normal", "normal", "impression-good"),
+        ("18-impression-bad-normal", "normal", "impression-bad"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -148,6 +151,29 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             let places = if kind == "bookshop" { &stores.bookshops } else { &stores.recycling };
             game.position = places.first().ok_or("No such store")?.clone();
             game.phase = Phase::Node;
+        } else if kind == "clothes" {
+            let rules = data.garments.as_ref().ok_or("Missing garments.json")?;
+            game.position = rules.shops.first().ok_or("No clothes shop")?.clone();
+            game.phase = Phase::Node;
+        } else if let Some(wanted) = match kind {
+            "impression-good" => Some(ht_core::data::Impression::Good),
+            "impression-bad" => Some(ht_core::data::Impression::Bad),
+            _ => None,
+        } {
+            // The first garment the landlord has this opinion of.
+            let rules = data.garments.as_ref().ok_or("Missing garments.json")?;
+            game.look.garment = rules
+                .garments
+                .iter()
+                .find(|garment| garment.impression("landlord") == wanted)
+                .ok_or("The landlord has no such opinion")?
+                .id
+                .clone();
+            game.start_encounter(
+                "landlord",
+                ht_core::game::Context::Arrival,
+                ht_core::game::Source::Street,
+            );
         } else if kind == "transit" {
             // Use an actual high roll, rather than silently changing the movement rules.
             for seed in 1867..1967 {

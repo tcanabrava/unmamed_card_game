@@ -252,7 +252,8 @@ impl Game {
         self.settle();
         Ok(())
     }
-    pub(crate) fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
+    /// Puts this enemy in front of the student, whatever they were doing.
+    pub fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
         self.start_battle(enemy_id, None, context, source);
     }
     pub(crate) fn start_pair(&mut self, pair: &Pair, context: Context, source: Source) {
@@ -314,6 +315,7 @@ impl Game {
             };
             self.say(message(key).arg("v0", content("enemy", &enemy.id, "name", &enemy.name)));
         }
+        self.first_impression(&mut fight);
         if let Some(pair) = pair {
             let name = |id: &String| content("enemy", id, "name", &data.enemies[id].name);
             self.say(

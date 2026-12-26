@@ -141,11 +141,21 @@ pub(crate) fn node_option_text(game: &Game, option: &ht_core::game::NodeOption) 
         NodeOptionKind::Store => store_text(game, &game.position).unwrap_or_default(),
         NodeOptionKind::Rest => msg("action-rest"),
         NodeOptionKind::Hospital => hospital_text(game, &game.position).unwrap_or_default(),
+        NodeOptionKind::Garment(index) => garment_text(game, index),
         NodeOptionKind::CallHome => game.call_home_label(),
         NodeOptionKind::Leave => msg("ui-end-turn"),
         NodeOptionKind::Exit if game.objective_met() => game.exit_label(),
         NodeOptionKind::Exit => msg("action-exit-locked").arg("objective", objective_text(game)),
     }
+}
+
+/// A garment on sale where the student stands, with today's price.
+fn garment_text(game: &Game, index: usize) -> UiText {
+    game.garments_at(&game.position)
+        .into_iter()
+        .find(|(i, _)| *i == index)
+        .map(|(i, price)| game.garment_label(i, price))
+        .unwrap_or_default()
 }
 
 /// The store at a place, with today's price.

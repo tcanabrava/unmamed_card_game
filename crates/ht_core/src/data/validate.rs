@@ -12,6 +12,9 @@ impl GameData {
         if let Some(rarities) = &self.rarities {
             rarities.validate(self, errs);
         }
+        if let Some(garments) = &self.garments {
+            garments.validate(self, errs);
+        }
         if let Some(pairs) = &self.pairs {
             pairs.validate(self, errs);
         }

@@ -60,6 +60,9 @@ pub(crate) fn markers(game: &Game, node: &str) -> String {
     if game.hospital_price(node).is_some() {
         m.push("hospital".into());
     }
+    if !game.garments_at(node).is_empty() {
+        m.push("clothes".into());
+    }
     match game.store_at(node) {
         Some(StoreKind::Bookshop) => m.push("buy cards".into()),
         Some(StoreKind::Recycling) => m.push("remove cards".into()),

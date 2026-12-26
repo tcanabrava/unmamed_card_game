@@ -531,7 +531,42 @@ fn describe_dialog(
             bold: false,
         });
     }
+    if let Some(line) = clothes_line(game, enc, enc.round) {
+        let (text, color, good) = line;
+        let line = DialogText {
+            text: translate(text),
+            size: 13. * (window.width() / 1280.).clamp(0.78, 1.08),
+            color,
+            bold: true,
+        };
+        if good {
+            dialog.details.push(line);
+        } else {
+            dialog.heading.push(line);
+        }
+    }
     view.0 = Some(dialog);
+}
+
+/// Why somebody starts behind a shield, while it can still matter: the text,
+/// its colour, and whether it belongs to the student.
+fn clothes_line(
+    game: &Game,
+    enc: &ht_core::game::Encounter,
+    round: u32,
+) -> Option<(UiText, Color, bool)> {
+    use ht_core::data::Impression;
+    if round != 1 || enc.context == ht_core::game::Context::Practice {
+        return None;
+    }
+    let garment = game.garment()?;
+    let (key, color, good) = match garment.impression(&enc.enemy) {
+        Impression::Good => ("battle-impression-good", GOOD, true),
+        Impression::Bad => ("battle-impression-bad", BAD, false),
+        Impression::None => return None,
+    };
+    let name = content("garment", &garment.id, "name", &garment.name);
+    Some((msg(key).arg("name", name), color, good))
 }
 
 fn partner_name(

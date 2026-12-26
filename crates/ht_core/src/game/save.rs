@@ -76,7 +76,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 11,
+            version: 12,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -125,14 +125,17 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=11) {
+        if !matches!(self.version, 2..=12) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 10 {
+        let signature = if self.version < 12 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.pairs = None;
+            legacy.garments = None;
+            if self.version < 10 {
+                legacy.pairs = None;
+            }
             if self.version < 9 {
                 legacy.injuries = None;
             }
@@ -751,6 +754,7 @@ mod tests {
     /// The content of version 5 and earlier.
     fn before_rarity(data: &mut GameData) {
         data.pairs = None;
+        data.garments = None;
         data.injuries = None;
         data.bosses = None;
         data.street = None;
@@ -765,6 +769,7 @@ mod tests {
         let data = data();
         let mut old = (*data).clone();
         old.pairs = None;
+        old.garments = None;
         let mut game = Game::new(data.clone(), 1867);
         // Even in the middle of a fight against one.
         game.start_encounter("landlord", Context::Arrival, Source::Street);
@@ -785,11 +790,33 @@ mod tests {
         let save = game.snapshot().unwrap();
         assert_eq!(save.clone().restore(data.clone()).unwrap().look, game.look);
         // Exactly what a version 10 file holds.
+        let mut before = (*data).clone();
+        before.garments = None;
+        let save = game.snapshot_with_signature(&data_signature(&before).unwrap());
         let mut old = serde_json::to_value(save).unwrap();
         old["version"] = 10.into();
         old["state"].as_object_mut().unwrap().remove("look");
         let old: GameSave = serde_json::from_value(old).unwrap();
         assert_eq!(old.restore(data).unwrap().look, Look::default());
+    }
+
+    #[test]
+    fn version_eleven_gains_the_rules_for_clothes() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.garments = None;
+        let mut game = Game::new(Arc::new(old.clone()), 1867);
+        game.look.garment = "suit".into();
+        // A fight that started before anybody minded.
+        game.start_encounter("landlord", Context::Arrival, Source::Street);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 11;
+        let mut loaded = save.clone().restore(data.clone()).unwrap();
+        assert!(matches!(&loaded.phase, Phase::Encounter(e) if e.player_state.shield == 0));
+        loaded.start_encounter("landlord", Context::Arrival, Source::Street);
+        assert!(matches!(&loaded.phase, Phase::Encounter(e) if e.player_state.shield == 5));
+        save.version = 12;
+        assert!(save.restore(data).is_err());
     }
 
     #[test]
@@ -820,6 +847,7 @@ mod tests {
         let data = data();
         let mut old = (*data).clone();
         old.pairs = None;
+        old.garments = None;
         old.injuries = None;
         let game = Game::new(data.clone(), 1867);
         let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
@@ -839,6 +867,7 @@ mod tests {
         let data = data();
         let mut old = (*data).clone();
         old.pairs = None;
+        old.garments = None;
         old.injuries = None;
         old.bosses = None;
         let game = Game::new(data.clone(), 1867);
@@ -856,6 +885,7 @@ mod tests {
         let data = data();
         let mut old = (*data).clone();
         old.pairs = None;
+        old.garments = None;
         old.injuries = None;
         old.bosses = None;
         old.street = None;

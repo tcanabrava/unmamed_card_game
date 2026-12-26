@@ -180,6 +180,7 @@ objective-go = { $requirements }, then go to { $place }
 action-cost = { $action } (€{ $cost })
 action-rest = Rest at home
 action-hospital = Emergency room (€{ $cost })
+action-garment = { $name } (€{ $cost })
 action-bookshop = Buy cards (from €{ $cost })
 action-recycling = Remove a card (€{ $cost })
 action-call-home = Call home (+{ $amount } Social, once)
@@ -743,3 +744,12 @@ look-garment-sweater = University sweater
 look-garment-color = Clothes colour
 look-surprise = Surprise me
 look-next = Next
+
+# Clothes and the people who judge them
+garment-effect =
+    Good impression: { $helps }.
+    Bad impression: { $hurts }.
+garment-plain = Nobody cares either way.
+ux-action-garment = You wear one outfit at a time. Doesn’t end your turn.
+battle-impression-good = { $name }: they take you seriously
+battle-impression-bad = { $name }: they stopped listening

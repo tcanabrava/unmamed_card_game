@@ -199,6 +199,15 @@ impl Game {
                 available: true,
             });
         }
+        if !blocked {
+            for (i, price) in self.garments_at(&self.position) {
+                v.push(NodeOption {
+                    label: self.garment_label(i, price).english(),
+                    kind: NodeOptionKind::Garment(i),
+                    available: self.student.money > price,
+                });
+            }
+        }
         // Emergencies stay open whatever the law of the day says.
         if let Some(price) = self.hospital_price(&self.position) {
             v.push(NodeOption {
@@ -281,6 +290,13 @@ impl Game {
         let rules = self.data.injuries.as_ref()?;
         let here = rules.hospitals.iter().any(|id| id == node);
         here.then(|| self.scaled_cost(rules.price))
+    }
+
+    pub fn garment_label(&self, index: usize, price: i32) -> Message {
+        let garment = &self.data.garments.as_ref().expect("offered").garments[index];
+        message("action-garment")
+            .arg("name", content("garment", &garment.id, "name", &garment.name))
+            .arg("cost", price)
     }
 
     /// The boss waiting at the exit, once there is a reason to go there.

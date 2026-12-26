@@ -214,6 +214,7 @@ pub(crate) fn render_run_chooser(
     fonts: Option<Res<Fonts>>,
     assets: Option<Res<AssetServer>>,
     wardrobe: Option<Res<Wardrobe>>,
+    state: Option<Res<UiState>>,
     roots: Query<Entity, With<RunChooserRoot>>,
 ) {
     if !chooser.is_changed() && (!chooser.open || !roots.is_empty()) {
@@ -251,7 +252,11 @@ pub(crate) fn render_run_chooser(
                 }
                 MenuPage::Student => {
                     if let Some(wardrobe) = &wardrobe {
-                        student_choices(panel, &fonts, assets.as_deref(), wardrobe, &chooser.look);
+                        let effect = state.as_ref().and_then(|s| {
+                            let rules = s.data.garments.as_ref()?;
+                            Some(s.game.garment_effect(rules.get(&chooser.look.garment)?))
+                        });
+                        student_choices(panel, &fonts, assets.as_deref(), wardrobe, &chooser.look, effect);
                     }
                 }
                 MenuPage::NewGame => country_picker(panel,&fonts,&chooser),

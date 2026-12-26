@@ -175,7 +175,9 @@ instead of cyan. Do not resize, blur or compress the pictures (no JPEG).
 
 Add its id to `garments` or `hairs` in `assets/battle/looks/looks.json`, and
 its name to `assets/locales/en-US/ui.ftl` as `look-garment-<id>` or
-`look-hair-<id>`. Then draw it as above. The colours to choose from are in
+`look-hair-<id>`. Then draw it as above. A garment also needs an entry in
+`assets/data/garments.json`: its price, and who it helps or hurts against (both
+lists may be empty). Without one it cannot be bought and nobody notices it. The colours to choose from are in
 `looks.json`, too: a dark, a usual and a light shade each.
 
 `python3 tools/make_looks.py --original` makes the two reference pictures

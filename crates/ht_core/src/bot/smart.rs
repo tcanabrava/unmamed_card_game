@@ -160,6 +160,8 @@ fn node(game: &mut Game) -> ActionResult {
             NodeOptionKind::Store => -1.0,
             // It leaves the turn free, so go before anything else.
             NodeOptionKind::Hospital => 60.0,
+            NodeOptionKind::Garment(g) if shop::outfit(game, &game.position) == Some(g) => 55.0,
+            NodeOptionKind::Garment(_) => -1.0,
             NodeOptionKind::Rest => {
                 let sleep = data.injuries.as_ref().map_or(0, |i| i.sleep);
                 let healed = sleep.min(game.student.injury) as f32;
