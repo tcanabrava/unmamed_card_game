@@ -47,17 +47,24 @@ pub fn step(game: &mut Game, rng: &mut Rng) -> bool {
         }
         Phase::Store => {
             let node = game.position.clone();
-            if game.store_refusal().is_some() || rng.chance(30) {
+            if rng.chance(30) {
                 game.store_leave()
             } else if game.store_at(&node) == Some(StoreKind::Bookshop) {
                 let stock = game.store_stock(&node);
-                match stock.len() {
-                    0 => game.store_leave(),
-                    n => game.store_buy(rng.below(n)),
+                match rng.pick(&stock) {
+                    Some(id) if game.store_refusal(id).is_none() => {
+                        let i = stock.iter().position(|card| card == id).unwrap_or(0);
+                        game.store_buy(i)
+                    }
+                    _ => game.store_leave(),
                 }
             } else {
                 let id = rng.pick(&game.owned_cards()).expect("not empty").clone();
-                game.store_remove(&id)
+                if game.store_refusal(&id).is_some() {
+                    game.store_leave()
+                } else {
+                    game.store_remove(&id)
+                }
             }
         }
         Phase::Encounter(enc) => {

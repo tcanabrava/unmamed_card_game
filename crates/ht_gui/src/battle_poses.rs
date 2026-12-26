@@ -42,6 +42,7 @@ impl Plugin for ShowcasePlugin {
                 PostUpdate,
                 (
                     crate::battle_art::illustrate,
+                    crate::battle_art::certify,
                     crate::battle_combo::highlight,
                 )
                     .before(bevy::ui::UiSystems::Layout),

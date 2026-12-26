@@ -57,7 +57,10 @@ impl Game {
             .filter(|card| sellable(card))
             .map(|card| card.id.clone())
             .collect();
-        Rng::new(seed).shuffle(&mut pool);
+        let mut rng = Rng::new(seed);
+        rng.shuffle(&mut pool);
+        self.data
+            .deal_by_rarity(&mut rng, &mut pool, self.data.config.draft_choices);
         let mut stock = self.deck_style.draft(&self.data, pool);
         stock.retain(|card| {
             !self
@@ -81,12 +84,29 @@ impl Game {
         cards
     }
 
-    /// Price of the next deal in a store of this kind.
-    pub fn store_price(&self, kind: StoreKind) -> i32 {
+    /// What a store of this kind asks for this card.
+    pub fn store_price(&self, kind: StoreKind, card: &str) -> i32 {
         self.data.stores.as_ref().map_or(0, |s| match kind {
-            StoreKind::Bookshop => s.buy_price,
+            StoreKind::Bookshop => match (&self.data.rarities, self.data.cards.get(card)) {
+                (Some(rarities), Some(card)) => rarities.rule(card.rarity).price,
+                _ => s.buy_price,
+            },
             StoreKind::Recycling => s.remove_price + s.remove_step * self.cards_removed as i32,
         })
+    }
+
+    /// The lowest price at a place, for signs and menus.
+    pub fn store_price_from(&self, node: &str) -> i32 {
+        match self.store_at(node) {
+            Some(StoreKind::Recycling) => self.store_price(StoreKind::Recycling, ""),
+            Some(StoreKind::Bookshop) => self
+                .store_stock(node)
+                .iter()
+                .map(|card| self.store_price(StoreKind::Bookshop, card))
+                .min()
+                .unwrap_or(0),
+            None => 0,
+        }
     }
 
     pub fn deals_left(&self) -> u32 {
@@ -94,13 +114,13 @@ impl Game {
         most.saturating_sub(self.deals)
     }
 
-    /// Why no deal can be made in the store the student is in, if so.
-    pub fn store_refusal(&self) -> Option<Message> {
+    /// Why this card cannot be traded in the store the student is in, if so.
+    pub fn store_refusal(&self, card: &str) -> Option<Message> {
         let stores = self.data.stores.as_ref()?;
         let kind = self.store_at(&self.position)?;
         if self.deals_left() == 0 {
             Some(message("store-error-deals"))
-        } else if self.student.money <= self.store_price(kind) {
+        } else if self.student.money <= self.store_price(kind, card) {
             // Spending the last euro means losing the flat.
             Some(message("store-error-money"))
         } else if kind == StoreKind::Recycling && self.owned_cards().len() <= stores.min_deck {
@@ -110,11 +130,11 @@ impl Game {
         }
     }
 
-    fn deal(&mut self) -> Result<StoreKind, Message> {
+    fn deal(&mut self, card: &str) -> Result<StoreKind, Message> {
         if !matches!(self.phase, Phase::Store) {
             return Err(message("core-actions-error-you-can-t-do-that-right-now"));
         }
-        match self.store_refusal() {
+        match self.store_refusal(card) {
             Some(reason) => Err(reason),
             None => self
                 .store_at(&self.position)
@@ -122,22 +142,22 @@ impl Game {
         }
     }
 
-    fn pay(&mut self, kind: StoreKind) {
-        let price = self.store_price(kind);
+    fn pay(&mut self, kind: StoreKind, card: &str) {
+        let price = self.store_price(kind, card);
         self.apply_effects(&[Effect::Money { amount: -price }], None);
         self.deals += 1;
     }
 
     /// Buy a card from `store_stock`.
     pub fn store_buy(&mut self, index: usize) -> ActionResult {
-        let kind = self.deal()?;
         let node = self.position.clone();
         let card = self
             .store_stock(&node)
             .get(index)
             .cloned()
             .ok_or_else(|| message("core-actions-error-no-such-card"))?;
-        self.pay(kind);
+        let kind = self.deal(&card)?;
+        self.pay(kind, &card);
         let delivery = self.delivery();
         self.sold.retain(|s| s.delivery == delivery);
         self.sold.push(Sold {
@@ -152,11 +172,11 @@ impl Game {
 
     /// Give up one copy of a card from `owned_cards` for good.
     pub fn store_remove(&mut self, id: &str) -> ActionResult {
-        let kind = self.deal()?;
+        let kind = self.deal(id)?;
         if kind != StoreKind::Recycling || !self.owned_cards().iter().any(|card| card == id) {
             return Err(message("core-actions-error-no-such-card"));
         }
-        self.pay(kind);
+        self.pay(kind, id);
         self.cards_removed += 1;
         let place = |pile: &[String]| pile.iter().position(|card| card == id);
         if let Some(i) = place(&self.deck.discard) {
@@ -218,8 +238,9 @@ mod tests {
         let stock = game.store_stock(&node);
         let owned = game.owned_cards().len();
         assert_eq!(stock.len(), 3);
+        let price = game.store_price(StoreKind::Bookshop, &stock[1]);
         game.store_buy(1).unwrap();
-        assert_eq!(game.student.money, money - 90);
+        assert_eq!(game.student.money, money - price);
         assert_eq!(game.owned_cards().len(), owned + 1);
         assert!(!game.store_stock(&node).contains(&stock[1]));
         game.store_buy(0).unwrap();
@@ -246,6 +267,30 @@ mod tests {
         for card in game.store_stock(&node) {
             assert!(sellable(&game.data.cards[&card]));
         }
+    }
+
+    #[test]
+    fn rare_cards_are_seldom_offered_and_cost_more() {
+        use crate::data::Rarity;
+        let mut game = at(StoreKind::Bookshop);
+        let node = game.position.clone();
+        let mut seen = [0usize; 3];
+        for seed in 0..600 {
+            game.seed = seed;
+            for id in game.store_stock(&node) {
+                seen[game.data.cards[&id].rarity as usize] += 1;
+            }
+        }
+        let total: usize = seen.iter().sum();
+        let share = |rarity: Rarity| seen[rarity as usize] * 100 / total;
+        assert!((52..68).contains(&share(Rarity::Common)), "{seen:?}");
+        assert!((23..37).contains(&share(Rarity::Uncommon)), "{seen:?}");
+        assert!((6..15).contains(&share(Rarity::Rare)), "{seen:?}");
+        let price = |rarity| {
+            let card = game.data.cards.values().find(|c| c.rarity == rarity).unwrap();
+            game.store_price(StoreKind::Bookshop, &card.id)
+        };
+        assert_eq!(Rarity::ALL.map(price), [60, 100, 170]);
     }
 
     #[test]

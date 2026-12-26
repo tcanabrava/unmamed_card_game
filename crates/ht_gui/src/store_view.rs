@@ -68,7 +68,7 @@ pub(crate) fn input(
         Some(StoreAction::Inspect(index)) => focus.0 = index.min(last),
         Some(StoreAction::Deal) => {
             if let Some(card) = cards.get(focus.0)
-                && state.game.store_refusal().is_none()
+                && state.game.store_refusal(card).is_none()
             {
                 state.dispatch(match kind {
                     StoreKind::Bookshop => UiAction::StoreBuy(focus.0),
@@ -96,8 +96,9 @@ pub(crate) fn show(
     let Some((kind, cards)) = counter(game) else {
         return;
     };
-    let price = game.store_price(kind);
-    let refusal = game.store_refusal();
+    let focused = cards.get(selected.min(cards.len().saturating_sub(1)));
+    let price = focused.map_or(0, |card| game.store_price(kind, card));
+    let refusal = focused.and_then(|card| game.store_refusal(card));
     let (title, hint, deal) = match kind {
         StoreKind::Bookshop => ("store-bookshop", "store-bookshop-hint", "store-buy"),
         StoreKind::Recycling => ("store-recycling", "store-recycling-hint", "store-remove"),
@@ -133,7 +134,23 @@ pub(crate) fn show(
                     ));
                 },
                 StoreAction::Inspect,
-                |face, i| card_face(face, fonts, state, &cards[i]),
+                |face, i| {
+                    card_face(face, fonts, state, &cards[i]);
+                    if kind == StoreKind::Bookshop {
+                        let price = format!("€{}", game.store_price(kind, &cards[i]));
+                        face.spawn((
+                            Node {
+                                width: percent(100.),
+                                justify_content: JustifyContent::Center,
+                                flex_shrink: 0.,
+                                padding: UiRect::vertical(px(4.)),
+                                ..default()
+                            },
+                            BackgroundColor(INK),
+                        ))
+                        .with_child(bold(fonts, price, 16., CARD_FACE));
+                    }
+                },
                 |buttons| {
                     let open = refusal.is_none() && !cards.is_empty();
                     let label = match &refusal {
@@ -172,6 +189,7 @@ mod tests {
         game.phase = Phase::Store;
         let stock = game.store_stock(&game.position);
         let (money, owned) = (game.student.money, game.owned_cards().len());
+        let price = game.store_price(StoreKind::Bookshop, &stock[2]);
         let state = crate::playtest::state_for(game);
         let mut app = App::new();
         app.insert_resource(RunChooser::new(&state, dir))
@@ -194,7 +212,7 @@ mod tests {
         assert_eq!(app.world().resource::<UiState>().game.student.money, money);
         press(&mut app, KeyCode::Enter);
         let game = &app.world().resource::<UiState>().game;
-        assert_eq!(game.student.money, money - 90);
+        assert_eq!(game.student.money, money - price);
         assert_eq!(game.owned_cards().len(), owned + 1);
         assert!(game.owned_cards().contains(&stock[2]));
         press(&mut app, KeyCode::ArrowLeft);

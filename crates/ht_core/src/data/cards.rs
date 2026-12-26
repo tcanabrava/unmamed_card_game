@@ -1,7 +1,7 @@
 //! World utility and combat definitions. `battle` is the symmetric four-kind
 //! discourse rule; legacy kind/outcomes describe utility outside combat.
 
-use super::Effect;
+use super::{Effect, Rarity};
 use super::{Memory, Outcome};
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +30,8 @@ pub struct Card {
     pub kind: CardKind,
     pub name: String,
     pub text: String,
+    #[serde(default, skip_serializing_if = "Rarity::is_common")]
+    pub rarity: Rarity,
     #[serde(default)]
     pub battle: ht_battle::Card,
     #[serde(default)]

@@ -72,7 +72,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 5,
+            version: 6,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -119,14 +119,20 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=5) {
+        if !matches!(self.version, 2..=6) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 5 {
+        let signature = if self.version < 6 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.stores = None;
+            legacy.rarities = None;
+            for card in legacy.cards.values_mut() {
+                card.rarity = Rarity::Common;
+            }
+            if self.version < 5 {
+                legacy.stores = None;
+            }
             if self.version < 4 {
                 for node in legacy.node_types.values_mut() {
                     node.actions.retain(|action| action.rotates_with.is_none());
@@ -617,6 +623,7 @@ mod tests {
     fn version_two_keeps_an_in_progress_deal_until_the_next_encounter() {
         let data = data();
         let mut old = (*data).clone();
+        before_rarity(&mut old);
         old.stores = None;
         old.battle_seasons.clear();
         old.node_types
@@ -647,6 +654,7 @@ mod tests {
     fn version_three_keeps_the_day_and_original_cards_when_the_timetable_arrives() {
         let data = data();
         let mut old = (*data).clone();
+        before_rarity(&mut old);
         old.stores = None;
         old.node_types
             .get_mut("university")
@@ -675,10 +683,38 @@ mod tests {
         assert!(save.restore(data).is_err());
     }
 
+    /// The content of version 5 and earlier.
+    fn before_rarity(data: &mut GameData) {
+        data.rarities = None;
+        for card in data.cards.values_mut() {
+            card.rarity = Rarity::Common;
+        }
+    }
+
+    #[test]
+    fn version_five_keeps_its_deals_when_cards_gain_a_rarity() {
+        let data = data();
+        let mut old = (*data).clone();
+        before_rarity(&mut old);
+        let mut game = Game::new(data.clone(), 1867);
+        game.position = data.stores.as_ref().unwrap().bookshops[0].clone();
+        game.phase = Phase::Store;
+        game.store_buy(0).unwrap();
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 5;
+        let loaded = save.clone().restore(data.clone()).unwrap();
+        assert_eq!(loaded.owned_cards(), game.owned_cards());
+        assert_eq!(loaded.deals_left(), 1);
+        old.stores.as_mut().unwrap().remove_price += 1;
+        save.signature = data_signature(&old).unwrap();
+        assert!(save.restore(data).is_err());
+    }
+
     #[test]
     fn version_four_gains_the_stores_and_keeps_everything_else() {
         let data = data();
         let mut old = (*data).clone();
+        before_rarity(&mut old);
         old.stores = None;
         let mut game = Game::new(data.clone(), 1867);
         game.position = data.stores.as_ref().unwrap().bookshops[0].clone();

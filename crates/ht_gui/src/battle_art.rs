@@ -2,6 +2,7 @@
 use bevy::prelude::*;
 use ht_battle::CardKind;
 use ht_battle_view::ReducedMotion;
+use ht_core::data::Rarity;
 
 const SHEETS: [&str; 5] = ["starter", "campus", "housing", "office", "survival"];
 
@@ -111,6 +112,29 @@ impl Illustration {
 }
 #[derive(Component)]
 pub(crate) struct Primed;
+
+/// The fiscal stamp or notary's seal on a card (see `tools/make_rarity.py`).
+#[derive(Component)]
+pub(crate) struct Official(&'static str);
+impl Official {
+    /// Its picture and that picture's height for a width of 1.
+    pub fn new(rarity: Rarity) -> Option<(Self, f32)> {
+        match rarity {
+            Rarity::Common => None,
+            Rarity::Uncommon => Some((Self("uncommon"), 25. / 21.)),
+            Rarity::Rare => Some((Self("rare"), 31. / 21.)),
+        }
+    }
+}
+
+pub(crate) fn certify(
+    server: Res<AssetServer>,
+    mut marks: Query<(&Official, &mut ImageNode), Added<Official>>,
+) {
+    for (mark, mut image) in &mut marks {
+        image.image = server.load(format!("ui/rarity/{}.png", mark.0));
+    }
+}
 
 /// The atlas is shared across the hand, outgoing cards and Routes.
 pub(crate) fn illustrate(

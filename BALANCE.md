@@ -83,8 +83,8 @@ cargo run --release -p ht_core --example sim -- --courses 500 normal
 ## Stores and debt
 
 Rules and prices are in `assets/data/stores.json` (delete the file and there are
-no stores and no debt). Bookshops sell three cards for €90 each and restock every
-three rounds. Recycling points remove a card for good: €70, then €30 more each
+no stores and no debt). Bookshops sell three cards, priced by rarity, and restock
+every three rounds. Recycling points remove a card for good: €70, then €30 more each
 time, never below 10 cards. Two deals a round; trading leaves the turn's action
 free. Bills nobody could pay used to vanish. They are now debt, collected in
 instalments of up to €100 on rent days, still on top of the eviction. The
@@ -121,3 +121,20 @@ starting deck. That deck wins 74.1%. Only 7 of the 72 cards improve it: the
 strong Guards (power 3–4) and one Expose with Recruit. Web-search cards are the
 worst (30–50%). So most cards gained during a run make the deck weaker, which is
 what the recycling points are for.
+
+### Rarity
+
+Weak cards are part of the game: they make strong ones worth finding and give the
+recycling points something to do. `rarities.json` sets how often a slot in a
+chapter reward or a bookshop holds each kind, and its price. Cards that fight
+alike must share a rarity. No card changed its power.
+
+| Rarity | Cards | Slot odds | Price |
+| --- | ---: | ---: | ---: |
+| Photocopy (common) | 38 | 60% | €60 |
+| Stamped (uncommon) | 24 | 30% | €100 |
+| Notarised (rare) | 10 | 10% | €170 |
+
+The "Stores and debt" table above was measured before this, with every card at
+€90. With rarity (seeds 0–1999, Smart bot, stores / no stores), the graduation
+rates are 55.0% / 50.5% on easy, 31.7% / 25.8% on normal and 27.0% / 24.5% on hard.

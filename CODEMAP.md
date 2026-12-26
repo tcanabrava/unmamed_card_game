@@ -77,6 +77,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
 | `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
+| `tools/make_rarity.py` | Draws the fiscal stamp and the notary's seal (`assets/ui/rarity`). |
 | `tools/make_badges.py` | Draws the pixel-art place badges and store tags (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
 | `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
 
@@ -92,6 +93,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `effect.rs` | `Effect` (the one change-the-world format: `{"type": "money", "amount": -50}`), `Outcome`, `Memory`. |
 | `cards.rs` | `Card`/`CardKind` (student), `EnemyCard` (intents), `Enemy`, `SystemCard`/`SystemKind`, `Law`. |
 | `world.rs` | `Season`, `NodeType`/`NodeAction`, `Objective`, `Map` (one chapter: start, exit, police, objectives, enemies; derefs to its `ht_map::Map` graph). Re-exports `ht_map`. |
+| `rarity.rs` | `Rarity`, `Rarities` (`rarities.json`), `deal_by_rarity`: which cards rewards and stocks offer. |
 | `stores.rs` | `Stores`, `StoreKind` (`stores.json`). |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
@@ -278,6 +280,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `node_types.json` | Actions available at each kind of node. An action can set `rotates_with` to the zero-based index of a base action. The base goes first, then its alternates in file order, one per campaign round. |
 | `seasons.json` | Calendar rules and weather texts. |
 | `battle_seasons.json` | Chapter combat rules, enemy reinforcements, opening perks and featured course drafts. |
+| `rarities.json` | Optional: odds and bookshop price of photocopies, stamped and notarised cards. |
 | `stores.json` | Optional: where cards are bought and removed, prices, and the debt instalment. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |

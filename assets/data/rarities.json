@@ -1,0 +1,5 @@
+{
+  "common": { "weight": 6, "price": 60 },
+  "uncommon": { "weight": 3, "price": 100 },
+  "rare": { "weight": 1, "price": 170 }
+}

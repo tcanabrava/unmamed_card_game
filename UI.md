@@ -164,3 +164,11 @@ the cards on sale. The store is a card fan like the chapter reward: arrows or
 number keys browse, Enter makes the deal, Escape leaves. The header shows money,
 deals left this round and deck size. When no deal is possible the button says why.
 The recycling list is sorted by card, so it never gives away the draw order.
+
+## Rarity
+
+Rarity is told by how official the paper is, never by a frame colour. A common
+card is a **photocopy** on greyish copy paper. An uncommon one carries a
+perforated fiscal **stamp**. A rare one is **notarised**: parchment with a wax seal
+and ribbons. The shapes stay visible in a fanned or tucked hand, and the full card
+also names its kind.

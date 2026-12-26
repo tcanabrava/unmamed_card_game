@@ -1,6 +1,7 @@
 [
   {
     "id": "polite_excuse",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 3,
@@ -44,6 +45,7 @@
   },
   {
     "id": "bureaucratic_form",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 4
@@ -54,6 +56,7 @@
   },
   {
     "id": "cry_a_little",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 3,
@@ -65,6 +68,7 @@
   },
   {
     "id": "bus_cancelled",
+    "rarity": "uncommon",
     "battle": {
       "kind": "attack",
       "power": 3,
@@ -100,6 +104,7 @@
   },
   {
     "id": "mothers_sacrifice",
+    "rarity": "rare",
     "battle": {
       "kind": "power_trip",
       "power": 1,
@@ -112,6 +117,7 @@
   },
   {
     "id": "mom_sent_money",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -177,6 +183,7 @@
   },
   {
     "id": "cite_the_law",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -199,6 +206,7 @@
   },
   {
     "id": "quote_the_syllabus",
+    "rarity": "uncommon",
     "battle": {
       "kind": "double_strike",
       "power": 1,
@@ -221,6 +229,7 @@
   },
   {
     "id": "group_chat_support",
+    "rarity": "rare",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -241,6 +250,7 @@
   },
   {
     "id": "found_money",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -300,6 +310,7 @@
   },
   {
     "id": "study_group",
+    "rarity": "rare",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -335,6 +346,7 @@
   },
   {
     "id": "erasmus_friend",
+    "rarity": "rare",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -370,6 +382,7 @@
   },
   {
     "id": "doctors_note",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -394,6 +407,7 @@
   },
   {
     "id": "pretend_you_read_it",
+    "rarity": "rare",
     "battle": {
       "kind": "attack",
       "power": 3,
@@ -459,6 +473,7 @@
   },
   {
     "id": "paper_trail",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -470,6 +485,7 @@
   },
   {
     "id": "ask_in_writing",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 3,
@@ -481,6 +497,7 @@
   },
   {
     "id": "renters_meeting",
+    "rarity": "uncommon",
     "battle": {
       "kind": "double_strike",
       "power": 1,
@@ -492,6 +509,7 @@
   },
   {
     "id": "dated_photos",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -514,6 +532,7 @@
   },
   {
     "id": "compare_receipts",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -546,6 +565,7 @@
   },
   {
     "id": "bring_a_witness",
+    "rarity": "uncommon",
     "battle": {
       "kind": "double_strike",
       "power": 1,
@@ -557,6 +577,7 @@
   },
   {
     "id": "appointment_receipt",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -568,6 +589,7 @@
   },
   {
     "id": "version_history",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -600,6 +622,7 @@
   },
   {
     "id": "worked_example",
+    "rarity": "uncommon",
     "battle": {
       "kind": "double_strike",
       "power": 1,
@@ -611,6 +634,7 @@
   },
   {
     "id": "print_it_twice",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 3,
@@ -633,6 +657,7 @@
   },
   {
     "id": "scope_agreement",
+    "rarity": "uncommon",
     "battle": {
       "kind": "attack",
       "power": 3,
@@ -697,6 +722,7 @@
   },
   {
     "id": "show_the_budget",
+    "rarity": "uncommon",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -719,6 +745,7 @@
   },
   {
     "id": "hold_the_boundary",
+    "rarity": "rare",
     "battle": {
       "kind": "defense",
       "power": 4,
@@ -764,6 +791,7 @@
   },
   {
     "id": "emergency_microgrant",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -812,6 +840,7 @@
   },
   {
     "id": "peer_mentor",
+    "rarity": "rare",
     "battle": {
       "kind": "power_trip",
       "power": 1,
@@ -836,6 +865,7 @@
   },
   {
     "id": "student_union_appointment",
+    "rarity": "rare",
     "battle": {
       "kind": "expose",
       "power": 2,
@@ -888,6 +918,7 @@
   },
   {
     "id": "spare_charger",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -932,6 +963,7 @@
   },
   {
     "id": "secondhand_bike",
+    "rarity": "uncommon",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -956,6 +988,7 @@
   },
   {
     "id": "open_study_room",
+    "rarity": "rare",
     "battle": {
       "kind": "defense",
       "power": 2,
@@ -1012,6 +1045,7 @@
   },
   {
     "id": "annotated_folder",
+    "rarity": "rare",
     "battle": {
       "kind": "power_trip",
       "power": 1,

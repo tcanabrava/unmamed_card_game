@@ -13,6 +13,10 @@ fn store_cards(game: &Game) -> Vec<String> {
     }
 }
 
+fn rarity(game: &Game, card: &str) -> String {
+    ht_core::message::msg(game.data.cards[card].rarity.label()).english()
+}
+
 pub(crate) fn prompt(text: &str) -> Option<String> {
     print!("{text} > ");
     io::stdout().flush().ok();
@@ -72,21 +76,28 @@ pub(crate) fn play(game: &mut Game) {
                 prompt("Choose")
             }
             Phase::Store => {
+                let from = game.store_price_from(&game.position);
                 let (title, price) = match game.store_at(&game.position) {
-                    Some(kind @ StoreKind::Bookshop) => ("Buy a card", game.store_price(kind)),
-                    Some(kind) => ("Remove a card for good", game.store_price(kind)),
-                    None => ("Closed", 0),
+                    Some(StoreKind::Bookshop) => ("Buy a card, from", from),
+                    _ => ("Remove a card for good, for", from),
                 };
                 println!(
-                    "{title} for €{price} · You have €{} · Deals left this round: {}",
+                    "{title} €{price} · You have €{} · Deals left this round: {}",
                     game.student.money,
                     game.deals_left()
                 );
                 for (i, c) in store_cards(game).iter().enumerate() {
+                    let price = match game.store_at(&game.position) {
+                        Some(kind @ StoreKind::Bookshop) => {
+                            format!("  €{}", game.store_price(kind, c))
+                        }
+                        _ => String::new(),
+                    };
                     println!(
-                        "  {:>2}. {} — {}",
+                        "  {:>2}. {} [{}]{price} — {}",
                         i + 1,
                         game.card_label(c),
+                        rarity(game, c),
                         game.data.cards[c].text
                     );
                 }
@@ -165,9 +176,10 @@ pub(crate) fn play(game: &mut Game) {
             Phase::Draft { choices } => {
                 for (i, c) in choices.iter().enumerate() {
                     println!(
-                        "  {}. {} — {}{}",
+                        "  {}. {} [{}] — {}{}",
                         i + 1,
                         game.card_label(c),
+                        rarity(game, c),
                         game.data.cards[c].text,
                         if game.deck_style.synergy(game.data.cards[c].battle) {
                             format!("  [{}]", game.deck_style.name().english())

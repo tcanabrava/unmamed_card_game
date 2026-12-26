@@ -87,6 +87,7 @@ pub(crate) fn describe_place(
         offers.extend(g.store_stock(id).iter().map(|card| {
             msg("store-tooltip-card")
                 .arg("name", content("card", card, "name", &g.data.cards[card].name))
+                .arg("cost", g.store_price(ht_core::data::StoreKind::Bookshop, card))
         }));
     }
     Some(PlaceCard {
@@ -296,7 +297,7 @@ mod tests {
         let shop = state.data.stores.as_ref().unwrap().bookshops[0].clone();
         state.game.position = shop.clone();
         let shown = words(&describe_place(&state, &exploration, &terrain, &shop).unwrap());
-        assert!(shown.contains("Buy cards (€90)"), "{shown}");
+        assert!(shown.contains("Buy cards (from €"), "{shown}");
         for card in state.game.store_stock(&shop) {
             assert!(shown.contains(&state.data.cards[&card].name), "{shown}");
         }

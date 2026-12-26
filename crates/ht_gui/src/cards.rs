@@ -1,5 +1,6 @@
 //! Playing cards: the card face, free-standing cards and the hand fan.
 
+use ht_core::data::Rarity;
 use crate::prelude::*;
 
 /// Only effects that the overworld actually applies. Resolve belongs to a fight.
@@ -344,6 +345,7 @@ pub(crate) fn render_card(
             },
             ..default()
         },
+        BackgroundColor(paper(card.rarity)),
         Pickable::IGNORE,
     ))
     .with_children(|face| {
@@ -354,7 +356,12 @@ pub(crate) fn render_card(
             INK,
         ));
         if details {
-            face.spawn(bold(fonts, msg("battle-card-cost"), 11., ink));
+            face.spawn(bold(
+                fonts,
+                msg("battle-card-cost").arg("rarity", msg(card.rarity.label())),
+                11.,
+                ink,
+            ));
             face.spawn((
                 ScrollablePanel,
                 ScrollPosition::default(),
@@ -406,6 +413,24 @@ pub(crate) fn render_card(
             }
         }
     });
+    if let Some((mark, height)) = crate::battle_art::Official::new(card.rarity) {
+        // Below the role, and clear of the edge the next card in a fan covers.
+        let size = if details { 46. } else { 31. * scale };
+        c.spawn((
+            mark,
+            ImageNode::default(),
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(if details { 26. } else { 21. * scale }),
+                right: if details { px(12.) } else { percent(27.) },
+                width: px(size),
+                height: px(size * height),
+                ..default()
+            },
+            UiTransform::from_rotation(Rot2::degrees(6.)),
+            Pickable::IGNORE,
+        ));
+    }
     if is_battle {
         c.spawn((
             UnusedCardShade,
@@ -421,6 +446,15 @@ pub(crate) fn render_card(
             BackgroundColor(Color::srgba(0.05, 0.04, 0.13, 0.51)),
             Pickable::IGNORE,
         ));
+    }
+}
+
+/// Copy paper is greyish; a notary insists on parchment.
+fn paper(rarity: Rarity) -> Color {
+    match rarity {
+        Rarity::Common => Color::srgb(0.9, 0.91, 0.91),
+        Rarity::Uncommon => CARD_FACE,
+        Rarity::Rare => Color::srgb(0.98, 0.91, 0.74),
     }
 }
 

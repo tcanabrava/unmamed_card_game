@@ -193,7 +193,7 @@ impl Game {
                     StoreKind::Bookshop => "action-bookshop",
                     StoreKind::Recycling => "action-recycling",
                 })
-                .arg("cost", self.store_price(kind))
+                .arg("cost", self.store_price_from(&self.position))
                 .english(),
                 kind: NodeOptionKind::Store,
                 available: true,

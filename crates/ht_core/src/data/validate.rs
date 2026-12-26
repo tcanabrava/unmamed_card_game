@@ -9,6 +9,9 @@ impl GameData {
         if let Some(stores) = &self.stores {
             stores.validate(self, errs);
         }
+        if let Some(rarities) = &self.rarities {
+            rarities.validate(self, errs);
+        }
         let c = &self.config;
         let mut err = |s: String| errs.push(s);
 

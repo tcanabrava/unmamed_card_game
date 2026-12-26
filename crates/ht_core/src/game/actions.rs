@@ -199,6 +199,9 @@ impl Game {
             NodeOptionKind::Exit => {
                 let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
                 self.rng.shuffle(&mut pool);
+                let slots = self.data.config.draft_choices;
+                let data = Arc::clone(&self.data);
+                data.deal_by_rarity(&mut self.rng, &mut pool, slots);
                 let mut pool = self.deck_style.draft(&self.data, pool);
                 let profile = self.data.battle_profile(self.map_index);
                 if let Some(id) = profile.draft.get(self.deck_style.course())

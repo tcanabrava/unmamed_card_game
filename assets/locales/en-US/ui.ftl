@@ -179,7 +179,7 @@ objective-housing = Find housing: { $housing } or better
 objective-go = { $requirements }, then go to { $place }
 action-cost = { $action } (€{ $cost })
 action-rest = Rest at home
-action-bookshop = Buy cards (€{ $cost })
+action-bookshop = Buy cards (from €{ $cost })
 action-recycling = Remove a card (€{ $cost })
 action-call-home = Call home (+{ $amount } Social, once)
 ux-action-call-home = One call per campaign. Ends your turn.
@@ -440,7 +440,10 @@ card-defense-help = Defense: blocks “{ $intent }” without a roll.
 card-current-counter = ★ { $bonus } to roll against this intent
 card-any-opponent = Usable against any opponent
 
-battle-card-cost = 1 ACTION
+battle-card-cost = 1 ACTION  ·  { $rarity }
+rarity-common = Photocopy
+rarity-uncommon = Stamped
+rarity-rare = Notarised
 battle-card-attack = STRIKE   /   { $power } damage before shield
 battle-card-defense = GUARD   /   { $power } shield. Next hit +1 this turn.
 battle-card-power-trip = GRIT   /   Gain +{ $power } attack each future round.
@@ -689,7 +692,7 @@ store-purse = €{ $money }  ·  Deals left this round: { $deals }  ·  Cards in
 store-buy = Buy for €{ $cost } [Enter]
 store-remove = Throw away for €{ $cost } [Enter]
 store-leave = Leave [Esc]
-store-tooltip-card = On sale: { $name }
+store-tooltip-card = On sale: { $name } (€{ $cost })
 
 # Card rewards and study
 draft-keep-hand = Add to hand [Enter]

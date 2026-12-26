@@ -41,9 +41,8 @@ pub(super) fn deal(game: &Game, node: &str) -> Option<Deal> {
     let kind = game.store_at(node)?;
     let stores = game.data.stores.as_ref()?;
     let (rent, debt) = game.rent_day(game.season(), game.student.money);
-    if game.student.money - game.store_price(kind) < rent + debt + 60 {
-        return None;
-    }
+    let affordable =
+        |id: &str| game.student.money - game.store_price(kind, id) >= rent + debt + 60;
     let cards = &game.data.cards;
     let owned = game.owned_cards();
     let average = owned.iter().map(|id| strength(&cards[id])).sum::<f32>() / owned.len() as f32;
@@ -51,13 +50,15 @@ pub(super) fn deal(game: &Game, node: &str) -> Option<Deal> {
         StoreKind::Bookshop => game
             .store_stock(node)
             .iter()
-            .map(|id| strength(&cards[id]))
             .enumerate()
+            .filter(|(_, id)| affordable(id))
+            .map(|(i, id)| (i, strength(&cards[id])))
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .filter(|(_, best)| *best > average + 5.)
             .map(|(i, _)| Deal::Buy(i)),
         StoreKind::Recycling if owned.len() > stores.min_deck => owned
             .iter()
+            .filter(|id| affordable(id))
             .map(|id| (strength(&cards[id]), id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .filter(|(worst, _)| *worst < average - 8.)
@@ -81,7 +82,7 @@ pub(super) fn errand(game: &Game) -> Option<String> {
 
 pub(super) fn act(game: &mut Game) -> ActionResult {
     debug_assert!(matches!(game.phase, Phase::Store));
-    if game.store_refusal().is_some() {
+    if game.deals_left() == 0 {
         return game.store_leave();
     }
     match deal(game, &game.position) {

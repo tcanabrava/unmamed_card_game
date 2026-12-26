@@ -155,7 +155,7 @@ pub(crate) fn store_text(game: &Game, place: &str) -> Option<UiText> {
         StoreKind::Bookshop => "action-bookshop",
         StoreKind::Recycling => "action-recycling",
     };
-    Some(msg(label).arg("cost", game.store_price(kind)))
+    Some(msg(label).arg("cost", game.store_price_from(place)))
 }
 
 pub(crate) fn journey_text(game: &Game, to: &str) -> UiText {
