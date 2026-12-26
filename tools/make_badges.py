@@ -6,6 +6,8 @@
 Each badge is a pin with its tip on the bottom edge: an ink contour, a cream
 die-cut edge like the pawns, a colour per kind of place and a 13x13 icon.
 W cream, Y yellow, K ink, D the badge colour darkened, R red, B blue.
+
+Stores add a small round tag to the badge: a card to buy or to get rid of.
 """
 from pathlib import Path
 
@@ -216,6 +218,30 @@ BBBBBBBBBBBBB
 }
 
 
+TAGS = {
+    "store_buy": ((236, 150, 24), """
+.WWWWWWW.
+.WWWWWWW.
+.WWWKWWW.
+.WWWKWWW.
+.WKKKKKW.
+.WWWKWWW.
+.WWWKWWW.
+.WWWWWWW.
+.WWWWWWW."""),
+    "store_remove": ((28, 132, 148), """
+.WWWWWWW.
+.WWWWWWW.
+.WWWWWWW.
+.WWWWWWW.
+.WKKKKKW.
+.WKKKKKW.
+.WWWWWWW.
+.WWWWWWW.
+.WWWWWWW."""),
+}
+
+
 def shape():
     """Pixels of the coloured pin: a chunky circle with a tip."""
     centre = (WIDTH - 1) / 2
@@ -254,10 +280,28 @@ def badge(color, icon):
     return image.resize((image.width * SCALE, image.height * SCALE), Image.NEAREST)
 
 
+def tag(color, icon):
+    size = 19
+    image = Image.new("RGBA", (size, size), INK + (0,))
+    centre = (size - 1) / 2
+    for radius, paint in ((9.4, INK), (8.4, CREAM), (7.4, color)):
+        for x in range(size):
+            for y in range(size):
+                if (x - centre) ** 2 + (y - centre) ** 2 <= radius ** 2:
+                    image.putpixel((x, y), paint + (255,))
+    for y, row in enumerate(icon.split()):
+        for x, key in enumerate(row):
+            if key != ".":
+                image.putpixel((x + 5, y + 5), PALETTE[key] + (255,))
+    return image.resize((size * SCALE, size * SCALE), Image.NEAREST)
+
+
 def main():
     TARGET.mkdir(parents=True, exist_ok=True)
     for kind, (color, icon) in BADGES.items():
         badge(color, icon).save(TARGET / f"{kind}.png", optimize=True)
+    for name, (color, icon) in TAGS.items():
+        tag(color, icon).save(TARGET / f"{name}.png", optimize=True)
 
 
 if __name__ == "__main__":

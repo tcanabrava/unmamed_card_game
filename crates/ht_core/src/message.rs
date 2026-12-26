@@ -230,6 +230,14 @@ pub fn text_list(parts: impl IntoIterator<Item = Message>) -> Message {
         .unwrap_or_else(|| msg("effect-none"))
 }
 
+/// Joins whole sentences, which bring their own full stops.
+pub fn sentences(parts: impl IntoIterator<Item = Message>) -> Message {
+    parts
+        .into_iter()
+        .reduce(|head, tail| msg("sentence-pair").arg("head", head).arg("tail", tail))
+        .unwrap_or_default()
+}
+
 impl Default for Message {
     fn default() -> Self {
         Self::Raw(String::new())

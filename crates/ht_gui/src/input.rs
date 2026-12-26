@@ -242,6 +242,11 @@ pub(crate) fn handle_keys(
         Phase::Encounter(_) => battle_shortcut(&state, &keys),
         // reward::input and store_view::input handle inspection and confirmation.
         Phase::Draft { .. } | Phase::Store => None,
+        Phase::Move { .. }
+            if keys.just_pressed(KeyCode::Enter) && travel_target(&state).is_some() =>
+        {
+            travel_target(&state).map(UiAction::Travel)
+        }
         _ if keys.just_pressed(KeyCode::Enter) && state.picked.is_some() => {
             Some(UiAction::PlayPicked)
         }
@@ -261,6 +266,13 @@ pub(crate) fn handle_keys(
     if let Some(a) = action {
         crate::map_card_fx::dispatch(&mut commands, &mut state, a);
     }
+}
+
+/// The chosen stop, if the student can go there now.
+fn travel_target(state: &UiState) -> Option<String> {
+    let id = state.inspected.as_ref().filter(|id| **id != state.game.position)?;
+    let reachable = state.game.destinations().iter().any(|(stop, _)| stop == id);
+    reachable.then(|| id.clone())
 }
 
 pub(crate) fn hand_digit(keys: &ButtonInput<KeyCode>) -> Option<usize> {

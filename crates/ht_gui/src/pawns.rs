@@ -45,6 +45,10 @@ const BADGES: [&str; 14] = [
     "goal",
 ];
 
+/// Hung on the badge of a place with a store.
+const TAGS: [&str; 2] = ["store_buy", "store_remove"];
+const TAG_SIZE: f32 = 33.;
+
 /// The cast with a picture in `assets/ui/pawns` (see `tools/make_pawns.py`).
 const CAST: [&str; 13] = [
     "aggressive_drunk",
@@ -186,7 +190,7 @@ enum Reach {
 }
 /// What the piece was last dressed as; `None` keeps the plain piece.
 #[derive(Component, PartialEq)]
-struct Dressed(Option<&'static str>, Reach);
+struct Dressed(Option<&'static str>, Reach, Option<&'static str>);
 
 fn load(
     mut commands: Commands,
@@ -205,9 +209,12 @@ fn load(
     let mut pictures: HashMap<_, _> =
         CAST.map(|name| (name, picture(&format!("pawns/{name}"), 0.))).into();
     pictures.extend(BADGES.map(|name| (name, picture(&format!("places/{name}"), 0.))));
+    pictures.extend(TAGS.map(|name| (name, picture(&format!("places/{name}"), 0.))));
     let out_of_reach = BADGES
-        .map(|name| (name, picture(&format!("places/{name}"), 1.)))
-        .into();
+        .iter()
+        .chain(&TAGS)
+        .map(|name| (*name, picture(&format!("places/{name}"), 1.)))
+        .collect();
     let arrow = picture("pawns/arrow", 0.);
     commands.insert_resource(PawnArt {
         pictures,
@@ -281,6 +288,16 @@ fn badge_at(state: &UiState, place: &ScenePlace) -> Option<&'static str> {
     BADGES.iter().copied().find(|badge| *badge == name)
 }
 
+/// The tag for a store. Unexplored places keep theirs secret.
+fn tag_at(game: &Game, exploration: &Exploration, place: &ScenePlace) -> Option<&'static str> {
+    use ht_core::data::StoreKind;
+    let known = !place.travels && exploration.known(place.position.truncate());
+    Some(match game.store_at(&place.id).filter(|_| known)? {
+        StoreKind::Bookshop => TAGS[0],
+        StoreKind::Recycling => TAGS[1],
+    })
+}
+
 /// The badge of a kind of place.
 pub(crate) fn badge(kind: &str) -> Option<&'static str> {
     BADGES.iter().copied().find(|name| *name == kind)
@@ -332,7 +349,7 @@ pub(crate) fn pick_place<'a>(
 fn dress(
     mut commands: Commands,
     state: Res<UiState>,
-    scene: Res<MapScene>,
+    (scene, exploration): (Res<MapScene>, Res<Exploration>),
     cache: Res<MapEntityCache>,
     art: Option<Res<PawnArt>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
@@ -378,7 +395,8 @@ fn dress(
         let pieces = group.iter().filter_map(|child| markers.get(child).ok());
         for (index, (entity, dressed)) in pieces.take(2).enumerate() {
             let who = cast[index].or(badge.filter(|_| index == 0));
-            let look = Dressed(who, reach);
+            let tag = tag_at(&state.game, &exploration, place).filter(|_| index == 0);
+            let look = Dressed(who, reach, tag);
             if dressed.is_some_and(|d| *d == look || who.is_none()) {
                 continue;
             }
@@ -476,6 +494,30 @@ fn dress(
                         NotShadowCaster,
                     ));
                 }
+                if let Some(tag) = tag.filter(|_| who.is_some()) {
+                    let shelf = if reach == Reach::No && !selected {
+                        &art.out_of_reach
+                    } else {
+                        &art.pictures
+                    };
+                    // On the upper right of the badge, and in front of it.
+                    let hang = Vec3::new(size.x * 0.46, size.y * 0.52, 2.);
+                    marker.spawn((
+                        Standee {
+                            at: rest,
+                            size: Vec2::splat(TAG_SIZE),
+                            footing: footing + hang,
+                            alive: false,
+                            travels: false,
+                            phase: 0.,
+                        },
+                        Mesh3d(art.standee.clone()),
+                        MeshMaterial3d(shelf[tag].clone()),
+                        Transform::from_translation(rest).with_scale(Vec3::splat(TAG_SIZE)),
+                        Pickable::IGNORE,
+                        NotShadowCaster,
+                    ));
+                }
                 if selected {
                     // Above a standee's head, or above the sign on its post.
                     let (z, above) = if who.is_some() {
@@ -569,7 +611,7 @@ mod tests {
             assert!(BADGES.contains(&kind.as_str()), "{kind} has no badge");
         }
         let pawns = CAST.iter().chain(&["arrow"]).map(|name| format!("pawns/{name}"));
-        for name in pawns.chain(BADGES.map(|name| format!("places/{name}"))) {
+        for name in pawns.chain(BADGES.iter().chain(&TAGS).map(|name| format!("places/{name}"))) {
             let path = format!("{root}/ui/{name}.png");
             assert!(std::path::Path::new(&path).is_file(), "{path} is missing");
         }

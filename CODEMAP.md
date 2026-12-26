@@ -77,7 +77,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
 | `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
-| `tools/make_badges.py` | Draws the pixel-art place badges (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
+| `tools/make_badges.py` | Draws the pixel-art place badges and store tags (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
 | `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
 
 ## `ht_core` — the rules

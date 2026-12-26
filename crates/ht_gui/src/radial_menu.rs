@@ -168,7 +168,10 @@ fn rebuild(
                     let ink = if enabled { INK } else { PENCIL };
                     let centered = TextLayout::new(Justify::Center, bevy::text::LineBreak::WordBoundary);
                     if traveling {
-                        let (title, detail) = travel_words(game, &node.id);
+                        let (mut title, detail) = travel_words(game, &node.id);
+                        if enabled && node.id != game.position {
+                            title = msg("ui-travel-here-key");
+                        }
                         let place = place_name(game, &node.id);
                         if enabled {
                             choice.with_child((bold(&fonts, title, 16., ink), centered));
@@ -191,7 +194,7 @@ fn rebuild(
                         if game.travel_distances().contains_key(&node.id) {
                             details.push(journey_text(game, &node.id));
                         }
-                        choice.insert((ActionHint(text_list(details)), bevy::picking::hover::Hovered::default()));
+                        choice.insert((ActionHint(ht_core::message::sentences(details)), bevy::picking::hover::Hovered::default()));
                     }
 
                     if let Some(action) = action {

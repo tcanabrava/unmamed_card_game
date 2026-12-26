@@ -158,7 +158,8 @@ to spend the study turn on extra opening shield for the boss instead.
 
 ## Stores
 
-A place with a store has one more entry in its menu, and its map tooltip lists
+A known place with a store carries a small tag on its badge: a card with a plus to
+buy, with a minus to remove. It has one more entry in its menu, and its map tooltip lists
 the cards on sale. The store is a card fan like the chapter reward: arrows or
 number keys browse, Enter makes the deal, Escape leaves. The header shows money,
 deals left this round and deck size. When no deal is possible the button says why.

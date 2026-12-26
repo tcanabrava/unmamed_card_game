@@ -559,6 +559,43 @@ mod tests {
         ));
     }
     #[test]
+    fn enter_travels_to_the_chosen_stop_only_when_it_is_in_reach() {
+        let after_enter = |steps: u32, stop: fn(&Game) -> String| {
+            let (mut state, mut chooser, exploration) = setup();
+            chooser.open = false;
+            state.game.story_page = 3;
+            state.game.phase = Phase::Move { steps };
+            let (from, to) = (state.game.position.clone(), stop(&state.game));
+            state.inspected = Some(to.clone());
+            let mut app = App::new();
+            app.insert_resource(state)
+                .insert_resource(chooser)
+                .insert_resource(exploration)
+                .insert_resource(CameraControl::default())
+                .init_resource::<ButtonInput<KeyCode>>()
+                .init_resource::<SaveSession>()
+                .add_systems(Update, handle_keys);
+            app.world_mut()
+                .resource_mut::<ButtonInput<KeyCode>>()
+                .press(KeyCode::Enter);
+            app.update();
+            let game = &app.world().resource::<UiState>().game;
+            (from, to, game.position.clone(), matches!(game.phase, Phase::Move { .. }))
+        };
+        let near = |game: &Game| game.map().neighbours(&game.position)[0].to_string();
+        let (_, to, now, _) = after_enter(6, near);
+        assert_eq!(now, to);
+        let far = |game: &Game| {
+            let costs = game.travel_distances();
+            costs.iter().max_by_key(|(_, cost)| **cost).unwrap().0.clone()
+        };
+        let (from, _, now, waiting) = after_enter(1, far);
+        assert!(now == from && waiting);
+        // Staying ends the movement, so it keeps its own button.
+        let (_, _, _, waiting) = after_enter(6, |game| game.position.clone());
+        assert!(waiting);
+    }
+    #[test]
     fn unbaked_replacement_is_rejected_before_discarding_the_run() {
         fn copy_data(from: &std::path::Path, to: &std::path::Path) {
             std::fs::create_dir_all(to).unwrap();
