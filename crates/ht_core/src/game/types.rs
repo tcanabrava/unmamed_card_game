@@ -44,6 +44,8 @@ pub enum Context {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Source {
     NodeEnemy(String),
+    /// Someone who got in the way on arrival.
+    Street,
     Police,
     /// From a node action; carries the action's `on_win` effects.
     Action(Vec<Effect>),

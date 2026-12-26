@@ -116,13 +116,32 @@ impl Game {
             }
         }
         if self.police == self.position && self.police_cooldown == 0 {
+            self.quiet = 0;
             self.start_encounter(&data.config.police_enemy, Context::Arrival, Source::Police);
         } else if let Some(e) = self.node_enemies.get(&self.position).cloned() {
+            self.quiet = 0;
             let src = Source::NodeEnemy(self.position.clone());
             self.start_encounter(&e, Context::Arrival, src);
+        } else if let Some(e) = self.street_enemy() {
+            self.start_encounter(&e, Context::Arrival, Source::Street);
         } else {
             self.phase = Phase::Node;
         }
+    }
+
+    /// Whoever gets in the way here now. Quiet arrivals raise the odds.
+    fn street_enemy(&mut self) -> Option<String> {
+        let data = Arc::clone(&self.data);
+        let street = data.street.as_ref()?;
+        let chance = street.chance(&self.map().id, self.quiet);
+        if chance == 0 || !self.rng.chance(chance) {
+            self.quiet += 1;
+            return None;
+        }
+        self.quiet = 0;
+        let kind = self.map().node(&self.position)?.kind.clone();
+        let enemies = street.enemies(&kind, &self.season().id);
+        self.rng.pick(&enemies).map(|id| (*id).clone())
     }
 
     pub(crate) fn system_turn(&mut self) {
@@ -254,10 +273,10 @@ mod tests {
     use super::*;
 
     fn at_station(cooldown: u32) -> Game {
-        let data = Arc::new(
-            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
-        );
-        let mut game = Game::new(data, 1867);
+        let mut data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        data.street = None;
+        let mut game = Game::new(Arc::new(data), 1867);
         game.position = game.map().police_start.clone();
         game.police = game.position.clone();
         game.police_cooldown = cooldown;
@@ -292,5 +311,61 @@ mod tests {
         assert!(matches!(&game.phase, Phase::Encounter(enc)
             if enc.enemy == "landlord" && matches!(&enc.source, Source::NodeEnemy(node) if node == &game.position)));
         assert_eq!(game.police_cooldown, 2);
+    }
+
+    /// Someone certain to be in the way at the station.
+    fn stopped_on_the_street() -> Game {
+        let mut game = at_station(2);
+        let data = Arc::make_mut(&mut game.data);
+        data.street = Some(
+            serde_json::from_value(serde_json::json!({
+                "odds": { "summer": [0, 100] },
+                "win": [{ "type": "social", "amount": 1 }],
+                "places": {},
+                "anywhere": ["aggressive_drunk"]
+            }))
+            .unwrap(),
+        );
+        let here = game.position.clone();
+        game.travel(&here).unwrap();
+        assert!(
+            matches!(game.phase, Phase::Node),
+            "the first arrival is quiet"
+        );
+        game.phase = Phase::Move { steps: 0 };
+        game.travel(&here).unwrap();
+        game
+    }
+
+    #[test]
+    fn a_street_fight_keeps_the_turn_and_gives_no_card() {
+        for result in [EncounterResult::Won, EncounterResult::Lost] {
+            let mut game = stopped_on_the_street();
+            let (round, cards) = (game.round, game.owned_cards().len());
+            let social = game.student.social;
+            let Phase::Encounter(enc) = std::mem::replace(&mut game.phase, Phase::Node) else {
+                panic!("nobody got in the way")
+            };
+            assert!(matches!(enc.source, Source::Street));
+            game.end_encounter(enc, result);
+            assert!(matches!(game.phase, Phase::Node));
+            assert_eq!((game.round, game.quiet), (round, 0));
+            assert_eq!(game.owned_cards().len(), cards);
+            let change = if result == EncounterResult::Won {
+                1
+            } else {
+                -1
+            };
+            assert_eq!(game.student.social, social + change);
+        }
+    }
+
+    #[test]
+    fn running_from_a_street_fight_costs_the_turn() {
+        let mut game = stopped_on_the_street();
+        let round = game.round;
+        game.encounter_flee().unwrap();
+        assert!(!matches!(&game.phase, Phase::Node));
+        assert!(game.round > round || matches!(game.phase, Phase::Encounter(_)));
     }
 }

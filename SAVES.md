@@ -31,8 +31,9 @@ The loader checks the difficulty, data signature, embedded map availability, sta
 references/indices, view values, fog dimensions and map keys before replacing any
 active state. Changed rules, maps or data presets require a new run (or the matching
 older data/build). Save format/rules changes must receive an appropriate version
-change; compatibility is deliberately conservative. Version 6 added card
-rarity; version 5 saves still load. Version 5 added stores and
+change; compatibility is deliberately conservative. Version 7 added
+street fights; version 6 saves still load. Version 6 added card rarity; version 5
+saves still load. Version 5 added stores and
 debt: version 4 saves still load, with no debt and freshly stocked stores.
 
 Writes use a sibling temporary file, flush/sync it, then rename it into place.

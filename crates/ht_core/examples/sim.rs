@@ -49,6 +49,9 @@ fn main() {
     let mut fights: BTreeMap<String, (u64, u64)> = BTreeMap::new();
     let (mut deck, mut gained, mut removed) = (0usize, 0usize, 0u32);
     let (mut evictions, mut evicted, mut in_debt) = (0usize, 0u64, 0u64);
+    // Battles per chapter, in runs that got to the defence.
+    let mut battles = vec![0usize; data.maps.len()];
+    let mut full = 0usize;
     for seed in 0..games {
         let mut game = Game::new(data.clone(), seed);
         let mut rng = Rng::new(seed ^ 0x51u64);
@@ -82,6 +85,15 @@ fn main() {
         removed += game.cards_removed;
         deck += game.owned_cards().len();
         in_debt += u64::from(game.student.debt > 0);
+        if exam {
+            full += 1;
+            let mut chapter = 0usize;
+            for line in &log {
+                chapter += usize::from(line.starts_with("══ Chapter"));
+                let fought = line.starts_with("You beat ") || line.ends_with("They always do.");
+                battles[chapter.clamp(1, data.maps.len()) - 1] += usize::from(fought);
+            }
+        }
         for line in log {
             if let Some(name) = line
                 .strip_prefix("You beat ")
@@ -122,6 +134,16 @@ fn main() {
         "  average rounds {:.1}, average ECTS {:.1}",
         rounds as f64 / games as f64,
         ects as f64 / games as f64
+    );
+    let share = |n: usize| n as f64 / full.max(1) as f64;
+    let chapters: Vec<_> = battles
+        .iter()
+        .map(|n| format!("{:.1}", share(*n)))
+        .collect();
+    println!(
+        "  battles in a full run {:.1} (by chapter: {})",
+        share(battles.iter().sum()),
+        chapters.join(", ")
     );
     let per = |n: usize| n as f64 / games as f64;
     println!(

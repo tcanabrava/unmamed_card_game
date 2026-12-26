@@ -300,11 +300,17 @@ impl Game {
                     message("core-encounter-you-beat")
                         .arg("v0", content("enemy", &enemy.id, "name", &enemy.name)),
                 );
-                self.apply_effects(&enemy.win, None);
+                // A brawl on the way pays little and does not fill up the deck.
+                let street = matches!(enc.source, Source::Street)
+                    .then_some(data.street.as_ref())
+                    .flatten();
+                self.apply_effects(street.map_or(&enemy.win, |street| &street.win), None);
                 if let Source::Action(on_win) = &enc.source {
                     self.apply_effects(on_win, None);
                 }
-                if let Some(r) = self.rng.pick(&enemy.rewards).cloned() {
+                if street.is_none()
+                    && let Some(r) = self.rng.pick(&enemy.rewards).cloned()
+                {
                     self.add_card(&r);
                 }
             }
@@ -358,7 +364,14 @@ impl Game {
             return;
         }
         match enc.context {
-            Context::Arrival if result == EncounterResult::Won => self.phase = Phase::Node,
+            // Someone in the way costs nerves, not the turn, unless you run.
+            Context::Arrival
+                if result == EncounterResult::Won
+                    || (matches!(enc.source, Source::Street)
+                        && result == EncounterResult::Lost) =>
+            {
+                self.phase = Phase::Node
+            }
             Context::Arrival | Context::NodeAction => self.system_turn(),
             Context::SystemTurn => self.start_round(),
             Context::Practice => unreachable!("practice stops before campaign effects"),

@@ -34,6 +34,8 @@ struct GameSnapshot {
     #[serde(default)]
     sold: Vec<Sold>,
     #[serde(default)]
+    quiet: u32,
+    #[serde(default)]
     deals: u32,
     #[serde(default)]
     cards_removed: u32,
@@ -72,7 +74,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 6,
+            version: 7,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -92,6 +94,7 @@ impl Game {
                 hand: game.hand,
                 deck: game.deck,
                 sold: game.sold,
+                quiet: game.quiet,
                 deals: game.deals,
                 cards_removed: game.cards_removed,
                 deck_peek: game.deck_peek,
@@ -119,16 +122,19 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=6) {
+        if !matches!(self.version, 2..=7) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 6 {
+        let signature = if self.version < 7 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.rarities = None;
-            for card in legacy.cards.values_mut() {
-                card.rarity = Rarity::Common;
+            legacy.street = None;
+            if self.version < 6 {
+                legacy.rarities = None;
+                for card in legacy.cards.values_mut() {
+                    card.rarity = Rarity::Common;
+                }
             }
             if self.version < 5 {
                 legacy.stores = None;
@@ -172,6 +178,7 @@ impl GameSave {
             hand: state.hand,
             deck: state.deck,
             sold: state.sold,
+            quiet: state.quiet,
             deals: state.deals,
             cards_removed: state.cards_removed,
             deck_peek: state.deck_peek,
@@ -685,10 +692,35 @@ mod tests {
 
     /// The content of version 5 and earlier.
     fn before_rarity(data: &mut GameData) {
+        data.street = None;
         data.rarities = None;
         for card in data.cards.values_mut() {
             card.rarity = Rarity::Common;
         }
+    }
+
+    #[test]
+    fn version_six_starts_counting_quiet_arrivals() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.street = None;
+        let game = Game::new(data.clone(), 1867);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 6;
+        let mut json = serde_json::to_value(&save).unwrap();
+        json["state"]
+            .as_object_mut()
+            .unwrap()
+            .remove("quiet")
+            .unwrap();
+        let save: GameSave = serde_json::from_value(json).unwrap();
+        let loaded = save.clone().restore(data.clone()).unwrap();
+        assert_eq!(loaded.quiet, 0);
+        assert_eq!(loaded.owned_cards(), game.owned_cards());
+        old.rarities = None;
+        let mut changed = save;
+        changed.signature = data_signature(&old).unwrap();
+        assert!(changed.restore(data).is_err());
     }
 
     #[test]

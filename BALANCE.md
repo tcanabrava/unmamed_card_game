@@ -138,3 +138,26 @@ alike must share a rarity. No card changed its power.
 The "Stores and debt" table above was measured before this, with every card at
 €90. With rarity (seeds 0–1999, Smart bot, stores / no stores), the graduation
 rates are 55.0% / 50.5% on easy, 31.7% / 25.8% on normal and 27.0% / 24.5% on hard.
+
+## Street fights
+
+A run that reached the defence used to hold about 17 battles, barely one of them
+in the first chapter. `street.json` adds people who get in the way on arrival
+(delete the file and only the enemies on the map remain). Each quiet arrival
+raises the odds: 70% then certain in the first chapter, 0%, 65%, then certain in
+the others. The place decides who it is.
+
+Rounds are the scarce resource, so a street fight leaves the turn's action free,
+won or lost; only running away costs the turn. Winning brings 1 Social and no
+card, because most extra cards make the deck weaker. Losing costs what that
+enemy always costs. Seeds 0–1999, Smart bot, runs that reached the defence:
+
+| Difficulty | Battles before | Battles now | By chapter | Graduated before | Graduated now |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Easy | 18.2 | 30.6 | 4.2 / 8.6 / 7.5 / 10.2 | 55.0% | 53.2% |
+| Normal | 17.1 | 29.8 | 4.1 / 8.3 / 8.2 / 9.2 | 31.7% | 38.2% |
+| Hard | 17.1 | 30.3 | 4.1 / 8.9 / 8.6 / 8.7 | 27.0% | 32.6% |
+
+"Battles before" comes from seeds 0–999. With the enemies' usual prizes instead
+of 1 Social, Normal rose to 41.5%; with no prize at all it fell to about 27%,
+through burnout (seeds 0–999, slightly lower odds of a fight).

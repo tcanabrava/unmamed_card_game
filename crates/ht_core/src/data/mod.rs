@@ -15,6 +15,7 @@ mod effect;
 mod load;
 mod rarity;
 mod stores;
+mod street;
 mod validate;
 mod world;
 
@@ -24,6 +25,7 @@ pub use effect::*;
 pub use load::*;
 pub use rarity::*;
 pub use stores::*;
+pub use street::*;
 pub use world::*;
 
 mod difficulty;

@@ -56,6 +56,8 @@ pub struct Game {
     pub deck: Pile,
     /// Bought since the last delivery.
     pub(crate) sold: Vec<Sold>,
+    /// Arrivals since someone last got in the way.
+    pub(crate) quiet: u32,
     /// Deals made this round.
     pub(crate) deals: u32,
     /// Cards thrown away in this run; each makes the next one dearer.
@@ -165,6 +167,7 @@ impl Game {
             hand: Vec::new(),
             deck,
             sold: Vec::new(),
+            quiet: 0,
             deals: 0,
             cards_removed: 0,
             deck_peek: Vec::new(),

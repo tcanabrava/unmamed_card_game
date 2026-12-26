@@ -95,6 +95,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `world.rs` | `Season`, `NodeType`/`NodeAction`, `Objective`, `Map` (one chapter: start, exit, police, objectives, enemies; derefs to its `ht_map::Map` graph). Re-exports `ht_map`. |
 | `rarity.rs` | `Rarity`, `Rarities` (`rarities.json`), `deal_by_rarity`: which cards rewards and stocks offer. |
 | `stores.rs` | `Stores`, `StoreKind` (`stores.json`). |
+| `street.rs` | `Street` (`street.json`): who gets in the way on arrival, how often, and what beating them brings. |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
 | `validate.rs` | Cross-file checks: every id points at something real, ranges, reachability. |
@@ -127,7 +128,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `bot/shop.rs` | When the smart bot trades cards, and `strength`: what a card is worth (from `battle_balance --cards`), also used for drafts. |
 | `bot/needs.rs` | `Needs`: how much money / social / grades / ECTS / housing matter right now; values effects. |
 | `bot/fight.rs` | Discourse card choice: attack, useful defense, growth and temporary boosts under the action budget. |
-| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, `trace` prints a full log. `--no-stores` and `--data=DIR` compare rules. |
+| `examples/sim.rs` | Plays N games with a bot: endings, chapter reached, fights won/lost per enemy, battles per chapter in full runs, `trace` prints a full log. `--no-stores` and `--data=DIR` compare rules. |
 | `message.rs` | `Message` (a Fluent id + typed args + fallback, or raw text; serialisable, so logs and saves stay translatable), `msg`, `content`, `signed`, `text_list`. `english()` formats from the embedded en-US catalog for the terminal, bots and tests. |
 | `assets.rs` | `find_assets` (cwd / next to exe / manifest dir), `time_seed`. |
 | `cli.rs` | `Args::parse()` and `USAGE`, `Args::load_data` (prints all data errors and exits). |
@@ -282,6 +283,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `battle_seasons.json` | Chapter combat rules, enemy reinforcements, opening perks and featured course drafts. |
 | `rarities.json` | Optional: odds and bookshop price of photocopies, stamped and notarised cards. |
 | `stores.json` | Optional: where cards are bought and removed, prices, and the debt instalment. |
+| `street.json` | Optional: chance of a fight on arrival per chapter, and who picks it at each kind of place. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |
 | `cities/luxembourg.json` | **Generated** by `tools/gen_luxembourg.py`: 282 nodes, edges, districts (+ style), rivers, forests/parks. |
