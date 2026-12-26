@@ -263,6 +263,10 @@ fn cast_at(state: &UiState, place: &ScenePlace) -> [Option<&'static str>; 2] {
                 Phase::Encounter(encounter) if place.travels => Some(&encounter.enemy),
                 _ => None,
             })
+            .or_else(|| {
+                let boss = game.waiting_boss()?;
+                (game.map().exit == place.id).then_some(&boss.enemy)
+            })
             .and_then(|id| known(id))
     };
     let who = |piece| match piece {

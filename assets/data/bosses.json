@@ -1,0 +1,49 @@
+{
+  "chapters": {
+    "summer": {
+      "enemy": "landlord",
+      "resolve": 28,
+      "second": {
+        "passive": "foreclosure",
+        "heal": 0,
+        "deck": ["three_months_deposit", "three_months_deposit", "forty_in_the_queue", "forty_in_the_queue", "bank_guarantor", "rent_vote", "only_luxembourgish"]
+      },
+      "win": [{ "type": "social", "amount": 2 }]
+    },
+    "autumn": {
+      "enemy": "bad_professor",
+      "resolve": 24,
+      "second": {
+        "passive": "not_listening",
+        "heal": 0,
+        "deck": ["read_my_book", "read_my_book", "you_are_late", "unannounced_quiz", "firm_reply", "steal_credit", "attendance_mandatory"]
+      },
+      "win": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": 1 }]
+    },
+    "winter": {
+      "enemy": "exam_proctor",
+      "resolve": 28,
+      "second": {
+        "passive": "five_minutes",
+        "heal": 0,
+        "deck": ["phones_in_the_box", "phones_in_the_box", "deadline_changed", "printer_jam", "expired_student_card", "silence_please", "read_my_book"]
+      },
+      "win": [{ "type": "grades", "amount": 1 }, { "type": "social", "amount": 1 }]
+    },
+    "spring": {
+      "enemy": "thesis_supervisor",
+      "resolve": 28,
+      "second": {
+        "passive": "viva",
+        "heal": 4,
+        "deck": ["rewrite_chapter", "rewrite_chapter", "im_on_sabbatical", "overwhelming_case", "cite_my_paper", "scope_creep", "attachment_missing"]
+      },
+      "win": [{ "type": "grades", "amount": 1 }]
+    }
+  },
+  "difficulties": {
+    "easy": { "resolve": -6, "second_phase": false },
+    "normal": { "resolve": 0, "second_phase": true },
+    "hard": { "resolve": 4, "second_phase": true }
+  }
+}

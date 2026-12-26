@@ -86,7 +86,7 @@ fn rebuild(
                         msg("numbered-choice")
                             .arg("number", i + 1)
                             .arg("choice", if matches!(option.kind, ht_core::game::NodeOptionKind::Exit) {
-                                msg("action-next-chapter")
+                                game.exit_label()
                             } else { node_option_text(game, option) }),
                         option.available.then_some(UiAction::NodeOption(i)),
                     )
@@ -528,7 +528,9 @@ fn option_preview(game: &Game, index: usize) -> UiText {
             },
         ]),
         NodeOptionKind::Exit => {
-            if game.objective_met() {
+            if game.waiting_boss().is_some() {
+                msg("ux-exit-boss-action")
+            } else if game.objective_met() {
                 msg("ux-exit-ready-action")
             } else {
                 msg("ux-action-exit-locked")

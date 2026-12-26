@@ -305,7 +305,7 @@ impl Clip {
         let result = &self.play.result;
         // A weakened double strike can miss first and trigger Hangover only
         // when the second hit reaches the student's shield.
-        if result.triggered == ht_battle::Passive::Review
+        if result.new_phase
             || (result.self_weak > 0 && result.hits.first().is_some_and(|hit| hit.blocked == 0))
         {
             self.last_contact()
@@ -394,12 +394,21 @@ impl Clip {
             } else if r.triggered == ht_battle::Passive::Review {
                 show(target, 0, msg("battle-appeal-impact"), false);
             }
+            if r.new_phase && r.triggered != ht_battle::Passive::Review {
+                show(target, 0, msg("battle-impact-phase"), false);
+            }
+            if r.healed > 0 {
+                show(target, r.healed, msg("battle-impact-healed"), false);
+            }
             if r.self_weak > 0 {
                 show(source, r.self_weak, msg("battle-impact-weak"), true);
             }
         }
         if !crossed(CONTACT) {
             return;
+        }
+        if r.ignored {
+            show(target, 0, msg("battle-impact-ignored"), false);
         }
         // Only show resources actually gained. A capped File or Recruit adds nothing.
         let (before, after) = match p.side {
@@ -449,8 +458,10 @@ impl Clip {
             if p.side == Side::Player {
                 view.resolve += hit.damage;
                 view.enemy_state.shield += hit.blocked;
-                if p.result.triggered == ht_battle::Passive::Review {
+                if p.result.new_phase {
                     view.passive = p.before.passive;
+                    view.second = p.before.second;
+                    view.resolve -= p.result.healed;
                     view.enemy_state.shield -= p.result.phase_shield;
                 }
             } else {

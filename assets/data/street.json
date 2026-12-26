@@ -1,9 +1,9 @@
 {
   "odds": {
     "summer": [70, 100],
-    "autumn": [0, 65, 100],
-    "winter": [0, 65, 100],
-    "spring": [0, 65, 100]
+    "autumn": [0, 0, 0, 60, 100],
+    "winter": [0, 0, 0, 60, 100],
+    "spring": [0, 0, 0, 60, 100]
   },
   "win": [{ "type": "social", "amount": 1 }],
   "places": {

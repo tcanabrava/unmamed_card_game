@@ -65,6 +65,9 @@ impl From<&Message> for Message {
 /// power alone cannot describe blocks, overkill or the opponent's perk.
 pub fn battle_effect(kind: ht_battle::CardKind, result: &ht_battle::Resolution) -> Message {
     use ht_battle::CardKind::*;
+    if result.ignored {
+        return msg("discourse-ignored");
+    }
     let mut effect = match kind {
         CashIn | DoubleStrike | Attack => msg("discourse-hit")
             .arg("damage", result.damage)
@@ -91,7 +94,11 @@ pub fn battle_effect(kind: ht_battle::CardKind, result: &ht_battle::Resolution) 
     if result.triggered == ht_battle::Passive::Review && result.phase_shield == 0 {
         effect = msg("discourse-phase-appealed").arg("effect", effect);
     }
+    if result.new_phase && result.phase_shield == 0 && result.triggered != ht_battle::Passive::Review {
+        effect = msg("discourse-second-wind").arg("effect", effect);
+    }
     for (key, n) in [
+        ("discourse-healed", result.healed),
         ("discourse-stolen", result.stolen),
         ("discourse-phase", result.phase_shield),
         ("discourse-hangover", result.self_weak),
@@ -138,6 +145,9 @@ pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
         Passive::RedTape => "battle-passive-red-tape",
         Passive::Overtime => "battle-passive-overtime",
         Passive::Surcharge => "battle-passive-surcharge",
+        Passive::Foreclosure => "battle-passive-foreclosure",
+        Passive::NotListening => "battle-passive-not-listening",
+        Passive::FiveMinutes => "battle-passive-five-minutes",
     }))
 }
 
@@ -161,6 +171,18 @@ pub fn battle_pressure(fight: &ht_battle::Fight, attacks: bool) -> Vec<Message> 
     }
     if rules.viva_growth > 0 && fight.passive == ht_battle::Passive::Review {
         hints.push(msg("battle-autumn-viva").arg("growth", rules.viva_growth));
+    }
+    if let Some(second) = fight.second {
+        let hp = fight.initial_resolve / 2;
+        // The supervisor's own line already announces the Viva.
+        if fight.passive != ht_battle::Passive::Review
+            && let Some(rule) = battle_passive(second.passive)
+        {
+            hints.push(msg("battle-second-rule").arg("hp", hp).arg("rule", rule));
+        }
+        if second.heal > 0 {
+            hints.push(msg("battle-second-heal").arg("hp", hp).arg("n", second.heal));
+        }
     }
     hints
 }

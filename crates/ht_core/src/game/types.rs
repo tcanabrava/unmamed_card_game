@@ -46,6 +46,8 @@ pub enum Source {
     NodeEnemy(String),
     /// Someone who got in the way on arrival.
     Street,
+    /// Guards the way out of the chapter.
+    Boss,
     Police,
     /// From a node action; carries the action's `on_win` effects.
     Action(Vec<Effect>),

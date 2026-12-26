@@ -8,7 +8,9 @@
 //! therefore every seeded run — is deterministic.
 
 mod battle_season;
+mod boss;
 pub use battle_season::*;
+pub use boss::*;
 mod cards;
 mod config;
 mod effect;

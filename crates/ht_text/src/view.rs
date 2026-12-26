@@ -41,6 +41,9 @@ pub(crate) fn markers(game: &Game, node: &str) -> String {
     }
     if game.map().exit == node {
         m.push("exit".into());
+        if let Some(boss) = game.waiting_boss() {
+            m.push(format!("BOSS: {}", game.data.enemies[&boss.enemy].name));
+        }
     }
     if game.police == node {
         m.push("POLICE".into());

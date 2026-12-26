@@ -31,7 +31,7 @@ impl Signature {
     fn for_perk(perk: Passive) -> Option<Self> {
         use Passive::*;
         let (setup, payoff, key) = match perk {
-            None => return Option::None,
+            None | Foreclosure | NotListening | FiveMinutes => return Option::None,
             Tenure => ("broken_projector", "read_my_book", "professor"),
             RedTape => ("missing_document", "renewal_pending", "office"),
             Deposit => ("only_luxembourgish", "three_months_deposit", "landlord"),
@@ -187,7 +187,7 @@ fn priority(style: Passive, fight: &Fight, kind: CardKind) -> u8 {
         Surcharge if fight.player_state.weak > 0 => kind.is_attack(),
         Surcharge | Review => kind == Expose,
         Viva => kind == WebSearch,
-        None => false,
+        None | Foreclosure | NotListening | FiveMinutes => false,
     };
     if preferred {
         return 0;

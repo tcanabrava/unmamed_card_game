@@ -25,6 +25,13 @@ pub(crate) fn node_tags(state: &UiState, pal: &Palette, id: &str) -> Vec<(UiText
             MapRole::Character,
         ));
     }
+    if let Some(boss) = g.waiting_boss().filter(|_| g.map().exit == id) {
+        tags.push((
+            msg("threat-name").arg("name", g.boss_name(boss)),
+            BAD,
+            MapRole::Threat,
+        ));
+    }
     if let Some(e) = g.node_enemies.get(id) {
         tags.push((
             msg("threat-name").arg(
@@ -148,7 +155,9 @@ pub(crate) fn rebuild_map(
                 let street = n.kind == "street";
                 let encounter_here=n.id==g.position && matches!(g.phase,Phase::Encounter(_));
                 let police_encounter=matches!(&g.phase,Phase::Encounter(e) if e.enemy==state.data.config.police_enemy);
-                let hostile = visible && (g.node_enemies.contains_key(&n.id) || (encounter_here && !police_encounter));
+                // The goal is on the ticket, so who waits there is no secret.
+                let boss = n.id == map.exit && g.waiting_boss().is_some();
+                let hostile = boss || visible && (g.node_enemies.contains_key(&n.id) || (encounter_here && !police_encounter));
                 let police = visible && (g.police == n.id || (encounter_here && police_encounter));
                 let here = g.position == n.id;
                 let official = visible && g.politician == n.id;

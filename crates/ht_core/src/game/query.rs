@@ -209,7 +209,7 @@ impl Game {
         if self.position == self.map().exit {
             let met = self.objective_met();
             let label = if met {
-                message("action-next-chapter").english()
+                self.exit_label().english()
             } else {
                 message("action-exit-locked")
                     .arg("objective", self.objective_message())
@@ -261,6 +261,25 @@ impl Game {
             Some((_, rule)) => format!("{label} · {}", rule.english()),
             None => label,
         }
+    }
+
+    /// The boss waiting at the exit, once there is a reason to go there.
+    pub fn waiting_boss(&self) -> Option<&Boss> {
+        self.data
+            .boss(self.map_index)
+            .filter(|_| self.objective_met())
+    }
+
+    /// What leaving the chapter takes, for an exit that is open.
+    pub fn exit_label(&self) -> Message {
+        match self.waiting_boss() {
+            Some(boss) => message("action-face-boss").arg("name", self.boss_name(boss)),
+            None => message("action-next-chapter"),
+        }
+    }
+
+    pub fn boss_name(&self, boss: &Boss) -> Message {
+        content("enemy", &boss.enemy, "name", &self.data.enemies[&boss.enemy].name)
     }
 
     pub fn call_home_label(&self) -> Message {

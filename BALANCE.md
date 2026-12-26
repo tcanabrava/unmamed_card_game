@@ -144,13 +144,14 @@ rates are 55.0% / 50.5% on easy, 31.7% / 25.8% on normal and 27.0% / 24.5% on ha
 A run that reached the defence used to hold about 17 battles, barely one of them
 in the first chapter. `street.json` adds people who get in the way on arrival
 (delete the file and only the enemies on the map remain). Each quiet arrival
-raises the odds: 70% then certain in the first chapter, 0%, 65%, then certain in
-the others. The place decides who it is.
+raises the odds: 70% then certain in the first chapter; three quiet arrivals, 60%,
+then certain in the others. The place decides who it is.
 
 Rounds are the scarce resource, so a street fight leaves the turn's action free,
 won or lost; only running away costs the turn. Winning brings 1 Social and no
 card, because most extra cards make the deck weaker. Losing costs what that
-enemy always costs. Seeds 0–1999, Smart bot, runs that reached the defence:
+enemy always costs. Seeds 0–1999, Smart bot, runs that reached the defence,
+measured before the bosses and with 0%, 65%, 100% in the later chapters:
 
 | Difficulty | Battles before | Battles now | By chapter | Graduated before | Graduated now |
 | --- | ---: | ---: | --- | ---: | ---: |
@@ -161,3 +162,31 @@ enemy always costs. Seeds 0–1999, Smart bot, runs that reached the defence:
 "Battles before" comes from seeds 0–999. With the enemies' usual prizes instead
 of 1 Social, Normal rose to 41.5%; with no prize at all it fell to about 27%,
 through burnout (seeds 0–999, slightly lower odds of a fight).
+
+## Bosses
+
+Nobody used to drop out in the first two chapters, and only the deadline and the
+defence stopped the others. `bosses.json` puts someone at the exit of each chapter
+(delete the file and the exits are open). At half health a boss changes its rule
+and, from the next round, its cards. The rule is on screen from the first round.
+
+| Chapter | Boss | Health | Second phase |
+| --- | --- | ---: | --- |
+| Arrival | The Landlord | 28 | Your Guards give half shield |
+| The Semester | Prof. Schmit | 24 | Repeating a kind of card in a turn does nothing |
+| Winter Exams | Exam Proctor | 28 | Two actions a round |
+| The Thesis | Thesis Supervisor | 28 | Viva, recovers 4 |
+
+Losing or running costs the turn and the boss recovers. Winning brings a notarised
+card and the chapter reward. Easy: 6 less health and no second phase (the Supervisor
+keeps the usual Viva). Hard: 4 more health. Street fights are rarer after the first
+chapter to make room. Seeds 0–1499, Smart bot:
+
+| Difficulty | Graduated | Battles in a full run | Boss fights won, by chapter |
+| --- | ---: | ---: | --- |
+| Easy | 56.0% | 31.8 | 93% / 64% / 76% / 45% |
+| Normal | 31.4% | 33.8 | 78% / 46% / 43% / 25% |
+| Hard | 22.4% | 35.2 | 70% / 36% / 35% / 18% |
+
+The targets are 30% on normal and 10% on hard. Bosses alone could bring hard to
+about 13%, but at 4 to 8 attempts per boss from the second chapter on.

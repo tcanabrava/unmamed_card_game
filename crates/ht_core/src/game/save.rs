@@ -74,7 +74,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 7,
+            version: 8,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -122,14 +122,17 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=7) {
+        if !matches!(self.version, 2..=8) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 7 {
+        let signature = if self.version < 8 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.street = None;
+            legacy.bosses = None;
+            if self.version < 7 {
+                legacy.street = None;
+            }
             if self.version < 6 {
                 legacy.rarities = None;
                 for card in legacy.cards.values_mut() {
@@ -335,6 +338,25 @@ impl GameSnapshot {
                     ),
                     _ => return Err(bad()),
                 };
+                let mut second = None;
+                let mut resolve = resolve;
+                if matches!(e.source, Source::Boss) {
+                    let Some(boss) = data.boss(self.map_index).filter(|b| b.enemy == e.enemy)
+                    else {
+                        return Err(bad());
+                    };
+                    resolve = data.boss_resolve(boss);
+                    second = data.second_phase(boss);
+                    if let Some(second) = second
+                        && e.second.is_none()
+                        && encounter::same_cards(e.deck(), &second.deck)
+                    {
+                        registered = second.deck.clone();
+                    }
+                }
+                if e.second.is_some_and(|wind| Some(wind) != second.map(|s| s.wind())) {
+                    return Err(bad());
+                }
                 if e.pressure != pressure
                     || e.enemy_cards_left < pressure.minimum_reply
                     || e.initial_resolve != resolve
@@ -692,6 +714,7 @@ mod tests {
 
     /// The content of version 5 and earlier.
     fn before_rarity(data: &mut GameData) {
+        data.bosses = None;
         data.street = None;
         data.rarities = None;
         for card in data.cards.values_mut() {
@@ -700,9 +723,25 @@ mod tests {
     }
 
     #[test]
+    fn version_seven_gains_the_bosses() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.bosses = None;
+        let game = Game::new(data.clone(), 1867);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 7;
+        let loaded = save.clone().restore(data.clone()).unwrap();
+        assert_eq!(loaded.owned_cards(), game.owned_cards());
+        old.street = None;
+        save.signature = data_signature(&old).unwrap();
+        assert!(save.restore(data).is_err());
+    }
+
+    #[test]
     fn version_six_starts_counting_quiet_arrivals() {
         let data = data();
         let mut old = (*data).clone();
+        old.bosses = None;
         old.street = None;
         let game = Game::new(data.clone(), 1867);
         let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());

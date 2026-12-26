@@ -27,6 +27,8 @@ pub struct GameData {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rarities: Option<Rarities>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub bosses: Option<Bosses>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub street: Option<Street>,
     pub endings: Vec<Ending>,
     /// In play order (`config.maps`).
@@ -184,6 +186,11 @@ impl GameData {
             node_types: index("node_types.json", node_types, &mut errs),
             seasons,
             battle_seasons: read(dir, "battle_seasons.json", &mut errs).unwrap_or_default(),
+            bosses: if dir.join("bosses.json").exists() {
+                read(dir, "bosses.json", &mut errs)
+            } else {
+                None
+            },
             street: if dir.join("street.json").exists() {
                 read(dir, "street.json", &mut errs)
             } else {

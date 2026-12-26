@@ -142,7 +142,7 @@ pub(crate) fn node_option_text(game: &Game, option: &ht_core::game::NodeOption) 
         NodeOptionKind::Rest => msg("action-rest"),
         NodeOptionKind::CallHome => game.call_home_label(),
         NodeOptionKind::Leave => msg("ui-end-turn"),
-        NodeOptionKind::Exit if game.objective_met() => msg("action-next-chapter"),
+        NodeOptionKind::Exit if game.objective_met() => game.exit_label(),
         NodeOptionKind::Exit => msg("action-exit-locked").arg("objective", objective_text(game)),
     }
 }

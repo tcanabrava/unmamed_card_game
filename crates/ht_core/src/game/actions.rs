@@ -197,28 +197,39 @@ impl Game {
                 self.system_turn();
             }
             NodeOptionKind::Exit => {
-                let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
-                self.rng.shuffle(&mut pool);
-                let slots = self.data.config.draft_choices;
-                let data = Arc::clone(&self.data);
-                data.deal_by_rarity(&mut self.rng, &mut pool, slots);
-                let mut pool = self.deck_style.draft(&self.data, pool);
-                let profile = self.data.battle_profile(self.map_index);
-                if let Some(id) = profile.draft.get(self.deck_style.course())
-                    && !pool.contains(id)
-                    && let Some(slot) = pool.first_mut()
-                {
-                    *slot = id.clone();
+                if let Some(boss) = self.data.boss(self.map_index) {
+                    let enemy = boss.enemy.clone();
+                    self.start_encounter(&enemy, Context::NodeAction, Source::Boss);
+                } else {
+                    self.clear_chapter();
                 }
-                self.say(message(
-                    "core-actions-chapter-cleared-choose-a-card-to-take-with-you",
-                ));
-                self.phase = Phase::Draft { choices: pool };
             }
             NodeOptionKind::Leave => self.system_turn(),
         }
         self.settle();
         Ok(())
+    }
+
+    /// The way out is open: offer the cards to take along. The rules call this
+    /// after the boss; diagnostic fixtures call it to skip the fight.
+    pub fn clear_chapter(&mut self) {
+        let mut pool: Vec<String> = self.data.cards.keys().cloned().collect();
+        self.rng.shuffle(&mut pool);
+        let slots = self.data.config.draft_choices;
+        let data = Arc::clone(&self.data);
+        data.deal_by_rarity(&mut self.rng, &mut pool, slots);
+        let mut pool = self.deck_style.draft(&self.data, pool);
+        let profile = self.data.battle_profile(self.map_index);
+        if let Some(id) = profile.draft.get(self.deck_style.course())
+            && !pool.contains(id)
+            && let Some(slot) = pool.first_mut()
+        {
+            *slot = id.clone();
+        }
+        self.say(message(
+            "core-actions-chapter-cleared-choose-a-card-to-take-with-you",
+        ));
+        self.phase = Phase::Draft { choices: pool };
     }
 
     pub fn choose_draft(&mut self, index: usize) -> ActionResult {

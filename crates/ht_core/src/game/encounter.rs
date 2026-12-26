@@ -205,6 +205,7 @@ impl Game {
             }
         }
         enc.prepare_round(&mut self.rng);
+        self.second_deck(&mut enc);
         self.prepare_enemy(&mut enc);
         while self.hand.len() < self.data.config.encounter_refill && self.draw_card() {}
         self.phase = Phase::Encounter(enc);
@@ -239,14 +240,21 @@ impl Game {
         let enemy = &data.enemies[enemy_id];
         let profile = data.battle_profile(self.map_index);
         let deck = profile.enemy_deck(enemy);
+        let boss = match source {
+            Source::Boss => data.boss(self.map_index),
+            _ => None,
+        };
         let mut fight = ht_battle::Fight::start(
             enemy_id,
-            profile.resolve(enemy),
+            boss.map_or_else(|| profile.resolve(enemy), |boss| data.boss_resolve(boss)),
             data.config.battle_composure,
             deck.clone(),
             &mut self.rng,
         );
         fight.passive = enemy.passive;
+        fight.second = boss
+            .and_then(|boss| data.second_phase(boss))
+            .map(|second| second.wind());
         fight.pressure = profile.pressure_for(enemy);
         fight.prepare_round(&mut self.rng);
         if profile.course_perk {
@@ -257,6 +265,13 @@ impl Game {
                 .arg("v0", content("enemy", &enemy.id, "name", &enemy.name))
                 .arg("v1", content("enemy", &enemy.id, "text", &enemy.text)),
         );
+        if boss.is_some() {
+            let key = match fight.second {
+                Some(_) => "core-encounter-boss",
+                None => "core-encounter-boss-single",
+            };
+            self.say(message(key).arg("v0", content("enemy", &enemy.id, "name", &enemy.name)));
+        }
         while self.hand.len() < data.config.encounter_refill && self.draw_card() {}
         let mut enc = Encounter {
             fight,
@@ -269,6 +284,22 @@ impl Game {
         };
         self.prepare_enemy(&mut enc);
         self.phase = Phase::Encounter(enc);
+    }
+    /// A boss past half health deals from its other cards.
+    fn second_deck(&mut self, enc: &mut Encounter) {
+        let data = Arc::clone(&self.data);
+        if !matches!(enc.source, Source::Boss) || enc.second.is_some() {
+            return;
+        }
+        if let Some(second) = data
+            .boss(self.map_index)
+            .and_then(|boss| data.second_phase(boss))
+            && !same_cards(enc.deck(), &second.deck)
+        {
+            enc.fight.replace_deck(second.deck.clone());
+            enc.enemy_hand.clear();
+            enc.enemy_pile = Pile::new(second.deck.clone(), &mut self.rng);
+        }
     }
     fn prepare_enemy(&mut self, enc: &mut Encounter) {
         while enc.enemy_hand.len() < 5 {
@@ -304,11 +335,28 @@ impl Game {
                 let street = matches!(enc.source, Source::Street)
                     .then_some(data.street.as_ref())
                     .flatten();
-                self.apply_effects(street.map_or(&enemy.win, |street| &street.win), None);
+                let boss = matches!(enc.source, Source::Boss)
+                    .then(|| data.boss(self.map_index))
+                    .flatten();
+                let win = street
+                    .map(|street| &street.win)
+                    .or(boss.map(|boss| &boss.win))
+                    .unwrap_or(&enemy.win);
+                self.apply_effects(win, None);
                 if let Source::Action(on_win) = &enc.source {
                     self.apply_effects(on_win, None);
                 }
-                if street.is_none()
+                if boss.is_some() {
+                    let rare: Vec<_> = data
+                        .cards
+                        .values()
+                        .filter(|card| card.rarity == Rarity::Rare)
+                        .map(|card| card.id.clone())
+                        .collect();
+                    if let Some(card) = self.rng.pick(&rare).cloned() {
+                        self.add_card(&card);
+                    }
+                } else if street.is_none()
                     && let Some(r) = self.rng.pick(&enemy.rewards).cloned()
                 {
                     self.add_card(&r);
@@ -372,11 +420,24 @@ impl Game {
             {
                 self.phase = Phase::Node
             }
+            Context::NodeAction
+                if result == EncounterResult::Won && matches!(enc.source, Source::Boss) =>
+            {
+                self.clear_chapter()
+            }
             Context::Arrival | Context::NodeAction => self.system_turn(),
             Context::SystemTurn => self.start_round(),
             Context::Practice => unreachable!("practice stops before campaign effects"),
         }
     }
+}
+
+/// The same cards in any order.
+pub(crate) fn same_cards(a: &[String], b: &[String]) -> bool {
+    let (mut a, mut b) = (a.to_vec(), b.to_vec());
+    a.sort();
+    b.sort();
+    a == b
 }
 
 fn student_changes(before: &Student, after: &Student) -> Vec<BattleChange> {
@@ -408,6 +469,97 @@ mod discourse_tests {
         g.start_encounter("landlord", Context::NodeAction, Source::Action(vec![]));
         g
     }
+    fn at_the_exit(difficulty: &str, chapter: usize) -> Game {
+        let data = Arc::new(
+            GameData::load_difficulty(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"),
+                difficulty,
+            )
+            .unwrap(),
+        );
+        let mut g = Game::new(data, 1867);
+        g.load_map(chapter);
+        g.phase = Phase::Node;
+        g.position = g.map().exit.clone();
+        g.student.ects = 60;
+        g.student.housing = g.data.config.housing.len() - 1;
+        g
+    }
+    fn face_the_boss(g: &mut Game) {
+        let exit = g
+            .node_options()
+            .iter()
+            .position(|o| matches!(o.kind, NodeOptionKind::Exit))
+            .unwrap();
+        g.choose_option(exit).unwrap();
+    }
+    fn boss_fight(g: &mut Game) -> &mut Encounter {
+        let Phase::Encounter(enc) = &mut g.phase else {
+            panic!("no boss")
+        };
+        assert!(matches!(enc.source, Source::Boss));
+        enc
+    }
+
+    #[test]
+    fn a_boss_opens_the_exit_when_beaten_and_starts_afresh_when_not() {
+        for chapter in 0..4 {
+            let mut g = at_the_exit("normal", chapter);
+            face_the_boss(&mut g);
+            let round = g.round;
+            boss_fight(&mut g).fight.patience = 1;
+            while matches!(&g.phase, Phase::Encounter(e) if matches!(e.source, Source::Boss)) {
+                g.encounter_pass().unwrap();
+            }
+            assert!(g.round > round || matches!(g.phase, Phase::Encounter(_)));
+            assert_eq!(g.map_index, chapter);
+
+            let mut g = at_the_exit("normal", chapter);
+            face_the_boss(&mut g);
+            let cards = g.owned_cards().len();
+            let enc = boss_fight(&mut g).clone();
+            assert_eq!(enc.resolve, g.data.boss_resolve(g.data.boss(chapter).unwrap()));
+            g.phase = Phase::Node;
+            g.end_encounter(enc, EncounterResult::Won);
+            assert!(matches!(g.phase, Phase::Draft { .. }));
+            assert_eq!(g.owned_cards().len(), cards + 1);
+        }
+    }
+
+    #[test]
+    fn the_second_deck_follows_the_promised_reply_and_survives_a_save() {
+        let mut g = at_the_exit("normal", 1);
+        face_the_boss(&mut g);
+        g.snapshot().unwrap().restore(g.data.clone()).unwrap();
+        let enc = boss_fight(&mut g);
+        enc.fight.resolve = 13;
+        enc.fight.patience = 12;
+        let promise = enc.enemy_plan.clone();
+        let hit = ht_battle::Card::new(ht_battle::CardKind::Attack, 2);
+        assert!(enc.play(Side::Player, hit).unwrap().new_phase);
+        assert_eq!(enc.enemy_plan, promise);
+        // Mid-change: the old cards are still on the table.
+        g.snapshot().unwrap().restore(g.data.clone()).unwrap();
+        boss_fight(&mut g).fight.player_state.shield = 100;
+        g.encounter_pass().unwrap();
+        let second = g.data.boss(1).unwrap().second.deck.clone();
+        let enc = boss_fight(&mut g);
+        assert!(same_cards(enc.deck(), &second));
+        assert!(enc.enemy_plan.iter().all(|id| second.contains(id)));
+        g.snapshot().unwrap().restore(g.data.clone()).unwrap();
+    }
+
+    #[test]
+    fn easy_bosses_have_one_phase() {
+        let mut g = at_the_exit("easy", 0);
+        face_the_boss(&mut g);
+        assert!(boss_fight(&mut g).second.is_none());
+        let easy = boss_fight(&mut g).resolve;
+        let mut g = at_the_exit("hard", 0);
+        face_the_boss(&mut g);
+        assert!(boss_fight(&mut g).second.is_some() && boss_fight(&mut g).resolve > easy);
+    }
+
     #[test]
     fn chapter_progress_drives_the_same_fights_as_practice() {
         let data = game().data;
@@ -445,6 +597,8 @@ mod discourse_tests {
                     .position(|o| matches!(o.kind, NodeOptionKind::Exit))
                     .unwrap();
                 campaign.choose_option(exit).unwrap();
+                assert!(matches!(&campaign.phase, Phase::Encounter(enc) if matches!(enc.source, Source::Boss)));
+                campaign.clear_chapter();
                 let Phase::Draft { choices } = &campaign.phase else {
                     panic!()
                 };

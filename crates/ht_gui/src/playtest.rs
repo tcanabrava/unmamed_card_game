@@ -180,6 +180,9 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
                     .position(|o| matches!(o.kind, ht_core::game::NodeOptionKind::Exit))
                     .ok_or("Missing chapter exit")?;
                 game.choose_option(exit)?;
+                if matches!(game.phase, Phase::Encounter(_)) {
+                    game.clear_chapter();
+                }
                 if kind == "reward" {
                     game.story_page = 3;
                     let Phase::Draft { choices } = &game.phase else {

@@ -64,6 +64,19 @@ pub enum Passive {
     TouristPrice,
     Review,
     Viva,
+    /// Second phases. The student's Guards give half their shield.
+    Foreclosure,
+    /// A kind of card already played this turn does nothing.
+    NotListening,
+    /// Two actions a round.
+    FiveMinutes,
+}
+
+/// A boss changes its rule once, at half health.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecondWind {
+    pub passive: Passive,
+    pub heal: i32,
 }
 
 /// Chapter effects are part of the fight so a preview, a replay and a
@@ -100,6 +113,9 @@ pub struct Fight {
     pub pressure: Pressure,
     #[serde(default)]
     pub passive: Passive,
+    /// Still to come. Taken when it starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second: Option<SecondWind>,
     pub enemy: String,
     pub resolve: i32,
     #[serde(default)]
@@ -128,6 +144,7 @@ impl Fight {
         rng.shuffle(&mut deck);
         Fight {
             passive: Passive::None,
+            second: None,
             pressure: Pressure::default(),
             enemy: enemy.into(),
             resolve,
@@ -146,6 +163,13 @@ impl Fight {
     /// The registered enemy deck, used by hosts to validate card ownership.
     pub fn deck(&self) -> &[String] {
         &self.deck
+    }
+
+    /// A second phase brings its own cards. The host deals from them.
+    /// Panics if the deck is empty.
+    pub fn replace_deck(&mut self, deck: Vec<String>) {
+        assert!(!deck.is_empty(), "an enemy needs at least one intent");
+        self.deck = deck;
     }
 }
 
@@ -239,6 +263,8 @@ pub struct Modifiers {
     #[serde(alias = "attacked", deserialize_with = "attack_count")]
     pub attack_cards: u32,
     pub last_was_recover: bool,
+    /// One bit per kind of card played this round.
+    pub kinds: u8,
     pub actions_used: u32,
     pub shield: i32,
     pub power: i32,
@@ -302,6 +328,11 @@ pub struct Resolution {
     pub reply_bonus: i32,
     pub self_weak: i32,
     pub phase_shield: i32,
+    /// This hit started the opponent's second phase.
+    pub new_phase: bool,
+    pub healed: i32,
+    /// The opponent has already heard this one.
+    pub ignored: bool,
 }
 impl Fight {
     pub fn standing(&self) -> Standing {
@@ -328,6 +359,9 @@ impl Fight {
     }
 
     pub fn next_actions(&self) -> u32 {
+        if self.passive == Passive::FiveMinutes {
+            return 2;
+        }
         if self.passive == Passive::Overtime
             && self.player_state.actions_used >= 3
             && !self.player_state.last_was_recover
@@ -386,6 +420,7 @@ impl Fight {
             state.reply_bonus = 0;
             state.attack_cards = 0;
             state.last_was_recover = false;
+            state.kinds = 0;
             state.actions_used = 0;
             state.caffeinated = false;
             state.temporary = 0;
@@ -454,6 +489,16 @@ impl Fight {
             self.opening_locked = true;
         }
         let mut result = Resolution::default();
+        let bit = 1 << card.kind as u8;
+        let repeated = source.kinds & bit != 0;
+        source.kinds |= bit;
+        if side == Side::Player && self.passive == Passive::NotListening && repeated {
+            // Not even its Recover counts as having been said.
+            source.last_was_recover = false;
+            result.triggered = self.passive;
+            result.ignored = true;
+            return Ok(result);
+        }
         source.apply_twist(card.twist, target, &mut result);
         if side == Side::Enemy {
             self.passive.apply(card.kind, source, target, &mut result);
@@ -492,21 +537,33 @@ impl Fight {
                     source.weak += 2;
                 }
                 if side == Side::Player
-                    && self.passive == Passive::Review
+                    && (self.passive == Passive::Review || self.second.is_some())
                     && *health > 0
                     && *health <= self.initial_resolve / 2
                 {
                     result.triggered = self.passive;
-                    self.passive = Passive::Viva;
-                    target.growth += self.pressure.viva_growth;
-                    if card.twist != Twist::Appeal || result.bonus_damage < 4 {
-                        result.phase_shield = 3;
-                        target.shield += result.phase_shield;
+                    result.new_phase = true;
+                    if self.passive == Passive::Review {
+                        self.passive = Passive::Viva;
+                        target.growth += self.pressure.viva_growth;
+                        if card.twist != Twist::Appeal || result.bonus_damage < 4 {
+                            result.phase_shield = 3;
+                            target.shield += result.phase_shield;
+                        }
+                    }
+                    if let Some(second) = self.second.take() {
+                        self.passive = second.passive;
+                        result.healed = second.heal.min(self.initial_resolve - *health);
+                        *health += result.healed;
                     }
                 }
             }
             CardKind::Defense => {
                 result.shield = card.guard();
+                if side == Side::Player && self.passive == Passive::Foreclosure {
+                    result.triggered = self.passive;
+                    result.shield = (result.shield + 1) / 2;
+                }
                 result.combo_gained += 1;
             }
             CardKind::Expose => {
@@ -664,6 +721,56 @@ mod tests {
     fn card(kind: CardKind, power: i32) -> Card {
         Card::new(kind, power)
     }
+    #[test]
+    fn a_second_wind_starts_once_at_half_health_and_heals_after_the_blow() {
+        let mut f = fight();
+        f.passive = Passive::Tenure;
+        f.second = Some(SecondWind {
+            passive: Passive::FiveMinutes,
+            heal: 4,
+        });
+        let hit = f.play(Side::Player, card(CardKind::Attack, 14)).unwrap();
+        assert!(!hit.new_phase);
+        assert_eq!((f.resolve, f.passive), (16, Passive::Tenure));
+        let hit = f.play(Side::Player, card(CardKind::Attack, 2)).unwrap();
+        assert!(hit.new_phase);
+        assert_eq!((hit.healed, f.resolve), (4, 18));
+        assert_eq!((f.passive, f.second), (Passive::FiveMinutes, None));
+        assert_eq!(f.next_actions(), 2);
+        let hit = f.play(Side::Player, card(CardKind::Attack, 5)).unwrap();
+        assert!(!hit.new_phase);
+        // A finishing blow ends the fight instead.
+        let mut f = fight();
+        f.second = Some(SecondWind {
+            passive: Passive::Viva,
+            heal: 4,
+        });
+        f.resolve = 5;
+        assert!(!f.play(Side::Player, card(CardKind::Attack, 9)).unwrap().new_phase);
+        assert_eq!(f.standing(), Standing::Won);
+    }
+
+    #[test]
+    fn second_phase_rules_halve_guards_and_ignore_repeats() {
+        let mut f = fight();
+        f.passive = Passive::Foreclosure;
+        let guard = f.play(Side::Player, card(CardKind::Defense, 5)).unwrap();
+        let full = card(CardKind::Defense, 5).guard();
+        assert_eq!((guard.shield, f.player_state.shield), ((full + 1) / 2, (full + 1) / 2));
+        let theirs = f.play(Side::Enemy, card(CardKind::Defense, 5)).unwrap();
+        assert_eq!(theirs.shield, full);
+
+        let mut f = fight();
+        f.passive = Passive::NotListening;
+        assert!(f.play(Side::Player, card(CardKind::Attack, 3)).unwrap().damage > 0);
+        let again = f.play(Side::Player, card(CardKind::Attack, 3)).unwrap();
+        assert!(again.ignored);
+        assert_eq!((again.damage, f.resolve, f.cards_left), (0, 27, 2));
+        assert!(!f.play(Side::Player, card(CardKind::Expose, 1)).unwrap().ignored);
+        f.prepare_round(&mut Rng::new(3));
+        assert!(!f.play(Side::Player, card(CardKind::Attack, 3)).unwrap().ignored);
+    }
+
     #[test]
     fn cold_lands_every_third_round_and_recover_clears_it() {
         let mut f = fight();
