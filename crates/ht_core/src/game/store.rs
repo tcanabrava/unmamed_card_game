@@ -291,5 +291,12 @@ mod tests {
         assert_eq!(game.student.debt, 270);
         // Support, rent of the couch and one instalment.
         assert_eq!(game.student.money, 1000 + 150 - 100 - 100);
+        // The collector only takes what is left after the rent, and never the home.
+        let home = game.student.housing;
+        game.student.money = 10;
+        game.round = 2 * game.data.config.rent_interval - 1;
+        game.start_round();
+        assert_eq!((game.student.money, game.student.debt), (1, 270 - 59));
+        assert_eq!(game.student.housing, home);
     }
 }

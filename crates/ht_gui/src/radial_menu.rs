@@ -548,7 +548,7 @@ pub(crate) fn housing_details(game: &Game) -> UiText {
     if game.student.debt == 0 {
         return home;
     }
-    text_list([home, msg("ux-debt-details").arg("debt", game.student.debt)])
+    msg("ux-debt-details").arg("home", home).arg("debt", game.student.debt)
 }
 fn option_details(game: &Game, index: usize) -> UiText {
     use ht_core::game::NodeOptionKind;

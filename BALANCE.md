@@ -87,7 +87,9 @@ no stores and no debt). Bookshops sell three cards for €90 each and restock ev
 three rounds. Recycling points remove a card for good: €70, then €30 more each
 time, never below 10 cards. Two deals a round; trading leaves the turn's action
 free. Bills nobody could pay used to vanish. They are now debt, collected in
-instalments of up to €100 on rent days, still on top of the eviction.
+instalments of up to €100 on rent days, still on top of the eviction. The
+instalment only takes what is left after the rent, so debt alone never costs the
+student their home.
 
 Seeds 0–1999, Smart bot:
 
@@ -96,9 +98,9 @@ Seeds 0–1999, Smart bot:
 | Easy | no | 48.6% | 19.1% | 0.2% | 42% | 26.3 | – |
 | Easy | yes | 52.5% | 21.9% | 0.2% | 53% | 25.4 | 3.4 |
 | Normal | no | 28.9% | 35.7% | 0.8% | 44% | 25.0 | – |
-| Normal | yes | 32.9% | 39.0% | 1.0% | 54% | 24.0 | 2.2 |
+| Normal | yes | 33.0% | 39.0% | 0.8% | 54% | 24.0 | 2.2 |
 | Hard | no | 22.6% | 37.6% | 1.4% | 46% | 24.2 | – |
-| Hard | yes | 28.9% | 40.2% | 4.3% | 56% | 23.5 | 2.2 |
+| Hard | yes | 28.9% | 41.9% | 2.2% | 56% | 23.5 | 2.2 |
 
 ```sh
 cargo run --release -p ht_core --example sim -- 2000 smart normal

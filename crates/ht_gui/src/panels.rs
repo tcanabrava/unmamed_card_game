@@ -125,7 +125,7 @@ fn stats(g: &Game) -> Vec<Stat> {
     let rent = seasons
         .get((then as usize).min(seasons.len().saturating_sub(1)))
         .map_or(s.rent, |season| {
-            let (rent, debt) = g.rent_day(season);
+            let (rent, debt) = g.rent_day(season, s.money + cfg.allowance);
             rent + debt
         });
     let short = rent > s.money + cfg.allowance;

@@ -49,7 +49,7 @@ impl Game {
             );
         }
         if self.round.is_multiple_of(cfg.rent_interval) {
-            let (rent, debt) = self.rent_day(&season);
+            let (rent, debt) = self.rent_day(&season, self.student.money);
             if rent > 0 {
                 self.say(message("core-turn-rent-is-due").arg("amount", rent));
             }

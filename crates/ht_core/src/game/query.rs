@@ -143,11 +143,14 @@ impl Game {
         self.journey_message(to).english()
     }
 
-    /// Rent and the part of the debt collected on a rent day in `season`.
-    pub fn rent_day(&self, season: &Season) -> (i32, i32) {
+    /// Rent and the part of the debt collected on a rent day in `season`, from
+    /// this much money. Rent comes first: debt alone never costs the student
+    /// their last euro, and with it their home.
+    pub fn rent_day(&self, season: &Season, money: i32) -> (i32, i32) {
         let rent = (self.student.rent as f32 * season.rent_multiplier).round() as i32;
         let instalment = self.data.stores.as_ref().map_or(0, |s| s.debt_instalment);
-        (rent, self.student.debt.min(instalment))
+        let spare = (money - rent - 1).max(0);
+        (rent, self.student.debt.min(instalment).min(spare))
     }
 
     pub fn scaled_cost(&self, cost: i32) -> i32 {
@@ -287,6 +290,13 @@ impl Game {
                 content("season", &self.season().id, "name", &self.season().name),
             )
             .arg("money", s.money)
+            .arg(
+                "debt",
+                match s.debt {
+                    0 => Message::default(),
+                    debt => message("core-status-debt").arg("debt", debt),
+                },
+            )
             .arg("grades", s.grades)
             .arg("social", s.social)
             .arg("ects", s.ects)

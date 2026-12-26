@@ -1,6 +1,6 @@
 //! Printing the game state: hand, map, help.
 
-use ht_core::data::CardKind;
+use ht_core::data::{CardKind, StoreKind};
 use ht_core::game::{Game, Phase};
 
 pub(crate) fn print_log(game: &mut Game) {
@@ -53,6 +53,11 @@ pub(crate) fn markers(game: &Game, node: &str) -> String {
     }
     if let Some(l) = game.laws.get(node) {
         m.push(format!("law: {}", game.data.laws[&l.law].name));
+    }
+    match game.store_at(node) {
+        Some(StoreKind::Bookshop) => m.push("buy cards".into()),
+        Some(StoreKind::Recycling) => m.push("remove cards".into()),
+        None => {}
     }
     if m.is_empty() {
         String::new()

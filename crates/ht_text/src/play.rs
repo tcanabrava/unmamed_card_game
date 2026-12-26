@@ -72,11 +72,13 @@ pub(crate) fn play(game: &mut Game) {
                 prompt("Choose")
             }
             Phase::Store => {
-                let price = game
-                    .store_at(&game.position)
-                    .map_or(0, |kind| game.store_price(kind));
+                let (title, price) = match game.store_at(&game.position) {
+                    Some(kind @ StoreKind::Bookshop) => ("Buy a card", game.store_price(kind)),
+                    Some(kind) => ("Remove a card for good", game.store_price(kind)),
+                    None => ("Closed", 0),
+                };
                 println!(
-                    "€{} · €{price} a card · deals left this round: {}",
+                    "{title} for €{price} · You have €{} · Deals left this round: {}",
                     game.student.money,
                     game.deals_left()
                 );

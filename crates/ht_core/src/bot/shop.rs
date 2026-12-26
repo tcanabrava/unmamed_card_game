@@ -40,7 +40,7 @@ pub(super) enum Deal {
 pub(super) fn deal(game: &Game, node: &str) -> Option<Deal> {
     let kind = game.store_at(node)?;
     let stores = game.data.stores.as_ref()?;
-    let (rent, debt) = game.rent_day(game.season());
+    let (rent, debt) = game.rent_day(game.season(), game.student.money);
     if game.student.money - game.store_price(kind) < rent + debt + 60 {
         return None;
     }
