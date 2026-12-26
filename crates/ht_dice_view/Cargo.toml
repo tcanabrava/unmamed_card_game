@@ -5,5 +5,5 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-ab_glyph = "0.2.32"
+ab_glyph = "0.2.33"
 bevy.workspace = true
