@@ -666,3 +666,11 @@ battle-course-mixed = Liberal Arts · Start with 1 shield
 battle-course-paperwork = Law · Start with 1 file
 battle-course-caffeine = Computer Science · Start with 2 Rush
 battle-course-union = Social Work · Start with 1 Chain
+
+# Card rewards and study
+draft-keep-hand = Add to hand [Enter]
+draft-keep-discard = Add to discard [Enter]
+study-preview = Preview the upgrade for every copy, or prepare for the boss.
+study-maxed = All cards are fully upgraded.
+study-upgrade = Upgrade [Enter]
+study-shield = Boss shield { $current } → { $next } [B]

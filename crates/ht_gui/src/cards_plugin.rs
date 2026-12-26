@@ -13,7 +13,7 @@ impl Plugin for CardsPlugin {
                     .before(handle_keys),
             )
             .add_systems(Update, render_pile_browser.in_set(UiStage::Dialogs))
-            .add_systems(Update, animate_pile.after(render_pile_browser))
+            .add_systems(Update, crate::card_gallery::animate.after(render_pile_browser))
             .add_systems(
                 Update,
                 rebuild_hand

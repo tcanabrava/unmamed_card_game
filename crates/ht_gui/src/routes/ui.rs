@@ -84,12 +84,16 @@ pub(super) fn render(
                     );
                 }
                 Screen::Play(run) => {
+                    if matches!(run.phase, Phase::Study) {
+                        study(root, &ui, run, session.study_selection, size);
+                        return;
+                    }
                     hud(root, &ui, run);
                     if let Phase::Battle(active) = &run.phase {
                         battle::cards(root, &ui, run, active, size, &poses);
                     } else {
                         travel_status(root, &ui, run, &session.recent);
-                        choice(root, &ui, run, &session.recent, session.study_selection);
+                        choice(root, &ui, run, &session.recent);
                     }
                 }
             }
@@ -344,12 +348,67 @@ fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[
     });
 }
 
+fn study(
+    root: &mut ChildSpawnerCommands,
+    ui: &Ui,
+    run: &Run,
+    selection: usize,
+    size: Vec2,
+) {
+    use crate::card_gallery::{self as gallery, Gallery, Group, MINT};
+    use crate::cards::{CardView, render_card};
+    use crate::localization::{content, msg};
+    use crate::widgets::{bold, text};
+
+    let options = run.study_options();
+    let selected = selection.min(options.len().saturating_sub(1));
+    let button = |action| ActionButton { action, revision: ui.revision };
+    let fonts = ui.fonts;
+    let gallery = Gallery { group: Group::Study, count: options.len(), selected, accent: MINT };
+    root.spawn((gallery::backdrop(), Panel, RelativeCursorPosition::default(), GlobalZIndex(30)))
+        .with_children(|panel| {
+            gallery.show(
+                panel,
+                fonts,
+                size,
+                |header| {
+                    header.spawn(bold(fonts, run.current_stop(), 26., GOLD));
+                    let subtitle = if options.is_empty() { "study-maxed" } else { "study-preview" };
+                    header.spawn(text(fonts, msg(subtitle), 15., PAPER));
+                },
+                |i| button(Action::InspectStudy(i)),
+                |face, i| {
+                    let id = &options[i];
+                    let card = &run.data.cards[id];
+                    render_card(
+                        face, fonts, card, run.card(id), CardView::Upgrade(run.study_card(id)),
+                        |body| {
+                            body.spawn(text(fonts, content("card", id, "text", &card.text), 12., crate::palette::INK));
+                        },
+                    );
+                },
+                |buttons| {
+                    if !options.is_empty() {
+                        gallery::control(
+                            buttons, fonts, msg("study-upgrade"),
+                            Some(button(Action::Study(selected + 1))), Some(MINT),
+                        );
+                    }
+                    let (current, next) = run.study_shield();
+                    gallery::control(
+                        buttons, fonts, msg("study-shield").arg("current", current).arg("next", next),
+                        Some(button(Action::Study(0))), None,
+                    );
+                },
+            );
+        });
+}
+
 fn choice(
     root: &mut ChildSpawnerCommands,
     ui: &Ui,
     run: &Run,
     recent: &[String],
-    selection: usize,
 ) {
     match &run.phase {
         Phase::Housing(shelter) => modal(root, |card| {
@@ -362,62 +421,6 @@ fn choice(
                 Action::Housing(false),
                 false,
             );
-        }),
-        Phase::Study => modal(root, |card| {
-            ui.label(card, run.current_stop(), 24., PAPER, true);
-            ui.button(
-                card,
-                "Prepare for the boss · +3 opening shield",
-                Action::Study(0),
-                true,
-            );
-            let options = run.study_options();
-            let index = selection.min(options.len().saturating_sub(1));
-            if let Some(id) = options.get(index) {
-                let card_data = &run.data.cards[id];
-                let battle = run.card(id);
-                let fonts = crate::state::Fonts {
-                    regular: ui.fonts.regular.clone(),
-                    bold: ui.fonts.bold.clone(),
-                };
-                crate::piles::card_browser(
-                    card,
-                    |list| {
-                        for (i, id) in options.iter().enumerate() {
-                            ui.button(
-                                list,
-                                &run.data.cards[id].name,
-                                Action::InspectStudy(i),
-                                i == index,
-                            );
-                        }
-                    },
-                    |face| {
-                        crate::cards::render_card(face, &fonts, card_data, battle, crate::cards::CardView::Details, |body| {
-                            ui.label(
-                                body,
-                                &card_data.text,
-                                12.,
-                                Color::srgb(0.25, 0.25, 0.28),
-                                false,
-                            );
-                        });
-                    },
-                );
-                ui.button(
-                    card,
-                    format!(
-                        "Upgrade {} · {} → {}",
-                        card_data.name,
-                        battle.power,
-                        battle.power + 1
-                    ),
-                    Action::Study(index + 1),
-                    true,
-                );
-            } else {
-                ui.label(card, "All cards are fully upgraded.", 14., MUTED, false);
-            }
         }),
         Phase::Finished(won) => modal(root, |card| {
             ui.label(

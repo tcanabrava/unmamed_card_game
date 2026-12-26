@@ -64,6 +64,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path, deck_style: DeckStyle)
         .init_resource::<crate::battle_feedback::BattlePlayback>()
         .add_plugins(crate::battle_poses::ShowcasePlugin)
         .init_resource::<ht_cards_view::animation::CardPoses>()
+        .add_systems(Update, crate::card_gallery::animate.after(ui::render))
         .add_systems(
             Update,
             (battle::hover_cards, ht_cards_view::animation::animate_cards)
@@ -206,6 +207,7 @@ impl Session {
                 true
             }
             (Screen::Choose { .. }, Action::Menu) | (Screen::Play(_), Action::Menu) => {
+                self.study_selection = 0;
                 self.screen = Screen::Country;
                 self.recent.clear();
                 true
@@ -226,7 +228,7 @@ impl Session {
                         run.skip_housing();
                         true
                     }
-                    (Phase::Study, Action::InspectStudy(index)) => {
+                    (Phase::Study, Action::InspectStudy(index)) if index < run.study_options().len() => {
                         let changed = self.study_selection != index;
                         self.study_selection = index;
                         changed
@@ -366,12 +368,27 @@ fn input(
         }
     }
     if action.is_none() {
-        action = match session.play().map(|run| &run.phase) {
-            Some(Phase::Travel) if keys.just_pressed(KeyCode::KeyR) => Some(Action::Rest),
-            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::Enter) => Some(Action::Pass),
-            Some(Phase::Battle(_)) if keys.just_pressed(KeyCode::KeyR) || keys.just_pressed(KeyCode::Space) => Some(Action::Roll),
+        action = session.play().and_then(|run| match &run.phase {
+            Phase::Study if keys.get_just_pressed().next().is_some() => {
+                let count = run.study_options().len();
+                let selected = session.study_selection;
+                crate::card_gallery::navigation(&keys, selected, count)
+                    .map(Action::InspectStudy)
+                    .or_else(|| {
+                        if selected < count && keys.just_pressed(KeyCode::Enter) {
+                            Some(Action::Study(selected + 1))
+                        } else if keys.just_pressed(KeyCode::KeyB) {
+                            Some(Action::Study(0))
+                        } else {
+                            None
+                        }
+                    })
+            }
+            Phase::Travel if keys.just_pressed(KeyCode::KeyR) => Some(Action::Rest),
+            Phase::Battle(_) if keys.just_pressed(KeyCode::Enter) => Some(Action::Pass),
+            Phase::Battle(_) if keys.just_pressed(KeyCode::KeyR) || keys.just_pressed(KeyCode::Space) => Some(Action::Roll),
             _ => None,
-        };
+        });
     }
     if let Some(action) = action.filter(|_| !journey.busy() && !playback.busy()) {
         let previous = session.revision;
@@ -456,6 +473,56 @@ mod tests {
             ));
         app.world_mut().spawn(Window::default());
         app
+    }
+
+    #[test]
+    fn study_only_spends_a_turn_when_the_preview_is_accepted() {
+        let mut session = first_battle();
+        let Screen::Play(run) = &mut session.screen else { unreachable!() };
+        run.phase = Phase::Study;
+        let id = run.study_options()[1].clone();
+        let projected = run.study_card(&id);
+        let turn = run.turns;
+        session.apply(Action::InspectStudy(usize::MAX));
+        assert_eq!(session.study_selection, 0);
+        let mut app = battle_app(session);
+        let press = |app: &mut App, key| {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(key);
+            app.update();
+        };
+        press(&mut app, KeyCode::Digit2);
+        let session = app.world().resource::<Session>();
+        assert_eq!(session.study_selection, 1);
+        let run = session.play().unwrap();
+        assert_eq!(run.turns, turn);
+        assert_eq!(run.card(&id).power + 1, projected.power);
+        press(&mut app, KeyCode::Enter);
+        let session = app.world().resource::<Session>();
+        assert_eq!(session.study_selection, 0);
+        let run = session.play().unwrap();
+        assert_eq!(run.turns, turn + 1);
+        assert_eq!(run.card(&id).power, projected.power);
+        assert!(matches!(run.phase, Phase::Travel));
+    }
+
+    #[test]
+    fn boss_preparation_matches_the_preview_and_preserves_cards() {
+        let mut session = first_battle();
+        let Screen::Play(run) = &mut session.screen else { unreachable!() };
+        run.phase = Phase::Study;
+        let id = run.study_options()[0].clone();
+        let before = run.card(&id).power;
+        let turn = run.turns;
+        let (_, expected) = run.study_shield();
+        let mut app = battle_app(session);
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::KeyB);
+        app.update();
+        let run = app.world().resource::<Session>().play().unwrap();
+        assert_eq!(run.turns, turn + 1);
+        assert_eq!(run.study_shield().0, expected);
+        assert_eq!(run.card(&id).power, before);
     }
 
     #[test]

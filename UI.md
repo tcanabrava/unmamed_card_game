@@ -55,9 +55,9 @@ apply. Peek shows how many cards you can inspect. Travel cards add to the
 bonus above the movement die until the next roll. F8 keeps the labels in
 place and skips the flying card and sparks.
 
-Click Draw or Discard to inspect an illustrated fan. Click a card or use
-Left and Right to raise it. Home and End jump to the first and last visible
-cards in the pile. Tab switches piles and Escape closes the browser.
+Click Draw or Discard to inspect an illustrated fan. Click a card, press its
+number (1–9) or use Left and Right to raise it. Home and End jump to the first
+and last visible cards in the pile. Tab switches piles and Escape closes the browser.
 These controls also work in battle practice. Inspecting a card leaves the
 hand selection and turn unchanged.
 
@@ -139,6 +139,19 @@ than pushing the retreat buttons outside the panel when a card has a long name.
 Selection hints use the same timing rules as the hand. Tests compare them
 with the actions accepted by the game before rolling and during encounters.
 
-The reward and pile browsers use the same artwork and combat badges as
-the fan. Their card bodies scroll so the title and art stay in view when
-an effect or description is long.
+## Chapter rewards and Routes study
+
+The reward, study and pile screens share the illustrated fan and navigation
+keys. Each card's text scrolls independently so the title and art stay in view.
+The fan shows up to five cards on a wide screen and keeps the selected card
+in view when the window shrinks.
+
+At a chapter exit, inspect the choices before pressing Enter or clicking
+the gold button to keep one. A mint strip marks cards that suit your Bachelor
+course. The button tells you whether the card goes into your hand or into
+the discard pile when your hand is full.
+
+At a Routes study stop, each badge shows the current and upgraded values.
+The card text describes the result after upgrading. Enter or the mint button
+upgrades every copy of that card for the run. Press B or click Boss shield
+to spend the study turn on extra opening shield for the boss instead.

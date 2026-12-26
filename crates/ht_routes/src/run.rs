@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 const TURNS_PER_DAY: u32 = 4;
 const TURNS_PER_SEASON: u32 = 4 * TURNS_PER_DAY;
+const POWER_PER_STUDY: i32 = 1;
 const BOSS_SHIELD_PER_STUDY: i32 = 3;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -265,14 +266,25 @@ impl Run {
             .collect()
     }
 
+    /// Current and projected opening shield if this study turn is spent preparing.
+    pub fn study_shield(&self) -> (i32, i32) {
+        (self.boss_shield, self.boss_shield + BOSS_SHIELD_PER_STUDY)
+    }
+
+    pub fn study_card(&self, id: &str) -> Card {
+        let mut card = self.card(id);
+        card.power += POWER_PER_STUDY;
+        card
+    }
+
     pub fn study(&mut self, upgrade: Option<String>) {
         if let Some(id) = upgrade {
             let name = &self.data.cards[&id].name;
-            *self.upgrades.entry(id).or_default() += 1;
+            *self.upgrades.entry(id).or_default() += POWER_PER_STUDY;
             self.log
                 .push(format!("Every copy of {name} gains 1 power for this run."));
         } else {
-            self.boss_shield += BOSS_SHIELD_PER_STUDY;
+            self.boss_shield = self.study_shield().1;
             self.log.push(format!(
                 "You prepare your defence. You will now open the boss battle with {} shield.",
                 self.boss_shield

@@ -95,6 +95,13 @@
       "card_costs_and_gains_clear": null,
       "movement_bonus_visible_until_roll": null,
       "notes": ""
+    },
+    {
+      "scenario": "13-chapter-reward-law",
+      "performed": false,
+      "inspection_without_commit": null,
+      "course_match_and_destination_clear": null,
+      "notes": ""
     }
   ],
   "bugs": [],

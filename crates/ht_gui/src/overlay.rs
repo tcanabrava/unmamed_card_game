@@ -7,64 +7,11 @@ pub(crate) fn overlay(
     fonts: &Fonts,
     state: &UiState,
     size: Vec2,
-    pal: &Palette,
+    selection: usize,
 ) {
     let g = &state.game;
-    let width = 640_f32.min(size.x - RIGHT - 40.0);
-    let panel = Node {
-        position_type: PositionType::Absolute,
-        left: Val::Px((size.x - RIGHT - width) / 2.0),
-        top: Val::Px(TOP + 20.0),
-        width: Val::Px(width),
-        flex_direction: FlexDirection::Column,
-        padding: UiRect::all(Val::Px(18.0)),
-        row_gap: Val::Px(10.0),
-        border: UiRect::all(Val::Px(3.0)),
-        border_radius: BorderRadius::all(Val::Px(12.0)),
-        ..default()
-    };
-    let bundle = (
-        panel,
-        framed(),
-        MapUiBlocker,
-    );
-
-    match &g.phase {
-        Phase::Draft { choices } => {
-            let width = (choices.len() as f32 * (CARD_W + 12.0) + 40.0).max(width);
-            let mut b = bundle;
-            b.0.width = Val::Px(width);
-            b.0.left = Val::Px((((size.x - RIGHT) - width) / 2.0).max(10.0));
-            root.spawn(b).with_children(|p| {
-                p.spawn(bold(fonts, msg("ui-chapter-cleared"), 24.0, pal.accent));
-                p.spawn(text(
-                    fonts,
-                    msg("ui-choose-one-card-to-take-with-you"),
-                    14.0,
-                    TEXT,
-                ));
-                p.spawn(Node {
-                    column_gap: Val::Px(12.0),
-                    ..default()
-                })
-                .with_children(|r| {
-                    for (i, c) in choices.iter().enumerate() {
-                        r.spawn(Node {
-                            flex_direction: FlexDirection::Column,
-                            row_gap: Val::Px(6.),
-                            ..default()
-                        })
-                        .with_children(|slot| {
-                            card_widget(slot, fonts, state, c, UiAction::Draft(i));
-                            if g.deck_style.synergy(g.data.cards[c].battle) {
-                                slot.spawn(bold(fonts, g.deck_style.name(), 14., GOLD));
-                            }
-                        });
-                    }
-                });
-            });
-        }
-        _ => {}
+    if let Phase::Draft { choices } = &g.phase {
+        crate::reward::show(root, fonts, state, size, choices, selection);
     }
 }
 
@@ -74,6 +21,7 @@ pub(crate) struct EncounterOverlayRoot;
 pub(crate) fn rebuild_encounter_overlay(
     mut commands: Commands,
     state: Res<UiState>,
+    selection: Res<crate::reward::Focus>,
     motion: Option<Res<TravelMotion>>,
     fonts: Option<Res<Fonts>>,
     window: Single<&Window>,
@@ -92,6 +40,7 @@ pub(crate) fn rebuild_encounter_overlay(
             state.game.round,
             &state.game.phase,
             &state.game.hand,
+            selection.0,
             state.picked,
             &state.selected,
             motion.as_ref().is_some_and(|m| m.busy()),
@@ -106,11 +55,10 @@ pub(crate) fn rebuild_encounter_overlay(
         commands.entity(entity).despawn();
     }
     if matches!(state.game.phase, Phase::Encounter(_)) { return; }
-    let pal = palette(&state.game.season().id);
     commands
         .spawn((
             EncounterOverlayRoot,
-            GlobalZIndex(9),
+            GlobalZIndex(if matches!(state.game.phase, Phase::Draft { .. }) { 550 } else { 9 }),
             Node {
                 width: Val::Percent(100.),
                 height: Val::Percent(100.),
@@ -120,7 +68,7 @@ pub(crate) fn rebuild_encounter_overlay(
         ))
         .with_children(|root| {
             if !motion.as_ref().is_some_and(|m| m.busy()) {
-                overlay(root, &fonts, &state, size, &pal);
+                overlay(root, &fonts, &state, size, selection.0);
             }
         });
 }

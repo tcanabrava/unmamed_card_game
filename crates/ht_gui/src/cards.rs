@@ -31,6 +31,7 @@ pub(crate) enum CardView<'a> {
     Battle(&'a ht_battle::Modifiers, f32),
     Map { ready: bool, width: f32 },
     Details,
+    Upgrade(ht_battle::Card),
 }
 
 /// Pile browser and chapter rewards use the same picture and role as the hand.
@@ -210,9 +211,9 @@ pub(crate) fn render_card(
     let (mods, width) = match view {
         CardView::Battle(mods, width) => (mods, width),
         CardView::Map { width, .. } => (&base, width),
-        CardView::Details => (&base, CARD_W),
+        CardView::Details | CardView::Upgrade(_) => (&base, CARD_W),
     };
-    let details = matches!(view, CardView::Details);
+    let details = matches!(view, CardView::Details | CardView::Upgrade(_));
     let muted = matches!(view, CardView::Map { ready: false, .. });
     let effects = if matches!(view, CardView::Map { .. }) {
         map_effects(card)
@@ -309,7 +310,11 @@ pub(crate) fn render_card(
             badge.with_children(|label| {
                 let mut amount = label.spawn(bold(
                     fonts,
-                    utility.map_or_else(|| UiText::from(live.amount()), map_badge),
+                    if let CardView::Upgrade(after) = view {
+                        format!("{} → {}", live.amount(), Strength::new(after, &base).amount()).into()
+                    } else {
+                        utility.map_or_else(|| UiText::from(live.amount()), map_badge)
+                    },
                     if utility.is_some() {
                         14. * scale
                     } else {
@@ -376,7 +381,10 @@ pub(crate) fn render_card(
                     .with_children(|body| {
                         body.spawn(bold(
                             fonts,
-                            battle_card_text(battle_preview(battle)),
+                            battle_card_text(battle_preview(match view {
+                                CardView::Upgrade(after) => after,
+                                _ => battle,
+                            })),
                             14.,
                             ink,
                         ));
@@ -440,35 +448,6 @@ pub(crate) fn held_overlay(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
         Pickable::IGNORE,
     ))
     .with_child(bold(fonts, msg("battle-impounded"), 15., GOLD));
-}
-
-/// A free-standing card (e.g. in the draft), not part of the fan.
-pub(crate) fn card_widget(
-    p: &mut ChildSpawnerCommands,
-    fonts: &Fonts,
-    state: &UiState,
-    id: &str,
-    action: UiAction,
-) {
-    p.spawn((
-        Node {
-            width: Val::Px(CARD_W),
-            height: Val::Px(CARD_H),
-            flex_direction: FlexDirection::Column,
-            border: UiRect::all(Val::Px(2.0)),
-            border_radius: BorderRadius::all(Val::Px(14.0)),
-            overflow: Overflow::clip(),
-            ..default()
-        },
-        BackgroundColor(CARD_FACE),
-        BorderColor::all(Color::srgb(0.3, 0.3, 0.3)),
-        action,
-        Hoverable {
-            base: CARD_FACE,
-            hover: Color::srgb(1.0, 0.98, 0.85),
-        },
-    ))
-    .with_children(|c| card_face(c, fonts, state, id));
 }
 
 /// The hand as a fan of playing cards along an arc at the bottom of the map.

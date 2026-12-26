@@ -1,7 +1,7 @@
 //! Visible piles, with a read-only browser that never reads hidden draw-pile identities.
+use crate::card_gallery::{Gallery, Group, MINT, control, row};
 use crate::prelude::*;
-mod fan;
-pub(crate) use fan::animate_pile;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PileView {
     Draw,
@@ -16,13 +16,16 @@ pub(crate) struct PileBrowser {
 impl PileBrowser {
     /// Only revealed draw slots can be selected. The count on the stack
     /// includes face-down cards, so it isn't a navigation bound.
-    fn select(&mut self, index: usize, game: &Game) {
-        let visible = match self.open {
+    fn visible_count(&self, game: &Game) -> usize {
+        match self.open {
             Some(PileView::Draw) => game.revealed_draw_cards().len(),
             Some(PileView::Discard) => game.deck.discard.len(),
             None => 0,
-        };
-        self.selected = index.min(visible.saturating_sub(1));
+        }
+    }
+
+    fn select(&mut self, index: usize, game: &Game) {
+        self.selected = index.min(self.visible_count(game).saturating_sub(1));
     }
 
     pub fn handle_keys(&mut self, keys: &ButtonInput<KeyCode>, game: &Game) -> bool {
@@ -38,14 +41,10 @@ impl PileBrowser {
                 PileView::Discard => PileView::Draw,
             });
             self.selected = 0;
-        } else if keys.just_pressed(KeyCode::ArrowLeft) {
-            self.select(self.selected.saturating_sub(1), game);
-        } else if keys.just_pressed(KeyCode::ArrowRight) {
-            self.select(self.selected + 1, game);
-        } else if keys.just_pressed(KeyCode::Home) {
-            self.select(0, game);
-        } else if keys.just_pressed(KeyCode::End) {
-            self.select(usize::MAX, game);
+        } else if let Some(index) =
+            crate::card_gallery::navigation(keys, self.selected, self.visible_count(game))
+        {
+            self.selected = index;
         }
         true
     }
@@ -294,64 +293,82 @@ pub(crate) fn render_pile_browser(
             PileRoot,
             MapUiBlocker,
             GlobalZIndex(600),
-            Node {
-                position_type: PositionType::Absolute,
-                width: percent(100.),
-                height: percent(100.),
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
-                ..default()
-            },
-            BackgroundColor(Color::srgba(0.026, 0.023, 0.075, 0.965)),
+            crate::card_gallery::backdrop(),
         ))
-        .with_children(|root| fan::show(root, &fonts, &state, viewport, pile, browser.selected));
+        .with_children(|root| show(root, &fonts, &state, viewport, pile, browser.selected));
 }
 
-pub(crate) fn card_browser(
-    panel: &mut ChildSpawnerCommands,
-    list: impl FnOnce(&mut ChildSpawnerCommands),
-    face: impl FnOnce(&mut ChildSpawnerCommands),
+fn show(
+    root: &mut ChildSpawnerCommands,
+    fonts: &Fonts,
+    state: &UiState,
+    viewport: Vec2,
+    pile: PileView,
+    selected: usize,
 ) {
-    panel
-        .spawn(Node {
-            column_gap: Val::Px(24.),
-            flex_wrap: FlexWrap::Wrap,
-            row_gap: Val::Px(12.),
-            flex_shrink: 0.,
-            ..default()
-        })
-        .with_children(|row| {
-            row.spawn((
-                ScrollablePanel,
-                ScrollPosition::default(),
-                Node {
-                    width: Val::Px(360.),
-                    max_height: Val::Px(360.),
-                    overflow: Overflow::scroll_y(),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: Val::Px(5.),
-                    flex_shrink: 0.,
-                    ..default()
-                },
-            ))
-            .with_children(list);
-            row.spawn((
-                Node {
-                    width: Val::Px(CARD_W),
-                    height: Val::Px(CARD_H),
-                    border_radius: BorderRadius::all(Val::Px(14.)),
-                    flex_direction: FlexDirection::Column,
-                    overflow: Overflow::clip(),
-                    flex_shrink: 0.,
-                    ..default()
-                },
-                BackgroundColor(CARD_FACE),
-                Pickable::IGNORE,
-            ))
-            .with_children(face);
-        });
-}
+    let game = &state.game;
+    let cards = readable_cards(game, pile);
+    let accent = if pile == PileView::Draw { MINT } else { GOLD };
 
+    let gallery = Gallery {
+        group: match pile {
+            PileView::Draw => Group::Draw {
+                hidden: !game.deck.draw.is_empty(),
+            },
+            PileView::Discard => Group::Discard,
+        },
+        count: cards.len(),
+        selected,
+        accent,
+    };
+    gallery.show(
+        root,
+        fonts,
+        viewport,
+        |panel| {
+            panel.spawn(row()).with_children(|tabs| {
+                for (tab, id, count) in [
+                    (PileView::Draw, "pile-draw-title", game.deck.draw.len()),
+                    (
+                        PileView::Discard,
+                        "pile-discard-title",
+                        game.deck.discard.len(),
+                    ),
+                ] {
+                    if tab == PileView::Discard {
+                        tabs.spawn(text(fonts, "Tab", 12., DIM));
+                    }
+                    control(
+                        tabs,
+                        fonts,
+                        msg(id).arg("count", count),
+                        (tab != pile).then_some(PileAction::Open(tab)),
+                        (tab == pile).then_some(accent),
+                    );
+                }
+            });
+            let subtitle = match (pile, cards.is_empty()) {
+                (PileView::Draw, true) if game.deck.draw.is_empty() => msg("ui-empty"),
+                (PileView::Draw, true) => msg("ui-face-down-play-a-peek-card-to-see-what-s-coming"),
+                (PileView::Draw, false) => msg("pile-revealed").arg("count", cards.len()),
+                (PileView::Discard, true) => msg("ui-nothing-discarded-yet"),
+                (PileView::Discard, false) => msg("pile-newest"),
+            };
+            panel.spawn(text(fonts, subtitle, 15., TEXT));
+        },
+        PileAction::Select,
+        |face, i| card_face(face, fonts, state, cards[i]),
+        |buttons| {
+            control(
+                buttons,
+                fonts,
+                msg("ui-back-to-the-table-esc"),
+                Some(PileAction::Close),
+                None,
+            );
+        },
+    );
+}
 #[cfg(test)]
 mod tests {
     use super::*;

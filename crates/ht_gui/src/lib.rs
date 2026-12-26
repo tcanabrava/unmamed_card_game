@@ -25,6 +25,8 @@ mod camera;
 mod card_animation;
 mod map_card_fx;
 mod cards_plugin;
+mod card_gallery;
+mod reward;
 mod dice_plugin;
 mod ending_view;
 mod exam_view;
@@ -144,8 +146,6 @@ pub(crate) const LOG_KEEP: usize = 300;
 
 /// Poker-size playing card (63 x 88 mm) at ~96 dpi.
 pub(crate) const CARD_W: f32 = 240.0;
-
-pub(crate) const CARD_H: f32 = 336.0;
 
 /// How much of an idle card sticks up from the bottom of the window.
 pub(crate) const CARD_PEEK: f32 = 150.0;
@@ -306,6 +306,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .insert_resource(state)
     .insert_resource(presentation)
     .insert_resource(chooser)
+    .init_resource::<reward::Focus>()
     .insert_resource(initial_exploration)
     .insert_resource(session)
     .insert_resource(PileBrowser::preview(options.show_pile.as_deref()))
@@ -335,6 +336,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         CardsPlugin,
     ))
     .add_systems(Startup, setup)
+    .add_systems(Update, reward::input.in_set(UiStage::Input).before(handle_clicks))
     .add_systems(
         Update,
         (handle_clicks, handle_keys, scroll_panels, handle_hover)

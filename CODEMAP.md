@@ -212,7 +212,9 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer, never over a fight still playing out or the chosen stop. `--hover-stop ID` shows it for screenshots. |
 | `edge_markers.rs` | Tokens at the screen edge pointing to the student, or to the exit once the chapter goal is met, while off screen. Clicking one moves the camera there. |
 | `map_options.rs` | `MapOptions` (fog of war on/off, off by default, kept in `map-options.json`), the menu switch, `in_sight`. The rules never use fog. `--fog` forces it for a session. |
-| `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
+| `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `CardView::Upgrade` (study), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
+| `card_gallery.rs` | The fan of full-size cards and its keys, shared by the pile browser, chapter rewards and Routes study. Hosts supply actions and card contents. |
+| `reward.rs` | Chapter rewards: `Focus` moves the preview, only `RewardAction::Keep` takes the card. |
 | `panels.rs` | `rebuild_ui`, `hud` (status chips: `stats`, rent only when close; the goal ticket: `next_goal`, `goal_place`), `side_panel` (menu: save, checklist, map filters, fog, log). Hidden during fights and the exam. |
 | `overlay.rs` | Shows the card draft over the map. Fight dialogs live in `ht_battle_view`. |
 | `exam_view.rs` | The Final Exam on the battle stage. `ExamView` keeps the last question and the old score on show until the die has landed, then says how the answer went. |

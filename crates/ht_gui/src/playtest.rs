@@ -51,6 +51,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         ("10-peek-avelune", "normal", "peek"),
         ("11-call-home-dovaryn", "normal", "recovery"),
         ("12-map-cards-law", "normal", "map-cards"),
+        ("13-chapter-reward-law", "normal", "reward"),
     ] {
         let data =
             Arc::new(GameData::load_difficulty(data_dir, difficulty).map_err(|e| e.join("\n"))?);
@@ -60,8 +61,9 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             }
         }
         let bounds = bounds_for(&data)?;
+        let accelerated = matches!(kind, "exam" | "reward");
         let mut game = match kind {
-            "map-cards" => Game::new_with_deck(
+            "map-cards" | "reward" => Game::new_with_deck(
                 data.clone(),
                 121,
                 Some(ht_core::game::Nationality::Avelune),
@@ -145,7 +147,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
             game.travel("place_paris")?;
         } else if kind == "encounter" {
             game.travel("rue_strasbourg")?;
-        } else if kind == "exam" {
+        } else if accelerated {
             // Explicitly accelerated diagnostic fixture; never used for difficulty win-rate results.
             for _ in 0..data.maps.len() {
                 game.student.money = 10000;
@@ -162,9 +164,19 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
                     .position(|o| matches!(o.kind, ht_core::game::NodeOptionKind::Exit))
                     .ok_or("Missing chapter exit")?;
                 game.choose_option(exit)?;
+                if kind == "reward" {
+                    game.story_page = 3;
+                    let Phase::Draft { choices } = &game.phase else {
+                        return Err("Reward fixture failed to reach the chapter draft.".into());
+                    };
+                    if !choices.iter().any(|id| game.deck_style.synergy(data.cards[id].battle)) {
+                        return Err("Reward fixture needs a Law course match.".into());
+                    }
+                    break;
+                }
                 game.choose_draft(0)?;
             }
-            if !matches!(game.phase, Phase::FinalExam(_)) {
+            if kind == "exam" && !matches!(game.phase, Phase::FinalExam(_)) {
                 return Err("Endgame fixture failed to reach the final exam.".into());
             }
         }
@@ -208,7 +220,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
         }
         state.notice(format!(
             "PLAYTEST FIXTURE · {name}{}",
-            if kind == "exam" {
+            if accelerated {
                 " · accelerated progression/stats"
             } else if fully_charted {
                 " · map pre-charted for this task"
@@ -249,7 +261,7 @@ pub fn prepare_playtests(data_dir: &Path, directory: &Path) -> Result<Vec<PathBu
                 "{name}: fog would change on the first resumed frame"
             ));
         }
-        manifest.push(serde_json::json!({"id":name,"difficulty":difficulty,"seed":state.game.seed,"nationality":state.game.nationality,"story_page":state.game.story_page,"fully_charted":fully_charted,"accelerated":kind=="exam","automated_load_check":"passed","human_status":"pending","file":file}));
+        manifest.push(serde_json::json!({"id":name,"difficulty":difficulty,"seed":state.game.seed,"nationality":state.game.nationality,"story_page":state.game.story_page,"fully_charted":fully_charted,"accelerated":accelerated,"automated_load_check":"passed","human_status":"pending","file":file}));
         outputs.push(file);
     }
     let record = serde_json::json!({"schema":1,"human_sessions_completed":0,"note":"Prepared scenarios only. No human usability or balance results have been collected.","scenarios":manifest});

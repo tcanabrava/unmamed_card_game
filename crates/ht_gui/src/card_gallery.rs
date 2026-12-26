@@ -1,11 +1,31 @@
-//! Read-only cards share the hand's arc and artwork, but never participate
-//! in its pose cache, targeting, rehearsal or gameplay input.
-use super::*;
+//! Full-size card fans. Each host supplies its own actions and card contents.
+//! Inspection never shares animation state with the playable hand.
+use crate::prelude::*;
 use bevy::picking::hover::Hovered;
 
 const STAGE: f32 = 466.;
 const HEIGHT: f32 = 366.;
-const MINT: Color = Color::srgb(0.37, 0.96, 0.84);
+pub(crate) const MINT: Color = Color::srgb(0.37, 0.96, 0.84);
+
+/// Moving focus is separate from accepting the highlighted card.
+pub(crate) fn navigation(
+    keys: &ButtonInput<KeyCode>,
+    selected: usize,
+    count: usize,
+) -> Option<usize> {
+    let end = count.checked_sub(1)?;
+    if keys.just_pressed(KeyCode::ArrowLeft) {
+        Some(selected.saturating_sub(1))
+    } else if keys.just_pressed(KeyCode::ArrowRight) {
+        Some((selected + 1).min(end))
+    } else if keys.just_pressed(KeyCode::Home) {
+        Some(0)
+    } else if keys.just_pressed(KeyCode::End) {
+        Some(end)
+    } else {
+        hand_digit(keys).filter(|index| *index < count)
+    }
+}
 
 fn window_range(width: f32, count: usize, selected: usize) -> std::ops::Range<usize> {
     let capacity = if width >= 1060. {
@@ -49,14 +69,15 @@ fn position(width: f32, count: usize, slot: usize, selected: usize) -> Pose {
     }
 }
 
-fn control(
+pub(crate) fn control<A: Component>(
     row: &mut ChildSpawnerCommands,
     fonts: &Fonts,
     label: impl Into<UiText>,
-    action: Option<PileAction>,
+    action: Option<A>,
     accent: Option<Color>,
 ) {
     let base = accent.unwrap_or(BUTTON);
+    let enabled = action.is_some();
     let mut button = row.spawn((
         Node {
             padding: UiRect::axes(px(18.), px(10.)),
@@ -73,7 +94,11 @@ fn control(
             action,
             Hoverable {
                 base,
-                hover: BUTTON_HOVER,
+                hover: if accent.is_some() {
+                    Color::WHITE
+                } else {
+                    BUTTON_HOVER
+                },
             },
         ));
     }
@@ -83,7 +108,7 @@ fn control(
         16.,
         if accent.is_some() {
             INK
-        } else if action.is_none() {
+        } else if !enabled {
             DIM
         } else {
             TEXT
@@ -91,150 +116,153 @@ fn control(
     ));
 }
 
-pub(super) fn show(
-    root: &mut ChildSpawnerCommands,
-    fonts: &Fonts,
-    state: &UiState,
-    viewport: Vec2,
-    pile: PileView,
-    selected: usize,
-) {
-    let game = &state.game;
-    let cards = readable_cards(game, pile);
-    let accent = if pile == PileView::Draw { MINT } else { GOLD };
-    let scale = (viewport.y / 640.).min(viewport.x / 550.).clamp(0.1, 1.05);
-    let width = (viewport.x / scale - 40.).clamp(510., 1400.);
-    let row = || Node {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Group {
+    Draw { hidden: bool },
+    Discard,
+    Reward,
+    Study,
+}
+
+pub(crate) struct Gallery {
+    pub group: Group,
+    pub count: usize,
+    pub selected: usize,
+    pub accent: Color,
+}
+
+pub(crate) fn row() -> Node {
+    Node {
         column_gap: px(12.),
         align_items: AlignItems::Center,
         ..default()
-    };
-    root.spawn((
-        Node {
-            width: px(width),
-            flex_shrink: 0.,
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Center,
-            row_gap: px(12.),
-            ..default()
-        },
-        UiTransform::from_scale(Vec2::splat(scale)),
-    ))
-    .with_children(|panel| {
-        panel.spawn(row()).with_children(|tabs| {
-            for (tab, id, count) in [
-                (PileView::Draw, "pile-draw-title", game.deck.draw.len()),
-                (
-                    PileView::Discard,
-                    "pile-discard-title",
-                    game.deck.discard.len(),
-                ),
-            ] {
-                if tab == PileView::Discard {
-                    tabs.spawn(text(fonts, "Tab", 12., DIM));
-                }
-                control(
-                    tabs,
-                    fonts,
-                    msg(id).arg("count", count),
-                    (tab != pile).then_some(PileAction::Open(tab)),
-                    (tab == pile).then_some(accent),
-                );
-            }
-        });
-        let subtitle = match (pile, cards.is_empty()) {
-            (PileView::Draw, true) if game.deck.draw.is_empty() => msg("ui-empty"),
-            (PileView::Draw, true) => msg("ui-face-down-play-a-peek-card-to-see-what-s-coming"),
-            (PileView::Draw, false) => msg("pile-revealed").arg("count", cards.len()),
-            (PileView::Discard, true) => msg("ui-nothing-discarded-yet"),
-            (PileView::Discard, false) => msg("pile-newest"),
-        };
-        panel.spawn(text(fonts, subtitle, 15., TEXT));
-        panel
-            .spawn(Node {
-                width: px(width),
-                height: px(STAGE),
-                flex_shrink: 0.,
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
-                ..default()
-            })
-            .with_children(|table| {
-                if cards.is_empty() {
-                    back(
-                        table,
-                        fonts,
-                        pile == PileView::Draw && !game.deck.draw.is_empty(),
-                    );
-                    return;
-                }
-                let range = window_range(width, cards.len(), selected);
-                let n = range.len();
-                let focus = selected - range.start;
-                for (slot, i) in range.enumerate() {
-                    let focused = i == selected;
-                    let pose = position(width, n, slot, focus);
-                    let z = 10 - i.abs_diff(selected) as i32;
-                    let card = DisplayCard {
-                        pile,
-                        index: i,
-                        pose,
-                        focused,
-                    };
-                    slot_card(table, fonts, state, cards[i], card, z, accent);
-                }
-            });
-        panel.spawn(row()).with_children(|buttons| {
-            if cards.len() > 1 {
-                control(
-                    buttons,
-                    fonts,
-                    "←",
-                    selected.checked_sub(1).map(PileAction::Select),
-                    None,
-                );
-                buttons.spawn(bold(
-                    fonts,
-                    msg("pile-position")
-                        .arg("current", selected + 1)
-                        .arg("count", cards.len()),
-                    16.,
-                    accent,
-                ));
-                control(
-                    buttons,
-                    fonts,
-                    "→",
-                    (selected + 1 < cards.len()).then_some(PileAction::Select(selected + 1)),
-                    None,
-                );
-            }
-            control(
-                buttons,
-                fonts,
-                msg("ui-back-to-the-table-esc"),
-                Some(PileAction::Close),
-                None,
-            );
-        });
-    });
+    }
 }
 
-fn slot_card(
+pub(crate) fn backdrop() -> impl Bundle {
+    (
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100.),
+            height: percent(100.),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.026, 0.023, 0.075, 0.965)),
+    )
+}
+
+impl Gallery {
+    pub fn show<A: Component>(
+        &self,
+        root: &mut ChildSpawnerCommands,
+        fonts: &Fonts,
+        viewport: Vec2,
+        header: impl FnOnce(&mut ChildSpawnerCommands),
+        select: impl Fn(usize) -> A,
+        face: impl Fn(&mut ChildSpawnerCommands, usize),
+        footer: impl FnOnce(&mut ChildSpawnerCommands),
+    ) {
+        let count = self.count;
+        let selected = self.selected.min(count.saturating_sub(1));
+        let accent = self.accent;
+        let scale = (viewport.y / 640.).min(viewport.x / 550.).clamp(0.1, 1.05);
+        let width = (viewport.x / scale - 40.).clamp(510., 1400.);
+        root.spawn((
+            Node {
+                width: px(width),
+                flex_shrink: 0.,
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: px(12.),
+                ..default()
+            },
+            UiTransform::from_scale(Vec2::splat(scale)),
+        ))
+        .with_children(|panel| {
+            header(panel);
+            panel
+                .spawn(Node {
+                    width: px(width),
+                    height: px(STAGE),
+                    flex_shrink: 0.,
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                })
+                .with_children(|table| {
+                    if count == 0 {
+                        back(
+                            table,
+                            fonts,
+                            matches!(self.group, Group::Draw { hidden: true }),
+                        );
+                        return;
+                    }
+                    let range = window_range(width, count, selected);
+                    let n = range.len();
+                    let focus = selected - range.start;
+                    for (slot, i) in range.enumerate() {
+                        let focused = i == selected;
+                        let pose = position(width, n, slot, focus);
+                        let z = 10 - i.abs_diff(selected) as i32;
+                        let card = DisplayCard {
+                            group: self.group,
+                            index: i,
+                            pose,
+                            focused,
+                        };
+                        slot_card(table, fonts, card, z, accent, select(i), |body| {
+                            face(body, i)
+                        });
+                    }
+                });
+            panel.spawn(row()).with_children(|buttons| {
+                if count > 1 {
+                    control(
+                        buttons,
+                        fonts,
+                        "←",
+                        selected.checked_sub(1).map(&select),
+                        None,
+                    );
+                    buttons.spawn(bold(
+                        fonts,
+                        msg("pile-position")
+                            .arg("current", selected + 1)
+                            .arg("count", count),
+                        16.,
+                        accent,
+                    ));
+                    control(
+                        buttons,
+                        fonts,
+                        "→",
+                        (selected + 1 < count).then(|| select(selected + 1)),
+                        None,
+                    );
+                }
+                footer(buttons);
+            });
+        });
+    }
+}
+fn slot_card<A: Component>(
     table: &mut ChildSpawnerCommands,
     fonts: &Fonts,
-    state: &UiState,
-    id: &str,
     card: DisplayCard,
     z: i32,
     accent: Color,
+    action: A,
+    face: impl FnOnce(&mut ChildSpawnerCommands),
 ) {
     let i = card.index;
     let focused = card.focused;
     table
         .spawn((
             card,
-            PileAction::Select(i),
+            action,
             Hovered::default(),
             Node {
                 position_type: PositionType::Absolute,
@@ -277,7 +305,7 @@ fn slot_card(
                         px(if focused { 27. } else { 14. }),
                     ),
                 ))
-                .with_children(|face| card_face(face, fonts, state, id));
+                .with_children(face);
             outer
                 .spawn((
                     Node {
@@ -349,18 +377,18 @@ pub(crate) struct Pose {
 
 #[derive(Component)]
 pub(crate) struct DisplayCard {
-    pile: PileView,
+    group: Group,
     index: usize,
     pose: Pose,
     focused: bool,
 }
 
-pub(crate) fn animate_pile(
+pub(crate) fn animate(
     mut cards: Query<(&DisplayCard, &Hovered, &mut UiTransform)>,
     time: Res<Time>,
     reduced: Res<ht_battle_view::ReducedMotion>,
     options: Res<crate::battle_options::BattleOptions>,
-    mut last: Local<Vec<(PileView, usize, Pose)>>,
+    mut last: Local<Vec<(Group, usize, Pose)>>,
 ) {
     let fraction = 1. - (-21. * time.delta_secs() * options.timing.rate()).exp();
     if cards.is_empty() {
@@ -376,7 +404,7 @@ pub(crate) fn animate_pile(
             }
             let before = last
                 .iter()
-                .find(|(pile, index, _)| *pile == card.pile && *index == card.index)
+                .find(|(group, index, _)| *group == card.group && *index == card.index)
                 .map(|&(_, _, pose)| pose)
                 .unwrap_or(Pose {
                     offset: pose.offset + Vec2::Y * 35.,
@@ -390,7 +418,7 @@ pub(crate) fn animate_pile(
         tf.translation = Val2::px(pose.offset.x, pose.offset.y);
         tf.scale = Vec2::splat(pose.scale);
         tf.rotation = Rot2::radians(pose.angle);
-        next.push((card.pile, card.index, pose));
+        next.push((card.group, card.index, pose));
     }
     *last = next;
 }

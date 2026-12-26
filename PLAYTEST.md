@@ -33,11 +33,12 @@ outside the fixtures directory.
 | 04 encounter, Normal | Identify the enemy and intent; lift a card/modifier; save; play; reload and repeat the same choice. | Readability, threat recognition, card-selection restoration and matching roll/outcome. |
 | 05 entrances, Normal | Inspect Gare's mapped entrance, then an estimated-access building. Describe the difference and point to the selected building/access marker. | Whether provenance is understood; questionable connectors, mismatched footprints or confusing markers. |
 | 06 final exam | Save before an answer; answer; reload; repeat. Finish or fail the exam and start/cancel a new run. | Quiz/roll continuity, usable controls, endgame rendering and whether restart/resume are distinct. |
+| 13 chapter reward, Law | Inspect all three cards. Identify which ones suit Law, predict where a chosen card will go and keep one. | Whether browsing was safe, the course match was clear and the expected card arrived. |
 | 07 / 08 discovery, Easy / Hard | Repeat the opening task and play 10 turns, comparing the resource values and density with Normal. | Clarity, perceived pressure, available services, frustration and reasons for stopping. |
 
 Transit/entrance fixtures are deliberately pre-charted so the geometry can be
-reviewed. The final-exam fixture accelerates stats and chapter progression solely
-to exercise that UI. Other starts use real rolls and normal rules. These fixtures
+reviewed. The final-exam and chapter-reward fixtures accelerate stats and
+chapter progression to exercise those screens. Other starts use real rolls and normal rules. These fixtures
 must not be counted as normal campaign win-rate observations.
 
 ## Session protocol
@@ -74,3 +75,15 @@ Scars** and inspect Draw. Verify the three numbered cards are in draw order.
 Press Tab to inspect Discard, then Escape to return. Play the two remaining
 cards to check cash and Social feedback. Open Discard again and use Home,
 End and the arrow keys to inspect all five cards. Repeat with F8 enabled.
+
+`13-chapter-reward-law` opens at the first chapter exit with three choices.
+Click a card twice, then press 1, 2 and 3. Each input should only change the
+preview. **Read the Fine Print Back** and **Index Their Sins** should both
+have a Law strip. Confirm one with Enter, then check the next chapter's hand.
+Repeat from the fixture with the gold button.
+
+```sh
+./target/release/hostile_takeover --prepare-playtests target/playtests
+cp target/playtests/fixtures/13-chapter-reward-law.json target/playtests/reward-session.json
+./target/release/hostile_takeover --resume --save-file target/playtests/reward-session.json
+```
