@@ -51,6 +51,19 @@ pub struct SceneHud {
     pub paper: Color,
     /// Bottom right end of the corner controls, in window pixels.
     pub corner: Vec2,
+    pub companion: Option<Companion>,
+}
+/// The second opponent's name plate. The figure is part of the button.
+#[derive(Clone, PartialEq)]
+pub struct Companion {
+    pub name: DialogText,
+    pub note: Option<DialogText>,
+    /// Remaining fraction of health.
+    pub life: f32,
+    /// Around the picture, in window pixels.
+    pub figure: Rect,
+    /// Turns to them. Without it the plate only informs.
+    pub control: Option<DialogControl>,
 }
 /// Where a scene shows a control.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -120,6 +133,7 @@ struct Control {
     enabled: bool,
     primary: bool,
     danger: bool,
+    figure: bool,
 }
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BattleInputSystems;
@@ -163,6 +177,8 @@ fn controls(
     }
     for (control, hovered, mut color) in &mut colors {
         color.0 = match (control.enabled, control.primary, hovered.get()) {
+            // The rest of the figure stays visible; its plate shows the state.
+            _ if control.figure => Color::NONE,
             (false, ..) => Color::srgb(0.13, 0.13, 0.15),
             (_, true, true) if control.danger => Color::srgb(0.86, 0.24, 0.22),
             (_, true, false) if control.danger => DANGER,
@@ -301,6 +317,7 @@ fn render(
                                 .as_ref()
                                 .is_some_and(|h| h.primary == Some(control.action)),
                             danger: false,
+                            figure: false,
                         },
                         Hovered::default(),
                         Node {
@@ -489,6 +506,7 @@ mod tests {
             caption: Some(label("Invoice the Insult")),
             paper: Color::WHITE,
             corner: Vec2::new(980., 640.),
+            companion: None,
         });
         dialog.intent = vec![
             label("ROUND 1   /   INCOMING −10 HP"),

@@ -123,7 +123,10 @@ impl Game {
             let src = Source::NodeEnemy(self.position.clone());
             self.start_encounter(&e, Context::Arrival, src);
         } else if let Some(e) = self.street_enemy() {
-            self.start_encounter(&e, Context::Arrival, Source::Street);
+            match self.street_pair(&e) {
+                Some(pair) => self.start_pair(&pair, Context::Arrival, Source::Street),
+                None => self.start_encounter(&e, Context::Arrival, Source::Street),
+            }
         } else {
             self.phase = Phase::Node;
         }

@@ -129,7 +129,11 @@ pub(crate) fn battle_stage(
     {
         let (place, actor) = art(id);
         loading.push(assets.load(format!("battle/backgrounds/{place}.png")));
-        for name in ["student", actor] {
+        let other = match &state.game.phase {
+            Phase::Encounter(enc) => enc.enemies().get(1).copied(),
+            _ => None,
+        };
+        for name in ["student", actor].into_iter().chain(other) {
             if let Some((sheet, _)) = crate::battle_poses::frames::lookup(name) {
                 loading.push(assets.load(format!("battle/characters/{sheet}-poses.png")));
             }
@@ -150,10 +154,24 @@ pub(crate) fn battle_stage(
                 state.game.phase,
                 Phase::Bus | Phase::Move { .. } | Phase::Node
             ));
+    crate::battle_pair::trade_places(&state, &mut playback);
     let target = if motion.busy() { None } else { enemy };
     let skip = keys.just_pressed(KeyCode::Space) || keys.just_pressed(KeyCode::Enter);
-    let shown = if playback.resolving() {
-        playback.enemy.as_deref()
+    playback.follow_cast(&state.data);
+    let resolving = playback.resolving();
+    if !resolving && let Phase::Encounter(enc) = &state.game.phase {
+        let cast = crate::battle_pair::Cast::of(&enc.fight, &state.data);
+        if playback.cast != cast {
+            playback.cast = cast;
+        }
+    }
+    let shown = if resolving {
+        // Only a fight has a cast; the ending belongs to whoever is left.
+        if playback.cast.front.is_empty() || playback.ending.is_some() {
+            playback.enemy.as_deref()
+        } else {
+            Some(playback.cast.front.as_str())
+        }
     } else {
         playback.transition.advance(
             target,
@@ -163,7 +181,20 @@ pub(crate) fn battle_stage(
         );
         playback.transition.showing.as_deref()
     };
-    view.stage = shown.map(|enemy| stage_for(enemy, top, size));
+    // The cast outlives the fight until the curtain has closed on it.
+    let cast = Some(&playback.cast).filter(|cast| shown == Some(cast.front.as_str()));
+    let behind = cast
+        .filter(|_| matches!(state.game.phase, Phase::Encounter(_)) || playback.motion.busy())
+        .and_then(|cast| cast.behind.as_deref());
+    view.stage = shown.map(|enemy| Stage {
+        companion: behind.map(|id| format!("battle/characters/{id}.png")),
+        background: format!(
+            "battle/backgrounds/{}.png",
+            art(cast.map_or(enemy, |cast| &cast.place)).0
+        ),
+        scenery: scenery(art(cast.map_or(enemy, |cast| &cast.place)).0),
+        ..stage_for(enemy, top, size)
+    });
     wipe.set_if_neq(playback.transition.wipe(top, size.x));
     if !motion.busy() && !playback.transition.active() {
         loading.clear();
@@ -176,6 +207,7 @@ pub(crate) fn stage_for(enemy: &str, top: f32, size: Vec2) -> Stage {
         background: format!("battle/backgrounds/{background}.png"),
         player: "battle/characters/student.png".into(),
         opponent: format!("battle/characters/{character}.png"),
+        companion: None,
         background_ratio: 1672. / 941.,
         player_ratio: 1.,
         opponent_ratio: if enemy == "jury" { 1217. / 1293. } else { 1. },
@@ -356,8 +388,15 @@ fn describe_dialog(
             revision(&state),
             vec![],
             None,
-            translate,
+            &translate,
         ));
+        let size = Vec2::new(window.width(), window.height() - p.top);
+        let stage = stage_for(&before.enemy, p.top, size);
+        if let Some(scene) = view.0.as_mut().and_then(|dialog| dialog.scene.as_mut()) {
+            scene.companion = partner_name(before, &state.data, &translate).and_then(|name| {
+                crate::battle_pair::plate(&clip.frame(), &stage, name, None, &translate)
+            });
+        }
         return;
     }
     let Phase::Encounter(enc) = &game.phase else {
@@ -393,17 +432,20 @@ fn describe_dialog(
                 }
                 FightCommand::Pass => msg("battle-end-turn"),
                 FightCommand::Flee => msg("ui-flee"),
+                // On the figure itself.
+                FightCommand::Aim => return None,
             };
             let (place, icon) = match action.command {
                 FightCommand::Roll => (ControlPlace::Hand, Some(DIE.to_owned())),
                 FightCommand::PlaySelected => (ControlPlace::Hand, None),
-                FightCommand::Pass | FightCommand::Flee => default(),
+                _ => default(),
             };
             let key = match action.command {
                 FightCommand::Roll => "Space",
                 FightCommand::PlaySelected => "Enter",
                 FightCommand::Pass => "P",
                 FightCommand::Flee => "F",
+                FightCommand::Aim => "Tab",
             };
             Some(DialogControl {
                 place,
@@ -445,8 +487,31 @@ fn describe_dialog(
         revision(&state),
         controls,
         primary,
-        translate,
+        &translate,
     );
+    let resting = !presentation.as_ref().is_some_and(|p| p.busy());
+    let aim = actions
+        .0
+        .iter()
+        .find(|a| resting && a.enabled && matches!(a.command, FightCommand::Aim))
+        .map(|a| DialogControl {
+            place: default(),
+            icon: None,
+            key: Some("Tab".into()),
+            hint: None,
+            action: a.id,
+            label: translate(msg(a.label.as_deref().unwrap_or("battle-aim"))),
+            enabled: true,
+        });
+    let stage = stage_for(
+        &enc.enemy,
+        top,
+        Vec2::new(window.width(), window.height() - top),
+    );
+    if let Some(scene) = &mut dialog.scene {
+        scene.companion = partner_name(&enc.fight, &state.data, &translate)
+            .and_then(|name| crate::battle_pair::plate(&enc.fight, &stage, name, aim, &translate));
+    }
     // Explain the starting resources only until the first decision.
     if enc.round == 1
         && enc.player_state.actions_used == 0
@@ -467,6 +532,15 @@ fn describe_dialog(
         });
     }
     view.0 = Some(dialog);
+}
+
+fn partner_name(
+    fight: &ht_battle::Fight,
+    data: &GameData,
+    tr: impl Fn(UiText) -> String,
+) -> Option<String> {
+    let id = &fight.partner.as_ref()?.enemy;
+    Some(tr(content("enemy", id, "name", &data.enemies[id].name)))
 }
 
 /// The picture on the control that risks the opening actions.
@@ -669,11 +743,22 @@ pub(crate) fn fight_dialog(
             false,
         ));
     }
+    let mut second = None;
+    if preview.partner.is_some() {
+        // Both of them, each on a line of their own.
+        loss = preview.incoming_damage(intents());
+        let (_, replies) = preview.replies(intents());
+        let other = partner_name(preview, data, &tr).unwrap_or_default();
+        second = crate::battle_pair::second_plan(preview, &replies, &other, &tr);
+        if !tokens.is_empty() {
+            tokens = format!("{name}:  {tokens}");
+        }
+    }
     loss = (loss - (preview.patience - fight.patience)).max(0);
     let max_hp = data.config.battle_composure;
     let (summary, tint) = if let Some(next) = candidate {
         let previous = fight.incoming_damage(intents());
-        if next.resolve == 0 {
+        if next.resolve == 0 && next.partner.is_none() {
             (msg("battle-preview-win"), GOOD_INK)
         } else if loss == next.patience {
             (msg("battle-preview-fatal").arg("loss", loss), BAD_INK)
@@ -708,6 +793,9 @@ pub(crate) fn fight_dialog(
     let mut intent = vec![line(tr(summary), 16. * scale, tint, true)];
     if !tokens.is_empty() {
         intent.push(line(tokens, 15. * scale, INK, true));
+    }
+    if let Some(second) = second {
+        intent.push(line(second, 15. * scale, INK, true));
     }
     if !replying && let Some((payoff, combo)) = signature.filter(|(i, _)| *i < footer.len()) {
         footer[payoff].color = GOLD_INK;
@@ -865,6 +953,7 @@ pub(crate) fn fight_dialog(
             paper: CARD_FACE,
             // In line with the options button on the other side.
             corner: size - Vec2::new(18., 154.),
+            companion: None,
             caption: active
                 .filter(|a| {
                     !replying
@@ -873,6 +962,9 @@ pub(crate) fn fight_dialog(
                                 || (a.saved_by_shield() && a.elapsed >= a.last_contact())))
                 })
                 .map(|a| {
+                    if crate::battle_pair::one_down(&a.play) && a.elapsed >= a.last_contact() {
+                        return line(tr(msg("battle-one-down")), 20. * scale, GOLD, true);
+                    }
                     if let Some(combo) = a.signature {
                         if a.elapsed >= a.last_contact() && a.play.result.damage == 0 {
                             return line(tr(msg("battle-combo-denied")), 22. * scale, GOOD, true);

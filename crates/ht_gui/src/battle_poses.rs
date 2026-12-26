@@ -85,6 +85,9 @@ fn movement(actor: Side, clip: &Clip, reduced: bool) -> Pose {
         match play.after.standing() {
             Standing::Won => return outcome(actor, Side::Player),
             Standing::Lost => return outcome(actor, Side::Enemy),
+            Standing::Continues if actor == Side::Enemy && crate::battle_pair::one_down(play) => {
+                return Pose::Lose;
+            }
             Standing::Continues => {}
         }
     }
@@ -150,7 +153,7 @@ fn animate(
     view: Res<BattleView>,
     assets: Res<AssetServer>,
     images: Res<Assets<Image>>,
-    mut sheets: Local<[Sheet; 2]>,
+    mut sheets: Local<[Sheet; 3]>,
     mut exhausted: Local<Option<Handle<Image>>>,
     health: Res<CriticalHealth>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
@@ -198,7 +201,15 @@ fn animate(
         let (side, sheet, path, center) = match who {
             Combatant::Player => (Side::Player, &mut sheets[0], &stage.player, 0.19),
             Combatant::Opponent => (Side::Enemy, &mut sheets[1], &stage.opponent, 0.81),
+            Combatant::Companion => {
+                let Some(path) = &stage.companion else {
+                    continue;
+                };
+                let across = stage.companion_feet().x / stage.size.x.max(1.);
+                (Side::Enemy, &mut sheets[2], path, across)
+            }
         };
+        let behind = *who == Combatant::Companion;
         let Some((id, table)) = path
             .strip_prefix("battle/characters/")
             .and_then(|path| path.strip_suffix(".png"))
@@ -211,7 +222,13 @@ fn animate(
             sheet.image = assets.load(format!("battle/characters/{id}-poses.png"));
         }
         let tired = side == Side::Player && health.active();
-        let frame = pose(side, &playback, time.elapsed_secs(), reduced.0, tired);
+        let frame = if behind && playback.motion.busy() {
+            Pose::Ready
+        } else {
+            // Out of step with the one in front.
+            let now = time.elapsed_secs() + if behind { 1.7 } else { 0. };
+            pose(side, &playback, now, reduced.0, tired)
+        };
         let (handle, [l, t, r, b, pivot], scale) =
             if tired && frame == Pose::Ready && images.contains(tired_sprite.id()) {
                 // Source bounds and midpoint between the boots, at the same
@@ -231,6 +248,7 @@ fn animate(
         let Some(image) = images.get(handle) else {
             continue;
         };
+        let scale = scale * if behind { ht_battle_view::Stage::COMPANION_SCALE } else { 1. };
         let size = image.size_f32();
         let region = Vec4::new(l / size.x, t / size.y, (r - l) / size.x, (b - t) / size.y);
         if materials
@@ -245,7 +263,12 @@ fn animate(
         mat.image = handle.clone();
         mat.region = region;
         node.left = Val::Px((center * stage.size.x - (pivot - l) * scale).round());
-        node.bottom = Val::Px(stage.ground_offset().round());
+        let ground = if behind {
+            stage.companion_feet().y
+        } else {
+            stage.ground_offset()
+        };
+        node.bottom = Val::Px(ground.round());
         node.width = Val::Px(((r - l) * scale).round());
         node.height = Val::Px(((b - t) * scale).round());
     }

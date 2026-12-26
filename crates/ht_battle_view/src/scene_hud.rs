@@ -55,6 +55,9 @@ pub(super) fn render(commands: &mut Commands, dialog: &Dialog, assets: Option<&A
             },
         ))
         .with_children(|root| {
+            if let Some(other) = dialog.scene.as_ref().and_then(|hud| hud.companion.as_ref()) {
+                companion(root, dialog, other);
+            }
             fighter(root, dialog, 0, &dialog.details);
             fighter(root, dialog, 1, &dialog.heading);
             ticket(root, dialog);
@@ -130,6 +133,73 @@ fn fighter(root: &mut ChildSpawnerCommands, dialog: &Dialog, index: usize, value
             ))
             .with_children(|note| words(note, dialog, value, width - 26.));
         }
+    });
+}
+
+/// A plate at the feet, inside an invisible button around the figure.
+fn companion(root: &mut ChildSpawnerCommands, dialog: &Dialog, other: &Companion) {
+    let width = (dialog.width * 0.17).clamp(120., 230.);
+    let mut figure = root.spawn((
+        Hovered::default(),
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(other.figure.center().x - dialog.left - width / 2.),
+            top: px(other.figure.min.y - dialog.top),
+            width: px(width),
+            height: px(other.figure.height()),
+            flex_direction: FlexDirection::Column,
+            justify_content: JustifyContent::End,
+            ..default()
+        },
+        BackgroundColor(Color::NONE),
+    ));
+    match &other.control {
+        Some(control) => figure.insert((
+            BattleUiBlocker,
+            Control {
+                revision: dialog.revision,
+                action: control.action,
+                enabled: control.enabled,
+                primary: false,
+                danger: false,
+                figure: true,
+            },
+        )),
+        None => figure.insert(Pickable::IGNORE),
+    };
+    figure.with_children(|figure| {
+        figure
+            .spawn((
+                chip(
+                    Node {
+                        width: percent(100),
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        row_gap: px(3),
+                        padding: UiRect::new(px(10), px(10), px(3), px(6)),
+                        ..default()
+                    },
+                    if other.control.is_some() { dialog.accent } else { EDGE },
+                ),
+                Pickable::IGNORE,
+            ))
+            .with_children(|plate| {
+                words(plate, dialog, &other.name, width - 24.);
+                meter(plate, dialog, 1, other.life, 0., width - 24.);
+                if let Some(note) = &other.note {
+                    words(plate, dialog, note, width - 24.);
+                }
+                if let Some(control) = &other.control {
+                    let key = control.key.as_deref().unwrap_or_default();
+                    let hint = DialogText {
+                        text: format!("{}  {key}", control.label),
+                        size: 13.,
+                        color: Color::WHITE,
+                        bold: true,
+                    };
+                    words(plate, dialog, &hint, width - 24.);
+                }
+            });
     });
 }
 
@@ -422,6 +492,7 @@ fn button(
             enabled: control.enabled,
             primary,
             danger,
+            figure: false,
         },
         BattleUiBlocker,
         Hovered::default(),

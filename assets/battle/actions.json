@@ -19,5 +19,10 @@
     "command": "flee",
     "label": "ui-flee",
     "enabled": true
+  },
+  {
+    "id": 3,
+    "command": "aim",
+    "label": "battle-aim"
   }
 ]

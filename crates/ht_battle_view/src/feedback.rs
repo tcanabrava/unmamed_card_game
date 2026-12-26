@@ -5,12 +5,15 @@ use bevy::{prelude::*, render::render_resource::AsBindGroup, shader::ShaderRef};
 pub enum Combatant {
     Player,
     Opponent,
+    /// Waits behind the opponent.
+    Companion,
 }
 impl Combatant {
-    fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         match self {
             Self::Player => 0,
             Self::Opponent => 1,
+            Self::Companion => 2,
         }
     }
 }
@@ -84,7 +87,7 @@ impl Default for FeedbackTheme {
     }
 }
 #[derive(Resource, Default)]
-pub(crate) struct ActorAnchors(pub [Vec2; 2]);
+pub(crate) struct ActorAnchors(pub [Vec2; 3]);
 #[derive(Component)]
 struct FloatingNumber {
     elapsed: f32,
@@ -153,8 +156,8 @@ struct OutcomeBanner {
 }
 #[derive(Default)]
 struct Flashes {
-    remaining: [f32; 2],
-    harmful: [bool; 2],
+    remaining: [f32; 3],
+    harmful: [bool; 3],
 }
 /// Kept separate so hosts can synchronize impacts with their dice/result presentation.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -206,7 +209,7 @@ fn animate(
     for value in &mut flashes.remaining {
         *value = if still { 0. } else { (*value - dt).max(0.) };
     }
-    let mut occupied = [Vec::new(), Vec::new()];
+    let mut occupied = [Vec::new(), Vec::new(), Vec::new()];
     for (entity, mut number, mut node, mut font, mut color, mut bg, mut border) in &mut numbers {
         number.elapsed += dt;
         if number.elapsed >= LIFETIME {

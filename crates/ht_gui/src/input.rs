@@ -310,6 +310,11 @@ pub(crate) fn battle_shortcut(state: &UiState, keys: &ButtonInput<KeyCode>) -> O
     if keys.just_pressed(KeyCode::KeyF) {
         return Some(UiAction::Flee);
     }
+    if keys.just_pressed(KeyCode::Tab)
+        && matches!(&state.game.phase, Phase::Encounter(e) if e.is_pair())
+    {
+        return Some(UiAction::Aim);
+    }
     hand_digit(keys)
         .filter(|&i| i < state.game.hand.len() && state.picked != Some(i))
         .map(UiAction::Hand)

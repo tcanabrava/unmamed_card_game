@@ -74,7 +74,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 9,
+            version: 10,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -122,14 +122,17 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=9) {
+        if !matches!(self.version, 2..=10) {
             return Err("Unsupported saved-game version.".into());
         }
-        let signature = if self.version < 9 {
+        let signature = if self.version < 10 {
             // Reconstruct only the missing tables. Still reject any change
             // to a map, card or action that was already present in this save.
             let mut legacy = (*data).clone();
-            legacy.injuries = None;
+            legacy.pairs = None;
+            if self.version < 9 {
+                legacy.injuries = None;
+            }
             if self.version < 8 {
                 legacy.bosses = None;
             }
@@ -206,6 +209,114 @@ impl GameSave {
             game.update_social_condition();
         }
         Ok(game)
+    }
+}
+impl Encounter {
+    fn validate(&self, data: &GameData, chapter: usize) -> Result<(), String> {
+        let bad = || "Invalid saved-game state.".to_string();
+        let e = self;
+        if !data.enemies.contains_key(&e.enemy)
+            || e.deck().is_empty()
+            || e.deck().iter().any(|id| !data.enemy_cards.contains_key(id))
+            || e.resolve <= 0
+            || e.patience <= 0
+        {
+            return Err(bad());
+        }
+        let enemy = &data.enemies[&e.enemy];
+        let profile = data.battle_profile(chapter);
+        let (resolve, pressure, mut registered) = match e.season {
+            Some(season) if season == profile.season => (
+                profile.resolve(enemy),
+                profile.pressure_for(enemy),
+                profile.enemy_deck(enemy),
+            ),
+            None => (
+                enemy.resolve,
+                ht_battle::Pressure::default(),
+                enemy.deck.clone(),
+            ),
+            _ => return Err(bad()),
+        };
+        let mut second = None;
+        let mut resolve = resolve;
+        if matches!(e.source, Source::Boss) {
+            let Some(boss) = data.boss(chapter).filter(|b| b.enemy == e.enemy)
+            else {
+                return Err(bad());
+            };
+            resolve = data.boss_resolve(boss);
+            second = data.second_phase(boss);
+            if let Some(second) = second
+                && e.second.is_none()
+                && encounter::same_cards(e.deck(), &second.deck)
+            {
+                registered = second.deck.clone();
+            }
+        }
+        // Also for the survivor, who keeps the smaller health and the anger.
+        let paired = e.anger > 0;
+        if paired {
+            if data.pair_of(&e.enemy).is_none()
+                || data.pairs.as_ref().is_none_or(|p| p.anger != e.anger)
+            {
+                return Err(bad());
+            }
+            resolve = data.pair_resolve(profile, enemy);
+        }
+        if e.second.is_some_and(|wind| Some(wind) != second.map(|s| s.wind())) {
+            return Err(bad());
+        }
+        if e.pressure != pressure
+            || (!paired && e.enemy_cards_left < pressure.minimum_reply)
+            || e.initial_resolve != resolve
+            || e.initial_resolve < e.resolve
+            || e.cards_left > 4
+            || !(1..=4).contains(&e.enemy_cards_left)
+            || e.round == 0
+            || (!e.opening_locked && (e.round != 1 || e.cards_left != 3))
+            || (e.round > 1 && e.cards_left > 3)
+            || e.enemy_plan.len() > e.enemy_cards_left as usize
+            || [&e.player_state, &e.enemy_state].iter().any(|s| {
+                !(0..=3).contains(&s.files)
+                    || !(0..=2).contains(&s.allies)
+                    || !(0..=4).contains(&s.debt)
+                    || s.actions_used > 4
+                    || s.attack_cards > s.actions_used
+                    || (s.last_was_recover && s.actions_used == 0)
+                    || s.reply_bonus != 0
+                    || [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
+                        .iter()
+                        .any(|v| !(0..=10_000).contains(v))
+            })
+        {
+            return Err(bad());
+        }
+        let mut remaining = e.enemy_hand.clone();
+        for id in &e.enemy_plan {
+            let Some(index) = remaining.iter().position(|held| held == id) else {
+                return Err(bad());
+            };
+            remaining.remove(index);
+        }
+        let mut actual = e
+            .enemy_hand
+            .iter()
+            .chain(&e.enemy_pile.draw)
+            .chain(&e.enemy_pile.discard)
+            .cloned()
+            .collect::<Vec<_>>();
+        let mut expected = e.deck().to_vec();
+        actual.sort();
+        expected.sort();
+        registered.sort();
+        if actual != expected
+            || expected != registered
+            || e.patience > data.config.battle_composure
+        {
+            return Err(bad());
+        }
+        Ok(())
     }
 }
 impl GameSnapshot {
@@ -319,96 +430,13 @@ impl GameSnapshot {
                 }
             }
             Phase::Encounter(e) => {
-                if !data.enemies.contains_key(&e.enemy)
-                    || e.deck().is_empty()
-                    || e.deck().iter().any(|id| !data.enemy_cards.contains_key(id))
-                    || e.resolve <= 0
-                    || e.patience <= 0
-                {
-                    return Err(bad());
-                }
-                let enemy = &data.enemies[&e.enemy];
-                let profile = data.battle_profile(self.map_index);
-                let (resolve, pressure, mut registered) = match e.season {
-                    Some(season) if season == profile.season => (
-                        profile.resolve(enemy),
-                        profile.pressure_for(enemy),
-                        profile.enemy_deck(enemy),
-                    ),
-                    None => (
-                        enemy.resolve,
-                        ht_battle::Pressure::default(),
-                        enemy.deck.clone(),
-                    ),
-                    _ => return Err(bad()),
-                };
-                let mut second = None;
-                let mut resolve = resolve;
-                if matches!(e.source, Source::Boss) {
-                    let Some(boss) = data.boss(self.map_index).filter(|b| b.enemy == e.enemy)
-                    else {
-                        return Err(bad());
-                    };
-                    resolve = data.boss_resolve(boss);
-                    second = data.second_phase(boss);
-                    if let Some(second) = second
-                        && e.second.is_none()
-                        && encounter::same_cards(e.deck(), &second.deck)
-                    {
-                        registered = second.deck.clone();
-                    }
-                }
-                if e.second.is_some_and(|wind| Some(wind) != second.map(|s| s.wind())) {
-                    return Err(bad());
-                }
-                if e.pressure != pressure
-                    || e.enemy_cards_left < pressure.minimum_reply
-                    || e.initial_resolve != resolve
-                    || e.initial_resolve < e.resolve
-                    || e.cards_left > 4
-                    || !(1..=4).contains(&e.enemy_cards_left)
-                    || e.round == 0
-                    || (!e.opening_locked && (e.round != 1 || e.cards_left != 3))
-                    || (e.round > 1 && e.cards_left > 3)
-                    || e.enemy_plan.len() > e.enemy_cards_left as usize
-                    || [&e.player_state, &e.enemy_state].iter().any(|s| {
-                        !(0..=3).contains(&s.files)
-                            || !(0..=2).contains(&s.allies)
-                            || !(0..=4).contains(&s.debt)
-                            || s.actions_used > 4
-                            || s.attack_cards > s.actions_used
-                            || (s.last_was_recover && s.actions_used == 0)
-                            || s.reply_bonus != 0
-                            || [s.shield, s.power, s.growth, s.temporary, s.combo, s.weak]
-                                .iter()
-                                .any(|v| !(0..=10_000).contains(v))
-                    })
-                {
-                    return Err(bad());
-                }
-                let mut remaining = e.enemy_hand.clone();
-                for id in &e.enemy_plan {
-                    let Some(index) = remaining.iter().position(|held| held == id) else {
-                        return Err(bad());
-                    };
-                    remaining.remove(index);
-                }
-                let mut actual = e
-                    .enemy_hand
-                    .iter()
-                    .chain(&e.enemy_pile.draw)
-                    .chain(&e.enemy_pile.discard)
-                    .cloned()
-                    .collect::<Vec<_>>();
-                let mut expected = e.deck().to_vec();
-                actual.sort();
-                expected.sort();
-                registered.sort();
-                if actual != expected
-                    || expected != registered
-                    || e.patience > data.config.battle_composure
-                {
-                    return Err(bad());
+                e.validate(data, self.map_index)?;
+                if e.is_pair() || e.partner.is_some() {
+                    // The other one obeys the same rules.
+                    e.validate_pair(data)?;
+                    let mut turned = e.clone();
+                    turned.turn_around();
+                    turned.validate(data, self.map_index)?;
                 }
                 match &e.source {
                     Source::NodeEnemy(node) if map.node(node).is_none() => return Err(bad()),
@@ -718,6 +746,7 @@ mod tests {
 
     /// The content of version 5 and earlier.
     fn before_rarity(data: &mut GameData) {
+        data.pairs = None;
         data.injuries = None;
         data.bosses = None;
         data.street = None;
@@ -728,9 +757,49 @@ mod tests {
     }
 
     #[test]
+    fn version_nine_gains_the_pairs() {
+        let data = data();
+        let mut old = (*data).clone();
+        old.pairs = None;
+        let mut game = Game::new(data.clone(), 1867);
+        // Even in the middle of a fight against one.
+        game.start_encounter("landlord", Context::Arrival, Source::Street);
+        let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
+        save.version = 9;
+        let loaded = save.clone().restore(data.clone()).unwrap();
+        assert!(matches!(&loaded.phase, Phase::Encounter(e) if !e.is_pair()));
+        save.version = 10;
+        assert!(save.restore(data).is_err());
+    }
+
+    #[test]
+    fn a_pair_in_a_save_must_belong_together() {
+        let data = data();
+        let game = Game::practice_battle(data.clone(), 3, "police+aggressive_drunk").unwrap();
+        let saved = serde_json::to_value(game.snapshot().unwrap()).unwrap();
+        let load = |json: serde_json::Value| {
+            serde_json::from_value::<GameSave>(json).unwrap().restore(data.clone())
+        };
+        assert!(load(saved.clone()).is_ok());
+        let spoil = |change: &dyn Fn(&mut serde_json::Value)| {
+            let mut json = saved.clone();
+            change(&mut json["state"]["phase"]["Encounter"]);
+            load(json).is_err()
+        };
+        assert!(spoil(&|e| e["fight"]["partner"]["trick"] = "shelter".into()));
+        assert!(spoil(&|e| e["fight"]["partner"]["enemy"] = "politician".into()));
+        assert!(spoil(&|e| e["fight"]["partner"]["resolve"] = 0.into()));
+        assert!(spoil(&|e| e["fight"]["partner"]["plan"] = serde_json::json!([])));
+        assert!(spoil(&|e| e["partner"]["hand"] = serde_json::json!([])));
+        assert!(spoil(&|e| e["fight"]["anger"] = 0.into()));
+        assert!(spoil(&|e| drop(e.as_object_mut().unwrap().remove("partner"))));
+    }
+
+    #[test]
     fn version_eight_starts_unhurt() {
         let data = data();
         let mut old = (*data).clone();
+        old.pairs = None;
         old.injuries = None;
         let game = Game::new(data.clone(), 1867);
         let mut save = game.snapshot_with_signature(&data_signature(&old).unwrap());
@@ -749,6 +818,7 @@ mod tests {
     fn version_seven_gains_the_bosses() {
         let data = data();
         let mut old = (*data).clone();
+        old.pairs = None;
         old.injuries = None;
         old.bosses = None;
         let game = Game::new(data.clone(), 1867);
@@ -765,6 +835,7 @@ mod tests {
     fn version_six_starts_counting_quiet_arrivals() {
         let data = data();
         let mut old = (*data).clone();
+        old.pairs = None;
         old.injuries = None;
         old.bosses = None;
         old.street = None;

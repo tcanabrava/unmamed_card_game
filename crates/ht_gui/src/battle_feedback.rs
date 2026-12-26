@@ -9,6 +9,8 @@ pub(crate) struct BattlePlayback {
     pub transition: crate::battle_transition::Transition,
     pub rehearsal: Option<crate::battle_rehearsal::Rehearsal>,
     pub enemy: Option<String>,
+    /// Who is on the stage while the last moves are played back.
+    pub cast: crate::battle_pair::Cast,
     pending: VecDeque<BattleExchange>,
     pub ending: Option<crate::battle_ending::Ending>,
     pub motion: Motion,
@@ -23,6 +25,21 @@ impl BattlePlayback {
             event.card.as_deref()?,
             &event.play.as_ref()?.before.player_state,
         ))
+    }
+
+    /// Follow the move being shown, not the end of the queue.
+    pub fn follow_cast(&mut self, data: &GameData) {
+        let play = self
+            .motion
+            .active()
+            .map(|clip| &clip.play)
+            .or_else(|| self.pending.front()?.play.as_ref());
+        if let Some(play) = play {
+            let cast = crate::battle_pair::Cast::of(&play.before, data);
+            if cast != self.cast {
+                self.cast = cast;
+            }
+        }
     }
 
     pub fn busy(&self) -> bool {
@@ -188,6 +205,10 @@ pub(crate) fn present(
             playback
                 .motion
                 .remember(&enc.fight, &enc.enemy_plan, enc.initial_resolve);
+            playback.motion.other_plan = enc
+                .partner
+                .as_ref()
+                .map_or_else(Vec::new, |other| other.plan.clone());
         }
     }
 }
@@ -316,7 +337,9 @@ impl Clip {
     }
 
     fn duration(&self) -> f32 {
-        if self.play.after.standing() != Standing::Continues {
+        if self.play.after.standing() != Standing::Continues
+            || crate::battle_pair::one_down(&self.play)
+        {
             return self.last_contact() + 0.90;
         }
         if self.saved_by_shield() {
@@ -483,6 +506,8 @@ pub(crate) struct Motion {
     stop_remaining: f32,
     pub sounds: Vec<crate::battle_sound::Cue>,
     pub plan: Vec<String>,
+    /// What the second enemy announced.
+    pub other_plan: Vec<String>,
     pub opening: Option<Fight>,
     pub completed: usize,
     pub max_enemy: i32,
@@ -527,6 +552,17 @@ impl Motion {
             && !self.clips.iter().any(|clip| clip.play.side == Side::Enemy)
         {
             self.opening = Some(play.before.clone());
+        }
+        // The second of two enemies has their turn, with their own cards.
+        if play.side == Side::Enemy
+            && self
+                .opening
+                .as_ref()
+                .is_some_and(|f| f.partner.is_some() && f.enemy != play.before.enemy)
+        {
+            self.opening = Some(play.before.clone());
+            std::mem::swap(&mut self.plan, &mut self.other_plan);
+            self.completed = 0;
         }
         // Routes queues the whole reply at once, campaign queues one move
         // at a time. The recorded action number is identical in both.

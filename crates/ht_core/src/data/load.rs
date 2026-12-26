@@ -32,6 +32,8 @@ pub struct GameData {
     pub bosses: Option<Bosses>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub street: Option<Street>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pairs: Option<Pairs>,
     pub endings: Vec<Ending>,
     /// In play order (`config.maps`).
     pub maps: Vec<Map>,
@@ -200,6 +202,11 @@ impl GameData {
             },
             street: if dir.join("street.json").exists() {
                 read(dir, "street.json", &mut errs)
+            } else {
+                None
+            },
+            pairs: if dir.join("pairs.json").exists() {
+                read(dir, "pairs.json", &mut errs)
             } else {
                 None
             },

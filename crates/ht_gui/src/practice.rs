@@ -88,6 +88,9 @@ pub fn run_practice(
                 return Err(format!("Missing sprite for {id}"));
             }
         }
+        for id in roster(&game.data).iter().filter(|id| id.contains('+')) {
+            Game::practice_in_season(game.data.clone(), seed, id, style, season)?;
+        }
         println!("{} · {}", style.name().english(), style.hint().english());
         if let Phase::Encounter(enc) = &game.phase {
             println!(
@@ -112,12 +115,7 @@ pub fn run_practice(
         println!("Opening hand: {}", game.hand.join(", "));
         println!(
             "Playable opponents: {}",
-            game.data
-                .enemies
-                .keys()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(", ")
+            roster(&game.data).join(", ")
         );
         return Ok(());
     }
@@ -183,6 +181,16 @@ pub fn run_practice(
     }
 }
 
+/// Everyone to practise against, then the pairs.
+fn roster(data: &GameData) -> Vec<String> {
+    let pairs = data.pairs.iter().flat_map(|pairs| &pairs.pairs);
+    data.enemies
+        .keys()
+        .cloned()
+        .chain(pairs.map(|pair| pair.id()))
+        .collect()
+}
+
 #[derive(Component)]
 struct Status;
 
@@ -219,7 +227,7 @@ fn header(
 ) {
     let narrow = window.width() < 1160.;
     if keys.pressed(KeyCode::F1) {
-        status.0 = "1–9 Pick  Shift Plan  Enter Play  Space D4  P Pass  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
+        status.0 = "1–9 Pick  Shift Plan  Enter Play  Space D4  P Pass  Tab Aim  F Flee  R Reload  F7 Sound  F8 Motion  Esc Quit".into();
     } else if practice.is_changed()
         || muted.is_changed()
         || keys.just_released(KeyCode::F1)
@@ -309,8 +317,8 @@ fn shortcuts(
         return;
     }
     if keys.just_pressed(KeyCode::ArrowLeft) || keys.just_pressed(KeyCode::ArrowRight) {
-        let ids: Vec<_> = state.data.enemies.keys().collect();
-        let index = ids.iter().position(|id| **id == practice.enemy).unwrap();
+        let ids = roster(&state.data);
+        let index = ids.iter().position(|id| *id == practice.enemy).unwrap();
         let step = if keys.just_pressed(KeyCode::ArrowLeft) {
             ids.len() - 1
         } else {

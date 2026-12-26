@@ -34,6 +34,9 @@
 use ht_dice::Rng;
 use serde::{Deserialize, Serialize};
 
+mod pair;
+pub use pair::{Partner, Trick};
+
 /// How a fight stands after an exchange.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Standing {
@@ -128,6 +131,26 @@ pub struct Fight {
     pub opening_locked: bool,
     pub round: u32,
     deck: Vec<String>,
+    /// A second opponent. See [`Fight::aim`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner: Option<Box<Partner>>,
+    /// What this opponent does for the partner.
+    #[serde(default, skip_serializing_if = "alone")]
+    pub trick: Trick,
+    /// Attack power the survivor of a pair gains.
+    #[serde(default, skip_serializing_if = "calm")]
+    pub anger: i32,
+    /// The announced reply. Hosts only need to fill it in for a pair.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plan: Vec<Card>,
+}
+
+fn alone(trick: &Trick) -> bool {
+    *trick == Trick::None
+}
+
+fn calm(anger: &i32) -> bool {
+    *anger == 0
 }
 
 impl Fight {
@@ -157,6 +180,10 @@ impl Fight {
             enemy_cards_left: 0,
             opening_locked: false,
             round: 0,
+            partner: None,
+            trick: Trick::None,
+            anger: 0,
+            plan: Vec::new(),
         }
     }
 
@@ -263,6 +290,8 @@ pub struct Modifiers {
     #[serde(alias = "attacked", deserialize_with = "attack_count")]
     pub attack_cards: u32,
     pub last_was_recover: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub last_was_attack: bool,
     /// One bit per kind of card played this round.
     pub kinds: u8,
     pub actions_used: u32,
@@ -336,7 +365,7 @@ pub struct Resolution {
 }
 impl Fight {
     pub fn standing(&self) -> Standing {
-        if self.resolve <= 0 {
+        if self.resolve <= 0 && self.partner.is_none() {
             Standing::Won
         } else if self.patience <= 0 {
             Standing::Lost
@@ -355,14 +384,14 @@ impl Fight {
     }
     /// The host owns the hand. A held card stays in slot zero until released.
     pub fn locked_slots(&self) -> usize {
-        usize::from(self.passive == Passive::Impound && self.round.is_multiple_of(2))
+        usize::from(self.watched_by(Passive::Impound) && self.round.is_multiple_of(2))
     }
 
     pub fn next_actions(&self) -> u32 {
         if self.passive == Passive::FiveMinutes {
             return 2;
         }
-        if self.passive == Passive::Overtime
+        if self.watched_by(Passive::Overtime)
             && self.player_state.actions_used >= 3
             && !self.player_state.last_was_recover
         {
@@ -407,19 +436,24 @@ impl Fight {
         self.round += 1;
         self.opening_locked = self.round != 1;
         self.cards_left = self.next_actions();
-        self.enemy_cards_left = rng.die(4).max(self.pressure.minimum_reply);
+        self.roll_replies(rng);
         if self.round == 1 {
             self.enemy_state.shield += self.pressure.opening_guard;
+            if let Some(other) = &mut self.partner {
+                other.state.shield += self.pressure.opening_guard;
+            }
         }
         if self.pressure.cold_every > 0 && self.round.is_multiple_of(self.pressure.cold_every) {
             self.player_state.weak += 1;
         }
         self.player_state.shield = self.player_state.allies;
-        for state in [&mut self.player_state, &mut self.enemy_state] {
+        let other = self.partner.as_mut().map(|p| &mut p.state);
+        for state in [&mut self.player_state, &mut self.enemy_state].into_iter().chain(other) {
             state.weak = state.weak.saturating_add(std::mem::take(&mut state.debt));
             state.reply_bonus = 0;
             state.attack_cards = 0;
             state.last_was_recover = false;
+            state.last_was_attack = false;
             state.kinds = 0;
             state.actions_used = 0;
             state.caffeinated = false;
@@ -427,19 +461,28 @@ impl Fight {
             state.combo = 0;
             state.power = state.power.saturating_add(state.growth);
         }
+        self.play_tricks();
     }
     /// Simulate the visible plan without drawing cards or advancing the RNG.
-    /// The forecast includes shield, combo bonuses, weakness and lethal hits.
+    /// The forecast includes shield, combo bonuses, weakness and lethal hits,
+    /// and the partner's announced cards after `plan`.
     pub fn incoming_damage(&self, plan: impl IntoIterator<Item = Card>) -> i32 {
-        self.forecast(plan).map(|result| result.damage).sum()
+        if self.partner.is_none() {
+            return self.forecast(plan).map(|result| result.damage).sum();
+        }
+        let (first, second) = self.replies(plan);
+        first.iter().chain(&second).map(|result| result.damage).sum()
     }
     pub fn forecast(
         &self,
         plan: impl IntoIterator<Item = Card>,
     ) -> impl Iterator<Item = Resolution> {
         let mut preview = self.clone();
+        // Whoever is down keeps no promises.
+        let standing = self.resolve > 0;
         preview.begin_enemy_turn();
         plan.into_iter()
+            .take_while(move |_| standing)
             .map_while(move |card| preview.play(Side::Enemy, card).ok())
     }
 
@@ -465,6 +508,7 @@ impl Fight {
         if !card.valid_twist() {
             return Err("Invalid twist for this move");
         }
+        self.promote();
         let (remaining, source, target, health) = match side {
             Side::Player => (
                 &mut self.cards_left,
@@ -485,6 +529,7 @@ impl Fight {
         *remaining -= 1;
         source.actions_used += 1;
         source.last_was_recover = card.twist == Twist::Recover;
+        source.last_was_attack = card.kind.is_attack();
         if side == Side::Player {
             self.opening_locked = true;
         }
@@ -586,23 +631,33 @@ impl Fight {
     }
     /// Enemy shields expire immediately before its response, after protecting it from the player.
     pub fn begin_enemy_turn(&mut self) {
+        self.promote();
+        self.brace();
+        if self.aim() {
+            self.brace();
+            self.aim();
+        }
+        self.read_notes();
+        // Bank unused actions as Chain. They must not trigger the opponent's
+        // own passive (e.g. Surcharge) or be paid again during playback.
+        self.enemy_state.combo += self.deadline_bonus();
+        self.player_state.temporary = 0;
+        self.player_state.combo = 0;
+        self.cards_left = 0;
+        self.opening_locked = true;
+    }
+
+    fn brace(&mut self) {
         // Playback forecasts from the recorded start of the reply, where
         // the shield or Rush that funded this bonus has already expired.
         if self.enemy_state.reply_bonus == 0 && self.enemy_state.attack_cards == 0 {
             self.enemy_state.reply_bonus = self.first_hit_bonus();
         }
-        // Bank unused actions as Chain. They must not trigger the opponent's
-        // own passive (e.g. Surcharge) or be paid again during playback.
-        self.enemy_state.combo += self.deadline_bonus();
         // A shield can be inherited once, even when forecasting from playback.
         if self.pressure.inherit_guard && self.enemy_state.shield > 0 {
             self.enemy_state.power += 1;
         }
         self.enemy_state.shield = 0;
-        self.player_state.temporary = 0;
-        self.player_state.combo = 0;
-        self.cards_left = 0;
-        self.opening_locked = true;
     }
 }
 

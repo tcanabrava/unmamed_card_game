@@ -1,0 +1,14 @@
+{
+  "pairs": [
+    { "enemies": ["landlord", "politician"], "trick": "shelter" },
+    { "enemies": ["police", "aggressive_drunk"], "trick": "distraction" },
+    { "enemies": ["bad_professor", "sabotaging_colleague"], "trick": "notes" }
+  ],
+  "anger": 1,
+  "win": [{ "type": "social", "amount": 2 }],
+  "difficulties": {
+    "easy": { "resolve": 50, "chance": {} },
+    "normal": { "resolve": 50, "chance": { "autumn": 35, "winter": 35, "spring": 35 } },
+    "hard": { "resolve": 55, "chance": { "summer": 30, "autumn": 60, "winter": 60, "spring": 60 } }
+  }
+}

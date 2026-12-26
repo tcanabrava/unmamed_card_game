@@ -69,6 +69,9 @@ pub struct Encounter {
     pub enemy_pile: Pile,
     /// The enemy's ordered, visible response for this round.
     pub enemy_plan: Vec<String>,
+    /// The other one's cards, in a fight against two.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner: Option<super::Table>,
 }
 
 impl std::ops::Deref for Encounter {

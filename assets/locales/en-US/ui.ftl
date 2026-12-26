@@ -681,6 +681,14 @@ verdict-default-won = You live to pay another invoice.
 verdict-default-lost = The house wins. You still rent.
 verdict-retreat = Survival counts as a major.
 
+battle-aim = Aim here
+battle-one-down = One down. The other one is furious.
+battle-trick-shelter = Shelters the other one · 3 shield a round
+battle-trick-sheltered = Sheltered · 3 shield every round
+battle-trick-distraction = Distracts you · 1 Weak every round
+battle-trick-distracted = Friend distracts you · 1 Weak a round
+battle-trick-notes = Notes · End on an attack: friend hits +2
+battle-trick-noted = Notes · End on an attack: this hits +2
 battle-winter-cold = Heating Not Included · +1 Weak in R{ $round }
 battle-spring-deadline = Deadline · First hit +{ $bonus } for unused actions
 battle-autumn-guard = Generational Wealth · Break shield or +1 Power

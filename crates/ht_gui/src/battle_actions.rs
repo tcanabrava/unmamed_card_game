@@ -8,6 +8,8 @@ pub(crate) enum FightCommand {
     Roll,
     Pass,
     Flee,
+    /// Turn to the other one of two enemies.
+    Aim,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -65,6 +67,7 @@ impl FightActions {
                 FightCommand::Roll => UiAction::RollBattle,
                 FightCommand::Pass => UiAction::Pass,
                 FightCommand::Flee => UiAction::Flee,
+                FightCommand::Aim => UiAction::Aim,
             })
     }
 }

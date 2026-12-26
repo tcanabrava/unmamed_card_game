@@ -97,6 +97,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `stores.rs` | `Stores`, `StoreKind` (`stores.json`). |
 | `boss.rs` | `Bosses`, `Boss`, `SecondPhase` (`bosses.json`): who guards each exit, and what each difficulty changes. |
 | `injury.rs` | `Injuries`, `Wounds` (`injuries.json`): what a defeat costs in health, and where it is treated. |
+| `pair.rs` | `Pairs`, `Pair`, `PairLevel` (`pairs.json`): who works together, the helper's trick, their health and how often they meet the student. |
 | `street.rs` | `Street` (`street.json`): who gets in the way on arrival, how often, and what beating them brings. |
 | `config.rs` | `Config` (balance numbers), `HousingTier`, `FinalExamConfig`, `Ending`/`EndingCause`. |
 | `load.rs` | `GameData` (all content, `BTreeMap`s for determinism), `GameData::load(dir)` (reads every file, then validates; returns *all* errors). |
@@ -117,6 +118,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `store.rs` | Stores: deterministic stock, `store_buy`, `store_remove`, `store_leave`, prices and refusals. |
 | `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
+| `pair.rs` | Two enemies at once: `Table` (the second one's cards), `encounter_aim`, `street_pair`, and what happens when one of them falls. |
 | `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
 | `turn.rs` | Round flow: `start_round` (upkeep: draw, rent, season, depression, deadline), `arrive` (laws, police, node enemies), `system_turn` (event card, politician + law, police chase). |
 
@@ -143,7 +145,9 @@ with three actions and can risk a D4 before the first play. The enemy rolls
 each round. `Fight::forecast` simulates the plan on a copy, including shield
 spending, weakness and multi-hit attacks. The host owns decks, hands, enemy
 plans and rewards. The serialized `resolve` and `patience` fields hold enemy
-and player composure. See [the card guide](CARDS.md) for examples and
+and player composure. `pair.rs` adds a second opponent: `Fight::aim` swaps the
+one being aimed at with the `Partner` who waits, and `Trick` is what the partner
+does for the other. See [the card guide](CARDS.md) for examples and
 [the battle assets guide](assets/battle/README.md) for data fields.
 
 ## `ht_dice` — randomness and checks
@@ -216,6 +220,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `dice_plugin.rs`, `dice_presentation.rs` | `DicePlugin`: the localized roll dialog around `ht_dice_view`; `Presentation` tracks which rules roll was already shown. |
 | `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
+| `battle_pair.rs` | Two enemies on the stage: `Cast` (front, behind, place) and what the screen says about the one behind. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, destination outline. |
 | `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer, never over a fight still playing out or the chosen stop. `--hover-stop ID` shows it for screenshots. |
 | `edge_markers.rs` | Tokens at the screen edge pointing to the student, or to the exit once the chapter goal is met, while off screen. Clicking one moves the camera there. |
@@ -287,6 +292,7 @@ See [CARDS.md](CARDS.md) for the student/intent catalog, reward sources and expa
 | `stores.json` | Optional: where cards are bought and removed, prices, and the debt instalment. |
 | `bosses.json` | Optional: the boss of each chapter, its second phase and prize, and health per difficulty. |
 | `injuries.json` | Optional: health lost per defeat and difficulty, healing at home, hospitals and their price. |
+| `pairs.json` | Optional: enemies who fight together, the helper's trick, health in percent and chance per chapter and difficulty. |
 | `street.json` | Optional: chance of a fight on arrival per chapter, and who picks it at each kind of place. |
 | `endings.json` | Ending jokes per cause. |
 | `system_cards.json` `seasons` | Optional list of season ids an event can happen in (Snow Chaos only in winter...). |

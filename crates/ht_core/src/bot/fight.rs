@@ -1,6 +1,6 @@
 //! Rehearse one visible turn. The search has no access to the draw pile or RNG.
 use crate::game::{ActionResult, Game, Phase};
-use ht_battle::{Card, Fight, Side, Standing};
+use ht_battle::{Card, CardKind, Fight, Side, Standing, Twist};
 
 /// Take just the first action so a bot step can be paused or saved mid-turn.
 pub(crate) fn act(game: &mut Game) -> ActionResult {
@@ -20,7 +20,10 @@ pub(crate) fn act(game: &mut Game) -> ActionResult {
         .iter()
         .map(|id| game.data.enemy_cards[id].battle)
         .collect();
-    if let Some(&slot) = choose(enc, &hand, &reply, true).first() {
+    if let Some(&(slot, turn)) = plan(enc, &hand, &reply, true).first() {
+        if turn {
+            game.encounter_aim()?;
+        }
         game.encounter_play(slot, &[])
     } else {
         game.encounter_pass()
@@ -40,6 +43,13 @@ struct Score {
 
 fn score(fight: &Fight, reply: &[Card], played: usize, setup: bool) -> Score {
     let won = fight.standing() == Standing::Won;
+    // Someone who has turned to the other opponent finds the reply there.
+    let reply = if fight.partner.is_some() {
+        &fight.plan
+    } else {
+        reply
+    };
+    let resolve = fight.resolve + fight.partner.as_ref().map_or(0, |other| other.resolve);
     let hp = if won {
         fight.patience
     } else {
@@ -56,7 +66,7 @@ fn score(fight: &Fight, reply: &[Card], played: usize, setup: bool) -> Score {
     Score {
         won,
         alive: hp > 0,
-        value: hp - fight.resolve + carry,
+        value: hp - resolve + carry,
         resources: if won {
             0
         } else {
@@ -69,6 +79,15 @@ fn score(fight: &Fight, reply: &[Card], played: usize, setup: bool) -> Score {
 /// Return original hand indices, as in Shift rehearsal. Every prefix is
 /// eligible, including passing before Cash In would spend a vital shield.
 pub fn choose(fight: &Fight, hand: &[Card], reply: &[Card], setup: bool) -> Vec<usize> {
+    let steps = plan(fight, hand, reply, setup);
+    steps.into_iter().map(|(slot, _)| slot).collect()
+}
+
+/// A slot, and whether to turn to the other opponent first.
+pub type Step = (usize, bool);
+
+/// The whole turn, with the best target for every card.
+pub fn plan(fight: &Fight, hand: &[Card], reply: &[Card], setup: bool) -> Vec<Step> {
     let mut best = (score(fight, reply, 0, setup), Vec::new());
     search(fight, hand, reply, setup, &mut Vec::new(), &mut best);
     best.1
@@ -79,26 +98,35 @@ fn search(
     hand: &[Card],
     reply: &[Card],
     setup: bool,
-    path: &mut Vec<usize>,
-    best: &mut (Score, Vec<usize>),
+    path: &mut Vec<Step>,
+    best: &mut (Score, Vec<Step>),
 ) {
     if fight.cards_left == 0 || fight.standing() != Standing::Continues {
         return;
     }
     for (index, &card) in hand.iter().enumerate().skip(fight.locked_slots()) {
-        if path.contains(&index) {
+        if path.iter().any(|(used, _)| *used == index) {
             continue;
         }
-        let mut next = fight.clone();
-        next.play(Side::Player, card).expect("legal practice card");
-        path.push(index);
-        let value = score(&next, reply, path.len(), setup);
-        if value > best.0 {
-            best.0 = value;
-            best.1.clone_from(path);
+        let aimed = card.kind.is_attack()
+            || card.kind == CardKind::Expose
+            || card.twist == Twist::Plagiarise;
+        for turn in [false, true] {
+            let mut next = fight.clone();
+            next.promote();
+            if turn && !(aimed && next.aim()) {
+                continue;
+            }
+            next.play(Side::Player, card).expect("legal practice card");
+            path.push((index, turn));
+            let value = score(&next, reply, path.len(), setup);
+            if value > best.0 {
+                best.0 = value;
+                best.1.clone_from(path);
+            }
+            search(&next, hand, reply, setup, path, best);
+            path.pop();
         }
-        search(&next, hand, reply, setup, path, best);
-        path.pop();
     }
 }
 

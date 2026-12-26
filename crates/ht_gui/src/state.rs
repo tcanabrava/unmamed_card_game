@@ -56,6 +56,8 @@ pub(crate) enum UiAction {
     Travel(String),
     Pass,
     Flee,
+    /// Turn to the other one of two enemies.
+    Aim,
     Draft(usize),
     StoreBuy(usize),
     StoreRemove(String),
@@ -189,6 +191,7 @@ impl UiState {
             }
             UiAction::Pass => self.game.encounter_pass(),
             UiAction::Flee => self.game.encounter_flee(),
+            UiAction::Aim => self.game.encounter_aim(),
             UiAction::Draft(i) => self.game.choose_draft(i),
             UiAction::StoreBuy(i) => self.game.store_buy(i),
             UiAction::StoreRemove(id) => self.game.store_remove(&id),

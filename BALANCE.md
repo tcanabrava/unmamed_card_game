@@ -223,3 +223,35 @@ Smart bot (graduation without injuries: seeds 0–599):
 What did not work (seeds 0–499): 3 health for every defeat left normal at about 2%.
 One point for every defeat reached the target on hard, but a bot that never went to a
 hospital did as well as one that did, because the next lost class undid the treatment.
+
+## Pairs
+
+Someone on the street who has a partner may bring them along (`pairs.json`; delete it and
+everybody works alone). A pair replaces a street fight, so the number of battles stays the
+same. It counts as one battle, pays 2 Social instead of 1, and losing is one defeat, but
+both of them take their share.
+
+| Pair | The helper's trick, while both stand |
+| --- | --- |
+| Landlord + Councillor | The Landlord starts every round with 3 shield |
+| Police + Drunk | The student starts every round with 1 Weak |
+| Prof. Schmit + Colleague | If the last card was an attack, the professor's next hit is +2 |
+
+Aiming is free and can change before every card. Each has about half their health (55% on
+hard) and announces one or two cards. Beating one cancels their announced cards; the
+survivor gains 1 power and goes back to a full d4 of replies.
+
+| Difficulty | Chance: first chapter | Later | Pairs per game | Won |
+| --- | ---: | ---: | ---: | ---: |
+| Easy | 0% | 0% | 0 | |
+| Normal | 0% | 35% | 1.4 | 41% |
+| Hard | 30% | 60% | 3.4 | 55% |
+
+They are there for variety, not to make the game harder. Seeds 0–1499, Smart bot, which
+picks the best target for every card:
+
+| Difficulty | Graduated | Without pairs | Battles |
+| --- | ---: | ---: | ---: |
+| Easy | 49.9% | 49.9% | 32.0 |
+| Normal | 27.9% | 28.1% | 31.3 |
+| Hard | 12.0% | 11.9% | 34.4 |

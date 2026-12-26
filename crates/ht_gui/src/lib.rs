@@ -8,6 +8,7 @@
 //! or with the binary's `--data` option.
 
 mod battle_view;
+mod battle_pair;
 mod battle_transition;
 mod battle_actions;
 mod battle_feedback;

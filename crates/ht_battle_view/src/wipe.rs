@@ -74,7 +74,7 @@ fn draw(
     // Feedback writes actor recoil first. The entrance never overlaps an attack.
     let offset = |actor: Combatant| match actor {
         Combatant::Player => -wipe.entry_offset,
-        Combatant::Opponent => wipe.entry_offset,
+        Combatant::Opponent | Combatant::Companion => wipe.entry_offset,
     };
     if wipe.entry_offset > 0. {
         for (actor, mut transform) in &mut actors {

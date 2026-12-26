@@ -24,7 +24,13 @@ impl Game {
         style: DeckStyle,
         season: BattleSeason,
     ) -> Result<Self, String> {
-        if !data.enemies.contains_key(enemy) {
+        // A pair is written with a plus: landlord+politician.
+        let pair = enemy
+            .split_once('+')
+            .and_then(|(first, _)| data.pair_of(first))
+            .filter(|pair| pair.id() == enemy)
+            .cloned();
+        if pair.is_none() && !data.enemies.contains_key(enemy) {
             return Err(format!(
                 "Unknown opponent '{enemy}'. Choose from {}",
                 data.enemies.keys().cloned().collect::<Vec<_>>().join(", ")
@@ -37,7 +43,11 @@ impl Game {
         if season != BattleSeason::Summer {
             game.load_map(season.chapter());
         }
-        game.start_encounter(enemy, Context::Practice, Source::Action(Vec::new()));
+        let source = Source::Action(Vec::new());
+        match pair {
+            Some(pair) => game.start_pair(&pair, Context::Practice, source),
+            None => game.start_encounter(enemy, Context::Practice, source),
+        }
         Ok(game)
     }
 
@@ -171,6 +181,7 @@ impl Game {
         if enc.standing() == Standing::Won {
             self.end_encounter(enc, EncounterResult::Won);
         } else {
+            self.drop_beaten(&mut enc);
             self.phase = Phase::Encounter(enc);
         }
         self.settle();
@@ -185,24 +196,30 @@ impl Game {
             unreachable!()
         };
         enc.begin_enemy_turn();
-        for id in enc.enemy_plan.clone() {
-            let card = self.data.enemy_cards[&id].battle;
-            let result = enc
-                .play_recorded(Side::Enemy, card)
-                .expect("validated enemy plan and allowance");
-            let index = enc
-                .enemy_hand
-                .iter()
-                .position(|candidate| candidate == &id)
-                .expect("planned card in hand");
-            enc.enemy_hand.remove(index);
-            enc.enemy_pile.discard.push(id.clone());
-            self.record_battle(&enc, id, true, card, result);
-            if enc.standing() == Standing::Lost {
-                self.end_encounter(enc, EncounterResult::Lost);
-                self.settle();
-                return Ok(());
+        // The one being aimed at first, then the partner.
+        for _ in 0..enc.enemies().len() {
+            for id in enc.enemy_plan.clone() {
+                let card = self.data.enemy_cards[&id].battle;
+                let result = enc
+                    .play_recorded(Side::Enemy, card)
+                    .expect("validated enemy plan and allowance");
+                let index = enc
+                    .enemy_hand
+                    .iter()
+                    .position(|candidate| candidate == &id)
+                    .expect("planned card in hand");
+                enc.enemy_hand.remove(index);
+                enc.enemy_pile.discard.push(id.clone());
+                self.record_battle(&enc, id, true, card, result);
+                if enc.standing() == Standing::Lost {
+                    self.end_encounter(enc, EncounterResult::Lost);
+                    self.settle();
+                    return Ok(());
+                }
             }
+            // Kept promises are not made twice.
+            enc.fight.plan.clear();
+            enc.turn_around();
         }
         enc.prepare_round(&mut self.rng);
         self.second_deck(&mut enc);
@@ -236,6 +253,18 @@ impl Game {
         Ok(())
     }
     pub(crate) fn start_encounter(&mut self, enemy_id: &str, context: Context, source: Source) {
+        self.start_battle(enemy_id, None, context, source);
+    }
+    pub(crate) fn start_pair(&mut self, pair: &Pair, context: Context, source: Source) {
+        self.start_battle(&pair.enemies[0], Some(pair), context, source);
+    }
+    fn start_battle(
+        &mut self,
+        enemy_id: &str,
+        pair: Option<&Pair>,
+        context: Context,
+        source: Source,
+    ) {
         let data = Arc::clone(&self.data);
         let enemy = &data.enemies[enemy_id];
         let profile = data.battle_profile(self.map_index);
@@ -246,7 +275,11 @@ impl Game {
         };
         let mut fight = ht_battle::Fight::start(
             enemy_id,
-            boss.map_or_else(|| profile.resolve(enemy), |boss| data.boss_resolve(boss)),
+            match (boss, pair) {
+                (Some(boss), _) => data.boss_resolve(boss),
+                (_, Some(_)) => data.pair_resolve(profile, enemy),
+                _ => profile.resolve(enemy),
+            },
             match context {
                 Context::Practice => data.config.battle_composure,
                 _ => self.health(),
@@ -259,6 +292,12 @@ impl Game {
             .and_then(|boss| data.second_phase(boss))
             .map(|second| second.wind());
         fight.pressure = profile.pressure_for(enemy);
+        let partner = pair.map(|pair| {
+            let (partner, table) = self.partner(pair);
+            fight.partner = Some(Box::new(partner));
+            fight.anger = data.pairs.as_ref().map_or(0, |pairs| pairs.anger);
+            table
+        });
         fight.prepare_round(&mut self.rng);
         if profile.course_perk {
             self.deck_style.apply_perk(&mut fight);
@@ -275,6 +314,14 @@ impl Game {
             };
             self.say(message(key).arg("v0", content("enemy", &enemy.id, "name", &enemy.name)));
         }
+        if let Some(pair) = pair {
+            let name = |id: &String| content("enemy", id, "name", &data.enemies[id].name);
+            self.say(
+                message("core-encounter-pair")
+                    .arg("v0", name(&pair.enemies[0]))
+                    .arg("v1", name(&pair.enemies[1])),
+            );
+        }
         while self.hand.len() < data.config.encounter_refill && self.draw_card() {}
         let mut enc = Encounter {
             fight,
@@ -283,6 +330,7 @@ impl Game {
             source,
             enemy_hand: Vec::new(),
             enemy_plan: Vec::new(),
+            partner,
             enemy_pile: Pile::new(deck, &mut self.rng),
         };
         self.prepare_enemy(&mut enc);
@@ -305,17 +353,27 @@ impl Game {
         }
     }
     fn prepare_enemy(&mut self, enc: &mut Encounter) {
-        while enc.enemy_hand.len() < 5 {
-            let Some(id) = enc.enemy_pile.draw(&mut self.rng) else {
-                break;
-            };
-            enc.enemy_hand.push(id);
+        for _ in 0..enc.enemies().len() {
+            while enc.enemy_hand.len() < 5 {
+                let Some(id) = enc.enemy_pile.draw(&mut self.rng) else {
+                    break;
+                };
+                enc.enemy_hand.push(id);
+            }
+            enc.enemy_plan = enemy_plan(&self.data, &enc.fight, &enc.enemy_hand);
+            if enc.is_pair() {
+                let cards = &self.data.enemy_cards;
+                enc.fight.plan = enc.enemy_plan.iter().map(|id| cards[id].battle).collect();
+                enc.turn_around();
+            }
         }
-        enc.enemy_plan = enemy_plan(&self.data, &enc.fight, &enc.enemy_hand);
         self.announce_intent(enc);
     }
     pub(crate) fn announce_intent(&mut self, enc: &Encounter) {
-        self.say(message("discourse-enemy-plan").arg("count", enc.enemy_plan.len()));
+        self.say(message("discourse-enemy-plan").arg(
+            "count",
+            enc.enemy_plan.len() + enc.partner.as_ref().map_or(0, |other| other.plan.len()),
+        ));
     }
     pub(crate) fn end_encounter(&mut self, enc: Encounter, result: EncounterResult) {
         let data = Arc::clone(&self.data);
@@ -327,6 +385,8 @@ impl Game {
             return;
         }
         let enemy = &data.enemies[&enc.enemy];
+        // Whether there were two of them at the start.
+        let paired = enc.anger > 0;
         let before = self.student.clone();
         match result {
             EncounterResult::Won => {
@@ -341,8 +401,12 @@ impl Game {
                 let boss = matches!(enc.source, Source::Boss)
                     .then(|| data.boss(self.map_index))
                     .flatten();
-                let win = street
-                    .map(|street| &street.win)
+                let win = data
+                    .pairs
+                    .as_ref()
+                    .filter(|_| paired)
+                    .map(|pairs| &pairs.win)
+                    .or(street.map(|street| &street.win))
                     .or(boss.map(|boss| &boss.win))
                     .unwrap_or(&enemy.win);
                 self.apply_effects(win, None);
@@ -370,7 +434,9 @@ impl Game {
                     message("core-encounter-wins-they-always-do")
                         .arg("v0", content("enemy", &enemy.id, "name", &enemy.name)),
                 );
-                self.apply_effects(&enemy.lose, None);
+                for id in enc.enemies() {
+                    self.apply_effects(&data.enemies[id].lose, None);
+                }
                 // Every defeat takes the turn or the student's health.
                 if matches!(enc.source, Source::Street) || enc.context == Context::SystemTurn {
                     self.hurt();
@@ -400,10 +466,12 @@ impl Game {
             feedback.result = Some(result);
             feedback.changes.extend(changes);
         }
-        if result != EncounterResult::Fled
-            && let Some(m) = &enemy.memory
-        {
-            self.remember(m.clone());
+        if result != EncounterResult::Fled {
+            for id in enc.enemies() {
+                if let Some(m) = &data.enemies[id].memory {
+                    self.remember(m.clone());
+                }
+            }
         }
         match &enc.source {
             Source::NodeEnemy(n) if result == EncounterResult::Won => {

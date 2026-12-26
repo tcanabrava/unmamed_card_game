@@ -54,6 +54,8 @@ fn main() {
     let mut full = 0usize;
     // Boss fights won and lost in each chapter.
     let mut bosses = vec![(0usize, 0usize); data.maps.len()];
+    // Fights against two at once, and against one stranger on the street.
+    let mut pairs = (0usize, 0usize);
     for seed in 0..games {
         let mut game = Game::new(data.clone(), seed);
         let mut rng = Rng::new(seed ^ 0x51u64);
@@ -88,9 +90,19 @@ fn main() {
         deck += game.owned_cards().len();
         in_debt += u64::from(game.student.debt > 0);
         let (mut chapter, mut boss) = (0usize, false);
+        let mut pair = false;
         for line in &log {
             chapter += usize::from(line.starts_with("══ Chapter"));
             let slot = &mut bosses[chapter.clamp(1, data.maps.len()) - 1];
+            if line.ends_with("are in this together.") {
+                pair = true;
+            } else if pair && line.starts_with("You beat ") {
+                pairs.0 += 1;
+                pair = false;
+            } else if pair && line.ends_with("They always do.") {
+                pairs.1 += 1;
+                pair = false;
+            }
             if line.starts_with("⚑ ") {
                 boss = true;
             } else if boss && line.starts_with("You beat ") {
@@ -159,6 +171,11 @@ fn main() {
         })
         .collect();
     println!("  boss fights won, by chapter: {}", rates.join(", "));
+    println!(
+        "  pairs per game {:.2}, won {:.0}%",
+        (pairs.0 + pairs.1) as f64 / games as f64,
+        pairs.0 as f64 * 100.0 / (pairs.0 + pairs.1).max(1) as f64
+    );
     let share = |n: usize| n as f64 / full.max(1) as f64;
     let chapters: Vec<_> = battles
         .iter()

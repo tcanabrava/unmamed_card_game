@@ -102,6 +102,8 @@ impl Face {
 pub(crate) struct ReplyCard {
     index: usize,
     size: Vec2,
+    /// Two enemies can both be on their first card.
+    face: String,
 }
 
 #[derive(Component)]
@@ -193,7 +195,7 @@ pub(crate) fn show(
     let transform = pose(face.age, hand - center, reduced.0);
     let timer_width = face.timer_width(reduced.0);
     for (entity, old, mut pose) in &mut cards {
-        if old.index == motion.completed && old.size == viewport {
+        if old.index == motion.completed && old.size == viewport && old.face == stage.opponent {
             *pose = transform;
             for mut timer in &mut timers {
                 if timer.width != timer_width {
@@ -237,6 +239,7 @@ pub(crate) fn show(
             ReplyCard {
                 index: motion.completed,
                 size: viewport,
+                face: stage.opponent.clone(),
             },
             Node {
                 position_type: PositionType::Absolute,

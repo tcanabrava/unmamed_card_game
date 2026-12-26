@@ -151,10 +151,25 @@ pub fn battle_passive(passive: ht_battle::Passive) -> Option<Message> {
     }))
 }
 
+/// What two enemies do for each other, seen from the one being aimed at.
+pub fn battle_trick(fight: &ht_battle::Fight) -> Option<Message> {
+    use ht_battle::Trick::*;
+    let other = fight.partner.as_ref()?;
+    Some(msg(match (fight.trick, other.trick) {
+        (Shelter, _) => "battle-trick-shelter",
+        (_, Shelter) => "battle-trick-sheltered",
+        (Distraction, _) => "battle-trick-distraction",
+        (_, Distraction) => "battle-trick-distracted",
+        (Notes, _) => "battle-trick-notes",
+        (_, Notes) => "battle-trick-noted",
+        (None, None) => return Option::None,
+    }))
+}
+
 /// Only show seasonal risks that can affect this deal.
 pub fn battle_pressure(fight: &ht_battle::Fight, attacks: bool) -> Vec<Message> {
     let rules = fight.pressure;
-    let mut hints = Vec::new();
+    let mut hints: Vec<_> = battle_trick(fight).into_iter().collect();
     if rules.cold_every > 0 {
         let next = fight
             .round

@@ -69,6 +69,8 @@ pub struct Stage {
     pub background: String,
     pub player: String,
     pub opponent: String,
+    /// A second opponent, half a step behind the first.
+    pub companion: Option<String>,
     pub background_ratio: f32,
     pub player_ratio: f32,
     pub opponent_ratio: f32,
@@ -97,6 +99,27 @@ impl Stage {
     }
     pub fn actor_height(&self, ratio: f32) -> f32 {
         (self.size.y * 0.42).min(self.size.x * 0.32 / ratio)
+    }
+    /// Where the companion's feet are, across the stage and above its bottom.
+    pub fn companion_feet(&self) -> Vec2 {
+        Vec2::new(
+            self.size.x * 0.635,
+            self.ground_offset() + self.actor_height(1.) * 0.07,
+        )
+    }
+    /// The companion is a little further away.
+    pub const COMPANION_SCALE: f32 = 0.88;
+    /// Around the companion, in window pixels.
+    pub fn companion_rect(&self) -> Rect {
+        let feet = self.companion_feet();
+        let height = self.actor_height(1.) * Self::COMPANION_SCALE;
+        let ground = self.top + self.size.y - feet.y;
+        Rect::new(
+            feet.x - height * 0.27,
+            ground - height,
+            feet.x + height * 0.27,
+            ground,
+        )
     }
     /// Attachment points for projectiles in stage-local pixels.
     pub fn casting_points(&self) -> [Vec2; 2] {
@@ -213,7 +236,11 @@ fn render(
                 ));
             }
             let bottom = stage.ground_offset();
-            for (actor, file, ratio, fraction) in [
+            let companion = stage
+                .companion
+                .as_deref()
+                .map(|file| (Combatant::Companion, file, 1., 0.635));
+            let fighters = [
                 (
                     Combatant::Player,
                     stage.player.as_str(),
@@ -226,12 +253,17 @@ fn render(
                     stage.opponent_ratio,
                     0.81,
                 ),
-            ] {
-                let height = stage.actor_height(ratio);
+            ];
+            // The companion first, so the opponent stands in front.
+            for (actor, file, ratio, fraction) in companion.into_iter().chain(fighters) {
+                let behind = actor == Combatant::Companion;
+                let height = stage.actor_height(ratio)
+                    * if behind { Stage::COMPANION_SCALE } else { 1. };
+                let bottom = if behind { stage.companion_feet().y } else { bottom };
                 let x = area.x * fraction;
                 let left = Val::Px(x - height * ratio / 2.);
-                let index = if actor == Combatant::Player { 0 } else { 1 };
-                let filled = 1. - stage.footing[index];
+                let index = actor.index();
+                let filled = 1. - stage.footing.get(index).copied().unwrap_or(0.);
                 anchors.0[index] = Vec2::new(x, stage.top + area.y - bottom - height * 0.7);
                 root.spawn((
                     cast_shadow::CastShadow(actor),
@@ -248,7 +280,8 @@ fn render(
                     MaterialNode(materials.add(HitFlashMaterial {
                         image: assets.load(file.to_owned()),
                         color: Vec4::ZERO,
-                        light: stage.scenery.light.to_linear().to_vec4(),
+                        light: stage.scenery.light.to_linear().to_vec4()
+                            * if behind { Vec4::new(0.62, 0.62, 0.7, 1.) } else { Vec4::ONE },
                         region: Vec4::new(0., 0., 1., filled),
                     })),
                     Node {

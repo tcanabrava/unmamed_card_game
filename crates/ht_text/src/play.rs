@@ -149,6 +149,20 @@ pub(crate) fn play(game: &mut Game) {
                         ht_core::message::battle_effect(c.battle.kind, &result).english()
                     );
                 }
+                if let (Some(other), Some(table)) = (&enc.fight.partner, &enc.partner) {
+                    let plan: Vec<_> = table
+                        .plan
+                        .iter()
+                        .map(|id| game.data.enemy_cards[id].name.as_str())
+                        .collect();
+                    println!(
+                        "Also here: {} — composure {}, shield {} · Incoming: {} · [a]im at them",
+                        game.data.enemies[&other.enemy].name,
+                        other.resolve,
+                        other.state.shield,
+                        plan.join(", ")
+                    );
+                }
                 println!("{}", game.status());
                 show_hand(game);
                 println!(
@@ -260,6 +274,7 @@ pub(crate) fn play(game: &mut Game) {
                 "r" | "roll" => game.encounter_roll().map_err(String::from),
                 "p" | "pass" => game.encounter_pass().map_err(String::from),
                 "f" | "flee" => game.encounter_flee().map_err(String::from),
+                "a" | "aim" => game.encounter_aim().map_err(String::from),
                 s => {
                     let nums: Option<Vec<usize>> = s.split_whitespace().map(number).collect();
                     match nums.as_deref() {

@@ -14,6 +14,8 @@ pub use deck_style::DeckStyle;
 mod effects;
 mod encounter;
 mod exam;
+mod pair;
+pub use pair::Table;
 mod query;
 mod save;
 mod store;
