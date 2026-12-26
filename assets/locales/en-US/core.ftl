@@ -79,7 +79,7 @@ core-roll-success = SUCCESS
 core-roll-fail = FAIL
 core-natural-twenty = { " " }(natural 20!)
 core-natural-one = { " " }(natural 1)
-core-exam-roll = d20: { $roll } { $bonus } grades = { $total } vs { $target } · { $reaction }
+core-exam-roll = { $roll } { $bonus } from grades = { $total }. Needed { $target }: { $reaction }.
 core-jury-nods = the Jury nods
 core-jury-frowns = the Jury frowns
 core-actions-error-you-can-only-play-cards-like-this-before-rolling-the-bus = You can only play cards like this before rolling the bus.

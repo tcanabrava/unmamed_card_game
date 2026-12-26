@@ -84,8 +84,11 @@ pub(crate) fn rebuild_ui(
             Pickable::IGNORE,
         ))
         .with_children(|root| {
-            // A fight shows its own numbers and the exam its own questions.
-            if !matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
+            // Fights, the exam and the ending show their own numbers.
+            if !matches!(
+                g.phase,
+                Phase::Encounter(_) | Phase::FinalExam(_) | Phase::GameOver { .. }
+            ) {
                 hud(root, &fonts, state, &exploration, &terrain, &assets);
             }
             if menu_open && !matches!(state.game.phase, Phase::Encounter(_)) { side_panel(

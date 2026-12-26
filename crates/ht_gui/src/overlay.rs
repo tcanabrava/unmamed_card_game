@@ -1,4 +1,4 @@
-//! The panel over the map: encounters, card draft, Final Exam, ending.
+//! The panel over the map: the card draft.
 
 use crate::prelude::*;
 
@@ -10,24 +10,10 @@ pub(crate) fn overlay(
     pal: &Palette,
 ) {
     let g = &state.game;
-    let width = (if matches!(g.phase, Phase::Encounter(_) | Phase::FinalExam(_)) {
-        520.0_f32
-    } else {
-        640.0
-    })
-    .min(size.x - RIGHT - 40.0);
+    let width = 640_f32.min(size.x - RIGHT - 40.0);
     let panel = Node {
         position_type: PositionType::Absolute,
-        left: Val::Px(
-            if matches!(g.phase, Phase::Encounter(_)) {
-                16.
-            } else if matches!(g.phase, Phase::FinalExam(_)) {
-                // Between the student and the jury, on the blackboard.
-                (size.x - width) / 2.0
-            } else {
-                ((size.x - RIGHT) - width) / 2.0
-            },
-        ),
+        left: Val::Px((size.x - RIGHT - width) / 2.0),
         top: Val::Px(TOP + 20.0),
         width: Val::Px(width),
         flex_direction: FlexDirection::Column,
@@ -76,84 +62,6 @@ pub(crate) fn overlay(
                         });
                     }
                 });
-            });
-        }
-        Phase::FinalExam(exam) => {
-            let cfg = &state.data.config.final_exam;
-            root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(
-                    fonts,
-                    msg("exam-name").fallback(&cfg.name),
-                    22.0,
-                    TAB,
-                ));
-                p.spawn(text(
-                    fonts,
-                    msg("exam-stats")
-                        .arg("resolve", pips(exam.resolve.max(0), cfg.resolve, '■', '□'))
-                        .arg(
-                            "patience",
-                            pips(exam.patience.max(0), cfg.patience, '●', '○'),
-                        ),
-                    15.0,
-                    PENCIL,
-                ));
-                p.spawn(bold(
-                    fonts,
-                    msg("quoted-text").arg("text", memory_text(g, &exam.question)),
-                    20.0,
-                    INK,
-                ));
-                for (i, o) in exam.options.iter().enumerate() {
-                    button(
-                        p,
-                        fonts,
-                        msg("numbered-choice")
-                            .arg("number", i + 1)
-                            .arg("choice", memory_text(g, o)),
-                        Some(UiAction::Answer(i)),
-                    );
-                }
-                p.spawn(text(
-                    fonts,
-                    msg("ui-only-one-of-these-really-happened-do-you-remember"),
-                    12.0,
-                    PENCIL,
-                ));
-            });
-        }
-        Phase::GameOver {
-            cause,
-            text: ending,
-        } => {
-            let won = *cause == ht_core::data::EndingCause::Graduated;
-            root.spawn(bundle).with_children(|p| {
-                p.spawn(bold(
-                    fonts,
-                    msg(format!("ending-{}", format!("{cause:?}").to_lowercase())),
-                    30.0,
-                    if won { GOOD_INK } else { BAD_INK },
-                ));
-                let line =
-                    msg(if won { "ending-won" } else { "ending-lost" }).arg("rounds", g.round);
-                p.spawn(text(fonts, line, 16.0, PENCIL));
-                let ending_text = state
-                    .data
-                    .endings
-                    .iter()
-                    .find(|e| e.text == *ending)
-                    .map_or_else(
-                        || UiText::from(ending.clone()),
-                        |e| content("ending", &e.id, "text", ending),
-                    );
-                p.spawn(bold(fonts, ending_text, 18., INK));
-                p.spawn(text(
-                    fonts,
-                    msg("ending-seed").arg("seed", g.seed.to_string()),
-                    12.0,
-                    PENCIL,
-                ));
-                button(p, fonts, msg("ui-new-game-n"), Some(UiAction::NewGame));
             });
         }
         _ => {}

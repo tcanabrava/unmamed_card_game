@@ -214,7 +214,9 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `map_options.rs` | `MapOptions` (fog of war on/off, off by default, kept in `map-options.json`), the menu switch, `in_sight`. The rules never use fog. `--fog` forces it for a session. |
 | `cards.rs` | Playing cards: `card_face` (corner indices, suits, outcomes), `card_widget` (draft), `hand_fan` (arc, overlap, hover/pick transforms, play hint). |
 | `panels.rs` | `rebuild_ui`, `hud` (status chips: `stats`, rent only when close; the goal ticket: `next_goal`, `goal_place`), `side_panel` (menu: save, checklist, map filters, fog, log). Hidden during fights and the exam. |
-| `overlay.rs` | Game-specific draft, Final Exam and game-over panels. Fight dialogs live in `ht_battle_view`. |
+| `overlay.rs` | Shows the card draft over the map. Fight dialogs live in `ht_battle_view`. |
+| `exam_view.rs` | The Final Exam on the battle stage. `ExamView` keeps the last question and the old score on show until the die has landed, then says how the answer went. |
+| `ending_view.rs` | The last page of a run; endings at the defence keep the Jury on stage (`before_the_jury`). |
 | `widgets.rs` | `text`, `bold`, `button` (take `impl Into<UiText>` and attach `TranslatedText`), `effects_text`, `pips`. |
 | `localization.rs` | `GameLocalizationPlugin` (bevy_fluent: loads `assets/locales`, builds the `Localization` catalog, `translate_text` fills every `Text` that has a `TranslatedText`), `UiText` (= `ht_core::message::Message`), `ResolveText`, helpers `place_name`, `country_text`, `node_option_text`, `memory_text`. Locale from `HOSTILE_TAKEOVER_LOCALE` (default and fallback `en-US`). |
 | `palette.rs` | Season palettes, node/edge colours, UI colour constants. |

@@ -121,9 +121,3 @@ pub(crate) fn effects_text(effects: &[Effect]) -> UiText {
         Effect::Raid => msg("effect-raid"),
     }))
 }
-
-pub(crate) fn pips(filled: i32, total: i32, on: char, off: char) -> String {
-    (0..total.max(filled))
-        .map(|i| if i < filled { on } else { off })
-        .collect()
-}

@@ -84,6 +84,13 @@ pub struct Exam {
     pub(crate) asked: Vec<usize>,
 }
 
+impl Exam {
+    /// What really happened.
+    pub fn answer(&self) -> &str {
+        &self.options[self.correct]
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Phase {
     /// Start of the turn: play help/bus cards, then roll the bus.

@@ -52,6 +52,14 @@ impl Presentation {
     pub fn busy(&self) -> bool {
         self.active
     }
+    /// A roll is on show, or about to be on this frame.
+    pub fn pending(&self, game: &Game) -> bool {
+        self.active
+            || game
+                .dice_roll
+                .as_ref()
+                .is_some_and(|roll| self.observed != Some((game.seed, roll.sequence)))
+    }
 }
 #[derive(Component)]
 pub(crate) struct DiceRoot;
@@ -148,7 +156,7 @@ pub(crate) fn present_dice(
                     match roll.sides {
                         4 => 0.49,
                         6 => 0.82,
-                        _ => 0.08,
+                        _ => 0.55,
                     },
                 )),
             ))
@@ -205,11 +213,49 @@ pub(crate) fn present_dice(
                         },
                         Pickable::IGNORE,
                     ));
-                    panel.spawn((
-                        DicePhase::Result,
-                        Visibility::Hidden,
-                        text(&fonts, roll.explanation.clone(), 17., INK),
-                    ));
+                    // What it takes, then what it was, in the same place.
+                    let line = || Node {
+                        grid_row: GridPlacement::start(1),
+                        grid_column: GridPlacement::start(1),
+                        justify_self: JustifySelf::Center,
+                        ..default()
+                    };
+                    let centered = || TextLayout::justify(Justify::Center);
+                    panel
+                        .spawn((
+                            Node {
+                                display: Display::Grid,
+                                width: Val::Percent(100.),
+                                ..default()
+                            },
+                            Pickable::IGNORE,
+                        ))
+                        .with_children(|lines| {
+                            if let Some(state) = context.state.as_ref().filter(|_| roll.sides == 20) {
+                                let bonus = state.game.student.grades - 10;
+                                let need = (state.data.config.final_exam.target - bonus).clamp(2, 20);
+                                lines.spawn((
+                                    DicePhase::Rolling,
+                                    bold(
+                                        &fonts,
+                                        msg("exam-roll-need")
+                                            .arg("need", need)
+                                            .arg("bonus", signed(bonus)),
+                                        17.,
+                                        INK,
+                                    ),
+                                    centered(),
+                                    line(),
+                                ));
+                            }
+                            lines.spawn((
+                                DicePhase::Result,
+                                Visibility::Hidden,
+                                bold(&fonts, roll.explanation.clone(), 17., INK),
+                                centered(),
+                                line(),
+                            ));
+                        });
                     panel
                         .spawn((
                             DiceAdvance,

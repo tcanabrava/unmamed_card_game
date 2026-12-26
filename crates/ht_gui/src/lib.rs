@@ -26,6 +26,8 @@ mod card_animation;
 mod map_card_fx;
 mod cards_plugin;
 mod dice_plugin;
+mod ending_view;
+mod exam_view;
 mod dice_presentation;
 mod frame_pacing;
 mod map_plugin;

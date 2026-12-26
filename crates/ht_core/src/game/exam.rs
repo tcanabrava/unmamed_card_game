@@ -73,7 +73,7 @@ impl Game {
         Ok(())
     }
 
-    pub(crate) fn start_exam(&mut self) {
+    pub fn start_exam(&mut self) {
         let data = Arc::clone(&self.data);
         let cfg = &data.config.final_exam;
         self.say(

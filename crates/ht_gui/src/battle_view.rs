@@ -12,6 +12,18 @@ impl Plugin for BattlePlugin {
         app.add_plugins(BattleViewPlugin)
             .init_resource::<FightActions>()
             .init_resource::<crate::battle_feedback::BattlePlayback>()
+            .init_resource::<crate::exam_view::ExamView>()
+            .add_systems(
+                Update,
+                (
+                    crate::exam_view::follow.before(battle_stage),
+                    crate::exam_view::render.after(battle_stage),
+                    crate::ending_view::render
+                        .after(battle_stage)
+                        .run_if(can_refresh_panels),
+                )
+                    .in_set(UiStage::Panels),
+            )
             .add_plugins(crate::battle_poses::ShowcasePlugin)
             .configure_sets(Update, BattleViewSystems.in_set(UiStage::Presentation))
             .add_systems(
@@ -79,8 +91,10 @@ pub(crate) fn can_refresh_panels(
     state: Res<UiState>,
     travel: Res<TravelMotion>,
     playback: Res<crate::battle_feedback::BattlePlayback>,
+    exam: Res<crate::exam_view::ExamView>,
 ) -> bool {
     !playback.resolving()
+        && !exam.waiting()
         && !playback.transition.covering()
         && !(travel.busy() && matches!(state.game.phase, Phase::Encounter(_)))
 }
@@ -88,6 +102,7 @@ pub(crate) fn can_refresh_panels(
 pub(crate) fn battle_stage(
     state: Res<UiState>,
     motion: Res<TravelMotion>,
+    exam: Res<crate::exam_view::ExamView>,
     window: Single<&Window>,
     mut view: ResMut<BattleView>,
     mut playback: ResMut<crate::battle_feedback::BattlePlayback>,
@@ -103,6 +118,7 @@ pub(crate) fn battle_stage(
     let enemy = match &state.game.phase {
         Phase::Encounter(enc) => Some(enc.enemy.as_str()),
         Phase::FinalExam(_) => Some("jury"),
+        phase if exam.waiting() || crate::ending_view::before_the_jury(phase) => Some("jury"),
         _ => None,
     };
     // Load the pictures during the journey, before the stage is visible.
@@ -759,7 +775,8 @@ pub(crate) fn fight_dialog(
             true,
         ));
     }
-    if fight.patience <= 0 {
+    if fight.patience <= 0 || fight.resolve <= 0 {
+        // Nobody is left to announce anything.
         intent.clear();
         footer.clear();
     }
@@ -1110,6 +1127,8 @@ mod dialog_tests {
         let win = inspect(&f, &plan, Some(Card::new(CardKind::Attack, 20)));
         assert!(win.footer.is_empty());
         assert_eq!(inspect(&f, &["read_my_book"], None).footer.len(), 1);
+        f.resolve = 0;
+        assert!(inspect(&f, &plan, None).intent.is_empty());
     }
 
     #[test]
@@ -1178,6 +1197,7 @@ mod dialog_tests {
             .insert_resource(travel)
             .init_resource::<BattlePlayback>()
             .init_resource::<BattleView>()
+            .init_resource::<crate::exam_view::ExamView>()
             .init_resource::<ht_battle_view::StageWipe>()
             .init_resource::<ht_battle_view::ReducedMotion>()
             .init_resource::<crate::battle_options::BattleOptions>()

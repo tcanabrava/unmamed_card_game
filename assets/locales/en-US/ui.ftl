@@ -109,7 +109,7 @@ ui-choose-one-card-to-take-with-you = Choose one card to take with you.
 ui-only-one-of-these-really-happened-do-you-remember = Only one of these really happened. Do you remember?
 ui-new-game-n = New game  [N]
 ui-movement-d6 = Movement · d6
-ui-make-your-case-d20 = Make your case · d20
+ui-make-your-case-d20 = Correct! Now convince them
 ui-click-enter-to-reveal-then-continue = Click / Enter to reveal, then continue
 ui-chapter-goal-unexplored = Chapter goal · unexplored
 ui-chapter-requirements-met-reach-this-destination-to-leave = Chapter requirements met · reach this destination to leave
@@ -207,7 +207,15 @@ card-remove = Remove “{ $card }”  [Enter]
 card-use-help = Use “{ $card }” · no roll  [Enter]
 card-use-action = Answer with “{ $card }”  [Enter]
 encounter-retreat = Pass: take the hit. Flee: take the hit, return to { $place }.
-exam-stats = The Jury — resolve { $resolve }  patience { $patience }
+exam-questions-left = { $count ->
+    [one] Last question
+   *[other] { $count } questions left
+}
+exam-convinced = Jury convinced { $count }/{ $total }
+exam-verdict-nod = The Jury nods. Next question.
+exam-verdict-frown = That was right, but the Jury was not convinced.
+exam-verdict-wrong = That never happened. It was: { $answer }
+exam-roll-need = Roll { $need } or more. Your grades add { $bonus }.
 quoted-text = “{ $text }”
 ending-graduated = GRADUATED
 ending-broke = BROKE
@@ -217,6 +225,10 @@ ending-gaveup = GAVE UP
 ending-failedexam = FAILED THE DEFENCE
 ending-won = After { $rounds } rounds, our student made it.
 ending-lost = After { $rounds } rounds, our student gave it all up.
+ending-stat-money = Money
+ending-stat-grades = Grades
+ending-stat-social = Social life
+ending-stat-credits = ECTS
 ending-seed = Seed { $seed }
 save-failed = ✗ Could not save: { $error }
 places-empty = No known places: { $purpose }.
