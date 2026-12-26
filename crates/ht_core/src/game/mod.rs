@@ -14,6 +14,8 @@ pub use deck_style::DeckStyle;
 mod effects;
 mod encounter;
 mod exam;
+mod look;
+pub use look::Look;
 mod pair;
 pub use pair::Table;
 mod query;
@@ -44,6 +46,8 @@ pub struct Game {
     battle_feedback: Vec<BattleExchange>,
     pub deck_style: DeckStyle,
     pub nationality: Option<Nationality>,
+    /// Only for show; see [`Look`].
+    pub look: Look,
     /// Arrival dialogue page; 3 means complete. Legacy runs have no opening dialogue.
     pub story_page: u8,
     /// Seen chapter and first-encounter story beats (front-end flags).
@@ -144,6 +148,7 @@ impl Game {
             dice_roll: None,
             battle_feedback: Vec::new(),
             nationality,
+            look: Look::default(),
             deck_style,
             story_page: if nationality.is_some() { 0 } else { 3 },
             story_seen: 0,

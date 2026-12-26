@@ -85,5 +85,6 @@ pub(crate) fn dev_show_run_chooser(
     *frame += 1;
     if *frame == 30 {
         chooser.show(&state);
+        chooser.page = MenuPage::Student;
     }
 }

@@ -6,7 +6,8 @@
 Every standee shares one 192x192 canvas with its feet centred on the bottom
 edge, a dark contour and a cream die-cut border, like a cardboard game piece.
 Also draws arrow.png, which points at the chosen destination.
-Run it again after changing assets/battle/characters.
+Run it again after changing assets/battle/characters. The game
+replaces the student's with the one of the chosen look (make_looks.py).
 """
 from pathlib import Path
 
@@ -27,26 +28,50 @@ def grow(mask, radius):
     return blurred.point(lambda a: 255 if a > 26 else 0)
 
 
-def cut(path):
-    art = Image.open(path).convert("RGBA")
-    alpha = art.getchannel("A").point(lambda a: 255 if a > 90 else 0)
-    art = art.crop(alpha.getbbox())
+def place(art):
+    """Size and corner of a figure (cropped to its outline) on the canvas."""
     room = CANVAS - 2 * (BORDER + 3)
     scale = min(room / art.width, room / art.height)
-    art = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
+    size = round(art.width * scale), round(art.height * scale)
     # Balance the piece on its feet, not on the middle of an outstretched arm.
-    feet = art.getchannel("A").crop((0, art.height * 9 // 10, art.width, art.height)).getbbox()
+    small = art.resize(size, Image.LANCZOS)
+    feet = small.getchannel("A").crop((0, small.height * 9 // 10, small.width, small.height)).getbbox()
     left = round(CANVAS / 2 - (feet[0] + feet[2]) / 2)
     margin = BORDER + 3
-    left = max(margin, min(left, CANVAS - margin - art.width))
+    left = max(margin, min(left, CANVAS - margin - small.width))
+    return small, (left, CANVAS - margin - small.height)
+
+
+def outline(art):
+    return art.getchannel("A").point(lambda a: 255 if a > 90 else 0).getbbox()
+
+
+def cut(art):
+    art = art.convert("RGBA")
+    small, corner = place(art.crop(outline(art)))
     layer = Image.new("RGBA", (CANVAS, CANVAS))
-    layer.paste(art, (left, CANVAS - margin - art.height))
+    layer.paste(small, corner)
     mask = layer.getchannel("A").point(lambda a: 255 if a > 90 else 0)
     piece = Image.new("RGBA", (CANVAS, CANVAS), INK + (0,))
     piece.paste(INK + (255,), mask=grow(mask, BORDER + 3))
     piece.paste(CREAM + (255,), mask=grow(mask, BORDER))
     piece.alpha_composite(layer)
     return piece
+
+
+def cut_with_tones(art, tones):
+    """The same cut for a picture and its tones (see make_looks.py)."""
+    import numpy as np
+
+    box = outline(art)
+    small, corner = place(art.crop(box))
+    shades = np.asarray(Image.fromarray(tones).crop(box).resize(small.size, Image.BOX)).copy()
+    # A pixel on a border belongs to the part that fills most of it.
+    shades[shades < shades.max(axis=2, keepdims=True)] = 0
+    shades[shades < 24] = 0
+    layer = Image.new("RGB", (CANVAS, CANVAS))
+    layer.paste(Image.fromarray(shades), corner)
+    return cut(art), np.asarray(layer)
 
 
 # The arrow over the chosen destination: K ink, G gold, H highlight.
@@ -79,7 +104,7 @@ def main():
     for path in sorted(SOURCE.glob("*.png")):
         if path.stem.endswith(("-poses", "-exhausted")) or path.stem == "jury":
             continue
-        cut(path).save(TARGET / path.name, optimize=True)
+        cut(Image.open(path)).save(TARGET / path.name, optimize=True)
         print(TARGET / path.name)
 
 

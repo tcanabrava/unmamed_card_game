@@ -725,3 +725,21 @@ study-preview = Preview the upgrade for every copy, or prepare for the boss.
 study-maxed = All cards are fully upgraded.
 study-upgrade = Upgrade [Enter]
 study-shield = Boss shield { $current } → { $next } [B]
+
+# The student page of a new game
+look-title = Who are you?
+look-skin = Skin
+look-hair = Hair
+look-hair-messy = Slept on it
+look-hair-neat = Neat
+look-hair-curls = Curls
+look-hair-long = Long
+look-hair-color = Hair colour
+look-garment = Clothes
+look-garment-hoodie = Hoodie
+look-garment-suit = Second-hand suit
+look-garment-coat = Winter coat
+look-garment-sweater = University sweater
+look-garment-color = Clothes colour
+look-surprise = Surprise me
+look-next = Next

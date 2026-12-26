@@ -77,6 +77,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
 | `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
+| `tools/make_looks.py` | Turns drawings of the student (`art/student`, in key colours) into looks the game recolours (`assets/battle/looks`). `GARMENTS.md` has the prompts for the drawings. |
 | `tools/make_rarity.py` | Draws the fiscal stamp and the notary's seal (`assets/ui/rarity`). |
 | `tools/make_badges.py` | Draws the pixel-art place badges and store tags (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
 | `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
@@ -117,6 +118,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
 | `store.rs` | Stores: deterministic stock, `store_buy`, `store_remove`, `store_leave`, prices and refusals. |
 | `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
+| `look.rs` | `Look`: skin, hair and clothes by id. Saved with the run, never read by the rules. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
 | `pair.rs` | Two enemies at once: `Table` (the second one's cards), `encounter_aim`, `street_pair`, and what happens when one of them falls. |
 | `effects.rs` | `apply_effect(s)` (every `Effect` variant), `evict` (housing tier down; street → Broke). |
@@ -221,6 +223,8 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `battle_feedback.rs` | Converts exact transient core exchange deltas into result banners and character impacts, synchronized with dice reveal. |
 | `battle_view.rs` | Host adapter: battle artwork and translated dialog data; validates action revisions and dispatches game actions. |
 | `battle_pair.rs` | Two enemies on the stage: `Cast` (front, behind, place) and what the screen says about the one behind. |
+| `student_look.rs` | `StudentPlugin`: `Wardrobe` (looks with pictures, colours from `looks.json`), `StudentArt` (battle poses and map piece painted in the chosen colours), `StudentPiece` / `StudentPortrait` pictures, the last look kept in `student-look.json`. |
+| `student_page.rs` | "Who are you?", the first page of a new game. |
 | `map_view.rs` | `rebuild_map` describes every place into `MapScene` (role, piece, colours, labels), `decorate_map_labels` (click + translation), `describe_label_obstacles`, destination outline. |
 | `place_tooltip.rs` | `describe_place` (what a stop offers, who is in sight there, what the walk costs; nothing but that under fog) and `update_tooltip`, which draws it beside the pointer, never over a fight still playing out or the chosen stop. `--hover-stop ID` shows it for screenshots. |
 | `edge_markers.rs` | Tokens at the screen edge pointing to the student, or to the exit once the chapter goal is met, while off screen. Clicking one moves the camera there. |

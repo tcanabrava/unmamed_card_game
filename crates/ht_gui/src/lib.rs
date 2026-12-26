@@ -65,6 +65,8 @@ mod playtest;
 mod practice;
 pub use practice::run_practice;
 mod story;
+mod student_look;
+mod student_page;
 mod routes;
 pub use routes::run as run_routes;
 pub use playtest::prepare_playtests;
@@ -113,6 +115,8 @@ mod prelude {
     pub(crate) use crate::setup::*;
     pub(crate) use crate::state::*;
     pub(crate) use crate::story::*;
+    pub(crate) use crate::student_look::*;
+    pub(crate) use crate::student_page::*;
     pub(crate) use crate::terrain_view::*;
     pub(crate) use crate::travel_animation::*;
     pub(crate) use crate::weather::*;
@@ -202,6 +206,9 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         .unwrap_or_else(|_| Game::new(data.clone(), seed));
     if options.bot_steps > 0 || options.screenshot.is_some() {
         game.story_page = 3;
+    }
+    if options.screenshot.is_none() {
+        game.look = stored_look();
     }
     let transit_error = if options.allow_transit {
         game.set_travel_mode(ht_core::data::TravelMode::Transit)
@@ -337,6 +344,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         battle_view::BattlePlugin,
         DicePlugin,
         CardsPlugin,
+        StudentPlugin(options.assets.clone()),
     ))
     .add_systems(Startup, setup)
     .add_systems(

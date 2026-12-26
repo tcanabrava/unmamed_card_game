@@ -140,7 +140,7 @@ impl Plugin for PawnPlugin {
             .add_systems(Startup, load)
             .add_systems(
                 Update,
-                dress
+                (dress, dress_student)
                     .after(ht_map_view::MapViewSystems::Scene)
                     .in_set(UiStage::Map),
             )
@@ -239,6 +239,22 @@ fn load(
                 .rotated_by(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
         ),
     });
+}
+
+/// Puts the chosen look on the student's piece.
+fn dress_student(
+    pawns: Option<Res<PawnArt>>,
+    student: Option<Res<StudentArt>>,
+    mut materials: ResMut<Assets<StandeeMaterial>>,
+) {
+    let (Some(pawns), Some(student)) = (pawns, student) else { return };
+    let Some(piece) = &student.piece else { return };
+    let id = &pawns.pictures["student"];
+    if materials.get(id).is_some_and(|m| m.picture != *piece)
+        && let Some(mut material) = materials.get_mut(id)
+    {
+        material.picture = piece.clone();
+    }
 }
 
 fn base(color: Color) -> StandardMaterial {

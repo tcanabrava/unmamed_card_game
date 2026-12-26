@@ -19,6 +19,8 @@ struct GameSnapshot {
     nationality: Option<Nationality>,
     #[serde(default)]
     deck_style: DeckStyle,
+    #[serde(default)]
+    look: Look,
     #[serde(default = "completed_story")]
     story_page: u8,
     #[serde(default)]
@@ -74,7 +76,7 @@ impl Game {
     pub fn snapshot_with_signature(&self, signature: &str) -> GameSave {
         let game = self.clone();
         GameSave {
-            version: 10,
+            version: 11,
             difficulty: self.data.difficulty.clone(),
             signature: signature.into(),
             state: GameSnapshot {
@@ -83,6 +85,7 @@ impl Game {
                 dice_roll: game.dice_roll,
                 nationality: game.nationality,
                 deck_style: game.deck_style,
+                look: game.look,
                 story_page: game.story_page,
                 story_seen: game.story_seen,
                 rng: game.rng,
@@ -122,7 +125,7 @@ impl GameSave {
         self.state.round
     }
     pub fn restore(self, data: Arc<GameData>) -> Result<Game, String> {
-        if !matches!(self.version, 2..=10) {
+        if !matches!(self.version, 2..=11) {
             return Err("Unsupported saved-game version.".into());
         }
         let signature = if self.version < 10 {
@@ -176,6 +179,7 @@ impl GameSave {
             battle_feedback: Vec::new(),
             nationality: state.nationality,
             deck_style: state.deck_style,
+            look: state.look,
             story_page: state.story_page,
             story_seen: state.story_seen,
             rng: state.rng,
@@ -770,6 +774,22 @@ mod tests {
         assert!(matches!(&loaded.phase, Phase::Encounter(e) if !e.is_pair()));
         save.version = 10;
         assert!(save.restore(data).is_err());
+    }
+
+    #[test]
+    fn the_look_is_saved_and_older_saves_wear_the_first_one() {
+        let data = data();
+        let mut game = Game::new(data.clone(), 1867);
+        game.look.skin = "2".into();
+        game.look.garment = "drawn_later".into();
+        let save = game.snapshot().unwrap();
+        assert_eq!(save.clone().restore(data.clone()).unwrap().look, game.look);
+        // Exactly what a version 10 file holds.
+        let mut old = serde_json::to_value(save).unwrap();
+        old["version"] = 10.into();
+        old["state"].as_object_mut().unwrap().remove("look");
+        let old: GameSave = serde_json::from_value(old).unwrap();
+        assert_eq!(old.restore(data).unwrap().look, Look::default());
     }
 
     #[test]

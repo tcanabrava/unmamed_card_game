@@ -52,11 +52,14 @@ pub(crate) fn spawn_edge_markers(mut commands: Commands, assets: Res<AssetServer
                     Pickable::IGNORE,
                     ZIndex(-1),
                 ));
-                token.spawn((
+                let mut face = token.spawn((
                     ImageNode::new(assets.load(picture)),
                     Node { width: px(42.), height: px(42.), ..default() },
                     Pickable::IGNORE,
                 ));
+                if marker == EdgeMarker::Player {
+                    face.insert(StudentPiece);
+                }
             });
     }
 }

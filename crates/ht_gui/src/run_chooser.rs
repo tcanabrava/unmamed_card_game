@@ -40,6 +40,8 @@ impl RunDifficulty {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum MenuPage {
     Home,
+    /// Who the student is, before where they come from.
+    Student,
     NewGame,
     Credits,
     Resume,
@@ -55,6 +57,7 @@ pub(crate) struct RunChooser {
     pub(crate) selected: RunDifficulty,
     pub(crate) deck_style: DeckStyle,
     pub(crate) nationality: ht_core::game::Nationality,
+    pub(crate) look: ht_core::game::Look,
     pub(crate) progress: CampaignProgress,
     current: RunDifficulty,
     city: Option<String>,
@@ -66,6 +69,8 @@ pub(crate) struct RunChooser {
 pub(crate) enum RunAction {
     Select(RunDifficulty),
     NewGame,
+    /// From the student to their country.
+    ChooseCountry,
     Credits,
     Quit,
     ToggleDifficulty,
@@ -92,6 +97,7 @@ impl RunChooser {
                 .game
                 .nationality
                 .unwrap_or(ht_core::game::Nationality::Avelune),
+            look: state.game.look.clone(),
             progress: CampaignProgress::default(),
             consume_keys: false,
             selected: RunDifficulty::current(state),
@@ -108,6 +114,7 @@ impl RunChooser {
         self.difficulty_open = false;
         self.progress.retry();
         self.deck_style = state.game.deck_style;
+        self.look = state.game.look.clone();
         self.nationality = state
             .game
             .nationality
@@ -133,6 +140,9 @@ impl RunChooser {
     pub(crate) fn back(&mut self) {
         if self.difficulty_open {
             self.difficulty_open = false;
+        } else if self.page == MenuPage::NewGame {
+            self.page = MenuPage::Student;
+            self.error = None;
         } else if self.page != MenuPage::Home {
             self.page = MenuPage::Home;
             self.error = None;
@@ -208,7 +218,11 @@ impl RunChooser {
         }
         match action {
             RunAction::Save | RunAction::Resume | RunAction::History => {}
-            RunAction::NewGame => self.show(state),
+            RunAction::NewGame => {
+                self.show(state);
+                self.page = MenuPage::Student;
+            }
+            RunAction::ChooseCountry => self.page = MenuPage::NewGame,
             RunAction::Credits => self.page = MenuPage::Credits,
             RunAction::Quit => self.quit = true,
             RunAction::ToggleDifficulty => {
@@ -239,7 +253,8 @@ impl RunChooser {
                 Game::new_with_deck(data, seed, Some(self.nationality), self.deck_style)
                     .map_err(UiText::from)
             }) {
-                Ok(game) => {
+                Ok(mut game) => {
+                    game.look = self.look.clone();
                     state.replace_run(game);
                     exploration.reset_run();
                     self.open = false;
@@ -343,7 +358,9 @@ mod tests {
             7,
         );
         assert_eq!(state.game.deck_style, DeckStyle::Mixed);
+        chooser.look.hair_color = "blue".into();
         assert!(chooser.apply(RunAction::Start, &mut state, &mut exploration, 7));
+        assert_eq!(state.game.look.hair_color, "blue");
         assert_eq!(state.game.deck_style, DeckStyle::Union);
         assert!(
             state
@@ -375,6 +392,8 @@ mod tests {
             7,
         );
         assert_eq!(state.game.map().nodes.len(), 100);
+        chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
+        assert!(chooser.open && chooser.page == MenuPage::Student);
         chooser.apply(RunAction::Cancel, &mut state, &mut exploration, 7);
         assert!(chooser.open && chooser.page == MenuPage::Home);
         assert_eq!(
@@ -548,11 +567,14 @@ mod tests {
             app.world().resource::<UiState>().game.phase,
             Phase::Bus
         ));
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Escape);
-        app.update();
-        assert_eq!(app.world().resource::<RunChooser>().page, MenuPage::Home);
+        // Back through the pages, one at a time.
+        for page in [MenuPage::Student, MenuPage::Home] {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(KeyCode::Escape);
+            app.update();
+            assert_eq!(app.world().resource::<RunChooser>().page, page);
+        }
         assert!(matches!(
             app.world().resource::<UiState>().game.phase,
             Phase::Bus

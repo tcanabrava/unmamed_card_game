@@ -1,0 +1,33 @@
+{
+  "garments": ["hoodie", "suit", "coat", "sweater"],
+  "hairs": ["messy", "neat", "curls", "long"],
+  "skin": [
+    { "id": "1", "ramp": ["#2b1712", "#5a3426", "#8a5a42"] },
+    { "id": "2", "ramp": ["#40221a", "#7a4a33", "#ab7352"] },
+    { "id": "3", "ramp": ["#5c3220", "#9c6442", "#cc9168"] },
+    { "id": "4", "ramp": ["#7a4428", "#c08152", "#e6ae7e"] },
+    { "id": "5", "ramp": ["#944f30", "#dc9a66", "#f8c794"] },
+    { "id": "6", "ramp": ["#a8583a", "#ffb076", "#ffd2a4"] },
+    { "id": "7", "ramp": ["#b5685a", "#f8c6a8", "#ffe6d4"] }
+  ],
+  "hair_colors": [
+    { "id": "black", "ramp": ["#120f1c", "#2c2838", "#5a566e"] },
+    { "id": "dark_brown", "ramp": ["#1f110d", "#44271c", "#74482f"] },
+    { "id": "brown", "ramp": ["#3a180c", "#84421c", "#bc7034"] },
+    { "id": "ginger", "ramp": ["#6a1e08", "#cc5418", "#f69440"] },
+    { "id": "blond", "ramp": ["#7a5014", "#dca83c", "#fce68c"] },
+    { "id": "grey", "ramp": ["#4a4a56", "#98989f", "#dcdce0"] },
+    { "id": "blue", "ramp": ["#10285e", "#2a68c4", "#7cbcf4"] },
+    { "id": "pink", "ramp": ["#6a1648", "#da4c94", "#fca4cc"] }
+  ],
+  "garment_colors": [
+    { "id": "yellow", "ramp": ["#a85c00", "#fcb80c", "#ffdc58"] },
+    { "id": "red", "ramp": ["#5c1018", "#c43030", "#f07860"] },
+    { "id": "green", "ramp": ["#123c22", "#2f8a48", "#7ccc7c"] },
+    { "id": "sky", "ramp": ["#1a4a70", "#4a9cd0", "#a4dcf4"] },
+    { "id": "violet", "ramp": ["#30184e", "#7644ac", "#b68ce0"] },
+    { "id": "grey", "ramp": ["#30323e", "#6c7080", "#aeb2bc"] },
+    { "id": "black", "ramp": ["#101018", "#2c2c38", "#5c5c6c"] },
+    { "id": "white", "ramp": ["#8c90a4", "#dcdee4", "#ffffff"] }
+  ]
+}

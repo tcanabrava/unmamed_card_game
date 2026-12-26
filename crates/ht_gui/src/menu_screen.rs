@@ -213,6 +213,7 @@ pub(crate) fn render_run_chooser(
     session: Res<SaveSession>,
     fonts: Option<Res<Fonts>>,
     assets: Option<Res<AssetServer>>,
+    wardrobe: Option<Res<Wardrobe>>,
     roots: Query<Entity, With<RunChooserRoot>>,
 ) {
     if !chooser.is_changed() && (!chooser.open || !roots.is_empty()) {
@@ -247,6 +248,11 @@ pub(crate) fn render_run_chooser(
                     run_button(panel,&fonts,msg("ui-new-game"),Some(RunAction::NewGame),false);
                     run_button(panel,&fonts,msg("ui-credits"),Some(RunAction::Credits),false);
                     run_button(panel,&fonts,msg("ui-quit"),Some(RunAction::Quit),false);
+                }
+                MenuPage::Student => {
+                    if let Some(wardrobe) = &wardrobe {
+                        student_choices(panel, &fonts, assets.as_deref(), wardrobe, &chooser.look);
+                    }
                 }
                 MenuPage::NewGame => country_picker(panel,&fonts,&chooser),
                 MenuPage::Credits => {

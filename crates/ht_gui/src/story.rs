@@ -241,11 +241,15 @@ fn illustration(card: &mut ChildSpawnerCommands, assets: &AssetServer, scene: St
             },
             Pickable::IGNORE,
         ));
-        art.spawn((
-            ImageNode::new(assets.load(format!("ui/pawns/{}.png", speaker(game, scene)))),
+        let who = speaker(game, scene);
+        let mut figure = art.spawn((
+            ImageNode::new(assets.load(format!("ui/pawns/{who}.png"))),
             Node { width: px(256.), height: px(256.), margin: UiRect::bottom(px(6.)), ..default() },
             Pickable::IGNORE,
         ));
+        if who == "student" {
+            figure.insert(StudentPiece);
+        }
     });
 }
 

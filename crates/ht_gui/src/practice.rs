@@ -20,6 +20,7 @@ impl Practice {
     fn deal(&self, data: Arc<GameData>) -> Result<Game, String> {
         let mut game =
             Game::practice_in_season(data, self.seed, &self.enemy, self.style, self.season)?;
+        game.look = stored_look();
         if let Some(cards) = &self.hand {
             let ids: Vec<_> = cards.split(',').map(str::trim).collect();
             if ids.len() != game.hand.len() {
@@ -120,6 +121,7 @@ pub fn run_practice(
         return Ok(());
     }
     let state = crate::playtest::state_for(game);
+    let student = StudentPlugin(practice.assets.clone());
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -160,6 +162,7 @@ pub fn run_practice(
         crate::battle_view::BattlePlugin,
         DicePlugin,
         CardsPlugin,
+        student,
     ))
     .add_systems(Startup, setup_practice)
     .add_systems(

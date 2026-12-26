@@ -47,6 +47,7 @@ pub fn run(data: Arc<GameData>, seed: u64, assets: &Path, deck_style: DeckStyle)
             DiceViewPlugin::default(),
             crate::localization::GameLocalizationPlugin,
         ))
+        .add_plugins(crate::student_look::StudentPlugin(assets.to_path_buf()))
         .init_resource::<Presentation>()
         .init_resource::<RouteRoll>()
         .insert_resource(city)

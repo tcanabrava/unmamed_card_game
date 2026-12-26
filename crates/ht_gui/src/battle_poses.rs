@@ -154,6 +154,7 @@ fn animate(
     assets: Res<AssetServer>,
     images: Res<Assets<Image>>,
     mut sheets: Local<[Sheet; 3]>,
+    student: Option<Res<crate::student_look::StudentArt>>,
     mut exhausted: Local<Option<Handle<Image>>>,
     health: Res<CriticalHealth>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
@@ -229,8 +230,23 @@ fn animate(
             let now = time.elapsed_secs() + if behind { 1.7 } else { 0. };
             pose(side, &playback, now, reduced.0, tired)
         };
-        let (handle, [l, t, r, b, pivot], scale) =
-            if tired && frame == Pose::Ready && images.contains(tired_sprite.id()) {
+        let worn = student
+            .as_ref()
+            .filter(|_| side == Side::Player)
+            .and_then(|s| s.outfit.as_ref());
+        let (handle, [l, t, r, b, pivot], scale) = if let Some(outfit) = worn {
+            match &outfit.tired {
+                Some((image, bounds)) if tired && frame == Pose::Ready => {
+                    let height = bounds[3] - bounds[1];
+                    (image, *bounds, stage.actor_height(1.) * 0.84 / height)
+                }
+                _ => (
+                    &outfit.poses,
+                    outfit.frames[frame as usize],
+                    stage.actor_height(1.) / 390.,
+                ),
+            }
+        } else if tired && frame == Pose::Ready && images.contains(tired_sprite.id()) {
                 // Source bounds and midpoint between the boots, at the same
                 // ground line as the nine atlas poses.
                 (

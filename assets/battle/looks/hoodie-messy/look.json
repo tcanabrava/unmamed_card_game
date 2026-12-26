@@ -1,0 +1,86 @@
+{
+  "frames": [
+    [
+      38,
+      5,
+      383,
+      367,
+      198
+    ],
+    [
+      457,
+      5,
+      781,
+      367,
+      623
+    ],
+    [
+      885,
+      5,
+      1201,
+      367,
+      1043
+    ],
+    [
+      40,
+      409,
+      386,
+      782,
+      208
+    ],
+    [
+      454,
+      411,
+      824,
+      782,
+      623
+    ],
+    [
+      881,
+      437,
+      1215,
+      782,
+      1050
+    ],
+    [
+      29,
+      830,
+      390,
+      1217,
+      225
+    ],
+    [
+      456,
+      819,
+      794,
+      1217,
+      628
+    ],
+    [
+      867,
+      900,
+      1202,
+      1216,
+      1035
+    ]
+  ],
+  "poses": {
+    "picture": "battle/characters/student-poses.png",
+    "tones": "battle/looks/hoodie-messy/poses-tones.png"
+  },
+  "tired": {
+    "picture": "battle/characters/student-exhausted.png",
+    "tones": "battle/looks/hoodie-messy/tired-tones.png",
+    "frame": [
+      116,
+      100,
+      1069,
+      1179,
+      558
+    ]
+  },
+  "pawn": {
+    "picture": "battle/looks/hoodie-messy/pawn.png",
+    "tones": "battle/looks/hoodie-messy/pawn-tones.png"
+  }
+}
