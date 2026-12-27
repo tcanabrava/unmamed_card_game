@@ -392,6 +392,62 @@ impl Canvas<'_> {
                     "#############",
                 ],
             );
+        } else if art.ends_with("gare_dealer.png") {
+            self.prop(p, &[
+                "##############",
+                "#VVVVVVVVVVVV#",
+                "#VGGGVWWWWWWV#",
+                "#VGGGVWWWWVVV#",
+                "#VVVVVVVVVVVV#",
+                "#VWWWWWWWWWWV#",
+                "#VVVVVVVVVVVV#",
+                "##############",
+            ]);
+        } else if art.ends_with("pickpocket.png") {
+            self.prop(p, &[
+                "...#######...",
+                "..#WWWWWWW#..",
+                ".###########.",
+                "#RRRRRRRRRRR#",
+                "#RRRRRRBBBBB#",
+                "#RRRRRRBGGGB#",
+                "#RRRRRRBBBBB#",
+                "#RRRRRRRRRRR#",
+                ".###########.",
+            ]);
+        } else if art.ends_with("fake_collector.png") {
+            self.prop(p, &[
+                "..#######..",
+                ".#WWWSSSW#.",
+                "###########",
+                "#RRRRRRRRR#",
+                "#RWWWRWWWR#",
+                "#RWWWWWWWR#",
+                "#RRWWWWWRR#",
+                "#RRRWWWRRR#",
+                "#RRRRWRRRR#",
+                "#RRRRRRRRR#",
+                ".#SSSSSSS#.",
+                "..#######..",
+            ]);
+        } else if art.ends_with("petition_scammer.png") {
+            self.receipt(p, GOLD);
+        } else if art.ends_with("beggar.png") {
+            self.coin(p);
+        } else if art.ends_with("campaigner.png") {
+            self.prop(
+                p,
+                &[
+                    "############",
+                    "#RRRRRRRRRR#",
+                    "#RWWRRWWWWR#",
+                    "#RWWRRWWWRR#",
+                    "#RRRRRRRRRR#",
+                    "#RWWWWWWWWR#",
+                    "#RRRRRRRRRR#",
+                    "############",
+                ],
+            );
         } else if art.ends_with("exam_proctor.png") {
             self.receipt(p, RED);
         } else if art.ends_with("landlord.png") {

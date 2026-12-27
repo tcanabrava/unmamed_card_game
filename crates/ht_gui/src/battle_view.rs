@@ -67,7 +67,8 @@ impl Plugin for BattlePlugin {
 pub(crate) fn art(enemy: &str) -> (&'static str, &str) {
     let background = match enemy {
         "jury" | "exam_proctor" | "thesis_supervisor" | "sabotaging_colleague" => "campus",
-        "police" => "street",
+        "police" | "campaigner" | "beggar" | "gare_dealer" | "pickpocket"
+        | "fake_collector" | "petition_scammer" => "street",
         "landlord" => "housing",
         "housing_office" | "shift_manager" => "office",
         "christmas_vendor" => "market",

@@ -507,5 +507,215 @@
       "question": "How were you compensated for overtime?",
       "answer": "He said I’d gained experience. I’m still waiting for the money."
     }
+  },
+  {
+    "id": "campaigner",
+    "passive": "sound_bite",
+    "name": "Overenthusiastic Campaigner",
+    "text": "A candidate in a red scarf pins a microphone to your collar. “Rent too high, comrade? Lovely. Say it again, looking at me.”",
+    "resolve": 15,
+    "patience": 5,
+    "deck": [
+      "open_mic",
+      "class_solidarity",
+      "rent_cap",
+      "open_mic",
+      "picket_line",
+      "class_solidarity"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "hold_the_boundary"
+    ],
+    "memory": {
+      "question": "What did the candidate in the red scarf want me to say on camera?",
+      "answer": "That my rent was too high. He even gave me a second take."
+    }
+  },
+  {
+    "id": "beggar",
+    "passive": "spare_change",
+    "name": "Beggar",
+    "text": "A man in a yellow hat tips three coins out of a blue mug. “You any good at maths? How far off a coffee am I?”",
+    "resolve": 12,
+    "patience": 5,
+    "deck": [
+      "count_it_out",
+      "coffee_shortfall",
+      "blue_mug",
+      "pocket_jingle",
+      "count_it_out",
+      "coffee_shortfall"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -2
+      }
+    ],
+    "rewards": [
+      "shared_soup"
+    ],
+    "memory": {
+      "question": "What was the man with the blue mug saving up for?",
+      "answer": "A coffee and a seat by the window."
+    }
+  },
+  {
+    "id": "gare_dealer",
+    "passive": "repeat_customer",
+    "name": "Gare Drug Dealer",
+    "text": "“Weed? Coke?” You shake your head. He walks alongside you anyway. “You at the uni? I do student discounts.”",
+    "resolve": 16,
+    "patience": 5,
+    "deck": [
+      "student_rate",
+      "self_employed",
+      "wrong_number",
+      "loyalty_stamp",
+      "student_rate",
+      "self_employed"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "social",
+        "amount": -1
+      }
+    ],
+    "rewards": [
+      "change_the_subject"
+    ],
+    "memory": {
+      "question": "Who offered me a student discount near the Gare?",
+      "answer": "The bloke selling drugs. First time anyone’s offered me one without asking for ID."
+    }
+  },
+  {
+    "id": "pickpocket",
+    "passive": "light_fingers",
+    "name": "Pickpocket",
+    "text": "“Mind the step!” A hand steadies your elbow. You feel the other one in your coat.",
+    "resolve": 14,
+    "patience": 5,
+    "deck": [
+      "dropped_something",
+      "missing_wallet",
+      "packed_in",
+      "tight_squeeze",
+      "dropped_something",
+      "missing_wallet"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -25
+      }
+    ],
+    "rewards": [
+      "hold_the_boundary"
+    ],
+    "memory": {
+      "question": "Where did I feel a stranger’s hand when I stumbled?",
+      "answer": "Inside my coat. The other hand was holding my elbow."
+    }
+  },
+  {
+    "id": "fake_collector",
+    "passive": "matched_giving",
+    "name": "Fake Charity Collector",
+    "text": "A woman rattles a red tin under your nose. The label’s peeling off. Underneath, you can just make out “Danish Butter Cookies”.",
+    "resolve": 15,
+    "patience": 5,
+    "deck": [
+      "matching_donation",
+      "tin_rattle",
+      "small_change",
+      "photo_op",
+      "small_change",
+      "tin_rattle"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -10
+      }
+    ],
+    "rewards": [
+      "ask_for_feedback"
+    ],
+    "memory": {
+      "question": "What did the label under the charity sticker say?",
+      "answer": "Danish Butter Cookies. I’d know that tin anywhere."
+    }
+  },
+  {
+    "id": "petition_scammer",
+    "passive": "fine_print",
+    "name": "Petition Scammer",
+    "text": "“Save the library?” She passes you a blue pen. Her thumb covers the last column on the form.",
+    "resolve": 15,
+    "patience": 5,
+    "deck": [
+      "just_a_signature",
+      "minimum_donation",
+      "carbon_copy",
+      "last_column",
+      "just_a_signature",
+      "minimum_donation"
+    ],
+    "win": [
+      {
+        "type": "social",
+        "amount": 1
+      }
+    ],
+    "lose": [
+      {
+        "type": "money",
+        "amount": -20
+      }
+    ],
+    "rewards": [
+      "cite_the_law"
+    ],
+    "memory": {
+      "question": "What was the woman with the clipboard hiding under her thumb?",
+      "answer": "The donation column. I thought I was signing to save the library."
+    }
   }
 ]

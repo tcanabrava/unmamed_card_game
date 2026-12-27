@@ -142,8 +142,8 @@ impl Game {
             return None;
         }
         self.quiet = 0;
-        let kind = self.map().node(&self.position)?.kind.clone();
-        let enemies = street.enemies(&kind, &self.season().id);
+        let node = self.map().node(&self.position)?;
+        let enemies = street.enemies(&node.id, &node.kind, &self.season().id);
         self.rng.pick(&enemies).map(|id| (*id).clone())
     }
 
@@ -314,6 +314,64 @@ mod tests {
         assert!(matches!(&game.phase, Phase::Encounter(enc)
             if enc.enemy == "landlord" && matches!(&enc.source, Source::NodeEnemy(node) if node == &game.position)));
         assert_eq!(game.police_cooldown, 2);
+    }
+
+    #[test]
+    fn the_street_pool_combines_local_landmarks_venue_and_season() {
+        let data = GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let street = data.street.as_ref().unwrap();
+        let map = &data.maps[0];
+        let pool = |id: &str| {
+            let node = map.node(id).unwrap();
+            street.enemies(&node.id, &node.kind, "summer")
+        };
+        for node in &map.nodes {
+            assert_eq!(
+                pool(&node.id).iter().any(|id| *id == "gare_dealer"),
+                matches!(node.id.as_str(), "gare" | "rue_strasbourg")
+            );
+        }
+        assert!(pool("hamilius").iter().any(|id| *id == "pickpocket"));
+        assert!(pool("grand_rue").iter().any(|id| *id == "fake_collector"));
+        assert!(pool("limpertsberg").iter().any(|id| *id == "petition_scammer"));
+        let winter = street.enemies("place_armes", "restaurant", "winter");
+        for name in ["beggar", "petition_scammer", "christmas_vendor"] {
+            assert!(winter.iter().any(|id| *id == name));
+        }
+    }
+
+    #[test]
+    fn winning_on_the_street_leaves_the_viewing_for_the_landlord() {
+        let data = Arc::new(
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
+        );
+        for kind in ["residence", "cheap_residence"] {
+            let mut game = Game::new(data.clone(), 1867);
+            game.position = game
+                .map()
+                .nodes
+                .iter()
+                .find(|node| node.kind == kind)
+                .unwrap()
+                .id
+                .clone();
+            game.quiet = 1;
+            game.arrive();
+            let Phase::Encounter(street) = std::mem::replace(&mut game.phase, Phase::Node) else {
+                panic!("expected a canvasser")
+            };
+            assert_eq!(street.enemy, "campaigner");
+            assert!(matches!(street.source, Source::Street));
+            game.end_encounter(street, EncounterResult::Won);
+            assert!(!game.objective_met());
+            game.choose_option(0).unwrap();
+            let Phase::Encounter(viewing) = std::mem::replace(&mut game.phase, Phase::Node) else {
+                panic!("expected a viewing")
+            };
+            assert_eq!(viewing.enemy, "landlord");
+            game.end_encounter(viewing, EncounterResult::Won);
+            assert!(game.objective_met());
+        }
     }
 
     /// Someone certain to be in the way at the station.

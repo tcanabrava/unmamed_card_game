@@ -142,6 +142,12 @@ The line under the opponent’s health describes their perk. Incoming already ac
 | Waiter | Surcharge | Each attack gets +1 on its first hit while you’re Weak. |
 | Police | Impound | The leftmost card is held on even rounds. In any round, playing two or more attack cards adds 2 to the first hit. |
 | Councillor | U-turn | Each point of shield left when you pass adds 1 to their first hit, up to 3. Even a partial break helps. |
+| Campaigner | Sound bite | Ending your turn on an attack adds 2 to his first hit. Play a Guard last to deny it. |
+| Beggar | Spare change | Leaving any actions unused adds 1 to his first hit. |
+| Gare Drug Dealer | Repeat customer | His first hit gains 2 if you play the same kind of card twice in a turn. Two different Guards still count. |
+| Pickpocket | Light fingers | Each Expose takes 1 shield from you if available. He can spend it on Cash In. |
+| Fake Charity Collector | Matched giving | Each Guard adds up to 2 extra shield to match yours. You keep yours. |
+| Petition Scammer | Fine print | Her first hit adds your unused Chain, up to 2. Attack before passing to spend it. |
 | Colleague | Credit theft | Your remaining Rush gets added to their first hit. |
 | Drunk | Hangover | Blocking even part of an attack gives the drunk 2 Weak. |
 | Exam proctor | Silence | Each enemy Guard gives you 1 Weak. |
@@ -155,6 +161,6 @@ The line under the opponent’s health describes their perk. Incoming already ac
 * **Take the caffeine.** *Coffee No. 3* adds 2 to each hit of *Billable Hours*. That turns two hits of 1 into 6 total. Spend your last action on another attack to collect the extra +1 or on Recover to prevent the crash.
 * **Read the opponent.** The professor can spring a quiz before taking attendance. The shift manager can invoke family loyalty to boost two wage deductions. The councillor can hide in committee to build shield and prime a strike. A landlord can cash in that shield instead.
 
-The campaign and Routes share 72 player cards and 51 enemy cards across 12 opponent decks. Routes uses the councillor at housing council meetings and the shift manager at mini-jobs. The thesis supervisor is the Routes boss. The campaign's memory-based final exam remains separate.
+The card catalogue has 72 player cards and 75 enemy cards across 18 opponent decks. The six new street opponents appear in the city campaign and in practice. Routes uses the councillor at housing council meetings and the shift manager at mini-jobs. The thesis supervisor is the Routes boss. The campaign's memory-based final exam remains separate.
 
 Starting decks, travel utility, encounter rewards and chapter drafts still use the original card IDs. Updated content changes the save signature. Start a fresh run or regenerate development fixtures with `--prepare-playtests`.

@@ -15,7 +15,7 @@
   ],
   "enemies": {
     "grund": "aggressive_drunk",
-    "rue_strasbourg": "aggressive_drunk",
+    "rue_strasbourg": "gare_dealer",
     "glacis": "police"
   }
 }

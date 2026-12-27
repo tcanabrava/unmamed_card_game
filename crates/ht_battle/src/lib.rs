@@ -73,6 +73,12 @@ pub enum Passive {
     NotListening,
     /// Two actions a round.
     FiveMinutes,
+    SoundBite,
+    SpareChange,
+    RepeatCustomer,
+    LightFingers,
+    MatchedGiving,
+    FinePrint,
 }
 
 /// A boss changes its rule once, at half health.
@@ -428,6 +434,10 @@ impl Fight {
             Passive::BrokenPromise => self.enemy_state.shield.min(3),
             Passive::CreditTheft => player.temporary,
             Passive::TouristPrice if player.shield == 0 => 1,
+            Passive::SoundBite if player.last_was_attack => 2,
+            Passive::SpareChange if self.cards_left > 0 => 1,
+            Passive::RepeatCustomer if player.actions_used > player.kinds.count_ones() => 2,
+            Passive::FinePrint => player.combo.min(2),
             _ => 0,
         }
     }
@@ -604,7 +614,7 @@ impl Fight {
                 }
             }
             CardKind::Defense => {
-                result.shield = card.guard();
+                result.shield += card.guard();
                 if side == Side::Player && self.passive == Passive::Foreclosure {
                     result.triggered = self.passive;
                     result.shield = (result.shield + 1) / 2;
@@ -681,6 +691,16 @@ impl Passive {
             (Passive::Silence, CardKind::Defense) => {
                 target.weak += 1;
                 result.weakened = 1;
+                self
+            }
+            (Passive::LightFingers, CardKind::Expose) if target.shield > 0 => {
+                target.shield -= 1;
+                source.shield += 1;
+                result.stolen += 1;
+                self
+            }
+            (Passive::MatchedGiving, CardKind::Defense) if target.shield > 0 => {
+                result.shield = target.shield.min(2);
                 self
             }
             (_, kind) if kind.is_attack() => {
@@ -1292,10 +1312,13 @@ mod tests {
             (Passive::Deposit, 5),
             (Passive::TouristPrice, 4),
             (Passive::BrokenPromise, 4),
+            (Passive::SoundBite, 5),
+            (Passive::SpareChange, 4),
         ] {
             let mut f = fight();
             f.passive = perk;
             f.round = 5;
+            f.player_state.last_was_attack = true;
             f.player_state.temporary = 3;
             f.enemy_state.shield = 1;
             let plan = [card(Attack, 3); 2];
@@ -1306,6 +1329,66 @@ mod tests {
             assert_eq!(f.forecast(plan).collect::<Vec<_>>(), preview);
             for (play, expected) in plan.into_iter().zip(preview) {
                 assert_eq!(f.play(Side::Enemy, play).unwrap(), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn street_bonuses_respond_to_how_the_student_finishes_the_turn() {
+        use CardKind::*;
+        let mut f = fight();
+        f.cards_left = 2;
+        f.passive = Passive::SoundBite;
+        assert_eq!(f.first_hit_bonus(), 0);
+        f.play(Side::Player, card(Attack, 1)).unwrap();
+        assert_eq!(f.first_hit_bonus(), 2);
+        f.passive = Passive::SpareChange;
+        assert_eq!(f.first_hit_bonus(), 1);
+        f.play(Side::Player, card(Defense, 1)).unwrap();
+        assert_eq!(f.first_hit_bonus(), 0);
+        f.passive = Passive::SoundBite;
+        assert_eq!(f.first_hit_bonus(), 0);
+    }
+
+    #[test]
+    fn a_repeat_and_unspent_chain_are_separate_first_hit_penalties() {
+        use CardKind::*;
+        let mut f = fight();
+        f.passive = Passive::RepeatCustomer;
+        f.play(Side::Player, card(Expose, 1)).unwrap();
+        f.play(Side::Player, card(Defense, 1)).unwrap();
+        assert_eq!(f.first_hit_bonus(), 0);
+        f.play(Side::Player, card(Defense, 2)).unwrap();
+        assert_eq!(f.first_hit_bonus(), 2);
+        f.passive = Passive::FinePrint;
+        assert_eq!(f.first_hit_bonus(), 2);
+        f.play(Side::Player, card(Attack, 1)).unwrap();
+        assert_eq!(f.first_hit_bonus(), 0);
+        f.passive = Passive::RepeatCustomer;
+        assert_eq!(f.first_hit_bonus(), 2);
+    }
+
+    #[test]
+    fn the_pickpocket_takes_shield_and_the_collector_only_matches_it() {
+        use CardKind::*;
+        for (perk, setup) in [(Passive::LightFingers, Expose), (Passive::MatchedGiving, Defense)] {
+            for shield in [0, 1, 4] {
+                let mut f = fight();
+                f.passive = perk;
+                f.player_state.shield = shield;
+                let plan = [card(setup, 1), card(CashIn, 2)];
+                let preview = f.forecast(plan).collect::<Vec<_>>();
+                f.begin_enemy_turn();
+                let first = f.play(Side::Enemy, plan[0]).unwrap();
+                assert_eq!(first, preview[0]);
+                let stolen = if setup == Expose { shield.min(1) } else { 0 };
+                let bank = if setup == Defense { 1 + shield.min(2) } else { stolen };
+                assert_eq!(first.stolen, stolen);
+                assert_eq!(f.player_state.shield, shield - stolen);
+                assert_eq!(f.enemy_state.shield, bank);
+                let hit = f.play(Side::Enemy, plan[1]).unwrap();
+                assert_eq!(hit, preview[1]);
+                assert_eq!(hit.shield_spent, bank);
             }
         }
     }

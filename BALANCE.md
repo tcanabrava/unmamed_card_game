@@ -147,6 +147,21 @@ in the first chapter. `street.json` adds people who get in the way on arrival
 raises the odds: 70% then certain in the first chapter; three quiet arrivals, 60%,
 then certain in the others. The place decides who it is.
 
+At room listings, a campaigner canvasses tenants. Choosing a viewing starts
+the landlord battle that can give you a room. Outside restaurants, a man asks
+for change for coffee. Both he and the campaigner can approach you on streets
+and at transport hubs. The waiter still catches you if you eat and run.
+
+In `street.json`, `locals` adds opponents at named stops to the usual venue
+and seasonal lists. The game still rolls just once for a street encounter.
+
+| Opponent | Where to find them | Cost of losing |
+| --- | --- | --- |
+| Gare Drug Dealer | Gare Centrale and Rue de Strasbourg. He also starts on Rue de Strasbourg in summer. | 1 Social |
+| Pickpocket | Transport hubs, streets, Grand-Rue, Cloche d’Or shopping centre, Place d’Armes and Glacis | €25 |
+| Fake Charity Collector | Grand-Rue, Cloche d’Or shopping centre, Auchan Kirchberg and Place d’Armes | €10 |
+| Petition Scammer | Universities, Place d’Armes, Place de Paris and Glacis | €20 |
+
 Rounds are the scarce resource, so a street fight leaves the turn's action free,
 won or lost; only running away costs the turn. Winning brings 1 Social and no
 card, because most extra cards make the deck weaker. Losing costs what that

@@ -579,6 +579,12 @@ battle-passive-theft = Credit theft · Copies your Rush on first hit
 battle-passive-hangover = Hangover · Blocking any hit gives them 2 Weak
 battle-passive-silence = Silence · Their Guard gives you 1 Weak
 battle-passive-tourist = Tourist price · First hit +1 if you lack shield
+battle-passive-sound-bite = Sound bite · First hit +2 if you end on an attack
+battle-passive-spare-change = Spare change · First hit +1 if you leave actions unused
+battle-passive-repeat-customer = Repeat customer · Repeat a card type and his first hit gets +2
+battle-passive-light-fingers = Light fingers · His Expose steals 1 shield
+battle-passive-matched-giving = Matched giving · Her Guard copies up to 2 of your shield
+battle-passive-fine-print = Fine print · Her first hit adds your unused Chain, up to 2
 battle-passive-review = Viva at half HP · Appeal with 2 files to deny 3 shield
 battle-review-denied = Viva · Appeal denied the shield
 battle-appeal-impact = Appeal upheld
@@ -637,6 +643,18 @@ battle-duo-proctor = Academic Gag Order
 battle-counter-proctor = Guard both hits. Their Guard leaves you Weak.
 battle-duo-vendor = Christmas on Credit
 battle-counter-vendor = Keep some shield to avoid the tourist surcharge.
+battle-duo-campaigner = Taken Out of Context
+battle-counter-campaigner = Save a Guard for last. He’ll quote any attack you end on.
+battle-duo-beggar = The Price of a Coffee
+battle-counter-beggar = Spend your last action to avoid the extra point.
+battle-duo-dealer = Two for One
+battle-counter-dealer = Mix up your moves. Two Guards count as a repeat.
+battle-duo-pickpocket = Now Check Your Pockets
+battle-counter-pickpocket = Spend your shield with Cash In before he can lift it.
+battle-duo-collector = Double Your Donation
+battle-counter-collector = Use Expose to soften her hit without adding to her shield.
+battle-duo-petition = Sign Here and Here
+battle-counter-petition = Attack after Guard or Expose to spend your Chain.
 battle-duo-review = Death by Revision
 battle-counter-review = Use Appeal with 2 files as they hit half HP to stop the Viva shield.
 battle-duo-viva = Publish and Perish
@@ -656,6 +674,28 @@ verdict-landlord-won = “Mind the lock. Lift the handle
     as you turn the key.”
 verdict-landlord-lost = “I’ve got another viewing
     in five minutes.”
+verdict-campaigner-won = “You were recording too?”
+verdict-campaigner-lost = “Cut after ‘I agree’.
+    Lovely work, comrade.”
+verdict-beggar-won = “Keep it, kid.
+    You’re counting yours too.”
+verdict-beggar-lost = “Cheers. I’ll save you
+    the other chair.”
+verdict-gare-dealer-won = “Fair enough, mate.
+    Enjoy your evening.”
+verdict-gare-dealer-lost = “Same time tomorrow, then?”
+verdict-pickpocket-won = “Found it!
+    Funny place for a wallet.”
+verdict-pickpocket-lost = “Check lost property.
+    They’re open till six.”
+verdict-fake-collector-won = “It’s a lovely tin, though.
+    My gran kept buttons in it.”
+verdict-fake-collector-lost = “Bless you. That’s lunch
+    sorted. For the children.”
+verdict-petition-scammer-won = “All right, keep the copy.
+    I need the pen back.”
+verdict-petition-scammer-lost = “You’ve just saved
+    a very grateful library.”
 verdict-housing-office-won = “Please sign here for your key.”
 verdict-housing-office-lost = “Your position on the list
     remains unchanged.”

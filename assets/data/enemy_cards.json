@@ -457,5 +457,221 @@
       "kind": "expose",
       "power": 1
     }
+  },
+  {
+    "id": "open_mic",
+    "name": "Hot Mic",
+    "text": "Of course I’m a socialist. Could you move the cleaner out of shot?",
+    "battle": {
+      "kind": "expose",
+      "power": 1
+    }
+  },
+  {
+    "id": "class_solidarity",
+    "name": "Class Solidarity",
+    "text": "Oh, you work nights? How convenient. You’ve got all day to march.",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    }
+  },
+  {
+    "id": "rent_cap",
+    "name": "Rent Cap",
+    "text": "We’d cap rents tomorrow. My sister’s got two flats, though. Be fair.",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    }
+  },
+  {
+    "id": "picket_line",
+    "name": "Across the Line",
+    "text": "The strikers have my full support. Which entrance are they leaving open?",
+    "battle": {
+      "kind": "double_strike",
+      "power": 1
+    }
+  },
+  {
+    "id": "count_it_out",
+    "name": "Count It Out",
+    "text": "Twenty, forty, sixty… hang on. That one’s a button.",
+    "battle": {
+      "kind": "web_search",
+      "power": 1
+    }
+  },
+  {
+    "id": "coffee_shortfall",
+    "name": "Two Euros Short",
+    "text": "Two euros and I can sit by the window till they close. What d’you reckon?",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    }
+  },
+  {
+    "id": "blue_mug",
+    "name": "Old Faithful",
+    "text": "Careful with the handle. I glued it back on this morning.",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    }
+  },
+  {
+    "id": "pocket_jingle",
+    "name": "Loose Change",
+    "text": "Heard a little clink there. Keys, was it?",
+    "battle": {
+      "kind": "expose",
+      "power": 1
+    }
+  },
+  {
+    "id": "student_rate",
+    "name": "Campus Rate",
+    "text": "What’re you studying? Economics? Good. You’ll appreciate this.",
+    "battle": {
+      "kind": "web_search",
+      "power": 1
+    }
+  },
+  {
+    "id": "self_employed",
+    "name": "Self-Employed",
+    "text": "Relax, mate. I’m self-employed. Just like your landlord.",
+    "battle": {
+      "kind": "double_strike",
+      "power": 1
+    }
+  },
+  {
+    "id": "wrong_number",
+    "name": "Wrong Number",
+    "text": "Me? Nah, I was on the phone. See? Mum’s still on the line.",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    }
+  },
+  {
+    "id": "loyalty_stamp",
+    "name": "Regular Customer",
+    "text": "You said “no thanks” yesterday. Today it’s “no thanks, mate”. Progress.",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    }
+  },
+  {
+    "id": "dropped_something",
+    "name": "You Dropped This",
+    "text": "Other side. By your shoe. There you go.",
+    "battle": {
+      "kind": "expose",
+      "power": 1
+    }
+  },
+  {
+    "id": "missing_wallet",
+    "name": "Empty Pocket",
+    "text": "You sure you brought it with you? Think back.",
+    "battle": {
+      "kind": "cash_in",
+      "power": 2
+    }
+  },
+  {
+    "id": "packed_in",
+    "name": "Look Behind You",
+    "text": "Oi, give us some room back there. You’re crushing the poor kid.",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    }
+  },
+  {
+    "id": "tight_squeeze",
+    "name": "Just Squeezing By",
+    "text": "Pardon. Sorry. That’s my stop.",
+    "battle": {
+      "kind": "double_strike",
+      "power": 1
+    }
+  },
+  {
+    "id": "matching_donation",
+    "name": "Matching Gift",
+    "text": "Whatever you give, our sponsor doubles. He’s just gone to get change.",
+    "battle": {
+      "kind": "defense",
+      "power": 1
+    }
+  },
+  {
+    "id": "tin_rattle",
+    "name": "One Last Rattle",
+    "text": "Hear that? That’s a tenner. Folded up, obviously.",
+    "battle": {
+      "kind": "cash_in",
+      "power": 2
+    }
+  },
+  {
+    "id": "small_change",
+    "name": "Every Little Helps",
+    "text": "Two euros? Well, every little helps. Some little more than others.",
+    "battle": {
+      "kind": "attack",
+      "power": 2
+    }
+  },
+  {
+    "id": "photo_op",
+    "name": "For the Newsletter",
+    "text": "Mind looking at the camera while you say no?",
+    "battle": {
+      "kind": "expose",
+      "power": 1
+    }
+  },
+  {
+    "id": "just_a_signature",
+    "name": "Just a Signature",
+    "text": "Right here, under mine. See? I’ve signed it myself.",
+    "battle": {
+      "kind": "expose",
+      "power": 1
+    }
+  },
+  {
+    "id": "minimum_donation",
+    "name": "Minimum Donation",
+    "text": "Lovely signature. Now, minimum donation is twenty.",
+    "battle": {
+      "kind": "attack",
+      "power": 3
+    }
+  },
+  {
+    "id": "carbon_copy",
+    "name": "In Duplicate",
+    "text": "Cross it out if you like. I’ve already torn off the pink copy.",
+    "battle": {
+      "kind": "defense",
+      "power": 2
+    }
+  },
+  {
+    "id": "last_column",
+    "name": "In Small Print",
+    "text": "There, just above the staple. Tilt it towards the light.",
+    "battle": {
+      "kind": "web_search",
+      "power": 1
+    }
   }
 ]

@@ -321,11 +321,17 @@ and press **P**. Each deal below opens with just the signature pair.
 | --- | ---: | --- |
 | `aggressive_drunk` | 12 | Happy Hour, Visiting Hours |
 | `bad_professor` | 8 | Paywall to Graduation |
+| `beggar` | 6 | The Price of a Coffee |
+| `campaigner` | 6 | Taken Out of Context |
 | `christmas_vendor` | 0 | Christmas on Credit |
 | `exam_proctor` | 6 | Academic Gag Order |
 | `expensive_waiter` | 6 | Gratuity at Gunpoint |
+| `fake_collector` | 6 | Double Your Donation |
+| `gare_dealer` | 6 | Two for One |
 | `housing_office` | 9 | Homeless Pending Approval |
 | `landlord` | 8 | Kidney-Backed Mortgage |
+| `petition_scammer` | 6 | Sign Here and Here |
+| `pickpocket` | 6 | Now Check Your Pockets |
 | `police` | 12 | Guilty of Being Outdoors |
 | `politician` | 6 | Eviction by Consensus |
 | `sabotaging_colleague` | 6 | Posthumous Co-Author |

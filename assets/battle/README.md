@@ -22,7 +22,7 @@ Schmit and the housing councillor meet you in Grund. [The stage selector](../../
 
 The student is repainted in the colours the player chose; [GARMENTS.md](../../GARMENTS.md) explains how to add clothes and hair.
 
-The student and all twelve card opponents use transparent nine-pose sheets. Their source rectangles and foot positions are in [frames.rs](../../crates/ht_gui/src/battle_poses/frames.rs). The proctor and supervisor use one sheet. The five sheets in `cards/` are 1536 × 1024 with three columns and five rows. Assign each new student card ID a unique sheet and cell in [battle_art.rs](../../crates/ht_gui/src/battle_art.rs). Custom cards without a mapping get an illustration for their move type. See [the student, Schmit and cards](showcase-prompts.md) and [the other opponents](opponent-prompts.md) for all sheets and generation prompts.
+The student and all eighteen card opponents use transparent nine-pose sheets. Their source rectangles and foot positions are in [frames.rs](../../crates/ht_gui/src/battle_poses/frames.rs). The proctor and supervisor use one sheet. The five sheets in `cards/` are 1536 × 1024 with three columns and five rows. Assign each new student card ID a unique sheet and cell in [battle_art.rs](../../crates/ht_gui/src/battle_art.rs). Custom cards without a mapping get an illustration for their move type. See [the student, Schmit and cards](showcase-prompts.md) and [the other opponents](opponent-prompts.md) for all sheets and generation prompts.
 
 Run the game with the regenerated `04-encounter-normal` fixture described in [PLAYTEST.md](../../PLAYTEST.md) to inspect the campaign battle.
 

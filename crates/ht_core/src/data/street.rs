@@ -15,6 +15,9 @@ pub struct Street {
     pub win: Vec<Effect>,
     /// Node type → enemies found there.
     pub places: BTreeMap<String, Vec<String>>,
+    /// Extra opponents at a named stop, in addition to its usual crowd.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub locals: BTreeMap<String, Vec<String>>,
     /// Everywhere else.
     pub anywhere: Vec<String>,
     /// Season id → enemies who join in everywhere.
@@ -30,11 +33,12 @@ impl Street {
         })
     }
 
-    pub fn enemies(&self, kind: &str, season: &str) -> Vec<&String> {
+    pub fn enemies(&self, node: &str, kind: &str, season: &str) -> Vec<&String> {
         self.places
             .get(kind)
             .unwrap_or(&self.anywhere)
             .iter()
+            .chain(self.locals.get(node).into_iter().flatten())
             .chain(self.seasonal.get(season).into_iter().flatten())
             .collect()
     }
@@ -54,6 +58,11 @@ impl Street {
                 err(format!("unknown node type '{kind}'"));
             }
         }
+        for node in self.locals.keys() {
+            if !data.maps.iter().any(|map| map.node(node).is_some()) {
+                err(format!("unknown location '{node}'"));
+            }
+        }
         for season in self.seasonal.keys() {
             if data.seasons.iter().all(|s| s.id != *season) {
                 err(format!("unknown season '{season}'"));
@@ -62,7 +71,7 @@ impl Street {
         if self.anywhere.is_empty() || self.places.values().any(Vec::is_empty) {
             err("every list of enemies needs someone in it".into());
         }
-        let lists = self.places.values().chain(self.seasonal.values());
+        let lists = self.places.values().chain(self.locals.values()).chain(self.seasonal.values());
         for enemy in lists.flatten().chain(&self.anywhere) {
             if !data.enemies.contains_key(enemy) {
                 err(format!("unknown enemy '{enemy}'"));

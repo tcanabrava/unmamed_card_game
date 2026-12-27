@@ -50,14 +50,20 @@ const TAGS: [&str; 4] = ["store_buy", "store_remove", "hospital", "clothes"];
 const TAG_SIZE: f32 = 33.;
 
 /// The cast with a picture in `assets/ui/pawns` (see `tools/make_pawns.py`).
-const CAST: [&str; 13] = [
+const CAST: [&str; 19] = [
     "aggressive_drunk",
     "bad_professor",
+    "beggar",
+    "campaigner",
     "christmas_vendor",
     "exam_proctor",
     "expensive_waiter",
+    "fake_collector",
+    "gare_dealer",
     "housing_office",
     "landlord",
+    "petition_scammer",
+    "pickpocket",
     "police",
     "politician",
     "sabotaging_colleague",

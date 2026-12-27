@@ -43,6 +43,12 @@ impl Signature {
             Hangover => ("unsolicited_debate", "wants_to_fight", "drunk"),
             Silence => ("silence_please", "phones_in_the_box", "proctor"),
             TouristPrice => ("tourist_crowd", "gluhwein_price", "vendor"),
+            SoundBite => ("open_mic", "class_solidarity", "campaigner"),
+            SpareChange => ("count_it_out", "coffee_shortfall", "beggar"),
+            RepeatCustomer => ("student_rate", "self_employed", "dealer"),
+            LightFingers => ("dropped_something", "missing_wallet", "pickpocket"),
+            MatchedGiving => ("matching_donation", "tin_rattle", "collector"),
+            FinePrint => ("just_a_signature", "minimum_donation", "petition"),
             Review => ("attachment_missing", "rewrite_chapter", "review"),
             Viva => ("cite_my_paper", "overwhelming_case", "viva"),
         };
@@ -130,11 +136,13 @@ pub fn enemy_plan(data: &GameData, fight: &Fight, hand: &[String]) -> Vec<String
                     Passive::Tenure => {
                         fight.enemy_state.power > 0 && c.kind == CardKind::DoubleStrike
                     }
-                    Passive::Deposit | Passive::RedTape | Passive::TouristPrice => {
+                    Passive::Deposit | Passive::RedTape | Passive::TouristPrice | Passive::MatchedGiving => {
                         can_fund && c.kind == CardKind::CashIn
                     }
+                    Passive::LightFingers => c.kind == CardKind::CashIn
+                        && (can_fund || fight.player_state.shield > 0),
                     Passive::Overtime => fight.cards_left == 2 && c.kind == CardKind::DoubleStrike,
-                    Passive::CreditTheft | Passive::Hangover | Passive::Silence => {
+                    Passive::CreditTheft | Passive::Hangover | Passive::Silence | Passive::RepeatCustomer => {
                         c.kind == CardKind::DoubleStrike
                     }
                     _ => false,
@@ -179,13 +187,13 @@ fn priority(style: Passive, fight: &Fight, kind: CardKind) -> u8 {
         Tenure if fight.enemy_state.growth > 0 => kind == WebSearch,
         Tenure => kind == PowerTrip,
         RedTape => kind == Expose,
-        Deposit | Impound | Silence | TouristPrice => kind == Defense,
+        Deposit | Impound | Silence | TouristPrice | MatchedGiving => kind == Defense,
         BrokenPromise if fight.enemy_state.shield == 0 => kind == Defense,
         BrokenPromise => kind == Expose,
         Overtime if fight.cards_left == 2 => kind.is_attack(),
-        Overtime | CreditTheft | Hangover => kind == WebSearch,
+        Overtime | CreditTheft | Hangover | SpareChange | RepeatCustomer => kind == WebSearch,
         Surcharge if fight.player_state.weak > 0 => kind.is_attack(),
-        Surcharge | Review => kind == Expose,
+        Surcharge | Review | SoundBite | LightFingers | FinePrint => kind == Expose,
         Viva => kind == WebSearch,
         None | Foreclosure | NotListening | FiveMinutes => false,
     };

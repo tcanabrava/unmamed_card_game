@@ -7,12 +7,24 @@
   },
   "win": [{ "type": "social", "amount": 1 }],
   "places": {
+    "hub": ["beggar", "campaigner", "pickpocket"],
+    "street": ["beggar", "campaigner", "aggressive_drunk", "pickpocket"],
     "bar": ["aggressive_drunk"],
-    "restaurant": ["expensive_waiter"],
+    "restaurant": ["beggar"],
     "job": ["shift_manager"],
-    "university": ["sabotaging_colleague", "politician"],
-    "residence": ["landlord"],
-    "cheap_residence": ["landlord"]
+    "university": ["sabotaging_colleague", "politician", "petition_scammer"],
+    "residence": ["campaigner"],
+    "cheap_residence": ["campaigner"]
+  },
+  "locals": {
+    "gare": ["gare_dealer"],
+    "rue_strasbourg": ["gare_dealer"],
+    "grand_rue": ["fake_collector", "pickpocket"],
+    "cloche_mall": ["fake_collector", "pickpocket"],
+    "auchan": ["fake_collector"],
+    "place_armes": ["fake_collector", "petition_scammer", "pickpocket"],
+    "place_paris": ["petition_scammer"],
+    "glacis": ["pickpocket", "petition_scammer"]
   },
   "anywhere": ["aggressive_drunk", "politician"],
   "seasonal": { "winter": ["christmas_vendor"] }
