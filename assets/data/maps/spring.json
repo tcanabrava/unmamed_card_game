@@ -1,7 +1,7 @@
 {
   "id": "spring",
   "name": "Chapter 4: The Thesis",
-  "intro": "The flowers bloom, the pollen attacks, and your supervisor is on a beach somewhere. Finish your credits and your thesis, then go to the local thesis office for the defence.",
+  "intro": "Your supervisor wants another draft of chapter two. Finish the thesis, reach 60 ECTS and head to the thesis office for your defence.",
   "city": "luxembourg",
   "start": "belval",
   "exit": "belval",

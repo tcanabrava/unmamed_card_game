@@ -56,7 +56,7 @@ pub fn play(data: Arc<GameData>, seed: u64, style: ht_core::game::DeckStyle) -> 
     )?;
     writeln!(
         terminal.output,
-        "\n{} · {}\nEach advance or rest spends one turn. Battle rounds happen within that turn.",
+        "\n{} · {}\nMoving or resting takes one turn. A fight takes no extra turns.",
         country.profile().country,
         route.name
     )?;
@@ -127,16 +127,9 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
                 Phase::Travel => self.travel(run)?,
                 Phase::Housing(shelter) => {
                     let shelter = *shelter;
-                    let opponent = shelter.opponent().expect("contested lodging");
-                    writeln!(
-                        self.output,
-                        "\nWin a battle with {} to secure {} for €{}. A loss forces your next rest onto the street.",
-                        opponent.name,
-                        shelter.name(),
-                        shelter.price()
-                    )?;
+                    writeln!(self.output, "\n{}", shelter.housing_offer())?;
                     match self
-                        .prompt("[F] Fight / [Enter] Pass the offer")?
+                        .prompt("[F] Fight / [Enter] Pass")?
                         .as_deref()
                     {
                         Some("f") => run.try_housing(shelter),
@@ -157,7 +150,7 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
                     let ending = if *won {
                         "You defended your thesis and graduated."
                     } else {
-                        "You lost the thesis defence. Your run ends here."
+                        "The jury asks you to come back next year."
                     };
                     writeln!(
                         self.output,
@@ -188,7 +181,7 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
         )?;
         writeln!(
             self.output,
-            "Composure {}/{} · €{} · Rest at {} (+{})",
+            "Composure {}/{} · €{} · Rest · {} (+{})",
             run.composure,
             run.data.config.battle_composure,
             run.money,
@@ -333,13 +326,14 @@ impl<I: BufRead, O: Write> Terminal<'_, I, O> {
                 let intent = &run.data.enemy_cards[id];
                 writeln!(
                     self.output,
-                    "  {} ({})",
+                    "  {} ({})\n    “{}”",
                     intent.name,
-                    ht_core::message::battle_effect(intent.battle.kind, &result).english()
+                    ht_core::message::battle_effect(intent.battle.kind, &result).english(),
+                    intent.text
                 )?;
             }
         }
-        writeln!(self.output, "{} card plays left", fight.cards_left)?;
+        writeln!(self.output, "Actions left: {}", fight.cards_left)?;
         for (index, id) in battle.hand.iter().enumerate() {
             writeln!(
                 self.output,

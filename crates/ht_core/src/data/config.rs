@@ -109,7 +109,7 @@ impl EndingCause {
     pub fn title(self) -> &'static str {
         match self {
             EndingCause::Broke => "Broke",
-            EndingCause::GaveUp => "Gave Up",
+            EndingCause::GaveUp => "Out of Time",
             EndingCause::Expelled => "Expelled",
             EndingCause::Burnout => "Burnout",
             EndingCause::FailedExam => "Failed the Defence",

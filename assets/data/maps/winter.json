@@ -1,7 +1,7 @@
 {
   "id": "winter",
   "name": "Chapter 3: Winter Exams",
-  "intro": "Dark at half past four, snow on the pavement, and another early exam. Pass enough exams, then report to the local examination office.",
+  "intro": "The exam timetable goes up outside the lecture hall. You need 40 ECTS in total before you can report to the examination office.",
   "city": "luxembourg",
   "start": "kirchberg_campus",
   "exit": "belval",

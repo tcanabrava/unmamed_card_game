@@ -3,7 +3,7 @@
     "id": "bad_professor",
     "passive": "tenure",
     "name": "Prof. Dr. Dr. Schmit",
-    "text": "Has two doctorates and no patience. Thinks the bus timetable is a moral failing.",
+    "text": "Schmit sets his watch on the lectern where the whole room can see it.",
     "resolve": 20,
     "patience": 5,
     "deck": [
@@ -43,15 +43,15 @@
       "book_exchange"
     ],
     "memory": {
-      "question": "What did Prof. Schmit care about most in class?",
-      "answer": "Whether you arrived before 8:00, not what you learned."
+      "question": "What did Professor Schmit check at the start of class?",
+      "answer": "Whether I’d made it through the door by eight."
     }
   },
   {
     "id": "sabotaging_colleague",
     "passive": "credit_theft",
     "name": "Sabotaging Colleague",
-    "text": "Group project partner. Has a trust fund and your slides.",
+    "text": "Your project partner is already at the lectern. Your name’s gone from the title slide.",
     "resolve": 16,
     "patience": 6,
     "deck": [
@@ -93,15 +93,15 @@
       "velo_h"
     ],
     "memory": {
-      "question": "What happened in your group project?",
-      "answer": "A colleague presented your slides as theirs."
+      "question": "Who presented your results?",
+      "answer": "My project partner did. Claimed the slides were theirs, too."
     }
   },
   {
     "id": "landlord",
     "passive": "deposit",
     "name": "The Landlord",
-    "text": "Owns six flats. Lives in none of them. 'Investor'.",
+    "text": "Six keys on a ring. He tries three before the door opens.",
     "resolve": 23,
     "patience": 7,
     "deck": [
@@ -129,15 +129,15 @@
       "couch_and_breakfast"
     ],
     "memory": {
-      "question": "What did the landlord ask for at the viewing?",
-      "answer": "Three months' deposit, an agency fee, and a 'preferably Luxembourgish' tenant."
+      "question": "What terms did the landlord set at the viewing?",
+      "answer": "Three months’ deposit, agency fees and, ideally, a Luxembourgish tenant."
     }
   },
   {
     "id": "housing_office",
     "passive": "red_tape",
     "name": "University Housing Office",
-    "text": "Open Tuesdays and Thursdays, 10:00 to 11:30, except when closed.",
+    "text": "The clerk slides a numbered ticket under the glass. It’s still warm.",
     "resolve": 25,
     "patience": 8,
     "deck": [
@@ -165,15 +165,15 @@
       "free_transport"
     ],
     "memory": {
-      "question": "What was your number on the student residence waiting list?",
-      "answer": "Number 412."
+      "question": "Where were you on the residence waiting list?",
+      "answer": "I was number 412. I kept the ticket."
     }
   },
   {
     "id": "police",
     "passive": "impound",
     "name": "Police Patrol",
-    "text": "Two officers with a lot of time and a lot of questions.",
+    "text": "One officer steps into your path. The other reads from a notebook. “Young, foreign, looks tired.”",
     "resolve": 23,
     "patience": 5,
     "deck": [
@@ -209,15 +209,15 @@
       "annotated_folder"
     ],
     "memory": {
-      "question": "Why did the police stop you?",
-      "answer": "You matched a description: young, foreign, tired."
+      "question": "What description did the patrol give you?",
+      "answer": "Young, foreign and tired. That was the whole description."
     }
   },
   {
     "id": "aggressive_drunk",
     "passive": "hangover",
     "name": "Aggressive Drunk",
-    "text": "Fourth glass of Crémant. Fifth opinion about immigrants.",
+    "text": "There’s Crémant running down your good shirt. He’s trying to dab it off with a beer mat.",
     "resolve": 16,
     "patience": 4,
     "deck": [
@@ -253,15 +253,15 @@
       "quiet_corner"
     ],
     "memory": {
-      "question": "What happened on your night out in Grund?",
-      "answer": "A drunk spilled Crémant on your only nice shirt."
+      "question": "What happened to your good shirt in the Grund?",
+      "answer": "Some bloke spilled his Crémant all down it."
     }
   },
   {
     "id": "expensive_waiter",
     "passive": "surcharge",
     "name": "Ville Haute Waiter",
-    "text": "Has seen your shoes. Has judged your shoes.",
+    "text": "The waiter puts the bill face down beside your plate. You can read “chair” through the paper.",
     "resolve": 16,
     "patience": 4,
     "deck": [
@@ -297,15 +297,15 @@
       "shared_soup"
     ],
     "memory": {
-      "question": "What did you get at the restaurant in the Ville Haute?",
-      "answer": "A bill with 'bread', 'water' and 'chair' on it."
+      "question": "What extras were on the bill in the Ville Haute?",
+      "answer": "They charged me for the bread, the water and the chair I sat on."
     }
   },
   {
     "id": "exam_proctor",
     "passive": "silence",
     "name": "Exam Proctor",
-    "text": "Walks between the rows like a prison guard who loves the job.",
+    "text": "The proctor shakes a plastic box. Something expensive rattles inside.",
     "resolve": 21,
     "patience": 6,
     "deck": [
@@ -343,15 +343,15 @@
       "energy_drink"
     ],
     "memory": {
-      "question": "What did the proctor take from you before the winter exam?",
-      "answer": "Your phone, your calculator, and your dignity. In a box."
+      "question": "Which items did you surrender before the winter exam?",
+      "answer": "My phone and my calculator. Both went in the plastic box."
     }
   },
   {
     "id": "christmas_vendor",
     "passive": "tourist_price",
     "name": "Christmas Market Vendor",
-    "text": "Sells Glühwein, Gromperekichelcher and your last €20.",
+    "text": "The vendor fishes a mug out of the hot water and turns the reindeer towards you.",
     "resolve": 15,
     "patience": 4,
     "deck": [
@@ -383,15 +383,15 @@
       "thermal_underwear"
     ],
     "memory": {
-      "question": "What did you bring home from the Christmas market?",
-      "answer": "A Glühwein cup with a reindeer on it. It cost €3. You still have it."
+      "question": "What did you keep from the Christmas market?",
+      "answer": "The Glühwein mug with the little reindeer. Cost me a three-euro deposit."
     }
   },
   {
     "id": "thesis_supervisor",
     "passive": "review",
     "name": "Thesis Supervisor",
-    "text": "Answers emails every three weeks, always with one line and no capital letters.",
+    "text": "Your supervisor has circled a single verb in chapter two. “Causes.”",
     "resolve": 30,
     "patience": 7,
     "deck": [
@@ -434,15 +434,15 @@
       "open_study_room"
     ],
     "memory": {
-      "question": "What did your thesis supervisor ask you to do with chapter two?",
-      "answer": "Rewrite it, but as a different chapter."
+      "question": "What was the objection to chapter two?",
+      "answer": "I’d mixed up correlation and causation. I had to rewrite it."
     }
   },
   {
     "id": "politician",
     "passive": "broken_promise",
     "name": "The housing councillor",
-    "text": "Owns six flats and a deep concern about affordability.",
+    "text": "You recognise the councillor’s signature. It’s on six leases in your building.",
     "resolve": 14,
     "patience": 5,
     "deck": [
@@ -469,15 +469,15 @@
       "renters_meeting"
     ],
     "memory": {
-      "question": "What replaced your bedroom?",
-      "answer": "A parking space."
+      "question": "What did the council approve for the site of your room?",
+      "answer": "A parking space. Just the one."
     }
   },
   {
     "id": "shift_manager",
     "passive": "overtime",
     "name": "The shift manager",
-    "text": "Pays in experience. The landlord prefers euros.",
+    "text": "The manager’s crossing names off the rota with the pen you lent him.",
     "resolve": 15,
     "patience": 5,
     "deck": [
@@ -504,8 +504,8 @@
       "hold_the_boundary"
     ],
     "memory": {
-      "question": "How did the manager pay overtime?",
-      "answer": "In experience."
+      "question": "How were you compensated for overtime?",
+      "answer": "He said I’d gained experience. I’m still waiting for the money."
     }
   }
 ]

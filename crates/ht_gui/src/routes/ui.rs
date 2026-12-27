@@ -299,7 +299,7 @@ fn travel_status(root: &mut ChildSpawnerCommands, ui: &Ui, run: &Run, recent: &[
                     ui.button(
                         card,
                         format!(
-                            "Rest at {} (+{})",
+                            "Rest · {} (+{})",
                             run.rest_place().name,
                             run.rest_recovery()
                         ),
@@ -413,11 +413,11 @@ fn choice(
     match &run.phase {
         Phase::Housing(shelter) => modal(root, |card| {
             ui.label(card, run.current_stop(), 24., PAPER, true);
-            ui.label(card, format!("Win the negotiation to secure this bed for €{}. If you lose, your next rest is on the street.", shelter.price()), 14., MUTED, false);
-            ui.button(card, "Negotiate for the bed", Action::Housing(true), true);
+            ui.label(card, shelter.housing_offer(), 14., MUTED, false);
+            ui.button(card, "Talk it over", Action::Housing(true), true);
             ui.button(
                 card,
-                "Continue without the bed",
+                "Pass on the offer",
                 Action::Housing(false),
                 false,
             );
@@ -428,7 +428,7 @@ fn choice(
                 if *won {
                     "You graduated"
                 } else {
-                    "Thesis defence lost"
+                    "You didn’t pass the defence"
                 },
                 27.,
                 GOLD,

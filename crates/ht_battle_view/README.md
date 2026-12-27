@@ -94,8 +94,8 @@ Schmit opens with the same 6 damage every time.
 
 | Course | Damage dealt | HP lost | What the three cards do |
 | --- | ---: | ---: | --- |
-| Law | 7 | 3 | File twice, then spend both documents on *Subpoena Your Flatmate*. |
-| Computer Science | 9 | 4 | *Crack Open Liquid Debt* boosts both hits. *Order Château du Tap* clears the debt before the attack. |
+| Law | 7 | 3 | File twice, then spend both documents on *Ask My Flatmate*. |
+| Computer Science | 9 | 4 | *Liquid Dinner* boosts both hits. *Château du Tap* clears the debt before the attack. |
 | Social Work | 4 | 2 | Recruit, block 4, then Rally. Your ally sticks around to shield you next round. |
 | Liberal Arts | 3 | 3 | Bank one ally and one file while setting up a Double. |
 
@@ -153,8 +153,8 @@ each opponent weighted equally and the player keeping three actions.
 | Autumn | 46.2% | 42.0% | 45.8% | 47.1% |
 
 These numbers measure the automated player's performance. In Autumn, Computer
-Science can steal both points of opening shield with *Cite an Unread Footnote*.
-Social Work can play *Demand Useful Feedback* before a Rally to weaken the
+Science can steal both points of opening shield with *Footnote 12*.
+Social Work can play *Which Bit?* before a Rally to weaken the
 reply and add 2 to its first hit.
 
 ### Test balance and replay a deal
@@ -204,9 +204,8 @@ one, waiting for the animation. Press **P** between rounds.
 | Plan | 1, 3, 2 | 3, 3, 2 | 3, 3, 3 | The landlord takes your last 5 HP. |
 | Setup | 2, 3, 2 | 1, 4, 1 | 1, 4 | You win with 2 HP left. |
 
-Setup takes two extra damage on the first reply. Playing *Weaponise Mum’s
-Guilt* twice gives two allies and two sources of Grit. In round three,
-play *Demand Useful Feedback* to build Chain, then *Unionise the Mattress*.
+Setup takes two extra damage on the first reply. Playing *Mum Sold the Car* twice gives two allies and two sources of Grit. In round three,
+play *Which Bit?* to build Chain, then *Tenants’ Meeting*.
 Both hits benefit from the accumulated Power and the Rally finishes the fight.
 
 Run `target/release/examples/battle_balance --replay landlord social-work 3`
@@ -222,12 +221,12 @@ target/release/examples/mock_battle --seed 122
 
 1. Press **P** immediately. The student drops to 2 of 12 HP and leans on one
    knee. Look for a heart beside the HP total and **LETHAL REPLY** in the plan.
-2. Select **Demand French, Slowly**. The preview warns that this card alone
+2. Select **Plus lentement…**. The preview warns that this card alone
    leaves you open to defeat. Look for two blue hearts in the fan.
 3. Play the card to steal one shield and weaken the professor. Choose
-   **Build a Paper Bunker** (♥ 2) or **Plead Insolvency** (♥ 1).
-4. Press **P**. The bunker blocks all five damage and sends the professor's
-   book flying back. Insolvency blocks four and leaves you with one HP.
+   **Three Copies** (♥ 2) or **I’m Skint** (♥ 1).
+4. Press **P**. Playing Three Copies blocks all five damage and sends the professor's
+   book flying back. Playing I’m Skint blocks four and leaves you with one HP.
 
 **F7** mutes the heartbeat along with the other sounds. **F8** stops the edge
 pulse. **Backspace** restores the healthy starting pose.
@@ -254,9 +253,9 @@ It also replaces a mint damage bonus when that combo would still leave you
 at zero HP. The prediction assumes you pass immediately after the indicated
 play. A gold **KO** means the opponent will go down before they can reply.
 
-In the seed **122** fight above, play **Demand French, Slowly** and inspect
-**Build a Paper Bunker**. Dotted blue receipts show the shield you could
-gain. Play the bunker, then inspect **Flash the Poverty Pass**. A gold coin
+In the seed **122** fight above, play **Plus lentement…** and inspect
+**Three Copies**. Dotted blue receipts show the shield you could
+gain. Play Three Copies, then inspect **Student Discount**. A gold coin
 over the receipts shows that you would spend all five shield. You could hit
 the professor for eight, but the reply would take your last two HP. Press
 **P** to keep the shield and survive.
@@ -271,9 +270,9 @@ target/release/examples/mock_battle --enemy politician --seed 122 \
 ```
 
 1. Hold **Shift** and press **1**, then **2**. Violet numbers show the
-   order in the fan. Watch **Flash the Poverty Pass** climb from 2 to 8
+   order in the fan. Watch **Student Discount** climb from 2 to 8
    to **14** as the guards build six shield, two files and a +2 bonus.
-   When **KO** appears, press **3**. The pass keeps its 14, the other
+   When **KO** appears, press **3**. Student Discount keeps its 14, the other
    two cards dim and the councillor gets no reply.
 2. Keep holding **Shift**, press **Escape**, then try **1**, **3**, **2**.
    The pass stays at 8. The last guard blocks 3 of the 4 coming back.
@@ -290,17 +289,17 @@ target/release/examples/mock_battle --enemy thesis_supervisor --seed 42 \
   --hand energy_drink,ask_nicely,ask_nicely,deep_breath,polite_excuse
 ```
 
-Press **1**. Both copies of Invoice the Insult show **+6** since Rush adds
+Press **1**. Both copies of Billable Hours show **+6** since Rush adds
 three to each hit. Press **Enter**, then play the leftmost card twice with
 **1** and **Enter**, waiting for each animation. The two attacks deal 8 and
 9 damage. A named combo briefly pauses on the first hit that deals HP damage.
 **F8** keeps the hints and captions while disabling the pulse, pause and particles.
 
 For a tougher choice, repeat the same deal with `--seed 122`. Hold **Shift**
-and press **1**, **2**. The first invoice shows **4+4**. The second shows
+and press **1**, **2**. The first Billable Hours shows **4+4**. The second shows
 **5+4** because Espresso banked a bonus for the next hit. The supervisor
-can still defeat you. The blue hearts on **Inhale Free Samples** and
-**Plead Insolvency** show two ways to survive with your last action.
+can still defeat you. The blue hearts on **Gimme a Second** and
+**I’m Skint** show two ways to survive with your last action.
 
 ### Block an enemy combo
 
@@ -379,7 +378,7 @@ target/release/examples/mock_battle --enemy police --seed 42 \
   --hand polite_excuse,deep_breath,show_student_card,third_coffee,mothers_sacrifice
 ```
 
-Press **1** then **Enter** for Plead Insolvency. Wait for the animation, then repeat for Inhale Free Samples. Select **1** again. The Poverty Pass previews 10 damage, spending your 3 shield, the +3 chain and one file. The police reply rises from 3 to 6 HP. Commit with **Enter**, then press **P**. Round two starts with the coffee held by the police.
+Press **1** then **Enter** for I’m Skint. Wait for the animation, then repeat for Gimme a Second. Select **1** again. Student Discount previews 10 damage, spending your 3 shield, the +3 chain and one file. The police reply rises from 3 to 6 HP. Commit with **Enter**, then press **P**. Round two starts with the coffee held by the police.
 
 Keep `--seed 42` and try these hands by playing the leftmost card three times. Keep all three opening actions.
 
@@ -394,8 +393,8 @@ For a headless breakdown of wins and average rounds against each opponent, run `
 ### Default deals
 
 For a repeatable combo, start with the default seed **1867**. Press **5** then
-**Enter** for Cry in Triplicate, **3** then **Enter** for Inhale Free Samples and
-**2** then **Enter** for Invoice the Insult. Wait for the controls to return
+**Enter** for Cry in Triplicate, **3** then **Enter** for Gimme a Second and
+**2** then **Enter** for Billable Hours. Wait for the controls to return
 after each move. The striped health forecast drops from 10 to 7 to 5. The first
 receipt spends all three gold pips for 4 damage and triggers **Weaponised
 Bureaucracy**, then the second deals 1. F8 keeps the poses, caption and
@@ -414,11 +413,11 @@ Keep the three actions, press Enter after each number and wait for each move.
 
 | Round | Keys | What to watch for |
 | --- | --- | --- |
-| 1 | 4, 3, 1, then P | Coffee boosts both receipts of Double Espresso. The paper bunker absorbs the reply. |
-| 2 | 3, 2, 1 | Cry in Triplicate files the Appeal. Inhale Free Samples clears the coffee crash. Cash In triggers Death by Appendix for exactly 7 damage after shield. |
+| 1 | 4, 3, 1, then P | Coffee boosts both receipts of Double Espresso. Three Copies absorbs the reply. |
+| 2 | 3, 2, 1 | Cry in Triplicate files the Appeal. Gimme a Second clears the coffee crash. Cash In triggers Death by Appendix for exactly 7 damage after shield. |
 
 To compare two plays, restart the councillor fight with Backspace. Play **3**
-then **Enter** to build the paper bunker. Select **2** to preview Cash In.
+then **Enter** to play Three Copies. Select **2** to preview Cash In.
 It spends all four shield and leaves you open to four damage. Switch to
 **1** to preview the double strike. It keeps your shield and blocks the reply.
 

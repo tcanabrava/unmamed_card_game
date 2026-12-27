@@ -65,7 +65,7 @@ Discard shows all discarded cards, newest first. Draw shows only the
 `Game::revealed_draw_cards()` result, numbered in draw order. Without a
 Peek grant, a nonempty pile shows a single card back and the total count.
 
-`Flash Last Year’s Scars` is a Help card with `peek: 3`. It reveals up to the next three
+`Déjà Vu` is a Help card with `peek: 3`. It reveals up to the next three
 cards in draw order without drawing, shuffling or reordering. The grant lasts until
 the next actual draw. A full hand that prevents drawing does not consume the grant.
 An empty draw pile is not reshuffled merely to permit a peek. Peek state is saved

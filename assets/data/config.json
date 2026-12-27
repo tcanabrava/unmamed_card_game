@@ -11,7 +11,7 @@
   "encounter_refill": 5,
   "rent_interval": 5,
   "allowance": 150,
-  "allowance_text": "Money from home arrives: your family sent what they could. Converted, it's a lot there and not much here.",
+  "allowance_text": "The transfer from home comes through just before the rent goes out.",
   "expel_grades": 3,
   "depression_recover": 3,
   "burnout_rounds": 10,
@@ -77,29 +77,29 @@
   ],
   "final_exam": {
     "name": "Master's Dissertation Defence",
-    "text": "Belval, room 3.420. Three professors, one of whom has clearly not read your thesis. They don't ask about the thesis. They ask about your year.",
+    "text": "Room 3.420, Belval. The chair closes your thesis with a finger between the pages. “Before we discuss the results, could you tell us a little about your year here?”",
     "resolve": 5,
     "patience": 7,
     "target": 10,
     "arrival": {
-      "question": "How did you arrive in Luxembourg?",
-      "answer": "On the free bus from Findel, with one suitcase and €{starting_money}."
+      "question": "How did you get here on your first day in Luxembourg?",
+      "answer": "I took the free bus from Findel. I had one suitcase and €{starting_money}."
     },
     "eviction": {
-      "question": "What happened when you couldn't pay the rent?",
-      "answer": "You were evicted, and the landlord kept the deposit for 'wear and tear'."
+      "question": "What happened when you fell behind on rent?",
+      "answer": "I got evicted. They kept the deposit for “wear and tear”."
     },
     "decoys": [
-      "A bank in Kirchberg offered you a job on the spot.",
-      "Your landlord lowered the rent because you seemed nice.",
-      "The bus arrived early. Twice.",
-      "You were invited to a Grand Ducal reception.",
-      "You found a two-room flat in Limpertsberg for €600.",
-      "The professor apologised for being late.",
-      "A politician answered your email.",
-      "The supervisor replied the same day, with capital letters.",
-      "The Christmas market gave you a free Glühwein.",
-      "The snow was cleared before the bus came."
+      "I walked out of a bank in Kirchberg with a job offer.",
+      "My landlord knocked a hundred euros off the rent because we got on so well.",
+      "The bus came early. I missed it twice in one week.",
+      "I got an invitation to a reception at the Grand Ducal Palace.",
+      "I found a two-room flat in Limpertsberg for €600.",
+      "Schmit turned up late and apologised to the whole class.",
+      "The councillor wrote back to me that afternoon.",
+      "My supervisor replied in ten minutes. I thought it was an automatic reply.",
+      "The stallholder gave me a free Glühwein.",
+      "They cleared the road before the first bus came through."
     ]
   }
 }

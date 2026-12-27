@@ -1,5 +1,5 @@
 # Interface text. Keep IDs stable; reorder variables freely in translations.
-ui-select-your-country = Select your Country
+ui-select-your-country = Where are you from?
 ui-start = Start
 ui-back = Back
 ui-new-game = New Game
@@ -11,13 +11,13 @@ ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-a
     Map data © OpenStreetMap contributors (ODbL).
     Type: DejaVu Sans (DejaVu / Bitstream Vera licence).
     The game is free software under the MIT License.
-ui-all-student-countries-and-flags-are-fictional = All student countries and flags are fictional.
+ui-all-student-countries-and-flags-are-fictional = The countries and flags in this game are fictional.
 ui-resume = Resume
 ui-this-difficulty-is-not-included-in-this-data-set = This difficulty is not included in this data set.
 ui-invalid-map-data = Invalid map data.
 ui-this-data-set-does-not-contain-the-selected-difficulty = This data set does not contain the selected difficulty.
 ui-this-map-is-not-included-in-this-build-rebuild-the-game-with-this-data-set-before-starting = This map is not included in this build. Rebuild the game with this data set before starting it.
-ui-finish-the-previous-nationality-to-unlock-this-run = Finish the previous nationality to unlock this run.
+ui-finish-the-previous-nationality-to-unlock-this-run = Finish a run with the previous country to unlock this one.
 ui-menu = Menu
 ui-save = Save
 ui-intro = Intro
@@ -29,30 +29,30 @@ ui-what-will-you-do = What will you do?
 ui-end-turn = End turn
 ui-history = History ▴
 ui-history-alternate = History ▾
-ui-help-no-roll-no-bad-outcome = HELP · no roll, no bad outcome
+ui-help-no-roll-no-bad-outcome = HELP · no roll required
 ui-encounter-only = Encounter only.
 ui-movement-only = Movement only.
 ui-choose-a-destination = Choose a destination.
-ui-choose-a-place-action = Choose a place action.
+ui-choose-a-place-action = Choose what to do here.
 ui-choose-your-chapter-reward-first = Choose your chapter reward first.
-ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played = Answer with a memory during the defence. Hand cards cannot be played.
+ui-answer-with-a-memory-during-the-defence-hand-cards-cannot-be-played = Put your cards away for the defence. Choose an answer from memory.
 ui-this-run-has-ended = This run has ended.
 ui-no-roll-modifiers-kept-click-to-play = No roll · Blocks the intent · Modifiers kept · Click to play
 ui-no-roll-click-to-play = No roll · Click to play
 ui-before-you-go = Before you go
-ui-help-and-movement-cards-can-be-played-before-the-roll = Help and movement cards can be played before the roll.
+ui-help-and-movement-cards-can-be-played-before-the-roll = Play any Help or movement cards you want to use before you roll.
 ui-choose-a-stop = Choose a stop
-ui-inspect-a-building-first-travel-here-confirms-the-move = Inspect a building first. Travel here confirms the move.
+ui-inspect-a-building-first-travel-here-confirms-the-move = Click a building to look inside. Choose Travel here to move.
 ui-at-this-stop = At this stop
 ui-choose-an-action-here-or-end-your-turn = Choose an action here, or end your turn.
 ui-choose-your-answer = Choose your answer
-ui-read-their-intent-pick-a-card-then-click-it-again-to-respond = Guard or Expose before striking. Click once to inspect and again to play.
+ui-read-their-intent-pick-a-card-then-click-it-again-to-respond = Click a card to check its effect. Click it again to play.
 ui-chapter-reward = Chapter reward
 ui-choose-one-new-card-to-keep = Choose one new card to keep.
 ui-the-defence = The defence
-ui-choose-what-really-happened-correct-memories-earn-a-roll = Choose what really happened. Correct memories earn a roll.
+ui-choose-what-really-happened-correct-memories-earn-a-roll = Pick the answer you remember. Get it right and you’ll roll to convince the jury.
 ui-run-ended = Run ended
-ui-open-new-game-when-you-are-ready-for-another-run = Open New game when you are ready for another run.
+ui-open-new-game-when-you-are-ready-for-another-run = Choose New Game to try again.
 ui-1-roll = 1 · Roll
 ui-2-travel = 2 · Travel
 ui-3-act = 3 · Act
@@ -61,7 +61,7 @@ ui-discard = DISCARD
 ui-peek-available = Peek available
 ui-face-down = Face down
 ui-empty = Empty
-ui-face-down-play-a-peek-card-to-see-what-s-coming = Face down. Play a peek card to see what's coming.
+ui-face-down-play-a-peek-card-to-see-what-s-coming = Play a Peek card to see what you’ll draw next.
 ui-nothing-discarded-yet = Nothing discarded yet.
 ui-back-to-the-table-esc = Back to the table [Esc]
 ui-stay-here-to-choose-an-action = Stay here to choose an action.
@@ -69,8 +69,8 @@ ui-choose-an-action = Choose an action.
 ui-finish-the-encounter = Finish the encounter.
 ui-current-place = Current place.
 ui-roll-movement-first = Roll movement first.
-ui-no-route-connects-this-place-to-your-current-stop = No route connects this place to your current stop.
-ui-travel-ends-movement = Travel ends movement.
+ui-no-route-connects-this-place-to-your-current-stop = There’s no route here from your stop.
+ui-travel-ends-movement = Travelling ends movement for this turn.
 ui-finish-this-turn-first = Finish this turn first.
 ui-finish-the-encounter-first = Finish the encounter first.
 ui-choose-your-reward-first = Choose your reward first.
@@ -83,15 +83,15 @@ ui-police-present = ◆ Police present
 ui-travel-here = Travel here
 ui-travel-here-key = Travel here [Enter]
 travel-cost = Uses { $cost } of { $steps } movement
-travel-stay = Use what this place offers
-travel-too-far = Too far: needs { $cost } movement, you have { $steps }
+travel-stay = Stay and choose an action
+travel-too-far = Too far this turn. You need { $cost } movement and have { $steps }.
 travel-roll-first = Roll movement first. Needs { $cost }.
-ui-beyond-this-turn-s-travel-allowance = Beyond this turn's travel allowance.
+ui-beyond-this-turn-s-travel-allowance = Too far to reach this turn.
 ui-places = ‹ Places
 ui-show-on-map = Show on map
-ui-police-a-visit-can-trigger-an-encounter = ◆ Police — a visit can trigger an encounter
-ui-outside-sight-threat-positions-are-unknown = Outside sight. Threat positions are unknown.
-ui-travel-here-to-discover-its-places-and-threats = Travel here to discover its places and threats.
+ui-police-a-visit-can-trigger-an-encounter = ◆ Police nearby. They may stop you.
+ui-outside-sight-threat-positions-are-unknown = Too far away to see who’s there.
+ui-travel-here-to-discover-its-places-and-threats = Go there to see what’s open and who’s around.
 ui-unexplored-stop-alternate = Unexplored stop
 ui-you-are-here = YOU ARE HERE
 ui-you = YOU
@@ -108,25 +108,25 @@ ui-pass = Pass
 ui-flee = Flee
 ui-chapter-cleared = Chapter cleared!
 ui-choose-one-card-to-take-with-you = Choose one card to take with you.
-ui-only-one-of-these-really-happened-do-you-remember = Only one of these really happened. Do you remember?
+ui-only-one-of-these-really-happened-do-you-remember = Which answer matches your year in Luxembourg?
 ui-new-game-n = New game  [N]
 ui-movement-d6 = Movement · d6
-ui-make-your-case-d20 = Correct! Now convince them
-ui-click-enter-to-reveal-then-continue = Click / Enter to reveal, then continue
+ui-make-your-case-d20 = Now convince the jury
+ui-click-enter-to-reveal-then-continue = Click or press Enter to reveal the roll, then again to continue.
 ui-chapter-goal-unexplored = Chapter goal · unexplored
-ui-chapter-requirements-met-reach-this-destination-to-leave = Chapter requirements met · reach this destination to leave
+ui-chapter-requirements-met-reach-this-destination-to-leave = Checklist complete · Go here to finish the chapter
 ui-unexplored-building = [?] Unexplored building
-ui-explore-to-discover-its-purpose = Explore to discover its purpose
+ui-explore-to-discover-its-purpose = Visit to see what’s here
 ui-what-next = What next?
-ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions = No useful destination within this roll. You can stay here and use this building's actions.
+ui-no-useful-destination-within-this-roll-you-can-stay-here-and-use-this-building-s-actions = No suggested stops within reach. You can stay and choose an action here.
 ui-here = Here
-ui-visible-threat-at-this-destination = Visible threat at this destination
-ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk = Suggestions preview a place; Travel here confirms movement. Threats outside sight remain unknown.
+ui-visible-threat-at-this-destination = There’s a threat at this stop.
+ui-suggestions-preview-a-place-travel-here-confirms-movement-threats-outside-sight-remain-unk = Click a suggestion to look around. Choose Travel here to move. You can’t see threats beyond the fog.
 ui-run-saved = Run saved.
 ui-saved-run-resumed = Saved run resumed.
 ui-pick-a-card-first = Pick a card first.
 ui-no-such-card = No such card.
-ui-that-card-only-helps-the-bus = That card only helps the bus.
+ui-that-card-only-helps-the-bus = That card only affects movement.
 list-pair = { $head }, { $tail }
 sentence-pair = { $head } { $tail }
 effect-none = nothing
@@ -160,7 +160,7 @@ card-answer-roll = d20 { $modifiers } modifiers { $counter } counter ≥ { $diff
 card-movement = Movement { $bonus } · Click to play
 turn-place = At { $place }
 card-kind-action = ACTION · roll d20 ≥ { $difficulty }
-card-kind-help = HELP · no roll, no bad outcome
+card-kind-help = HELP · no roll required
 card-kind-modifier = MODIFIER · roll { $roll } · movement { $movement }
 card-kind-modifier-roll = MODIFIER · roll { $roll }
 card-kind-modifier-movement = MODIFIER · movement { $movement }
@@ -174,7 +174,7 @@ difficulty-easy = easy
 difficulty-normal = normal
 difficulty-hard = hard
 objective-ects = Earn { $count } ECTS
-objective-grades = Reach { $count } grades
+objective-grades = Raise your grades to { $count }/20
 objective-money = Save €{ $count }
 objective-housing = Find housing: { $housing } or better
 objective-go = { $requirements }, then go to { $place }
@@ -220,19 +220,19 @@ exam-questions-left = { $count ->
    *[other] { $count } questions left
 }
 exam-convinced = Jury convinced { $count }/{ $total }
-exam-verdict-nod = The Jury nods. Next question.
-exam-verdict-frown = That was right, but the Jury was not convinced.
-exam-verdict-wrong = That never happened. It was: { $answer }
-exam-roll-need = Roll { $need } or more. Your grades add { $bonus }.
+exam-verdict-nod = The jury accepts your answer.
+exam-verdict-frown = You remembered correctly. The jury still has doubts.
+exam-verdict-wrong = You remember too late. “{ $answer }”
+exam-roll-need = You need { $need } or more. Grade bonus { $bonus }.
 quoted-text = “{ $text }”
 ending-graduated = GRADUATED
 ending-broke = BROKE
 ending-expelled = EXPELLED
 ending-burnout = BURNOUT
-ending-gaveup = GAVE UP
+ending-gaveup = OUT OF TIME
 ending-failedexam = FAILED THE DEFENCE
-ending-won = After { $rounds } rounds, our student made it.
-ending-lost = After { $rounds } rounds, our student gave it all up.
+ending-won = You passed your defence in round { $rounds }.
+ending-lost = Your year ends in round { $rounds }.
 ending-stat-money = Money
 ending-stat-grades = Grades
 ending-stat-social = Social life
@@ -283,9 +283,9 @@ distance-away = { $distance } away
 journey-street-cost = { $metres } m along streets · 1 point / { $unit } m
 route-modes = { $modes }
 player-offscreen = { $arrow } YOU · Find me
-route-transit-notice = Gold: walk · cyan: ride. Static OSM services; timetables and waiting are not simulated. Unknown sections stay fogged.
+route-transit-notice = Walk the gold sections and ride the blue ones. Routes use static OSM data and ignore waiting times and timetables. Unexplored areas stay hidden.
 route-disconnected = No connected street preview for these stops.
-route-walk-notice = { $partial }Walking route · estimated building access. Fog covers unexplored sections.
+route-walk-notice = { $partial }Walking route · Building entrances are approximate. Unexplored areas stay hidden.
 route-partial = Partial route.{ " " }
 mode-walk = walk
 mode-bus = bus
@@ -315,9 +315,9 @@ map-tooltip-explore = Go there to find out what it is.
 map-tooltip-scenery = { $place } — { $kind } · scenery
 card-modifier-limit = At most { $count } modifiers per roll.
 card-not-now = “{ $card }” can’t be played right now.
-fog-police-hidden = The Police are outside your sight.
-fog-law-hidden = The Politician passes a law outside your sight.
-fog-threat-hidden = A threat appears outside your sight.
+fog-police-hidden = The patrol is out of sight.
+fog-law-hidden = The council passes a law in a part of town you can’t see.
+fog-threat-hidden = Someone’s on the move beyond the fog.
 core-ui-persistence-cannot-open-saved-run = Cannot open saved run: { $e }
 core-ui-persistence-resume-round = Resume round { $v0 } · { $v1 }
 core-ui-persistence-cannot-load-saved-run-s-data = Cannot load saved run's data: { $v0 }
@@ -325,7 +325,7 @@ ui-persistence-saved-run-is-too-large = Saved run is too large.
 ui-persistence-saved-run-is-corrupt-or-uses-an-unsupported-format = Saved run is corrupt or uses an unsupported format.
 ui-persistence-unsupported-saved-run-version = Unsupported saved-run version.
 ui-persistence-resume-saved-run = Resume saved run
-ui-persistence-the-map-is-still-loading-try-saving-again-shortly = The map is still loading; try saving again shortly.
+ui-persistence-the-map-is-still-loading-try-saving-again-shortly = The map is still loading. Try saving again in a moment.
 ui-persistence-invalid-save-filename = Invalid save filename.
 ui-persistence-saved-map-is-not-included-in-this-build-rebuild-with-the-same-data-set = Saved map is not included in this build. Rebuild with the same data set.
 ui-persistence-invalid-saved-view-state = Invalid saved view state.
@@ -335,7 +335,7 @@ core-ui-campaign_progress-could-not-save-campaign-unlock-open-new-game-to-retry 
 ui-campaign_progress-campaign-progress-could-not-be-read-the-file-has-been-kept-the-first-nationality-rema = Campaign progress could not be read. The file has been kept; the first nationality remains available.
 ui-campaign_progress-campaign-progress-is-unreadable-it-has-not-been-overwritten = Campaign progress is unreadable; it has not been overwritten.
 ui-campaign_progress-no-campaign-progress-file-is-configured = No campaign progress file is configured.
-ui-campaign_progress-all-four-fictional-nationalities-completed-thank-you-for-seeing-the-same-city-from-fo = All four fictional nationalities completed. Thank you for seeing the same city from four starting lines.
+ui-campaign_progress-all-four-fictional-nationalities-completed-thank-you-for-seeing-the-same-city-from-fo = You’ve finished a run with each of the four countries.
 core-ui-run_chooser-could-not-load-this-map = Could not load this map. { $v0 }
 place-invented-venue = Real building, invented business
 place-real-building = Real building
@@ -344,7 +344,7 @@ place-near-site = Near { $name }
 place-approximate = Approximate position
 movement-travelling = Moving…
 
-ui-choose-around-place = Choose an action around your place on the map.
+ui-choose-around-place = Choose what to do at your stop.
 hud-round-label = Round { $round }. Finish by round { $deadline }.
 hud-night = Night
 goal-credits = Earn credits: { $current } / { $target }
@@ -364,8 +364,8 @@ hud-rent = €{ $rent } in { $rounds ->
    *[other] { $rounds } rounds
 }
 hud-money-label = Money for rent and actions
-hud-grades-label = Grades out of 20. At { $expel } you are expelled.
-hud-health-label = You start battles with { $health } of { $full } health. A night at home heals { $sleep }, a hospital heals everything.
+hud-grades-label = Grades out of 20. At { $expel } or below, you’re expelled.
+hud-health-label = You’ll start with { $health }/{ $full } health. Rest at home to heal { $sleep } or visit a hospital to heal fully.
 hud-social-label = Social life out of 10. At 0 you start to burn out.
 hud-credits-label = ECTS — credits toward your objective
 radial-place-actions = Choose one action. This ends your turn.
@@ -373,7 +373,7 @@ radial-place-actions = Choose one action. This ends your turn.
 filter-on = ● { $category }
 filter-off = ○ { $category }
 filter-map-count = { $count } places match on the map
-filter-map-help = Toggle categories to combine them. Hover a marker for its name; click for actions. Your position stays visible.
+filter-map-help = Choose as many categories as you like. Hover over a pin for its name or click for actions. You’ll always see your own position.
 movement-die-roll = Roll [Space]
 movement-die-rolling = Rolling…
 movement-die-next-turn = Movement available next turn
@@ -385,22 +385,22 @@ ux-check-pending = ○ { $requirement }
 ux-exit-ready = Goal ready · { $place }
 ux-exit-locked = Goal locked · { $place }
 ux-first-turn = Your first turn
-ux-guide-roll = 1. Roll the die at the bottom left.
+ux-guide-roll = 1. Roll the movement die or press Space.
 ux-guide-travel = 2. Click a map marker, then Travel here.
-ux-guide-act = 3. Read the outcomes; choose one place action.
+ux-guide-act = 3. Check what each action does, then pick one.
 ux-recommended = Suggested next step
 ux-action-encounter = Encounter: { $enemy }
 ux-action-on-win = On victory: { $effects }
 ux-action-unaffordable = Not enough money.
-ux-action-hospital = Heals everything. Doesn’t end your turn.
-ux-action-hospital-fine = You are fine. They have real patients.
+ux-action-hospital = Restores all health. You can keep playing.
+ux-action-hospital-fine = You’re already at full health.
 ux-action-rest-heals = Heals { $n }
 ux-action-store = Doesn’t end your turn. Deals left this round: { $deals }.
-ux-debt-details = { $home } You also owe €{ $debt }, collected in parts on rent days.
-ux-action-end-turn = Skip this place. Next round brings upkeep.
-ux-action-rest = Recover at home; ends your turn.
+ux-debt-details = { $home } You owe €{ $debt }. You’ll pay it back in instalments on rent days.
+ux-action-end-turn = Skip this stop’s actions and start the next round.
+ux-action-rest = Rest at home to recover. Ends your turn.
 ux-exit-ready-action = Continue to the next chapter.
-ux-exit-boss-action = Win to reach the next chapter. Losing costs the turn, and they recover.
+ux-exit-boss-action = Win to move on. If you lose, your turn ends and the boss recovers.
 ux-action-exit-locked = Complete the chapter checklist first.
 
 filter-map-summary = { $reachable } reachable · { $threats } visible threats
@@ -458,16 +458,25 @@ battle-card-attack = STRIKE   /   { $power } damage before shield
 battle-card-defense = GUARD   /   { $power } shield. Next hit +1 this turn.
 battle-card-power-trip = GRIT   /   Gain +{ $power } attack each future round.
 battle-card-web-search = RUSH   /   All attacks +{ $power } this turn.
-battle-roll-first = Play with three actions or risk the opening D4.
-battle-d4-spent = End your turn to face the enemy response.
-battle-card-play = { $count } plays left · Click again to play
+battle-roll-first = Keep your three actions or roll the D4 for one to four.
+battle-d4-spent = End your turn to let them reply.
+battle-card-play = { $count ->
+    [one] 1 action left
+   *[other] { $count } actions left
+    } · Click again to play
 battle-enemy-status = HP { $health }/{ $max } · Shield { $shield } · Power +{ $power } · Grit +{ $growth } · Weak { $weak }
 battle-player-status = STUDENT  /  HP { $health }/{ $max } · Shield { $shield } · Power +{ $power }
     Grit +{ $growth } · Rush +{ $temporary } · Chain +{ $combo } · Weak { $weak }
-battle-enemy-response = INCOMING   /   { $loss } HP loss after shield   ·   { $count } cards
+battle-enemy-response = INCOMING   /   { $loss } HP loss after shield   ·   { $count ->
+    [one] 1 card
+   *[other] { $count } cards
+    }
 battle-plan-attack = Strike for { $power } HP
 battle-plan-card = { $card }: { $effect }
-battle-turn-budget = ROUND { $round }   /   { $count } actions left
+battle-turn-budget = ROUND { $round }   /   { $count ->
+    [one] 1 action left
+   *[other] { $count } actions left
+    }
 battle-turn-roll = ROUND { $round }   /   3 actions or risk 1–4
 battle-roll-d4 = Risk D4 → 1–4
 battle-d4-odds = Replace 3 actions this turn only.
@@ -500,7 +509,7 @@ battle-stat-power = Power this turn
 battle-card-expose = EXPOSE   /   Their next hit −{ $power }. Yours +2 this turn.
 battle-result-expose = WEAKENED
 battle-card-double = DOUBLE   /   { $power } total damage. Rush and Grit apply twice.
-battle-card-cash = CASH IN   /   { $power } damage. Spends all shield as damage, included above.
+battle-card-cash = CASH IN   /   { $power } base damage. Spend all shield for that much extra damage.
 battle-plan-double = Double for { $power } HP
 battle-plan-cash = Cash in shield for { $power } HP
 battle-quick-tip = Hold Shift to plan    ·    F1 enemy plan    ·    Click twice to play    ·    F8 reduced motion
@@ -609,15 +618,15 @@ battle-impact-stolen = Stolen
 battle-duo-professor = Paywall to Graduation
 battle-counter-professor = Attack once from round 2 and twice from round 4 to avoid +2.
 battle-duo-office = Homeless Pending Approval
-battle-counter-office = Expose cuts the hit. Red tape pays for Cash In.
+battle-counter-office = Use Expose to soften the hit. Spend shield with Cash In.
 battle-duo-landlord = Kidney-Backed Mortgage
 battle-counter-landlord = Keep one file from round 3 and two from round 5 to dispute rent.
 battle-duo-manager = Overtime at Your Funeral
 battle-counter-manager = Play at most two cards or end on Recover to avoid Overtime.
 battle-duo-waiter = Gratuity at Gunpoint
-battle-counter-waiter = Guard the bill. Clear Weak before your next attack.
+battle-counter-waiter = Clear Weak before the waiter attacks to avoid the surcharge.
 battle-duo-police = Guilty of Being Outdoors
-battle-counter-police = Play a Double. Two hits on one card count as one attack.
+battle-counter-police = Play a Double. Both hits count as one attack card.
 battle-duo-councillor = Eviction by Consensus
 battle-counter-councillor = Break their shield before passing to cancel the U-turn.
 battle-duo-colleague = Posthumous Co-Author
@@ -629,7 +638,7 @@ battle-counter-proctor = Guard both hits. Their Guard leaves you Weak.
 battle-duo-vendor = Christmas on Credit
 battle-counter-vendor = Keep some shield to avoid the tourist surcharge.
 battle-duo-review = Death by Revision
-battle-counter-review = Cross half HP with a two-file Appeal to block the Viva shield.
+battle-counter-review = Use Appeal with 2 files as they hit half HP to stop the Viva shield.
 battle-duo-viva = Publish and Perish
 battle-counter-viva = Expose them to stop the Viva bonus on the first attack.
 battle-combo-denied = Combo denied!
@@ -638,53 +647,50 @@ battle-shield-save = Still enrolled!
 ui-starting-deck = Bachelor Courses
 
 ## The last word after the final card. Routes has three different lodging opponents.
-verdict-bad-professor-won = His own book proved him wrong.
-verdict-bad-professor-lost = Resit? Buy the new edition.
-verdict-sabotaging-colleague-won = Version history took the stand.
-verdict-sabotaging-colleague-lost = Your slides got a standing
-    ovation. You weren’t invited.
-verdict-landlord-won = The key comes with a door!
-verdict-landlord-lost = The mould has a longer lease.
-verdict-housing-office-won = Open! You caught both minutes.
-verdict-housing-office-lost = Your waiting list
-    has a waiting list.
-verdict-police-won = They found no money to launder.
-verdict-police-lost = Your alibi needs
-    a certified translation.
-verdict-aggressive-drunk-won = His fifth opinion hit the floor.
-verdict-aggressive-drunk-lost = He’s bought the whole bar
-    another opinion.
-verdict-expensive-waiter-won = You ordered tap water
-    in flawless French.
-verdict-expensive-waiter-lost = The tap water was vintage.
-verdict-exam-proctor-won = The suspicious noise
-    was your stomach.
-verdict-exam-proctor-lost = Your calculator was taken
-    in for questioning.
-verdict-christmas-vendor-won = You got the mug deposit back.
-    Christmas is real.
-verdict-christmas-vendor-lost = One Glühwein. RIP January.
-verdict-thesis-supervisor-won = Three weeks later… “ok”
-verdict-thesis-supervisor-lost = “see comments” — no attachment
-verdict-politician-won = All six leases bear his name.
-verdict-politician-lost = Affordable housing is due
-    the year after you die.
-verdict-shift-manager-won = Payroll found the € key.
-verdict-shift-manager-lost = Your overtime went
-    to a better place.
-verdict-flatmate-won = The couch is yours.
-    The springs know it.
-verdict-flatmate-lost = Even sofas need a guarantor.
-verdict-hostel-won = A bed! Only eleven witnesses.
-verdict-hostel-lost = Your bunk went to auction.
-verdict-hotel-won = Indoors! Don’t touch the minibar.
-verdict-hotel-lost = You can’t afford the lobby.
-verdict-default-won = You live to pay another invoice.
-verdict-default-lost = The house wins. You still rent.
-verdict-retreat = Survival counts as a major.
+verdict-bad-professor-won = “Quite right. There’s an error
+    in the second edition.”
+verdict-bad-professor-lost = “Show your working next time.”
+verdict-sabotaging-colleague-won = “Oh. You saved the first draft.”
+verdict-sabotaging-colleague-lost = “I did thank you at the end.”
+verdict-landlord-won = “Mind the lock. Lift the handle
+    as you turn the key.”
+verdict-landlord-lost = “I’ve got another viewing
+    in five minutes.”
+verdict-housing-office-won = “Please sign here for your key.”
+verdict-housing-office-lost = “Your position on the list
+    remains unchanged.”
+verdict-police-won = “You’re free to go. Move along.”
+verdict-police-lost = “Sign here. Keep the pink copy.”
+verdict-aggressive-drunk-won = “Yeah, well… I was leavin’
+    anyway.”
+verdict-aggressive-drunk-lost = “See? See? Told you I was…
+    What was I saying?”
+verdict-expensive-waiter-won = “I’ll take the chair off the bill.”
+verdict-expensive-waiter-lost = “Shall I try the card again?”
+verdict-exam-proctor-won = “You may resume writing.”
+verdict-exam-proctor-lost = “Pens down. Hand me the paper.”
+verdict-christmas-vendor-won = “Three euros back. There you go.”
+verdict-christmas-vendor-lost = “Keep the mug, love.”
+verdict-thesis-supervisor-won = “Yes. The data support that.”
+verdict-thesis-supervisor-lost = “You still haven’t explained
+    the outliers.”
+verdict-politician-won = “I shall declare an interest
+    and withdraw.”
+verdict-politician-lost = “The motion is carried.”
+verdict-shift-manager-won = “Fine. Put the hours down.”
+verdict-shift-manager-lost = “We’ll sort it out next payday.”
+verdict-flatmate-won = “Spare sheets are in the hall.”
+verdict-flatmate-lost = “Sorry. My brother’s coming.”
+verdict-hostel-won = “Bunk six. Breakfast at seven.”
+verdict-hostel-lost = “We released your bed at six.”
+verdict-hotel-won = “Here’s your key. Fourth floor.”
+verdict-hotel-lost = “We do require a deposit.”
+verdict-default-won = “All right. You’ve made your point.”
+verdict-default-lost = “I think we’re done here.”
+verdict-retreat = You let them have the last word.
 
 battle-aim = Aim here
-battle-one-down = One down. The other one is furious.
+battle-one-down = One down. The other hits harder now.
 battle-trick-shelter = Shelters the other one · 3 shield a round
 battle-trick-sheltered = Sheltered · 3 shield every round
 battle-trick-distraction = Distracts you · 1 Weak every round
@@ -713,7 +719,7 @@ store-sold-out = Sold out. New stock in { $rounds ->
    *[other] { $rounds } rounds.
     }
 store-recycling = Paper recycling
-store-recycling-hint = Fewer weak cards means drawing the good ones more often. Each one costs more than the last.
+store-recycling-hint = Remove a card to draw your favourites more often. Each removal costs more than the last.
 store-purse = €{ $money }  ·  Deals left this round: { $deals }  ·  Cards in your deck: { $cards }
 store-buy = Buy for €{ $cost } [Enter]
 store-remove = Throw away for €{ $cost } [Enter]
@@ -723,7 +729,7 @@ store-tooltip-card = On sale: { $name } (€{ $cost })
 # Card rewards and study
 draft-keep-hand = Add to hand [Enter]
 draft-keep-discard = Add to discard [Enter]
-study-preview = Preview the upgrade for every copy, or prepare for the boss.
+study-preview = Upgrade every copy of a card or build up shield for the boss.
 study-maxed = All cards are fully upgraded.
 study-upgrade = Upgrade [Enter]
 study-shield = Boss shield { $current } → { $next } [B]
@@ -758,6 +764,6 @@ garment-effect =
     Good impression: { $helps }.
     Bad impression: { $hurts }.
 garment-plain = Nobody cares either way.
-ux-action-garment = You wear one outfit at a time. Doesn’t end your turn.
+ux-action-garment = Changing clothes replaces your outfit. You can keep playing.
 battle-impression-good = { $name }: they take you seriously
 battle-impression-bad = { $name }: they stopped listening

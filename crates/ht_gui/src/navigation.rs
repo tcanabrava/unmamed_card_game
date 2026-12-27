@@ -85,7 +85,10 @@ mod tests {
     fn inspection_guidance_distinguishes_preview_arrival_and_disconnected_routes() {
         assert!(travel_status(&Phase::Bus, false, true).contains("Roll movement"));
         assert!(travel_status(&Phase::Move { steps: 3 }, false, true).contains("ends movement"));
-        assert!(travel_status(&Phase::Move { steps: 3 }, false, false).contains("No route"));
+        assert_eq!(
+            travel_status(&Phase::Move { steps: 3 }, false, false),
+            msg("ui-no-route-connects-this-place-to-your-current-stop")
+        );
         assert!(travel_status(&Phase::Move { steps: 3 }, true, true).contains("Stay here"));
         assert!(travel_status(&Phase::Node, true, true).contains("Choose an action"));
         assert!(travel_status(&Phase::Node, false, true).contains("Finish this turn"));

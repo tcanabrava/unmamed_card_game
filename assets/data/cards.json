@@ -8,8 +8,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Plead Insolvency",
-    "text": "Turn out both pockets. Let the lint testify."
+    "name": "I’m Skint",
+    "text": "I’ve got 40 cents and a button. Want the button?"
   },
   {
     "id": "pretend_no_french",
@@ -19,8 +19,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Demand French, Slowly",
-    "text": "Make them explain the fee until even they find it ridiculous."
+    "name": "Plus lentement…",
+    "text": "Sorry, my French is rubbish. What’s that bit about a fee?"
   },
   {
     "id": "show_student_card",
@@ -30,8 +30,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Flash the Poverty Pass",
-    "text": "Slide your student ID across the table. Demand the discount."
+    "name": "Student Discount",
+    "text": "Hang on, I’ve got my card. How much is it now?"
   },
   {
     "id": "ask_nicely",
@@ -40,8 +40,8 @@
       "power": 1
     },
     "kind": "action",
-    "name": "Invoice the Insult",
-    "text": "Ask where to send the bill for your wasted afternoon."
+    "name": "Billable Hours",
+    "text": "Where do I send the bill for my afternoon?"
   },
   {
     "id": "bureaucratic_form",
@@ -51,8 +51,8 @@
       "power": 4
     },
     "kind": "action",
-    "name": "Build a Paper Bunker",
-    "text": "Duck behind three certified copies of your empty bank statement."
+    "name": "Three Copies",
+    "text": "Here’s my bank statement. Same zero on all three."
   },
   {
     "id": "cry_a_little",
@@ -64,7 +64,7 @@
     },
     "kind": "action",
     "name": "Cry in Triplicate",
-    "text": "Keep one tear for your records."
+    "text": "Sorry. Have you got a tissue? I’ve only got receipts."
   },
   {
     "id": "bus_cancelled",
@@ -75,8 +75,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Blame the Belval Bus",
-    "text": "Produce the timetable. Read it aloud as a work of fiction."
+    "name": "The Belval Bus",
+    "text": "I was at the stop at seven. Ask anyone. We’re all still there."
   },
   {
     "id": "third_coffee",
@@ -86,8 +86,8 @@
       "twist": "espresso"
     },
     "kind": "modifier",
-    "name": "Mainline Canteen Coffee",
-    "text": "Trade the next eight hours of sleep for a pulse.",
+    "name": "Coffee No. 3",
+    "text": "Same again, please. Yeah, I know what time it is.",
     "roll_bonus": 2
   },
   {
@@ -98,8 +98,8 @@
       "twist": "recover"
     },
     "kind": "modifier",
-    "name": "Inhale Free Samples",
-    "text": "Make a meal of the perfume counter at Kirchberg.",
+    "name": "Gimme a Second",
+    "text": "If I open my mouth right now I’ll regret it.",
     "roll_bonus": 2
   },
   {
@@ -111,8 +111,8 @@
       "twist": "recruit"
     },
     "kind": "modifier",
-    "name": "Weaponise Mum’s Guilt",
-    "text": "She sold her car. You will finish this degree.",
+    "name": "Mum Sold the Car",
+    "text": "She’s walking to work so I can be here. I’m staying.",
     "roll_bonus": 3
   },
   {
@@ -124,10 +124,10 @@
       "twist": "credit"
     },
     "kind": "help",
-    "name": "Hide Behind a Wire Transfer",
-    "text": "A month of savings back home buys you until Thursday.",
+    "name": "Money from Mum",
+    "text": "Mum, you said you’d only send me enough for the week.",
     "good": {
-      "text": "€100. Converted from home, it was a fortune. Here, it's two pizzas.",
+      "text": "Mum sends €100 with a two-word message. “Eat properly.”",
       "effects": [
         {
           "type": "money",
@@ -144,10 +144,10 @@
       "twist": "rally"
     },
     "kind": "help",
-    "name": "Summon the Café Regulars",
-    "text": "Start an argument in Bonnevoie. Let the entire terrace finish it.",
+    "name": "The Usual Table",
+    "text": "Come down to the café in Bonnevoie. Tell them what you just told me.",
     "good": {
-      "text": "You feel human for ten minutes.",
+      "text": "By the time the coffees come, half the terrace is on your side.",
       "effects": [
         {
           "type": "social",
@@ -167,8 +167,8 @@
       "power": 3
     },
     "kind": "action",
-    "name": "Deploy One Deadly Moien",
-    "text": "Open in Luxembourgish. Close in fluent outrage."
+    "name": "Moien!",
+    "text": "That’s about all I’ve got. Can we do the rest in English?"
   },
   {
     "id": "office_hours",
@@ -178,8 +178,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Occupy Office Hours",
-    "text": "Sit down at 11:59. Unfold a list."
+    "name": "It’s Still 11:59",
+    "text": "You said till noon. I’ve got a few questions."
   },
   {
     "id": "cite_the_law",
@@ -190,8 +190,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Read the Fine Print Back",
-    "text": "Ask who signed the clause they just broke."
+    "name": "Fine Print",
+    "text": "Hang on. Doesn’t that bit apply to you too?"
   },
   {
     "id": "pretend_tourist",
@@ -201,8 +201,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Plead Tourist Immunity",
-    "text": "Point at the map upside down. Ask for the embassy."
+    "name": "Just Visiting",
+    "text": "I’m only here for the weekend. Which way’s the palace?"
   },
   {
     "id": "quote_the_syllabus",
@@ -213,8 +213,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Quote the Holy Syllabus",
-    "text": "Recite their own words with the reverence due a threat."
+    "name": "It’s in the Syllabus",
+    "text": "I’ve got it right here. Want me to read it out?"
   },
   {
     "id": "cheap_compliment",
@@ -224,8 +224,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Compliment the Inheritance",
-    "text": "Ask how many generations it took to earn that watch."
+    "name": "Nice Watch",
+    "text": "Was that your dad’s, or did you buy it with his money?"
   },
   {
     "id": "group_chat_support",
@@ -236,10 +236,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Summon the Group Chat",
-    "text": "Six witnesses. One working phone.",
+    "name": "Anyone Awake?",
+    "text": "Guys, please tell me someone else got this email.",
     "good": {
-      "text": "Shared misery is half the misery.",
+      "text": "Three dots flicker on your screen. Then a voice note, six minutes long.",
       "effects": [
         {
           "type": "social",
@@ -257,10 +257,10 @@
       "twist": "credit"
     },
     "kind": "help",
-    "name": "Raise the Emergency Euro",
-    "text": "Hold up your last coin like a riot shield.",
+    "name": "Coat Pocket",
+    "text": "Oh, wow. I haven’t worn this since February.",
     "good": {
-      "text": "Lunch is solved. Dinner remains a mystery.",
+      "text": "A crumpled twenty falls out of the lining.",
       "effects": [
         {
           "type": "money",
@@ -280,8 +280,8 @@
       "power": 3
     },
     "kind": "modifier",
-    "name": "Ride the Tram to Nowhere",
-    "text": "Free heating and forty minutes to rehearse your comeback.",
+    "name": "One More Stop",
+    "text": "I’ll get off when my hands warm up. The tram’s free anyway.",
     "bus_bonus": 3
   },
   {
@@ -291,8 +291,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Pedal Past Bankruptcy",
-    "text": "Outrun the overdraft on a borrowed bike.",
+    "name": "Borrow a Bike",
+    "text": "Mind if I take yours? I’ll bring it back before class.",
     "bus_bonus": 2,
     "roll_bonus": 1
   },
@@ -304,8 +304,8 @@
       "twist": "espresso"
     },
     "kind": "modifier",
-    "name": "Crack Open Liquid Debt",
-    "text": "Spend the grocery budget on a can with a warning label.",
+    "name": "Liquid Dinner",
+    "text": "Just the big can, thanks. Can you put the sandwich back?",
     "roll_bonus": 4
   },
   {
@@ -317,10 +317,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Form a Cram Cartel",
-    "text": "Pool three minds and half a functioning pen.",
+    "name": "Cram Session",
+    "text": "I’m stuck on part B. How far did you get?",
     "good": {
-      "text": "Somehow, you learned something.",
+      "text": "At midnight someone spots the missing minus sign. You all groan.",
       "effects": [
         {
           "type": "grades",
@@ -340,8 +340,8 @@
       "power": 1
     },
     "kind": "modifier",
-    "name": "Toast the Overdraft",
-    "text": "Let the Christmas market wine negotiate on your behalf.",
+    "name": "Dutch Courage",
+    "text": "Right. One more Glühwein and I’ll go over there.",
     "roll_bonus": 3
   },
   {
@@ -353,10 +353,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Call in Erasmus Backup",
-    "text": "Recruit a witness who leaves the country tomorrow.",
+    "name": "Leaving Drinks",
+    "text": "You’re flying out tomorrow? Course I’ll come.",
     "good": {
-      "text": "They drag you to a party. You meet people. Humans!",
+      "text": "You go for one drink and end up helping pack a suitcase at dawn.",
       "effects": [
         {
           "type": "social",
@@ -377,8 +377,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Highlight the Threat",
-    "text": "Turn the incriminating sentence radioactive yellow."
+    "name": "The Yellow Bit",
+    "text": "See that line? I nearly wore the pen out on it."
   },
   {
     "id": "doctors_note",
@@ -389,10 +389,10 @@
       "twist": "file"
     },
     "kind": "help",
-    "name": "Produce a Sick Note",
-    "text": "Have a doctor confirm that rent makes you ill.",
+    "name": "Sick Note",
+    "text": "The doctor said a week in bed. I asked if I could borrow one.",
     "good": {
-      "text": "Officially sick. Officially excused.",
+      "text": "The surgery charges €10 for the note. Your absence is excused.",
       "effects": [
         {
           "type": "resolve",
@@ -414,8 +414,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Cite an Unread Footnote",
-    "text": "Bet your degree they skipped it too."
+    "name": "Footnote 12",
+    "text": "It’s in the footnotes. You did read those, right?"
   },
   {
     "id": "ask_a_chatbot",
@@ -425,8 +425,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Summon a Fake Expert",
-    "text": "Ask the chatbot for a source. Watch it invent a university."
+    "name": "Dodgy Source",
+    "text": "Okay, so I’ve just Googled that university. It’s a car park."
   },
   {
     "id": "thermal_underwear",
@@ -436,8 +436,8 @@
       "twist": "recover"
     },
     "kind": "modifier",
-    "name": "Armour Up in Thermals",
-    "text": "One more layer between you and the heating bill.",
+    "name": "Long Johns",
+    "text": "Laugh all you like. I can feel my toes.",
     "roll_bonus": 1,
     "bus_bonus": 2
   },
@@ -449,8 +449,8 @@
       "twist": "rally"
     },
     "kind": "action",
-    "name": "Unleash the Librarian",
-    "text": "Whisper that someone has been talking."
+    "name": "Shh!",
+    "text": "Keep it down. She kicked me out for unwrapping a mint."
   },
   {
     "id": "been_there_before",
@@ -459,10 +459,10 @@
       "power": 1
     },
     "kind": "help",
-    "name": "Flash Last Year’s Scars",
-    "text": "You survived this queue once. You kept the ticket.",
+    "name": "Déjà Vu",
+    "text": "I know this queue. I’ve still got my number from last year.",
     "good": {
-      "text": "You know what is coming. Look at the next three cards.",
+      "text": "You remember the drill. Peek at the top three cards.",
       "effects": [
         {
           "type": "peek",
@@ -480,8 +480,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Reply All, Attach All",
-    "text": "Send the entire chain to everyone with a title."
+    "name": "Reply All",
+    "text": "Just looping everyone back in. Scroll down a bit."
   },
   {
     "id": "ask_in_writing",
@@ -492,8 +492,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Demand a Signed Threat",
-    "text": "Hand over a pen and watch the tone improve."
+    "name": "Put It in Writing",
+    "text": "Could you put that in an email? I’ll wait."
   },
   {
     "id": "renters_meeting",
@@ -504,8 +504,8 @@
       "twist": "rally"
     },
     "kind": "action",
-    "name": "Unionise the Mattress",
-    "text": "Give every tenant of the same bed a vote."
+    "name": "Tenants’ Meeting",
+    "text": "If we push the bed up against the wall we can all fit."
   },
   {
     "id": "dated_photos",
@@ -516,8 +516,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Exhibit A, the Mould",
-    "text": "Show the move-in photos. The fungus predates your degree."
+    "name": "Move-in Photos",
+    "text": "That patch of mould? It’s in the photos from the ad."
   },
   {
     "id": "shared_flat_viewing",
@@ -527,8 +527,8 @@
       "twist": "rally"
     },
     "kind": "action",
-    "name": "Call the Other Twelve Tenants",
-    "text": "Ask everyone renting the same studio to stand up."
+    "name": "You Live Here Too?",
+    "text": "Wait, how many of us have a key to this place?"
   },
   {
     "id": "compare_receipts",
@@ -539,8 +539,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Audit the Bread Basket",
-    "text": "Compare the receipt to the number of crumbs."
+    "name": "Check the Bill",
+    "text": "We had one roll each. Where did the other six come from?"
   },
   {
     "id": "ask_for_tap_water",
@@ -550,8 +550,8 @@
       "twist": "recover"
     },
     "kind": "action",
-    "name": "Order Château du Tap",
-    "text": "Decline the imported water with a straight face."
+    "name": "Château du Tap",
+    "text": "Tap’s fine, thanks. You can leave the bottle over there."
   },
   {
     "id": "separate_the_bill",
@@ -560,8 +560,8 @@
       "power": 1
     },
     "kind": "action",
-    "name": "Split the Bill to the Cent",
-    "text": "Make the banker pay for his own truffle fries."
+    "name": "Separate Bills",
+    "text": "I’m on a grant. You’re on a bonus. Pay for your own chips."
   },
   {
     "id": "bring_a_witness",
@@ -572,8 +572,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Subpoena Your Flatmate",
-    "text": "Promise them the good half of the sofa."
+    "name": "Ask My Flatmate",
+    "text": "Go on, tell them. You were right there."
   },
   {
     "id": "appointment_receipt",
@@ -584,8 +584,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Wave Ticket 404",
-    "text": "Prove you had an appointment before the office disappeared."
+    "name": "Ticket 404",
+    "text": "I booked this in March. Here’s the email you sent me."
   },
   {
     "id": "version_history",
@@ -596,8 +596,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Resurrect Deleted Slides",
-    "text": "Restore the file with your name still on it."
+    "name": "Version History",
+    "text": "Funny how you did all that work on my laptop at 3 a.m."
   },
   {
     "id": "meeting_minutes",
@@ -607,8 +607,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Read the Last Rites of “We”",
-    "text": "Read aloud who actually did the work."
+    "name": "Who’s “We”?",
+    "text": "I took notes. Want to hear what you volunteered for?"
   },
   {
     "id": "test_run",
@@ -617,8 +617,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Rehearse the Meltdown",
-    "text": "Find out which slide kills the projector."
+    "name": "Dry Run",
+    "text": "Okay, slide six. This is where it froze last time."
   },
   {
     "id": "worked_example",
@@ -629,8 +629,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Show the Bloody Maths",
-    "text": "Calculate the hourly wage of an unpaid intern."
+    "name": "Do the Maths",
+    "text": "Zero divided by forty hours. What do you get?"
   },
   {
     "id": "print_it_twice",
@@ -641,8 +641,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Print a Spare Alibi",
-    "text": "One copy for the clerk. One for the shredder."
+    "name": "Spare Copy",
+    "text": "You can keep that one. I’ve got another in my bag."
   },
   {
     "id": "revision_plan",
@@ -652,8 +652,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Bury Them in Revisions",
-    "text": "Submit final_final_funeral.pdf."
+    "name": "One Last Draft",
+    "text": "Which final version do you want? Friday’s or this morning’s?"
   },
   {
     "id": "scope_agreement",
@@ -664,8 +664,8 @@
       "twist": "appeal"
     },
     "kind": "action",
-    "name": "Weaponise the Signature",
-    "text": "Point to the agreed scope before it grows another head."
+    "name": "You Signed It",
+    "text": "That’s your signature. Show me where it says I’d do the rest."
   },
   {
     "id": "ask_for_feedback",
@@ -674,8 +674,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Demand Useful Feedback",
-    "text": "Ask which part of “bad” goes in the bibliography."
+    "name": "Which Bit?",
+    "text": "You wrote “unclear” across the whole page. Where do I start?"
   },
   {
     "id": "change_the_subject",
@@ -685,8 +685,8 @@
       "twist": "recover"
     },
     "kind": "action",
-    "name": "Ask About Their Pension",
-    "text": "Change the subject to something you will never see."
+    "name": "How’s the Pension?",
+    "text": "So, how long have you got till you can retire?"
   },
   {
     "id": "return_the_glass",
@@ -695,8 +695,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Cash In the Corpse of a Pint",
-    "text": "Return the empty glass and demand your deposit."
+    "name": "Glass Deposit",
+    "text": "Here’s your glass. Can I have my two euros back?"
   },
   {
     "id": "queue_together",
@@ -706,8 +706,8 @@
       "twist": "rally"
     },
     "kind": "action",
-    "name": "Mutiny at the Ticket Machine",
-    "text": "Get the whole queue chanting your number."
+    "name": "Hold My Place",
+    "text": "If they call my number while I’m in the loo, yell."
   },
   {
     "id": "ask_for_a_translation",
@@ -717,8 +717,8 @@
       "twist": "plagiarise"
     },
     "kind": "action",
-    "name": "Request a Fourth Language",
-    "text": "Make the bad news do another lap of the Grand Duchy."
+    "name": "In English?",
+    "text": "I think I’ve just agreed to something. Can we go over it again?"
   },
   {
     "id": "show_the_budget",
@@ -729,8 +729,8 @@
       "twist": "file"
     },
     "kind": "action",
-    "name": "Project the Autopsy of €800",
-    "text": "Show the rent line. End the presentation."
+    "name": "Rent First",
+    "text": "That’s what comes in. Now put your thumb over the rent."
   },
   {
     "id": "offer_a_swap",
@@ -740,8 +740,8 @@
       "twist": "rally"
     },
     "kind": "action",
-    "name": "Barter Your Last Saturday",
-    "text": "Offer a shift swap before they take both days."
+    "name": "Swap Shifts",
+    "text": "I’ll do your Saturday if you cover me on exam day."
   },
   {
     "id": "hold_the_boundary",
@@ -752,8 +752,8 @@
       "twist": "recover"
     },
     "kind": "action",
-    "name": "Invoke the Right to Leave",
-    "text": "Stand up. Leave the unpaid overtime on the table."
+    "name": "I’m Off",
+    "text": "My shift ended half an hour ago. See you Monday."
   },
   {
     "id": "check_the_office_door",
@@ -762,8 +762,8 @@
       "power": 2
     },
     "kind": "action",
-    "name": "Check the Tombstone Hours",
-    "text": "Read the brass plaque. Open Tuesdays from ten to ten past."
+    "name": "Opening Hours",
+    "text": "Tuesdays, ten to ten past. That’s ten minutes a week!"
   },
   {
     "id": "shared_soup",
@@ -773,10 +773,10 @@
       "twist": "recover"
     },
     "kind": "help",
-    "name": "Stretch a Soup to Payday",
-    "text": "Divide one potato among the survivors of exam week.",
+    "name": "Soup for Six",
+    "text": "Bring a bowl. We can always chuck another potato in.",
     "good": {
-      "text": "You help with the groceries and stay at the table.",
+      "text": "You chip in a fiver and stay till the pot’s been scraped clean.",
       "effects": [
         {
           "type": "social",
@@ -798,10 +798,10 @@
       "twist": "credit"
     },
     "kind": "help",
-    "name": "Beg for Disaster Relief",
-    "text": "Submit a photo of your fridge as evidence.",
+    "name": "Hardship Fund",
+    "text": "Will a photo of the inside of my fridge do?",
     "good": {
-      "text": "Sixty euros arrive without another appointment.",
+      "text": "The fund pays out €60. You put the cheese back in the basket.",
       "effects": [
         {
           "type": "money",
@@ -822,10 +822,10 @@
       "twist": "plagiarise"
     },
     "kind": "help",
-    "name": "Loot the Book Exchange",
-    "text": "Use a previous victim’s textbook as armour.",
+    "name": "Book Swap",
+    "text": "Anyone need last year’s edition? Barely opened.",
     "good": {
-      "text": "You sell the old edition and borrow the right one.",
+      "text": "You sell your copy for €15 and borrow the new edition.",
       "effects": [
         {
           "type": "grades",
@@ -847,10 +847,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Consult a Survivor",
-    "text": "Find a second-year student with a pulse.",
+    "name": "Ask a Second-year",
+    "text": "You had Schmit last year, right? What’s he like?",
     "good": {
-      "text": "You go over the next step together.",
+      "text": "She tells you what to expect. Peek at the next two cards.",
       "effects": [
         {
           "type": "resolve",
@@ -872,10 +872,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Bring the Union Rep",
-    "text": "Set a second chair beside you and stop apologising.",
+    "name": "Bring a Rep",
+    "text": "I’ve brought someone from the union. Is there another chair?",
     "good": {
-      "text": "Having another person in the room changes the conversation.",
+      "text": "The clerk puts the stamp down and reads your letter all the way through.",
       "effects": [
         {
           "type": "resolve",
@@ -896,10 +896,10 @@
       "twist": "recover"
     },
     "kind": "help",
-    "name": "Retreat to the Stacks",
-    "text": "Take cover in a section nobody can afford to cite.",
+    "name": "Window Seat",
+    "text": "I’ll take my coffee over there. Give me ten minutes.",
     "good": {
-      "text": "You read the message again. It seems smaller now.",
+      "text": "From up here you can see your bus winding up the hill.",
       "effects": [
         {
           "type": "social",
@@ -925,10 +925,10 @@
       "twist": "credit"
     },
     "kind": "help",
-    "name": "Borrow Life Support",
-    "text": "Plug your dying phone into a stranger’s charger.",
+    "name": "One Per Cent",
+    "text": "Anyone got a charger? My ticket’s on here.",
     "good": {
-      "text": "Your phone comes back. So do your options.",
+      "text": "The screen lights up with two missed calls.",
       "effects": [
         {
           "type": "draw",
@@ -945,10 +945,10 @@
       "twist": "recover"
     },
     "kind": "help",
-    "name": "Claim Sofa Asylum",
-    "text": "Hide behind your host’s most expensive cushion.",
+    "name": "Sofa Bed",
+    "text": "I’ll fold the blankets. You put the kettle on.",
     "good": {
-      "text": "You leave with a packed sandwich and the money you would have spent.",
+      "text": "Your friend slips lunch and a twenty into your bag.",
       "effects": [
         {
           "type": "social",
@@ -970,10 +970,10 @@
       "twist": "credit"
     },
     "kind": "help",
-    "name": "Deploy the Rust Bucket",
-    "text": "Put a second-hand bicycle between you and the fare collector.",
+    "name": "Second-hand Bike",
+    "text": "Does the bell work? Sold.",
     "good": {
-      "text": "Twenty euros, then you ride past the queue at the stop.",
+      "text": "For €20 you get a bike with three gears. Two work.",
       "effects": [
         {
           "type": "bus",
@@ -995,10 +995,10 @@
       "twist": "recruit"
     },
     "kind": "help",
-    "name": "Barricade the Study Room",
-    "text": "Reserve the only warm room left on campus.",
+    "name": "Room for One More",
+    "text": "Come up to the study room. We’re ordering pizza.",
     "good": {
-      "text": "You split the cost of dinner and finally understand the exercise.",
+      "text": "You split the bill and work through the problem on the back of the box.",
       "effects": [
         {
           "type": "grades",
@@ -1026,8 +1026,8 @@
       "power": 3
     },
     "kind": "modifier",
-    "name": "March for Free",
-    "text": "Rehearse the argument all the way up from the Grund.",
+    "name": "Up from the Grund",
+    "text": "I’ve had the whole walk up that hill to think of a comeback.",
     "bus_bonus": 4
   },
   {
@@ -1038,8 +1038,8 @@
       "twist": "recover"
     },
     "kind": "modifier",
-    "name": "Time the Last Escape",
-    "text": "Memorise the last train out of Belval.",
+    "name": "Last Train",
+    "text": "If I leave now I can still make the last train out of Belval.",
     "roll_bonus": 2,
     "bus_bonus": 2
   },
@@ -1052,8 +1052,8 @@
       "twist": "file"
     },
     "kind": "modifier",
-    "name": "Index Their Sins",
-    "text": "Give each broken promise its own coloured tab.",
+    "name": "Colour-coded",
+    "text": "Blue’s for receipts. Pink’s for things you said you’d never do.",
     "roll_bonus": 3,
     "bus_bonus": 1
   }

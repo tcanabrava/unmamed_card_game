@@ -29,12 +29,12 @@ The first thing I would fix is **how one card changes the next**. The first hand
 | Beat | What the player should see | Rules check |
 | --- | --- | --- |
 | Opening | Three solid pips. A striped section across most of the student’s health. Four separate enemy intents. | Student 12 HP, incoming 10. Schmit has 20 HP. |
-| Cry in Triplicate | Three blue sheets snap into a shield. A gold pip lands on the attack card. | Incoming falls to 7. Invoice changes from 1 + 1 to 2 + 1. |
-| Inhale Free Samples | A cancellation stamp hits Schmit. His first strike shrinks. Two more pips join the first. | His 6 and 4 become 4 and 4. Incoming falls to 5. Invoice shows 4 + 1. |
-| Invoice the Insult | The first receipt carries all three gold pips. The second is plain. Give each a distinct sound and health tick. | Schmit goes 20 → 16 → 15. The shield stays up. |
+| Cry in Triplicate | Three blue sheets snap into a shield. A gold pip lands on the attack card. | Incoming falls to 7. Billable Hours changes from 1 + 1 to 2 + 1. |
+| Gimme a Second | A cancellation stamp hits Schmit. His first strike shrinks. Two more pips join the first. | His 6 and 4 become 4 and 4. Incoming falls to 5. Billable Hours shows 4 + 1. |
+| Billable Hours | The first receipt carries all three gold pips. The second is plain. Give each a distinct sound and health tick. | Schmit goes 20 → 16 → 15. The shield stays up. |
 | Schmit replies | Show his Grit seal and Expose stamp, then two textbook slams. The first tears through the paper. | Three blocked, one lost, then four lost. Student goes 12 → 11 → 7. |
 
-A useful comparison is **Flash the Poverty Pass** in the third slot. The paper shield folds into a gold coin and leaves the student’s side. Schmit loses 8, but incoming jumps from 5 to 8. Preview that cost on focus. This is the most important reason to animate shield spending.
+A useful comparison is **Student Discount** in the third slot. The paper shield folds into a gold coin and leaves the student’s side. Schmit loses 8, but incoming jumps from 5 to 8. Preview that cost on focus. This is the most important reason to animate shield spending.
 
 ## Make the opening readable
 

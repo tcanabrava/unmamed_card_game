@@ -39,6 +39,20 @@ impl Shelter {
         }
     }
 
+    pub fn housing_offer(self) -> String {
+        let Some(opponent) = self.opponent() else {
+            return "You can rest here for free.".to_owned();
+        };
+        let cost = match self.price() {
+            0 => "free".to_owned(),
+            price => format!("€{price}"),
+        };
+        format!(
+            "{} has the final say. Win and you can stay for {cost}. Lose and you’ll sleep on the street next time.",
+            opponent.name
+        )
+    }
+
     pub fn opponent(self) -> Option<Opponent> {
         match self {
             Self::Couch => Some(Opponent {

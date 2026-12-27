@@ -203,7 +203,7 @@ impl Run {
         self.composure += recovery;
         self.street_next = false;
         self.log.push(format!(
-            "You rest at {place} and recover {recovery} composure. Your next stop is still ahead."
+            "You stop for a rest. {place} · +{recovery} composure"
         ));
         self.complete_turn();
         true
@@ -217,7 +217,7 @@ impl Run {
             Kind::Study => self.phase = Phase::Study,
             Kind::Housing(shelter) if shelter <= self.lodging.shelter => {
                 self.log
-                    .push(format!("You already have access to {}.", self.lodging.name));
+                    .push(format!("You can still rest at {}.", self.lodging.name));
                 self.complete_turn();
             }
             Kind::Housing(shelter) if shelter.opponent().is_none() => {
@@ -229,11 +229,7 @@ impl Run {
                 self.complete_turn();
             }
             Kind::Housing(shelter) if shelter.price() > self.money => {
-                self.log.push(format!(
-                    "You need €{} to secure {}.",
-                    shelter.price(),
-                    shelter.name()
-                ));
+                self.log.push(format!("You need €{} to stay here.", shelter.price()));
                 self.complete_turn();
             }
             Kind::Housing(shelter) => self.phase = Phase::Housing(shelter),
@@ -252,7 +248,7 @@ impl Run {
 
     pub fn skip_housing(&mut self) {
         self.log
-            .push("You continue without taking the housing offer.".into());
+            .push("You pass on the offer.".into());
         self.complete_turn();
     }
 
@@ -286,7 +282,7 @@ impl Run {
         } else {
             self.boss_shield = self.study_shield().1;
             self.log.push(format!(
-                "You prepare your defence. You will now open the boss battle with {} shield.",
+                "You rehearse your defence. You’ll start the final battle with {} shield.",
                 self.boss_shield
             ));
         }
@@ -313,7 +309,7 @@ impl Run {
         if matches!(stakes, Stakes::Encounter(Encounter::Boss)) {
             battle.fight.player_state.shield = self.boss_shield;
         }
-        self.log.push(format!("Battle with {}.", opponent.name));
+        self.log.push(format!("Opponent · {}", opponent.name));
         self.phase = Phase::Battle(Box::new(battle));
     }
 
@@ -341,7 +337,7 @@ impl Run {
         };
         let result = battle.play(index, card)?;
         self.log.push(format!(
-            "You play {name}. {}",
+            "You play “{name}” · {}",
             battle_effect(card.kind, &result.result).english()
         ));
         self.last_plays = vec![(id, result)];
@@ -357,7 +353,7 @@ impl Run {
         for (id, kind, result) in battle.respond(&self.data, &mut self.rng) {
             let name = &self.data.enemy_cards[&id].name;
             self.log.push(format!(
-                "{} plays {name}. {}",
+                "{} plays “{name}” · {}",
                 battle.fight.enemy,
                 battle_effect(kind, &result.result).english()
             ));
@@ -377,9 +373,9 @@ impl Run {
         };
         self.composure = battle.fight.patience.max(1);
         self.log.push(if won {
-            format!("You win against {}.", battle.fight.enemy)
+            format!("You beat {}.", battle.fight.enemy)
         } else {
-            format!("{} wins the battle.", battle.fight.enemy)
+            format!("{} gets the last word.", battle.fight.enemy)
         });
         match battle.stakes {
             Stakes::Housing(shelter) if won => {
@@ -387,12 +383,12 @@ impl Run {
                 self.lodging = Lodging { shelter, name };
                 self.money -= shelter.price();
                 self.log
-                    .push(format!("You secure {} for €{}.", name, shelter.price()));
+                    .push(format!("You’ve got a place to sleep. {} · €{}", name, shelter.price()));
             }
             Stakes::Housing(_) => {
                 self.street_next = true;
                 self.log
-                    .push("Your next rest will be on the street.".into());
+                    .push("You’ll have to sleep on the street next time.".into());
             }
             Stakes::Encounter(Encounter::MiniJob) if won => {
                 self.money += 150;

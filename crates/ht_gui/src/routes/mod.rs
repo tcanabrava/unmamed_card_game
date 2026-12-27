@@ -558,7 +558,8 @@ mod tests {
         assert_eq!(ending.winner(), Some(ht_battle::Side::Player));
         assert!(app.world().resource::<BattleDialog>().0.is_none());
         assert!(app.world().resource::<BattleView>().stage.is_some());
-        assert!(app.world_mut().query::<&Text>().iter(app.world()).any(|t| t.contains("couch")));
+        let verdict = ht_core::message::msg("verdict-flatmate-won").english();
+        assert!(app.world_mut().query::<&Text>().iter(app.world()).any(|t| t.0 == verdict));
         let panel = app.world_mut().query_filtered::<Entity, With<Verdict>>().single(app.world()).unwrap();
         app.world_mut().write_message(crate::input::test_press(panel));
         app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::ZERO);

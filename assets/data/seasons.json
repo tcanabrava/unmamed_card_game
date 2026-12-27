@@ -2,7 +2,7 @@
   {
     "id": "summer",
     "name": "Summer",
-    "text": "You've arrived. The campus is empty, the city is full of tourists, and every room costs your kidney.",
+    "text": "The campus café is shut for August. In town the terraces are full and the prices are up.",
     "bus_modifier": 0,
     "rent_multiplier": 1.0,
     "cost_multiplier": 1.5
@@ -10,7 +10,7 @@
   {
     "id": "autumn",
     "name": "Autumn",
-    "text": "Classes start. Rent contracts renew. Both go up.",
+    "text": "You start seeing the same faces on the morning bus. Your rent goes up for the term.",
     "bus_modifier": 0,
     "rent_multiplier": 1.1,
     "cost_multiplier": 1.0
@@ -18,19 +18,19 @@
   {
     "id": "winter",
     "name": "Winter",
-    "text": "Dark at 16:30. Heating is extra. Buses are slower, you are sadder.",
+    "text": "By half past four you can see your reflection in the bus window. The trip takes longer and rent goes up again.",
     "bus_modifier": -1,
     "rent_multiplier": 1.3,
     "cost_multiplier": 1.0,
-    "periodic": { "every": 4, "text": "It's been dark for days.", "effects": [{ "type": "social", "amount": -1 }] }
+    "periodic": { "every": 4, "text": "You’ve left in the dark and come home in the dark all week.", "effects": [{ "type": "social", "amount": -1 }] }
   },
   {
     "id": "spring",
     "name": "Spring",
-    "text": "The flowers bloom. So does the exam schedule.",
+    "text": "The first warm day brings everyone out onto the library steps, still holding their notes.",
     "bus_modifier": 0,
     "rent_multiplier": 1.0,
     "cost_multiplier": 1.0,
-    "periodic": { "every": 3, "text": "Exam stress.", "effects": [{ "type": "social", "amount": -1 }] }
+    "periodic": { "every": 3, "text": "You turn down another invitation. There’s an exam coming up.", "effects": [{ "type": "social", "amount": -1 }] }
   }
 ]

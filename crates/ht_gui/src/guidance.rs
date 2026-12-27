@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(choices.len(), 1);
         assert_eq!(choices[0].name, "[?] Unexplored building");
         assert!(!choices[0].threat);
-        assert_eq!(choices[0].reason, "Explore to discover its purpose");
+        assert_eq!(choices[0].reason, msg("ui-explore-to-discover-its-purpose"));
         assert_ne!(choices[0].id, game.position);
     }
     #[test]

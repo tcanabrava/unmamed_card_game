@@ -1,7 +1,7 @@
 {
   "id": "summer",
   "name": "Chapter 1: Arrival",
-  "intro": "You step off the free bus at the Gare with one suitcase. You're sleeping on a friend's couch in Bonnevoie. Your friend's patience has an expiry date. Find a real room, then enrol at Campus Limpertsberg.",
+  "intro": "At the Gare you get a text from Bonnevoie. “You can have the couch for a few nights.” Find a room, then head to Campus Limpertsberg to enrol.",
   "city": "luxembourg",
   "start": "gare",
   "exit": "limpertsberg",

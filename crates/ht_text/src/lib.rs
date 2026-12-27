@@ -42,11 +42,12 @@ pub fn run(data: Arc<GameData>, seed: u64, auto: bool, style: ht_core::game::Dec
     view::print_log(&mut game);
     if let Phase::GameOver { cause, text } = &game.phase {
         println!("\n████ {} ████", cause.title().to_uppercase());
-        if *cause == EndingCause::Graduated {
-            println!("After {} rounds, our student made it.", game.round);
+        let summary = if *cause == EndingCause::Graduated {
+            "ending-won"
         } else {
-            println!("After {} rounds, our student gave it all up.", game.round);
-        }
+            "ending-lost"
+        };
+        println!("{}", ht_core::message::msg(summary).arg("rounds", game.round));
         println!("{text}");
         println!("\n(seed {})", game.seed);
     }

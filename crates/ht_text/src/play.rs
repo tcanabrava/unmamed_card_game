@@ -43,12 +43,12 @@ pub(crate) fn play(game: &mut Game) {
             Phase::Bus => {
                 println!("{}", game.status());
                 println!(
-                    "You are at {}. Goal: {}",
+                    "You’re at {}. Goal: {}",
                     game.node_name(&game.position),
                     game.objective_text()
                 );
                 show_hand(game);
-                prompt("[r]oll the bus, or a card number to play a help/bus card")
+                prompt("[r] Roll for movement, or enter a Help or movement card number")
             }
             Phase::Move { .. } => {
                 for (i, (n, d)) in game.destinations().iter().enumerate() {
@@ -79,7 +79,7 @@ pub(crate) fn play(game: &mut Game) {
                 let from = game.store_price_from(&game.position);
                 let (title, price) = match game.store_at(&game.position) {
                     Some(StoreKind::Bookshop) => ("Buy a card, from", from),
-                    _ => ("Remove a card for good, for", from),
+                    _ => ("Remove a card for", from),
                 };
                 println!(
                     "{title} €{price} · You have €{} · Deals left this round: {}",
@@ -110,8 +110,8 @@ pub(crate) fn play(game: &mut Game) {
                     enemy.name, enc.resolve, enc.patience
                 );
                 println!(
-                    "Round {} · {} card plays left · opening locked: {}",
-                    enc.round, enc.cards_left, enc.opening_locked
+                    "Round {} · Actions left {}",
+                    enc.round, enc.cards_left
                 );
                 let m = &enc.player_state;
                 println!(
@@ -144,9 +144,10 @@ pub(crate) fn play(game: &mut Game) {
                 for (id, result) in enc.enemy_plan.iter().zip(enc.forecast(plan)) {
                     let c = &game.data.enemy_cards[id];
                     println!(
-                        "Incoming: {} · {}",
+                        "Incoming: {} · {}\n  “{}”",
                         c.name,
-                        ht_core::message::battle_effect(c.battle.kind, &result).english()
+                        ht_core::message::battle_effect(c.battle.kind, &result).english(),
+                        c.text
                     );
                 }
                 if let (Some(other), Some(table)) = (&enc.fight.partner, &enc.partner) {
@@ -206,7 +207,7 @@ pub(crate) fn play(game: &mut Game) {
             }
             Phase::FinalExam(exam) => {
                 println!(
-                    "The Jury (resolve {}, patience {}) asks:",
+                    "The jury asks (resolve {}, patience {})",
                     exam.resolve, exam.patience
                 );
                 println!("“{}”", exam.question);

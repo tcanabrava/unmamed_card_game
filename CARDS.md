@@ -40,9 +40,9 @@ Some modifier cards change, so check their travel bonuses before using them.
 | Course | Start with | Play for |
 | --- | --- | --- |
 | Liberal Arts | The original starting cards | Flexible turns with a mix of files, allies and double hits. |
-| Law | *Index Their Sins*, *Demand a Signed Threat*, *Subpoena Your Flatmate* | Stockpile files, then spend them on an Appeal. Keeping files also reduces rent against the landlord. |
-| Computer Science | *Crack Open Liquid Debt*, *Split the Bill to the Cent*, *Order Château du Tap* | Use Espresso before Double. Recover clears the debt while keeping the boost. *Cite an Unread Footnote* steals shield before striking. |
-| Social Work | Two copies of *Weaponise Mum’s Guilt*, *Unionise the Mattress*, *Call the Other Twelve Tenants* | Recruit early. Allies shield you every round and boost every Rally. Play *Demand Useful Feedback* first to weaken the reply and build Chain. |
+| Law | *Colour-coded*, *Put It in Writing*, *Ask My Flatmate* | Stockpile files, then spend them on an Appeal. Keeping files also reduces rent against the landlord. |
+| Computer Science | *Liquid Dinner*, *Separate Bills*, *Château du Tap* | Use Espresso before Double. Recover clears the debt while keeping the boost. *Footnote 12* steals shield before striking. |
+| Social Work | Two copies of *Mum Sold the Car*, *Tenants’ Meeting*, *You Live Here Too?* | Recruit early. Allies shield you every round and boost every Rally. Play *Which Bit?* first to weaken the reply and build Chain. |
 
 The first three chapter drafts each include a featured card for your course.
 You can still pick any card. Saves remember your course, and saves from before
@@ -150,9 +150,9 @@ The line under the opponent’s health describes their perk. Incoming already ac
 
 ## Try these hands
 
-* **Keep the shield.** Play *Plead Insolvency* for 3 shield, *Inhale Free Samples* to weaken the next opposing hit by 2, then *Blame the Belval Bus*. Its 3 becomes 8 with the chain and the file. You still have the shield.
-* **Spend the shield.** Replace that last card with *Flash the Poverty Pass*. Its 2 becomes 10, but now only the weakness protects you.
-* **Take the caffeine.** *Mainline Canteen Coffee* adds 2 to each hit of *Invoice the Insult*. That turns two hits of 1 into 6 total. Spend your last action on another attack to collect the extra +1 or on Recover to prevent the crash.
+* **Keep the shield.** Play *I’m Skint* for 3 shield, *Gimme a Second* to weaken the next opposing hit by 2, then *The Belval Bus*. Its 3 becomes 8 with the chain and the file. You still have the shield.
+* **Spend the shield.** Replace that last card with *Student Discount*. Its 2 becomes 10, but now only the weakness protects you.
+* **Take the caffeine.** *Coffee No. 3* adds 2 to each hit of *Billable Hours*. That turns two hits of 1 into 6 total. Spend your last action on another attack to collect the extra +1 or on Recover to prevent the crash.
 * **Read the opponent.** The professor can spring a quiz before taking attendance. The shift manager can invoke family loyalty to boost two wage deductions. The councillor can hide in committee to build shield and prime a strike. A landlord can cash in that shield instead.
 
 The campaign and Routes share 72 player cards and 51 enemy cards across 12 opponent decks. Routes uses the councillor at housing council meetings and the shift manager at mini-jobs. The thesis supervisor is the Routes boss. The campaign's memory-based final exam remains separate.
