@@ -1,0 +1,86 @@
+{
+  "frames": [
+    [
+      49,
+      59,
+      390,
+      432,
+      205
+    ],
+    [
+      503,
+      63,
+      817,
+      432,
+      659
+    ],
+    [
+      942,
+      61,
+      1257,
+      432,
+      1099
+    ],
+    [
+      54,
+      501,
+      386,
+      872,
+      220
+    ],
+    [
+      484,
+      501,
+      836,
+      872,
+      641
+    ],
+    [
+      940,
+      529,
+      1259,
+      872,
+      1099
+    ],
+    [
+      43,
+      925,
+      397,
+      1312,
+      237
+    ],
+    [
+      499,
+      903,
+      821,
+      1312,
+      659
+    ],
+    [
+      936,
+      1012,
+      1264,
+      1312,
+      1099
+    ]
+  ],
+  "poses": {
+    "picture": "battle/looks/feminine-hoodie-neat/poses.png",
+    "tones": "battle/looks/feminine-hoodie-neat/poses-tones.png"
+  },
+  "tired": {
+    "picture": "battle/looks/feminine-hoodie-neat/tired.png",
+    "tones": "battle/looks/feminine-hoodie-neat/tired-tones.png",
+    "frame": [
+      0,
+      0,
+      936,
+      1029,
+      467
+    ]
+  },
+  "pawn": {
+    "picture": "battle/looks/feminine-hoodie-neat/pawn.png",
+    "tones": "battle/looks/feminine-hoodie-neat/pawn-tones.png"
+  }
+}
