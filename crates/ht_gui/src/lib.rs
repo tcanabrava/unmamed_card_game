@@ -61,6 +61,7 @@ mod route_arcs;
 mod route_ribbon;
 mod mipmaps;
 mod next_steps;
+mod opening;
 mod persistence;
 mod playtest;
 mod practice;
@@ -105,6 +106,7 @@ mod prelude {
     pub(crate) use crate::edge_markers::*;
     pub(crate) use crate::map_options::*;
     pub(crate) use crate::navigation::*;
+    pub(crate) use crate::opening::*;
     pub(crate) use crate::overlay::*;
     pub(crate) use crate::palette::*;
     pub(crate) use crate::panels::*;
@@ -238,6 +240,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
         last_size: Vec2::ZERO,
         recenter: true,
         turn_marker: (0, 0),
+        skip_opening: options.bot_steps > 0 || options.screenshot.is_some(),
         inspected: inspect_stop.clone(),
         finder: PlaceFinder {
             focus: inspect_stop,
@@ -341,6 +344,7 @@ pub fn run(data: Arc<GameData>, seed: u64, options: GuiOptions) {
     .add_plugins((
         GameLocalizationPlugin,
         CityMapPlugin,
+        OpeningPlugin,
         radial_menu::PlaceMenuPlugin,
         battle_view::BattlePlugin,
         DicePlugin,

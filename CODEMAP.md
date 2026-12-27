@@ -216,6 +216,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey; `frame` fits the student and a chosen stop into `clear_area`, the part no panel covers), the bounds, heights and whether panning is allowed. |
 | `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `moonlight` (the crate's night, brighter), `travel_groups`, street preview and route notice. |
 | `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
+| `opening.rs` | The first turn of a new game: `opening` derives the stage (Station, City, Rooms, Viewing) from the game, `OpeningCamera` flies the camera, `wanted_stops` are the gold rings. The HUD, hand, die and map ask it what to hide. |
 | `mipmaps.rs` | Smaller copies of the badges and pieces (`ui/places`, `ui/pawns`), so their outlines stay whole at map size. |
 | `pawns.rs`, `standee.wesl`, `ground_pulse.wesl` | `PawnPlugin`: swaps the plain pawns and signs of `ht_map_view` for standees of the battle cast (`assets/ui/pawns`) and place badges (`assets/ui/places`), rings the stops in reach and dims the others while moving, and draws the target and arrow at the chosen stop. `pick_place` makes the whole piece clickable. |
 | `route_arcs.rs` | `describe_route_overlay`: which route, building outline and boarding stops to highlight. |

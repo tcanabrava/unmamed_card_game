@@ -37,6 +37,7 @@ pub(crate) struct Animations<'w, 's> {
     dice: Option<Res<'w, DiceRoller>>,
     presentation: Option<Res<'w, Presentation>>,
     battle: Option<Res<'w, BattlePlayback>>,
+    opening: Option<Res<'w, crate::opening::OpeningCamera>>,
     departing_cards: Query<'w, 's, (), Or<(With<CardExit>, With<crate::map_card_fx::Flight>)>>,
 }
 
@@ -45,6 +46,7 @@ impl Animations<'_, '_> {
         self.dice.as_ref().is_some_and(|d| d.busy())
             || self.presentation.as_ref().is_some_and(|p| p.busy())
             || self.battle.as_ref().is_some_and(|b| b.busy())
+            || self.opening.as_ref().is_some_and(|o| o.flying())
             || !self.departing_cards.is_empty()
     }
 }

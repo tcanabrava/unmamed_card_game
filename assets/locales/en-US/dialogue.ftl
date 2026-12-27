@@ -10,10 +10,17 @@ arrival-1-action = Step out of the queue
 arrival-1-note = All four countries in this story are fictional.
 arrival-2-speaker = A message from your friend
 arrival-2-title = “Don’t unpack yet.”
-arrival-2-body = “Rooms go fast. Roll the die, pick a house, then choose Travel here.”
+arrival-2-body = “Rooms go fast. Roll the die: it says how far you get today.”
     
     You have €{ $money }. It looked like more at home.
 arrival-2-action = Find a room
+opening-rooms-speaker = A message from your friend
+opening-rooms-title = “Gold ring, free room.”
+opening-rooms-body = “Click one, then choose Travel here. Bring your nicest face for the landlord.”
+opening-far-speaker = A message from your friend
+opening-far-title = “Too far for today.”
+opening-far-body = “No room that close. Click any place with a ring, get nearer, and try again tomorrow.”
+opening-skip = Esc skips the introduction
 moment-0-speaker = Your room
 moment-0-title = Somewhere to leave the suitcase.
 moment-0-body = You turn the key twice, just to hear it. For tonight, this little room is yours.

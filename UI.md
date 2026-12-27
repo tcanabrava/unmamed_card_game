@@ -108,6 +108,22 @@ RUSTC_WRAPPER= cargo build --release --offline
 `--show-pile draw|discard` is a developer preview. It opens the normal browser and
 never grants permission to inspect the draw pile.
 
+## The first turn
+
+A new game does not show the whole interface at once (`opening.rs`):
+
+1. **Station.** Close on the student, with the story below. No HUD, cards or pins.
+2. **City.** The camera pulls back until the city fills the window and the student is
+   tiny. Then a friend's message and the die appear side by side.
+3. **Rooms.** After the roll only the rooms in reach have rings, in gold; other places are
+   dimmed but still open. If no room is in reach, every reachable place has its usual ring.
+4. **Viewing.** On arrival the numbers appear. The cards wait for the first fight, or for
+   round 2.
+
+Any key or click ends a camera move, and Escape skips to the usual map. Reduced motion
+has no camera moves. Nothing is saved: the stage follows from the game, and a run resumed
+after the story starts with the usual map.
+
 ## Turn guidance and story moments
 
 The right panel keeps your current location in view and highlights the current

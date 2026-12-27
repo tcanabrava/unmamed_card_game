@@ -22,6 +22,8 @@ pub(crate) struct UiState {
     pub(crate) recenter: bool,
     /// (round, map) of the last turn the camera centred on.
     pub(crate) turn_marker: (u32, usize),
+    /// The first turn shows the whole map at once (see `opening.rs`).
+    pub(crate) skip_opening: bool,
 }
 
 #[derive(Resource)]
@@ -154,7 +156,12 @@ impl UiState {
                 Ok(())
             }
             UiAction::StoryNext => {
+                // The friend's message comes with the die, not as a page.
+                let to_the_city = opening(self) == Some(Opening::Station) && self.game.story_page == 1;
                 advance_story(&mut self.game);
+                if to_the_city {
+                    self.game.story_page = 3;
+                }
                 Ok(())
             }
             UiAction::StoryBack => {
@@ -166,6 +173,7 @@ impl UiState {
             UiAction::ReplayStory => {
                 if self.game.nationality.is_some() {
                     self.game.story_page = 0;
+                    self.skip_opening = true;
                 }
                 Ok(())
             }
@@ -252,6 +260,7 @@ impl UiState {
         self.selected.clear();
         self.picked = None;
         self.turn_marker = (0, 0);
+        self.skip_opening = false;
         self.recenter = true;
         self.pull_log();
         self.touch();
@@ -315,6 +324,7 @@ mod navigation_tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (0, 0),
+            skip_opening: false,
             inspected: None,
             finder: PlaceFinder::default(),
         };

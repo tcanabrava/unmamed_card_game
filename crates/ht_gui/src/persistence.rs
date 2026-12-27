@@ -170,6 +170,8 @@ impl SaveSession {
             return Err(msg("ui-persistence-invalid-saved-view-state"));
         }
         state.data = data;
+        // Whoever comes back knows the way around.
+        state.skip_opening = game.story_page >= 3;
         state.game = game;
         state.inspected = view.inspected;
         state.picked = view.picked;
@@ -230,6 +232,7 @@ mod tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (1, 0),
+            skip_opening: false,
         };
         state.pull_log();
         let real =

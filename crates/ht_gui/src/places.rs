@@ -287,6 +287,7 @@ pub(crate) mod tests {
                 last_size: Vec2::ZERO,
                 recenter: false,
                 turn_marker: (0, 0),
+                skip_opening: false,
             },
             exploration,
             TerrainCache::default(),

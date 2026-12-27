@@ -34,6 +34,10 @@ pub(crate) fn story_scene(game: &Game) -> Option<StoryScene> {
     };
     (game.story_seen & scene.flag() == 0).then_some(scene)
 }
+/// The first fight has been introduced.
+pub(crate) fn met_someone(game: &Game) -> bool {
+    game.story_seen & StoryScene::Moment(3).flag() != 0
+}
 pub(crate) fn story_active(game: &Game) -> bool {
     story_scene(game).is_some()
 }
@@ -56,7 +60,8 @@ pub(crate) fn render_story(
     roots: Query<Entity, With<StoryRoot>>,
 ) {
     let Some(fonts) = fonts else { return };
-    let scene = if motion.is_some_and(|m| m.busy()) {
+    // The opening tells the arrival on the map itself.
+    let scene = if motion.is_some_and(|m| m.busy()) || opening(&state).is_some() {
         None
     } else {
         story_scene(&state.game)
@@ -280,11 +285,12 @@ mod tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (0, 0),
+            skip_opening: false,
         };
         state.dispatch(UiAction::RollBus);
         assert!(matches!(state.game.phase, Phase::Bus));
         assert!(state.game.dice_roll.is_none());
-        for page in 1..=3 {
+        for page in [1, 3] {
             state.dispatch(UiAction::StoryNext);
             assert_eq!(state.game.story_page, page);
             assert_eq!(state.game.round, 1);
@@ -358,10 +364,7 @@ mod tests {
             }
         }
         assert!(
-            msg("arrival-2-body")
-                .arg("money", 800)
-                .english()
-                .contains("Travel here")
+            msg("opening-rooms-body").english().contains("Travel here")
         );
     }
 }

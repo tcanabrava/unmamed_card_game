@@ -128,10 +128,12 @@ pub(crate) fn rebuild_map(
     let destinations: std::collections::BTreeMap<_, _> = g.destinations().into_iter().collect();
     let reachable: BTreeSet<String> = destinations.keys().cloned().collect();
     let moving = matches!(g.phase, Phase::Move { .. });
+    let nameless = city_is_nameless(state);
     let mut places = Vec::new();
     texts.0.clear();
     for n in &map.nodes {
                 if !map_place_visible(state, n, &exploration, &terrain) { continue; }
+                if nameless && n.id != g.position { continue; }
                 let known = exploration.known(map_point(n, &terrain));
                 let visible = in_sight(&exploration, &terrain, map_point(n, &terrain));
                 let selected = state.inspected.as_deref() == Some(&n.id);
@@ -380,6 +382,7 @@ mod layout_privacy_tests {
                 last_size: Vec2::ZERO,
                 recenter: false,
                 turn_marker: (0, 0),
+                skip_opening: false,
             },
             exploration,
             TerrainCache::default(),

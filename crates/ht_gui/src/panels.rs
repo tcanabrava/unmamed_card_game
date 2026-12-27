@@ -46,7 +46,7 @@ pub(crate) fn rebuild_ui(
                 g.round,
                 g.nationality
             ),
-            (&g.position, &g.student, &g.phase, g.travel_mode),
+            (&g.position, &g.student, &g.phase, g.travel_mode, opening(&state)),
             (
                 &g.police,
                 g.police_cooldown,
@@ -300,6 +300,11 @@ fn status_chip(row: &mut ChildSpawnerCommands, fonts: &Fonts, assets: &AssetServ
 pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiState, exploration: &Exploration, terrain: &TerrainCache, assets: &AssetServer) {
     let g = &state.game;
     let (badge, helps) = goal_place(g, exploration, terrain);
+    let stage = opening(state);
+    if stage == Some(Opening::Station) {
+        return;
+    }
+    let quiet = matches!(stage, Some(Opening::City | Opening::Rooms));
     let group = Node { column_gap: px(8.), align_items: AlignItems::Center, ..default() };
     root.spawn((
         Node {
@@ -318,10 +323,17 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
     ))
     .with_children(|bar| {
         bar.spawn((group.clone(), Pickable::IGNORE)).with_children(|row| {
-            for stat in stats(g) {
-                status_chip(row, fonts, assets, stat);
+            // Numbers matter once something has a price.
+            if !quiet {
+                for stat in stats(g) {
+                    status_chip(row, fonts, assets, stat);
+                }
             }
         });
+        // Nobody has asked for anything before the friend writes.
+        if stage == Some(Opening::City) {
+            bar.spawn(Node::default());
+        } else {
         // The goal is a paper ticket: read it, click it to see where.
         bar.spawn((
             Node {
@@ -353,8 +365,11 @@ pub(crate) fn hud(root: &mut ChildSpawnerCommands, fonts: &Fonts, state: &UiStat
                 ticket.spawn(bold(fonts, next_goal(g), 15., if g.objective_met() { GOOD_INK } else { INK }));
             }
         });
+        }
         bar.spawn((group, Pickable::IGNORE)).with_children(|row| {
-            status_chip(row, fonts, assets, round_stat(g));
+            if !quiet {
+                status_chip(row, fonts, assets, round_stat(g));
+            }
             button(row, fonts, msg("ui-menu"), Some(UiAction::ToggleMenu));
         });
     });
@@ -504,6 +519,7 @@ mod tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (0, 0),
+            skip_opening: false,
         };
         state.pull_log();
         let mut app = App::new();

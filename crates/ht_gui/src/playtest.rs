@@ -17,6 +17,7 @@ pub(crate) fn state_for(game: Game) -> UiState {
         last_size: Vec2::ZERO,
         recenter: false,
         turn_marker: (0, 0),
+        skip_opening: false,
     };
     state.pull_log();
     state

@@ -84,7 +84,7 @@ fn mirror(page: &mut ChildSpawnerCommands, assets: Option<&AssetServer>) {
     page.spawn((
         Node {
             width: px(280.),
-            height: px(350.),
+            height: px(272.),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::End,
             border: UiRect::all(px(4.)),
@@ -106,10 +106,10 @@ fn mirror(page: &mut ChildSpawnerCommands, assets: Option<&AssetServer>) {
                 Node {
                     position_type: PositionType::Absolute,
                     // Larger than the frame, which clips it.
-                    left: px(-190.),
+                    left: px(-150.),
                     top: px(0.),
-                    width: px(622.),
-                    height: px(350.),
+                    width: px(484.),
+                    height: px(272.),
                     ..default()
                 },
                 Pickable::IGNORE,
@@ -118,9 +118,9 @@ fn mirror(page: &mut ChildSpawnerCommands, assets: Option<&AssetServer>) {
         // Unseen until the pictures are painted.
         let hidden = || ImageNode { color: Color::NONE, ..default() };
         frame.spawn((
-            StudentPortrait(262.),
+            StudentPortrait(216.),
             hidden(),
-            Node { margin: UiRect::bottom(px(16.)), flex_shrink: 0., ..default() },
+            Node { margin: UiRect::bottom(px(12.)), flex_shrink: 0., ..default() },
             Pickable::IGNORE,
         ));
     });

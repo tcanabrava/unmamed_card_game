@@ -152,6 +152,7 @@ pub(crate) fn handle_keys(
     mut browser: Option<ResMut<PileBrowser>>,
     exploration: Res<Exploration>,
     mut cam: ResMut<CameraControl>,
+    intro: Option<Res<OpeningCamera>>,
 ) {
     if playback.as_ref().is_some_and(|p| p.rehearsal.is_some()) {
         return;
@@ -182,6 +183,20 @@ pub(crate) fn handle_keys(
         if keys.just_pressed(KeyCode::Escape) {
             chooser.back();
         }
+        return;
+    }
+    if keys.just_pressed(KeyCode::Escape)
+        && state.inspected.is_none()
+        && matches!(opening(&state), Some(Opening::Station | Opening::City | Opening::Rooms))
+    {
+        // Seen it: the whole map at once.
+        state.skip_opening = true;
+        state.game.story_page = 3;
+        state.touch();
+        return;
+    }
+    // This press only ends the camera move.
+    if intro.is_some_and(|i| i.flying()) {
         return;
     }
     let travelling = motion.as_ref().is_some_and(|m| m.busy());

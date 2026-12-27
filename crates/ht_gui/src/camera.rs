@@ -15,9 +15,12 @@ pub(crate) fn player_focus_offset(phase: &Phase) -> Vec2 {
 }
 
 /// The part of the window where a stop can stand with its label above it,
-/// free of the status chips, the dice panel, the piles and the hand.
-fn clear_area(window: Vec2, phase: &Phase) -> Rect {
-    let hand = if matches!(phase, Phase::Move { .. }) {
+/// free of the status chips, the dice panel, the piles and the hand, or of
+/// the friend's message on the first turn.
+fn clear_area(window: Vec2, phase: &Phase, message: bool) -> Rect {
+    let hand = if message {
+        270.
+    } else if matches!(phase, Phase::Move { .. }) {
         150.
     } else {
         250.
@@ -31,7 +34,7 @@ fn clear_area(window: Vec2, phase: &Phase) -> Rect {
 
 /// Where to look, and from how far, to have every point in the clear area.
 /// Never comes closer than now.
-fn frame(points: &[Vec2], clear: Rect, window: Vec2, zoom: f32, max_zoom: f32) -> (Vec2, f32) {
+pub(crate) fn frame(points: &[Vec2], clear: Rect, window: Vec2, zoom: f32, max_zoom: f32) -> (Vec2, f32) {
     let bounds = Rect::from_center_size(points[0], Vec2::ZERO);
     let bounds = points.iter().fold(bounds, |b, p| b.union_point(*p));
     let need = bounds.size() / clear.size();
@@ -81,7 +84,7 @@ pub(crate) fn camera_control(
             && let Ok((camera, tf)) = view.single()
             && let Some(student) = state.game.map().node(&state.game.position)
         {
-            let clear = clear_area(window.size(), &state.game.phase);
+            let clear = clear_area(window.size(), &state.game.phase, dock_place(&state).is_some());
             let stop = state
                 .inspected
                 .as_deref()
@@ -144,8 +147,10 @@ mod tests {
     #[test]
     fn a_walk_is_framed_clear_of_the_controls() {
         let window = Vec2::new(1280., 720.);
-        for phase in [Phase::Bus, Phase::Move { steps: 3 }] {
-            let clear = clear_area(window, &phase);
+        for (phase, message) in
+            [(Phase::Bus, false), (Phase::Move { steps: 3 }, false), (Phase::Move { steps: 3 }, true)]
+        {
+            let clear = clear_area(window, &phase, message);
             for points in [
                 vec![Vec2::new(40., -900.)],
                 vec![Vec2::new(-700., 300.), Vec2::new(900., -500.)],

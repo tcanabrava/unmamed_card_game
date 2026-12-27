@@ -377,6 +377,7 @@ mod tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (0, 0),
+            skip_opening: false,
         };
         let mut app = App::new();
         app.insert_resource(state)
@@ -461,6 +462,7 @@ pub(crate) fn dice_dock(
     roots: Query<Entity, With<DiceDock>>,
     playback: Option<Res<crate::battle_feedback::BattlePlayback>>,
     motion: Option<Res<TravelMotion>>,
+    intro: Option<Res<OpeningCamera>>,
     mut previous: Local<String>,
 ) {
     let (Some(fonts), Some(scene)) = (fonts, scene) else {
@@ -474,14 +476,16 @@ pub(crate) fn dice_dock(
                 .position(|option| matches!(option.kind, ht_core::game::NodeOptionKind::Leave))
         })
         .flatten();
-    let shown = !playback.is_some_and(|p| p.busy())
+    let beside = dock_place(&state);
+    let shown = !(beside.is_some() && intro.is_some_and(|i| i.flying()))
+        && !playback.is_some_and(|p| p.busy())
         && !motion.is_some_and(|m| m.busy())
         && !story_active(&state.game)
         && (!presentation.active || rolling)
         && (end_turn.is_some() || matches!(state.game.phase, Phase::Bus | Phase::Move { .. }));
     let key = format!(
         "{:?}",
-        (shown, rolling, &state.game.phase, &state.game.position, state.picked, state.game.seed, state.game.student.bus_bonus)
+        (shown, rolling, beside.is_some(), &state.game.phase, &state.game.position, state.picked, state.game.seed, state.game.student.bus_bonus)
     );
     if shown && !rolling {
         let sides = 6;
@@ -520,14 +524,22 @@ pub(crate) fn dice_dock(
             .with_children(|root| primary_button(root, &fonts, msg("ui-end-turn"), UiAction::NodeOption(index)));
         return;
     }
+    // In the corner, or beside the friend's message.
+    let Node { left, right, margin, bottom, .. } = beside.unwrap_or(Node {
+        right: Val::Px(16.),
+        bottom: Val::Px(CARD_PEEK + 20.),
+        ..default()
+    });
     let mut dock = commands.spawn((
         DiceDock,
         MapUiBlocker,
         GlobalZIndex(20),
         Node {
             position_type: PositionType::Absolute,
-            right: Val::Px(16.),
-            bottom: Val::Px(CARD_PEEK + 20.),
+            left,
+            right,
+            margin,
+            bottom,
             width: Val::Px(160.),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,

@@ -66,9 +66,12 @@ fn rebuild_hand(
     let picked = state
         .picked
         .filter(|_| !playback.as_ref().is_some_and(|p| p.rehearsal.is_some()));
+    // Nobody to argue with yet.
+    let waiting = opening(&state).is_some();
     let key = format!(
         "{:?}",
         (
+            waiting,
             Arc::as_ptr(&state.data) as usize,
             state.game.seed,
             &state.game.phase,
@@ -113,6 +116,9 @@ fn rebuild_hand(
     }
     for root in &roots {
         commands.entity(root).despawn();
+    }
+    if waiting {
+        return;
     }
     commands
         .spawn((

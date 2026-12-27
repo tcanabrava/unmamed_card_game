@@ -26,7 +26,7 @@ outside the fixtures directory.
 | Fixture | Ask the player to do | Record |
 | --- | --- | --- |
 | 11 call home, Dovaryn | Explain the burnout countdown and the choice between the midterm and calling home. Try the call, then reload and try the midterm. | Whether the recovery target, lost turn and one-call limit are clear. |
-| 09 arrival, Avelune | Read the opening; describe the housing goal and first action. Save halfway through the dialogue and resume. Check the next nationality is locked. | Whether the premise, fictional countries and unequal starting conditions are understood; page restoration; unintended game actions. |
+| 09 arrival, Avelune | Say aloud what you would do next, at every step until the first fight. Read the opening; describe the housing goal and first action. Save halfway through the dialogue and resume. Check the next nationality is locked. | Whether the premise, fictional countries and unequal starting conditions are understood; page restoration; unintended game actions. |
 | 01 discovery, Normal | Find yourself without help; inspect Place de Paris; describe its purpose, route and cost; confirm travel; return with Find me/minimap. | Time to locate player; accidental moves; whether fog behaviour and building/scenery distinction are understood. |
 | 02 transit, Normal | Compare Walk with Walk + transit to Auchan. Explain gold/cyan legs, boardings and point costs. Choose a mode and travel. | Which mode they choose and why; unclear stop/transfer information; any implausible path. |
 | 03 resume, Hard | Note difficulty, funds, position, fog and lifted card. F5; perform an action; F9 and confirm resume. Compare before/after. | Whether the restored state is clear; any missing state; accidental replacement. |

@@ -194,6 +194,8 @@ enum Reach {
     /// No movement to spend now.
     Neutral,
     Yes,
+    /// In reach, and what the first trip is for.
+    Wanted,
     No,
 }
 /// What the piece was last dressed as; `None` keeps the plain piece.
@@ -409,6 +411,8 @@ fn dress(
     // The rings would give the result away while the die still tumbles.
     let moving = !rolling && matches!(state.game.phase, Phase::Move { .. });
     let reachable: BTreeSet<_> = state.game.destinations().into_iter().map(|(id, _)| id).collect();
+    // On the first trip only the rooms stand out; the rest is still open.
+    let wanted = if rolling { default() } else { wanted_stops(&state) };
     for place in &scene.places {
         let Some(group) = cache
             .nodes
@@ -421,7 +425,8 @@ fn dress(
         let badge = badge_at(&state, place);
         let reach = match moving && !place.travels {
             false => Reach::Neutral,
-            true if reachable.contains(&place.id) => Reach::Yes,
+            true if wanted.contains(&place.id) => Reach::Wanted,
+            true if reachable.contains(&place.id) && wanted.is_empty() => Reach::Yes,
             true => Reach::No,
         };
         // The map spawns a place's own piece first, then its companion.
@@ -441,13 +446,13 @@ fn dress(
             }
             commands.entity(entity).with_children(|marker| {
                 let offset = Vec3::X * if index == 1 { COMPANION } else { 0. };
-                let in_reach = index == 0 && reach == Reach::Yes;
+                let in_reach = index == 0 && matches!(reach, Reach::Yes | Reach::Wanted);
                 let character = cast[index].is_some();
                 if player || selected || in_reach {
                     marker.spawn((
                         Mesh3d(art.ground.clone()),
                         MeshMaterial3d(pulses.add(PulseMaterial {
-                            color: if selected {
+                            color: if selected || reach == Reach::Wanted && !player {
                                 GOLD
                             } else if player {
                                 PLAYER_COLOR

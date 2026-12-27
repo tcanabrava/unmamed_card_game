@@ -331,6 +331,7 @@ mod tests {
             last_size: Vec2::ZERO,
             recenter: false,
             turn_marker: (5, 1),
+            skip_opening: false,
         };
         let mut chooser = RunChooser::new(&state, data_dir);
         chooser.progress.completed = 1;
