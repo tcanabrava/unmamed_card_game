@@ -4,6 +4,10 @@ This file is written for an image-generating AI, or for the agent that runs
 one. Follow it from top to bottom. No game code has to change: a look appears
 in the game as soon as its pictures are in place.
 
+All 16 looks below are drawn, with a masculine body. For the same looks with a
+feminine body, follow [FEMININE.md](FEMININE.md) instead. This file is for new
+garments and hairstyles, and for repairs.
+
 ## What is needed
 
 The student can wear 4 garments with 4 hairstyles. Each combination is one
@@ -17,8 +21,9 @@ The student can wear 4 garments with 4 hairstyles. Each combination is one
 - Garments: `hoodie`, `suit`, `coat`, `sweater`
 - Hair: `messy`, `neat`, `curls`, `long`
 
-`hoodie-messy` already exists. The other 15 looks are missing. Make them in
-this order, so that every garment and hairstyle appears early:
+`hoodie-messy` is the first student and comes from the battle pictures. The
+other 15 were made in this order, so that every garment and hairstyle appeared
+early:
 
 1. `hoodie-neat`, `hoodie-curls`, `hoodie-long`
 2. `suit-messy`, `coat-messy`, `sweater-messy`

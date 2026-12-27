@@ -44,6 +44,8 @@ impl Dye {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Catalog {
+    bodies: Vec<String>,
+    sexes: Vec<String>,
     garments: Vec<String>,
     hairs: Vec<String>,
     skin: Vec<Dye>,
@@ -60,7 +62,7 @@ struct Painting {
     frame: Option<[f32; 5]>,
 }
 
-/// `look.json`: the pictures of one garment with one hair.
+/// `look.json`: the pictures of one garment with one hair on one body.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Drawn {
@@ -71,17 +73,27 @@ struct Drawn {
     pawn: Painting,
 }
 
-/// Everything a student can look like. A garment or hair without pictures is
-/// left out, so new ones appear once their folder is there.
+/// Everything a student can look like. A body, garment or hair without pictures
+/// is left out, so new ones appear once their folder is there.
 #[derive(Resource, Clone, Debug)]
 pub(crate) struct Wardrobe {
     catalog: Catalog,
-    drawn: Vec<(String, String, Drawn)>,
+    drawn: Vec<Entry>,
+}
+
+#[derive(Clone, Debug)]
+struct Entry {
+    body: String,
+    garment: String,
+    hair: String,
+    drawn: Drawn,
 }
 
 /// One change on the student page.
 #[derive(Component, Clone, Debug, PartialEq)]
 pub(crate) enum LookChoice {
+    Body(String),
+    Sex(String),
     Skin(String),
     Hair(String),
     HairColor(String),
@@ -108,13 +120,22 @@ impl Wardrobe {
             }
         }
         let mut drawn = Vec::new();
-        for garment in &catalog.garments {
-            for hair in &catalog.hairs {
-                let path = folder.join(format!("{garment}-{hair}/look.json"));
-                if path.is_file() {
-                    let look = serde_json::from_slice(&read(&path)?)
-                        .map_err(|e| format!("{}: {e}", path.display()))?;
-                    drawn.push((garment.clone(), hair.clone(), look));
+        for (index, body) in catalog.bodies.iter().enumerate() {
+            // The first body was there before there was a choice.
+            let prefix = if index == 0 { String::new() } else { format!("{body}-") };
+            for garment in &catalog.garments {
+                for hair in &catalog.hairs {
+                    let path = folder.join(format!("{prefix}{garment}-{hair}/look.json"));
+                    if path.is_file() {
+                        let look = serde_json::from_slice(&read(&path)?)
+                            .map_err(|e| format!("{}: {e}", path.display()))?;
+                        drawn.push(Entry {
+                            body: body.clone(),
+                            garment: garment.clone(),
+                            hair: hair.clone(),
+                            drawn: look,
+                        });
+                    }
                 }
             }
         }
@@ -124,12 +145,20 @@ impl Wardrobe {
         Ok(Self { catalog, drawn })
     }
 
-    pub fn garments(&self) -> Vec<&str> {
-        let has = |id: &&String| self.drawn.iter().any(|(g, _, _)| g == *id);
+    pub fn bodies(&self) -> Vec<&str> {
+        let has = |id: &&String| self.drawn.iter().any(|e| e.body == **id);
+        self.catalog.bodies.iter().filter(has).map(String::as_str).collect()
+    }
+    pub fn sexes(&self) -> Vec<&str> {
+        self.catalog.sexes.iter().map(String::as_str).collect()
+    }
+    /// What has been drawn for this body.
+    pub fn garments(&self, body: &str) -> Vec<&str> {
+        let has = |id: &&String| self.drawn.iter().any(|e| e.body == body && e.garment == **id);
         self.catalog.garments.iter().filter(has).map(String::as_str).collect()
     }
-    pub fn hairs(&self) -> Vec<&str> {
-        let has = |id: &&String| self.drawn.iter().any(|(_, h, _)| h == *id);
+    pub fn hairs(&self, body: &str) -> Vec<&str> {
+        let has = |id: &&String| self.drawn.iter().any(|e| e.body == body && e.hair == **id);
         self.catalog.hairs.iter().filter(has).map(String::as_str).collect()
     }
     pub fn skins(&self) -> &[Dye] {
@@ -142,45 +171,56 @@ impl Wardrobe {
         &self.catalog.garment_colors
     }
 
+    /// The closest pictures there are: the body first, then the clothes.
+    fn closest(&self, look: &Look) -> &Entry {
+        let score = |e: &Entry| {
+            4 * u8::from(e.body == look.body)
+                + 2 * u8::from(e.garment == look.garment)
+                + u8::from(e.hair == look.hair)
+        };
+        // The first of equals: `max_by_key` alone would take the last.
+        self.drawn.iter().rev().max_by_key(|e| score(e)).expect("checked on load")
+    }
     fn drawing(&self, look: &Look) -> &Drawn {
-        let find = |g: &str, h: &str| self.drawn.iter().find(|(a, b, _)| a == g && b == h);
-        &find(&look.garment, &look.hair)
-            .or_else(|| self.drawn.iter().find(|(g, _, _)| *g == look.garment))
-            .unwrap_or(&self.drawn[0])
-            .2
+        &self.closest(look).drawn
     }
 
     pub fn change(&self, look: &mut Look, choice: &LookChoice, seed: u64) {
-        let has = |g: &str, h: &str| self.drawn.iter().any(|(a, b, _)| a == g && b == h);
         match choice {
+            LookChoice::Sex(id) => look.sex = id.clone(),
             LookChoice::Skin(id) => look.skin = id.clone(),
             LookChoice::HairColor(id) => look.hair_color = id.clone(),
             LookChoice::GarmentColor(id) => look.garment_color = id.clone(),
-            // The two may not have been drawn together. The new one stays.
+            // Not everything may have been drawn together. The new one stays.
+            LookChoice::Body(id) => {
+                look.body = id.clone();
+                let closest = self.closest(look);
+                (look.garment, look.hair) = (closest.garment.clone(), closest.hair.clone());
+            }
             LookChoice::Hair(id) => {
                 look.hair = id.clone();
-                if !has(&look.garment, id)
-                    && let Some((garment, _, _)) = self.drawn.iter().find(|(_, h, _)| h == id)
+                let fits = |e: &&Entry| e.body == look.body && e.hair == *id;
+                if !self.drawn.iter().filter(fits).any(|e| e.garment == look.garment)
+                    && let Some(entry) = self.drawn.iter().find(fits)
                 {
-                    look.garment = garment.clone();
+                    look.garment = entry.garment.clone();
                 }
             }
             LookChoice::Garment(id) => {
                 look.garment = id.clone();
-                if !has(id, &look.hair)
-                    && let Some((_, hair, _)) = self.drawn.iter().find(|(g, _, _)| g == id)
-                {
-                    look.hair = hair.clone();
-                }
+                look.hair = self.closest(look).hair.clone();
             }
+            // Everything one can see. The sex is not for a die to say.
             LookChoice::Surprise => {
                 let mut rng = ht_core::rng::Rng::new(seed);
                 let mut dye = |dyes: &[Dye]| dyes[rng.below(dyes.len())].id.clone();
                 look.skin = dye(&self.catalog.skin);
                 look.hair_color = dye(&self.catalog.hair_colors);
                 look.garment_color = dye(&self.catalog.garment_colors);
-                let (garment, hair, _) = &self.drawn[rng.below(self.drawn.len())];
-                (look.garment, look.hair) = (garment.clone(), hair.clone());
+                let entry = &self.drawn[rng.below(self.drawn.len())];
+                look.body = entry.body.clone();
+                look.garment = entry.garment.clone();
+                look.hair = entry.hair.clone();
             }
         }
     }
@@ -290,6 +330,10 @@ fn paint_student(
         if let (Some(pixels), Some(tones)) = (&mut picture.data, &tones.data) {
             paint(pixels, tones, &paints);
         }
+        // The piece on the map is small; the battle draws the others in full.
+        if painted.len() == 1 {
+            crate::mipmaps::add_mipmaps(&mut picture);
+        }
         painted.push(images.add(picture));
     }
     art.outfit = Some(Outfit {
@@ -394,44 +438,67 @@ mod tests {
     fn every_look_has_matching_pictures_and_the_default_exists() {
         let wardrobe = Wardrobe::load(Path::new(ASSETS)).unwrap();
         let look = Look::default();
-        assert!(wardrobe.drawn.iter().any(|(g, h, _)| *g == look.garment && *h == look.hair));
+        assert!(wardrobe.drawn.iter().any(|e| {
+            e.body == look.body && e.garment == look.garment && e.hair == look.hair
+        }));
+        assert!(wardrobe.sexes().contains(&look.sex.as_str()));
         assert!(wardrobe.skins().iter().any(|d| d.id == look.skin));
         assert!(wardrobe.hair_colors().iter().any(|d| d.id == look.hair_color));
         assert!(wardrobe.garment_colors().iter().any(|d| d.id == look.garment_color));
-        for (garment, hair, drawn) in &wardrobe.drawn {
+        for Entry { body, garment, hair, drawn } in &wardrobe.drawn {
             let [width, height] = size(&drawn.poses.picture);
             for painting in [&drawn.poses, &drawn.pawn].into_iter().chain(&drawn.tired) {
-                assert_eq!(size(&painting.picture), size(&painting.tones), "{garment}-{hair}");
+                assert_eq!(size(&painting.picture), size(&painting.tones), "{body}-{garment}-{hair}");
             }
             for [left, top, right, bottom, pivot] in drawn.frames {
-                assert!(left < pivot && pivot < right && right <= width as f32, "{garment}-{hair}");
-                assert!(top < bottom && bottom <= height as f32, "{garment}-{hair}");
+                assert!(left < pivot && pivot < right && right <= width as f32, "{body}-{garment}-{hair}");
+                assert!(top < bottom && bottom <= height as f32, "{body}-{garment}-{hair}");
             }
             assert!(drawn.tired.as_ref().is_none_or(|t| t.frame.is_some()));
         }
     }
 
     #[test]
-    fn a_new_choice_stays_and_the_other_gives_way() {
+    fn a_new_choice_stays_and_the_others_give_way() {
         let mut wardrobe = Wardrobe::load(Path::new(ASSETS)).unwrap();
-        let drawn = wardrobe.drawn[0].2.clone();
-        wardrobe.drawn = [("hoodie", "messy"), ("hoodie", "curls"), ("suit", "neat")]
-            .map(|(g, h)| (g.into(), h.into(), drawn.clone()))
-            .into();
-        assert_eq!(wardrobe.garments(), ["hoodie", "suit"]);
-        assert_eq!(wardrobe.hairs(), ["messy", "neat", "curls"]);
+        let drawn = wardrobe.drawn[0].drawn.clone();
+        wardrobe.drawn = [
+            ("masculine", "hoodie", "messy"),
+            ("masculine", "hoodie", "curls"),
+            ("masculine", "suit", "neat"),
+            ("feminine", "hoodie", "messy"),
+            ("feminine", "suit", "messy"),
+        ]
+        .map(|(body, garment, hair)| Entry {
+            body: body.into(),
+            garment: garment.into(),
+            hair: hair.into(),
+            drawn: drawn.clone(),
+        })
+        .into();
+        assert_eq!(wardrobe.bodies(), ["masculine", "feminine"]);
+        assert_eq!(wardrobe.garments("masculine"), ["hoodie", "suit"]);
+        assert_eq!(wardrobe.hairs("masculine"), ["messy", "neat", "curls"]);
+        assert_eq!(wardrobe.hairs("feminine"), ["messy"]);
         let mut look = Look::default();
         let mut choose = |choice| {
             wardrobe.change(&mut look, &choice, 7);
-            (look.garment.clone(), look.hair.clone())
+            [&look.body, &look.garment, &look.hair].map(|id| id.to_string())
         };
-        let pair = |g: &str, h: &str| (g.to_string(), h.to_string());
-        assert_eq!(choose(LookChoice::Hair("curls".into())), pair("hoodie", "curls"));
-        assert_eq!(choose(LookChoice::Garment("suit".into())), pair("suit", "neat"));
-        assert_eq!(choose(LookChoice::Hair("messy".into())), pair("hoodie", "messy"));
+        use LookChoice::{Body, Garment, Hair, Sex};
+        assert_eq!(choose(Hair("curls".into())), ["masculine", "hoodie", "curls"]);
+        assert_eq!(choose(Garment("suit".into())), ["masculine", "suit", "neat"]);
+        assert_eq!(choose(Body("feminine".into())), ["feminine", "suit", "messy"]);
+        // Neither the drawing nor the sex decides the other.
+        assert_eq!(choose(Sex("male".into())), ["feminine", "suit", "messy"]);
+        assert_eq!(choose(Body("masculine".into())), ["masculine", "suit", "neat"]);
+        assert_eq!(choose(Hair("messy".into())), ["masculine", "hoodie", "messy"]);
         for seed in 0..40 {
             wardrobe.change(&mut look, &LookChoice::Surprise, seed);
-            assert!(wardrobe.drawn.iter().any(|(g, h, _)| *g == look.garment && *h == look.hair));
+            assert_eq!(look.sex, "male");
+            assert!(wardrobe.drawn.iter().any(|e| {
+                e.body == look.body && e.garment == look.garment && e.hair == look.hair
+            }));
         }
     }
 

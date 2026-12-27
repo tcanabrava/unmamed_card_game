@@ -59,6 +59,7 @@ mod panels;
 mod radial_menu;
 mod route_arcs;
 mod route_ribbon;
+mod mipmaps;
 mod next_steps;
 mod persistence;
 mod playtest;

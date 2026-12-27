@@ -126,6 +126,13 @@ impl Material for StandeeMaterial {
     ) -> Result<(), bevy::render::render_resource::SpecializedMeshPipelineError> {
         // Walking left mirrors the picture.
         descriptor.primitive.cull_mode = None;
+        // Drawn with the cut-outs, right after the solid ground, so the soft
+        // edge can blend and the picture still writes depth.
+        if let Some(target) =
+            descriptor.fragment.as_mut().and_then(|f| f.targets.first_mut()?.as_mut())
+        {
+            target.blend = Some(bevy::render::render_resource::BlendState::ALPHA_BLENDING);
+        }
         Ok(())
     }
 }
@@ -135,7 +142,8 @@ impl Plugin for PawnPlugin {
     fn build(&self, app: &mut App) {
         bevy::asset::embedded_asset!(app, "ground_pulse.wesl");
         bevy::asset::embedded_asset!(app, "standee.wesl");
-        app.add_plugins(MaterialPlugin::<PulseMaterial>::default())
+        app.add_plugins(crate::mipmaps::MipmapPlugin)
+            .add_plugins(MaterialPlugin::<PulseMaterial>::default())
             .add_plugins(MaterialPlugin::<StandeeMaterial>::default())
             .add_systems(Startup, load)
             .add_systems(

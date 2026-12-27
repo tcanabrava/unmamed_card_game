@@ -30,12 +30,8 @@ pub(crate) fn student_choices(
             })
             .with_children(|side| {
                 mirror(side, assets);
-                // The only choice here that people will hold against you. It
-                // has its own space, so no button moves when it changes.
-                if let Some(effect) = effect.filter(|_| wardrobe.garments().len() > 1) {
-                    side.spawn(Node { height: px(106.), ..default() })
-                        .with_child(text(fonts, effect, 13., PENCIL));
-                }
+                styles(side, fonts, "look-body", wardrobe.bodies(), &look.body, LookChoice::Body);
+                styles(side, fonts, "look-sex", wardrobe.sexes(), &look.sex, LookChoice::Sex);
             });
             page.spawn(Node {
                 flex_direction: FlexDirection::Column,
@@ -46,7 +42,7 @@ pub(crate) fn student_choices(
             })
             .with_children(|side| {
                 swatches(side, fonts, "look-skin", wardrobe.skins(), &look.skin, LookChoice::Skin);
-                styles(side, fonts, "look-hair", wardrobe.hairs(), &look.hair, LookChoice::Hair);
+                styles(side, fonts, "look-hair", wardrobe.hairs(&look.body), &look.hair, LookChoice::Hair);
                 swatches(
                     side,
                     fonts,
@@ -55,8 +51,15 @@ pub(crate) fn student_choices(
                     &look.hair_color,
                     LookChoice::HairColor,
                 );
-                let garments = wardrobe.garments();
+                let garments = wardrobe.garments(&look.body);
+                let choice = garments.len() > 1;
                 styles(side, fonts, "look-garment", garments, &look.garment, LookChoice::Garment);
+                // The only choice here that people will hold against you. It
+                // has its own space, so no button moves when it changes.
+                if let Some(effect) = effect.filter(|_| choice) {
+                    side.spawn(Node { height: px(66.), ..default() })
+                        .with_child(text(fonts, effect, 13., PENCIL));
+                }
                 swatches(
                     side,
                     fonts,

@@ -7,9 +7,10 @@ import bevy_pbr::render::forward_io::VertexOutput;
 // The artwork as painted: no light, no tone mapping, like the battle stage.
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
-    let color = textureSample(picture, picture_sampler, in.uv);
-    if color.a < 0.5 { discard; }
+    // A little sharper than the graphics card would choose.
+    let color = textureSampleBias(picture, picture_sampler, in.uv, -0.5);
+    if color.a < 0.1 { discard; }
     let grey = vec3<f32>(dot(color.rgb, vec3<f32>(0.21, 0.72, 0.07)));
     let far = mix(grey, color.rgb, 0.25) * 0.38 + vec3<f32>(0.02, 0.025, 0.04);
-    return vec4<f32>(mix(color.rgb, far, shade.x), 1.0);
+    return vec4<f32>(mix(color.rgb, far, shade.x), color.a);
 }

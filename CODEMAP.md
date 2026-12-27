@@ -77,9 +77,9 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
 | `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
-| `tools/make_looks.py` | Turns drawings of the student (`art/student`, in key colours) into looks the game recolours (`assets/battle/looks`). `GARMENTS.md` has the prompts for the drawings. |
+| `tools/make_looks.py` | Turns drawings of the student (`art/student`, in key colours) into looks the game recolours (`assets/battle/looks`). `GARMENTS.md` and `FEMININE.md` have the prompts for the drawings. |
 | `tools/make_rarity.py` | Draws the fiscal stamp and the notary's seal (`assets/ui/rarity`). |
-| `tools/make_badges.py` | Draws the pixel-art place badges and store tags (`assets/ui/places`). A new node type needs a badge here and in `pawns.rs`. |
+| `tools/make_badges.py` | Draws the place badges and store tags (`assets/ui/places`): smooth pins with the icons drawn after `ICONS.md` (`art/places`), or a block icon until there is one. A new node type needs a badge here and in `pawns.rs`. |
 | `tools/gen_luxembourg.py` | Generates `assets/data/cities/luxembourg.json` (nodes, edges, districts, rivers, forests) from real coordinates. Deterministic. |
 
 ## `ht_core` — the rules
@@ -119,7 +119,7 @@ Every action returns `Err(reason)` if not allowed and ends with `settle()`
 | `actions.rs` | Player actions outside fights: `play_card` (bus phase), `roll_bus`, `travel`, `choose_option`, `choose_draft`. |
 | `store.rs` | Stores: deterministic stock, `store_buy`, `store_remove`, `store_leave`, prices and refusals. |
 | `encounter.rs` | `encounter_roll` (optional opening D4), `encounter_play`, `encounter_pass` (visible enemy response), deck refill, `encounter_flee`, rewards. |
-| `look.rs` | `Look`: skin, hair and clothes by id, saved with the run. Only the garment has rules. |
+| `look.rs` | `Look`: body, sex, skin, hair and clothes by id, saved with the run. Only the garment has rules. |
 | `garment.rs` | `first_impression` (shield at the start of a fight), `garments_at` (what a shop sells), changing clothes. |
 | `exam.rs` | Final Exam: `start_exam`, `next_question` (1 real memory + 2 decoys), `exam_answer`. |
 | `pair.rs` | Two enemies at once: `Table` (the second one's cards), `encounter_aim`, `street_pair`, and what happens when one of them falls. |
@@ -216,6 +216,7 @@ street_label_visibility → update_tooltip → draw_map_edges → draw_weather`.
 | `camera.rs` | `camera_control`: tells `CameraControl` what to look at (student, found place, journey; `frame` fits the student and a chosen stop into `clear_area`, the part no panel covers), the bounds, heights and whether panning is allowed. |
 | `terrain_view.rs` | `update_terrain` picks the baked city + season for `CityView`; `TerrainCache` (this game's anchors, building sites, a mirror of the loaded city), `moonlight` (the crate's night, brighter), `travel_groups`, street preview and route notice. |
 | `travel_animation.rs` | `update_travel_motion`: starts `TravelMotion` along the cached street path when the student moves. |
+| `mipmaps.rs` | Smaller copies of the badges and pieces (`ui/places`, `ui/pawns`), so their outlines stay whole at map size. |
 | `pawns.rs`, `standee.wesl`, `ground_pulse.wesl` | `PawnPlugin`: swaps the plain pawns and signs of `ht_map_view` for standees of the battle cast (`assets/ui/pawns`) and place badges (`assets/ui/places`), rings the stops in reach and dims the others while moving, and draws the target and arrow at the chosen stop. `pick_place` makes the whole piece clickable. |
 | `route_arcs.rs` | `describe_route_overlay`: which route, building outline and boarding stops to highlight. |
 | `route_ribbon.rs`, `route_ribbon.wesl` | `RouteRibbon`: the chosen route as an inked ribbon with marching chevrons. Unrolls when shown, rolls up behind the walking pawn, hidden over unexplored ground. |

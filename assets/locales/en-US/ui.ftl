@@ -729,6 +729,13 @@ study-shield = Boss shield { $current } → { $next } [B]
 
 # The student page of a new game
 look-title = Who are you?
+look-body = Body type
+look-body-masculine = Masculine
+look-body-feminine = Feminine
+look-sex = Sex
+look-sex-female = Female
+look-sex-male = Male
+look-sex-unsaid = None of your business
 look-skin = Skin
 look-hair = Hair
 look-hair-messy = Slept on it

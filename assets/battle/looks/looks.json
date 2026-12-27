@@ -1,4 +1,6 @@
 {
+  "bodies": ["masculine", "feminine"],
+  "sexes": ["female", "male", "unsaid"],
   "garments": ["hoodie", "suit", "coat", "sweater"],
   "hairs": ["messy", "neat", "curls", "long"],
   "skin": [

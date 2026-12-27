@@ -3,6 +3,7 @@
 
     python3 tools/make_looks.py             # every drawing in art/student
     python3 tools/make_looks.py suit-curls  # only these
+    python3 tools/make_looks.py feminine-suit-curls
     python3 tools/make_looks.py --original  # the first student and the references
 
 Needs Pillow, NumPy and SciPy. GARMENTS.md explains how to make the drawings.
@@ -287,10 +288,13 @@ def make_original():
 
 
 def make_look(name):
-    garment, _, hair = name.partition("-")
+    # The first body has no prefix: it was there before there was a choice.
+    body, _, rest = name.partition("-")
+    garment, _, hair = (rest if body in CATALOG["bodies"][1:] else name).partition("-")
     if garment not in CATALOG["garments"] or hair not in CATALOG["hairs"]:
         raise ValueError(
-            f"{name}: the file must be named <garment>-<hair>.png, with a garment of "
+            f"{name}: the file must be named <garment>-<hair>.png or "
+            f"{CATALOG['bodies'][1]}-<garment>-<hair>.png, with a garment of "
             f"{', '.join(CATALOG['garments'])} and a hair of {', '.join(CATALOG['hairs'])}"
         )
     if name == ORIGINAL:
@@ -319,7 +323,7 @@ def make_look(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("names", nargs="*", metavar="garment-hair")
+    parser.add_argument("names", nargs="*", metavar="[body-]garment-hair")
     parser.add_argument("--original", action="store_true")
     args = parser.parse_args()
     if args.original:
