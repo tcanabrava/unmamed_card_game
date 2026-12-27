@@ -3,6 +3,7 @@ name = "ht_cards"
 description = "Generic shuffled draw and discard piles."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 ht_dice.workspace = true

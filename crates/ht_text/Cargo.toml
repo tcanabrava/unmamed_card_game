@@ -3,6 +3,7 @@ name = "ht_text"
 description = "Hostile Takeover terminal front-end."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 ht_core.workspace = true

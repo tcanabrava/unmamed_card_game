@@ -3,6 +3,7 @@ name = "ht_dice"
 description = "Game-agnostic dice: the deterministic RNG and the d20 check rule. No Bevy."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 serde.workspace = true

@@ -75,6 +75,7 @@ the root `Cargo.toml` (`[workspace.dependencies]`).
 | `crates/ht_gui` | Bevy UI over `ht_core::Game`; describes the game to the view crates. `examples/map_viewer.rs`: the baked city alone (no fog, pieces or rules) to judge lighting and ground; switch seasons, toggle shadows/occlusion, shows fps and frame time (`--uncapped` turns vsync off to measure frame cost), `--screenshot` waits for shaders. `frame_pacing.rs`: uses `ht_map_view::pacing` (20 fps idle, 4 unfocused) and keeps full rate during dice, battle feedback and departing cards; 4 worker threads. The viewer paces the same way unless `--uncapped`. |
 | `assets/data/` | All game content (JSON). See "Data files". |
 | `assets/locales/<locale>/` | Every player-facing string, as Fluent (`.ftl`). See "Text and translations". |
+| `LICENSE`, `THIRD_PARTY.md` | MIT for the game; the map data, font and papers that keep their own terms. |
 | `assets/fonts/` | DejaVu Sans (free licence included): Bevy's built-in font lacks `€`, `“”`, `★`... |
 | `tools/make_pawns.py` | Cuts `assets/battle/characters` out as map standees with a cream edge (`assets/ui/pawns`). Run it after changing a character. |
 | `tools/make_looks.py` | Turns drawings of the student (`art/student`, in key colours) into looks the game recolours (`assets/battle/looks`). `GARMENTS.md` and `FEMININE.md` have the prompts for the drawings. |

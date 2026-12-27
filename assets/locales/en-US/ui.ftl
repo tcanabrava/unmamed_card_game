@@ -10,6 +10,7 @@ ui-hostile-takeover-based-on-the-student-vs-system-board-game-for-the-university
 ui-built-with-rust-and-bevy-map-data-openstreetmap-contributors-odbl-elevation-administration = Built with Rust and Bevy.
     Map data © OpenStreetMap contributors (ODbL).
     Type: DejaVu Sans (DejaVu / Bitstream Vera licence).
+    The game is free software under the MIT License.
 ui-all-student-countries-and-flags-are-fictional = All student countries and flags are fictional.
 ui-resume = Resume
 ui-this-difficulty-is-not-included-in-this-data-set = This difficulty is not included in this data set.

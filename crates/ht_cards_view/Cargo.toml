@@ -3,6 +3,7 @@ name = "ht_cards_view"
 description = "Game-agnostic playing card faces for Bevy."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 bevy.workspace = true

@@ -3,6 +3,7 @@ name = "ht_dice_view"
 description = "Lit, numbered 3D Platonic dice for Bevy: meshes, face atlases and a roll animation. Game-agnostic."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 ab_glyph = "0.2.33"

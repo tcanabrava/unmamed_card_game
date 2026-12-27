@@ -3,6 +3,7 @@ name = "ht_gui"
 description = "Hostile Takeover Bevy front-end."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 ht_cards_view.workspace = true
