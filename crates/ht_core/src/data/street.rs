@@ -13,6 +13,9 @@ pub struct Street {
     pub odds: BTreeMap<String, Vec<u32>>,
     /// What beating them brings, instead of the enemy's own prize and card.
     pub win: Vec<Effect>,
+    /// Percent of selections that become fights. A miss leaves the stop quiet.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub appearance: BTreeMap<String, u32>,
     /// Node type → enemies found there.
     pub places: BTreeMap<String, Vec<String>>,
     /// Extra opponents at a named stop, in addition to its usual crowd.
@@ -51,6 +54,14 @@ impl Street {
             }
             if odds.is_empty() || odds.iter().any(|chance| *chance > 100) {
                 err(format!("'{chapter}' needs chances from 0 to 100"));
+            }
+        }
+        for (enemy, chance) in &self.appearance {
+            if !data.enemies.contains_key(enemy) {
+                err(format!("unknown enemy '{enemy}'"));
+            }
+            if *chance > 100 {
+                err(format!("'{enemy}' needs an appearance chance from 0 to 100"));
             }
         }
         for kind in self.places.keys() {

@@ -99,7 +99,17 @@ impl Game {
     pub(crate) fn street_pair(&mut self, enemy: &str) -> Option<Pair> {
         let data = Arc::clone(&self.data);
         let pair = data.pair_of(enemy)?;
-        let chance = data.pair_chance(&self.map().id);
+        let chance = if let Some(first) = &pair.backup_from {
+            // A helper met elsewhere can't bring the leader out of their area.
+            if enemy != pair.enemies[0]
+                || !data.maps[..=self.map_index].iter().any(|m| m.id == *first)
+            {
+                return None;
+            }
+            data.backup_chance()
+        } else {
+            data.pair_chance(&self.map().id)
+        };
         (chance > 0 && self.rng.chance(chance)).then(|| pair.clone())
     }
 
@@ -240,13 +250,42 @@ mod tests {
     }
 
     #[test]
+    fn only_the_leader_can_bring_backup_from_autumn_onward() {
+        for difficulty in ["easy", "normal", "hard"] {
+            let mut game = Game::new(data(difficulty), 1);
+            for (leader, helper) in [
+                ("gare_dealer", "pickpocket"),
+                ("petition_scammer", "campaigner"),
+                ("fake_collector", "beggar"),
+            ] {
+                for chapter in 0..4 {
+                    game.map_index = chapter;
+                    let mut joined = 0;
+                    for _ in 0..100 {
+                        assert!(game.street_pair(helper).is_none());
+                        if let Some(pair) = game.street_pair(leader) {
+                            assert_eq!(pair.enemies, [leader, helper]);
+                            joined += 1;
+                        }
+                    }
+                    assert_eq!(joined > 0, chapter > 0);
+                    assert!(joined < 100);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn pairs_pay_more_and_only_meet_the_student_where_they_should() {
         let data = data("hard");
         for id in data.enemies.keys() {
             let mut g = Game::new(data.clone(), 1);
             g.map_index = 1;
             let found = (0..200).filter(|_| g.street_pair(id).is_some()).count();
-            assert_eq!(found > 0, data.pair_of(id).is_some(), "{id}");
+            let eligible = data.pair_of(id).is_some_and(|pair| {
+                pair.backup_from.is_none() || *id == pair.enemies[0]
+            });
+            assert_eq!(found > 0, eligible, "{id}");
         }
         let mut g = Game::new(data.clone(), 1);
         g.student.social = 3;

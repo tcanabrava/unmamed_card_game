@@ -141,10 +141,19 @@ impl Game {
             self.quiet += 1;
             return None;
         }
-        self.quiet = 0;
         let node = self.map().node(&self.position)?;
         let enemies = street.enemies(&node.id, &node.kind, &self.season().id);
-        self.rng.pick(&enemies).map(|id| (*id).clone())
+        let enemy = *self.rng.pick(&enemies)?;
+        // Never redraw a different opponent when the selected one stays away.
+        if let Some(&percent) = street.appearance.get(enemy)
+            && percent < 100
+            && !self.rng.chance(percent)
+        {
+            self.quiet += 1;
+            return None;
+        }
+        self.quiet = 0;
+        Some(enemy.clone())
     }
 
     pub(crate) fn system_turn(&mut self) {
@@ -341,10 +350,32 @@ mod tests {
     }
 
     #[test]
+    fn a_missed_appearance_leaves_a_quiet_stop_even_when_the_venue_has_one_enemy() {
+        let mut data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let street = data.street.as_mut().unwrap();
+        street.appearance.insert("campaigner".into(), 0);
+        street.appearance.insert("gare_dealer".into(), 0);
+        let mut game = Game::new(Arc::new(data), 1867);
+        game.position = "gare_rooms".into();
+        game.quiet = 1;
+        game.arrive();
+        assert!(matches!(game.phase, Phase::Node));
+        assert_eq!(game.quiet, 2);
+
+        // The fixed summer encounter is independent of the street roll.
+        game.position = "rue_strasbourg".into();
+        game.arrive();
+        assert!(matches!(&game.phase, Phase::Encounter(e)
+            if e.enemy == "gare_dealer" && matches!(e.source, Source::NodeEnemy(_))));
+    }
+
+    #[test]
     fn winning_on_the_street_leaves_the_viewing_for_the_landlord() {
-        let data = Arc::new(
-            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap(),
-        );
+        let mut data =
+            GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        data.street.as_mut().unwrap().appearance.insert("campaigner".into(), 100);
+        let data = Arc::new(data);
         for kind in ["residence", "cheap_residence"] {
             let mut game = Game::new(data.clone(), 1867);
             game.position = game

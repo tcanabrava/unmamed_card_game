@@ -56,13 +56,18 @@ pub(super) fn deal(game: &Game, node: &str) -> Option<Deal> {
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .filter(|(_, best)| *best > average + 5.)
             .map(|(i, _)| Deal::Buy(i)),
-        StoreKind::Recycling if owned.len() > stores.min_deck => owned
-            .iter()
-            .filter(|id| affordable(id))
-            .map(|id| (strength(&cards[id]), id))
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .filter(|(worst, _)| *worst < average - 8.)
-            .map(|(_, id)| Deal::Remove(id.clone())),
+        StoreKind::Recycling if owned.len() > stores.min_deck => {
+            // With only blocks left, the bot can get stuck defending indefinitely.
+            let attacks = |id: &str| cards[id].battle.kind.is_attack();
+            let spare = owned.iter().filter(|id| attacks(id)).nth(1).is_some();
+            owned
+                .iter()
+                .filter(|id| (spare || !attacks(id)) && affordable(id))
+                .map(|id| (strength(&cards[id]), id))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .filter(|(worst, _)| *worst < average - 8.)
+                .map(|(_, id)| Deal::Remove(id.clone()))
+        }
         StoreKind::Recycling => None,
     }
 }
@@ -124,5 +129,27 @@ pub(super) fn act(game: &mut Game) -> ActionResult {
         Some(Deal::Buy(i)) => game.store_buy(i),
         Some(Deal::Remove(id)) => game.store_remove(&id),
         None => game.store_leave(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::GameData;
+    use std::sync::Arc;
+
+    #[test]
+    fn recycling_keeps_the_last_attack() {
+        let data = GameData::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+        let mut game = Game::new(Arc::new(data), 962);
+        let stores = game.data.stores.as_ref().unwrap();
+        let node = &stores.recycling[0];
+        game.student.money = 5000;
+        game.deck.draw = vec!["bureaucratic_form".into(); stores.min_deck];
+        game.deck.discard.clear();
+        game.hand = vec!["show_student_card".into(); 2];
+        assert!(matches!(deal(&game, node), Some(Deal::Remove(id)) if id == "show_student_card"));
+        game.hand.pop();
+        assert!(deal(&game, node).is_none());
     }
 }

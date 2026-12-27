@@ -24,6 +24,9 @@ pub struct Pair {
     pub enemies: [String; 2],
     /// What the helper does for the first one.
     pub trick: Trick,
+    /// When set, only the first enemy can bring the second, from this chapter on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup_from: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -34,6 +37,9 @@ pub struct PairLevel {
     /// Chapter id → chance in percent that someone who has a partner brings
     /// them along. Chapters that are not listed have no pairs.
     pub chance: BTreeMap<String, u32>,
+    /// Chance for pairs with a designated leader once backup is available.
+    #[serde(default)]
+    pub backup_chance: u32,
 }
 
 impl Pair {
@@ -63,6 +69,10 @@ impl GameData {
             .unwrap_or(0)
     }
 
+    pub(crate) fn backup_chance(&self) -> u32 {
+        self.pair_level().map_or(0, |level| level.backup_chance)
+    }
+
     /// Each has less health than alone.
     pub fn pair_resolve(&self, profile: &BattleProfile, enemy: &Enemy) -> i32 {
         let percent = self.pair_level().map_or(100, |level| level.resolve);
@@ -87,6 +97,11 @@ impl Pairs {
             if pair.trick == Trick::None {
                 err(format!("'{}' needs a trick", pair.id()));
             }
+            if let Some(first) = &pair.backup_from
+                && data.maps.iter().all(|map| map.id != *first)
+            {
+                err(format!("unknown backup chapter '{first}'"));
+            }
         }
         if !(1..=5).contains(&self.anger) {
             err("anger goes from 1 to 5".into());
@@ -98,6 +113,9 @@ impl Pairs {
             };
             if !(10..=100).contains(&level.resolve) {
                 err(format!("'{id}' needs 10 to 100 percent health"));
+            }
+            if level.backup_chance > 100 {
+                err(format!("'{id}' needs a backup chance from 0 to 100"));
             }
             for (chapter, chance) in &level.chance {
                 if data.maps.iter().all(|map| map.id != *chapter) {

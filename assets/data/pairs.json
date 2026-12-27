@@ -2,13 +2,16 @@
   "pairs": [
     { "enemies": ["landlord", "politician"], "trick": "shelter" },
     { "enemies": ["police", "aggressive_drunk"], "trick": "distraction" },
-    { "enemies": ["bad_professor", "sabotaging_colleague"], "trick": "notes" }
+    { "enemies": ["bad_professor", "sabotaging_colleague"], "trick": "notes" },
+    { "enemies": ["petition_scammer", "campaigner"], "trick": "distraction", "backup_from": "autumn" },
+    { "enemies": ["fake_collector", "beggar"], "trick": "shelter", "backup_from": "autumn" },
+    { "enemies": ["gare_dealer", "pickpocket"], "trick": "notes", "backup_from": "autumn" }
   ],
   "anger": 1,
   "win": [{ "type": "social", "amount": 2 }],
   "difficulties": {
-    "easy": { "resolve": 50, "chance": {} },
-    "normal": { "resolve": 50, "chance": { "autumn": 35, "winter": 35, "spring": 35 } },
-    "hard": { "resolve": 55, "chance": { "summer": 30, "autumn": 60, "winter": 60, "spring": 60 } }
+    "easy": { "resolve": 50, "backup_chance": 15, "chance": {} },
+    "normal": { "resolve": 50, "backup_chance": 35, "chance": { "autumn": 35, "winter": 35, "spring": 35 } },
+    "hard": { "resolve": 55, "backup_chance": 60, "chance": { "summer": 30, "autumn": 60, "winter": 60, "spring": 60 } }
   }
 }

@@ -141,11 +141,10 @@ rates are 55.0% / 50.5% on easy, 31.7% / 25.8% on normal and 27.0% / 24.5% on ha
 
 ## Street fights
 
-A run that reached the defence used to hold about 17 battles, barely one of them
-in the first chapter. `street.json` adds people who get in the way on arrival
-(delete the file and only the enemies on the map remain). Each quiet arrival
-raises the odds: 70% then certain in the first chapter; three quiet arrivals, 60%,
-then certain in the others. The place decides who it is.
+On arrival, the patrol and fixed encounters take priority. For a random
+encounter, `street.json` sets the chance of picking someone from the local
+crowd. In summer it's 70% on the first arrival and 100% after a quiet stop.
+In later chapters the first three stops are quiet, then it's 60%, then 100%.
 
 At room listings, a campaigner canvasses tenants. Choosing a viewing starts
 the landlord battle that can give you a room. Outside restaurants, a man asks
@@ -153,7 +152,11 @@ for change for coffee. Both he and the campaigner can approach you on streets
 and at transport hubs. The waiter still catches you if you eat and run.
 
 In `street.json`, `locals` adds opponents at named stops to the usual venue
-and seasonal lists. The game still rolls just once for a street encounter.
+and seasonal lists. Once someone is picked, `appearance` sets the chance
+they approach. It's 45% for the Campaigner, 50% for the Fake Charity Collector,
+55% for the Beggar and Petition Scammer, and 65% for the Pickpocket and
+Gare Drug Dealer. Everyone else approaches every time they're picked.
+A miss counts as a quiet stop and nobody takes their place.
 
 | Opponent | Where to find them | Cost of losing |
 | --- | --- | --- |
@@ -162,11 +165,24 @@ and seasonal lists. The game still rolls just once for a street encounter.
 | Fake Charity Collector | Grand-Rue, Cloche d’Or shopping centre, Auchan Kirchberg and Place d’Armes | €10 |
 | Petition Scammer | Universities, Place d’Armes, Place de Paris and Glacis | €20 |
 
-Rounds are the scarce resource, so a street fight leaves the turn's action free,
-won or lost; only running away costs the turn. Winning brings 1 Social and no
-card, because most extra cards make the deck weaker. Losing costs what that
-enemy always costs. Seeds 0–1999, Smart bot, runs that reached the defence,
-measured before the bosses and with 0%, 65%, 100% in the later chapters:
+Winning or losing a street fight leaves the turn's action free. Running away
+costs the turn. Beating one opponent brings 1 Social and no card.
+
+Each of the six opponents above gained 1 power on each of their four cards.
+The table compares `df17862` with that change, the new appearance rates and
+the three new pairs. The Smart bot kept its last attack card when recycling
+in both versions. Seeds 0–1023 cover all 16 course and nationality combinations
+equally on each difficulty. Appearances count each of the six individually,
+including helpers. Street win rates count each fight once, across all opponents.
+
+| Difficulty | Appearances per run | Street fights per run | Street win rate | Graduated |
+| --- | ---: | ---: | ---: | ---: |
+| Easy | 4.91 → 3.06 | 9.03 → 7.59 | 76.7% → 61.3% | 33.6% → 31.8% |
+| Normal | 4.31 → 2.54 | 10.07 → 8.82 | 71.3% → 58.5% | 16.6% → 15.2% |
+| Hard | 5.90 → 3.63 | 12.27 → 10.46 | 72.9% → 61.0% | 5.8% → 3.8% |
+
+An earlier test before bosses used seeds 0–1999 and 0%, 65%, 100% in
+the later chapters. Battle counts cover runs that reached the defence.
 
 | Difficulty | Battles before | Battles now | By chapter | Graduated before | Graduated now |
 | --- | ---: | ---: | --- | ---: | ---: |
@@ -241,10 +257,22 @@ hospital did as well as one that did, because the next lost class undid the trea
 
 ## Pairs
 
-Someone on the street who has a partner may bring them along (`pairs.json`; delete it and
-everybody works alone). A pair replaces a street fight, so the number of battles stays the
-same. It counts as one battle, pays 2 Social instead of 1, and losing is one defeat, but
-both of them take their share.
+A pair replaces a solo street fight. Winning pays 2 Social. Losing counts
+as one defeat and both opponents take their share.
+
+The following pairs can appear from autumn (chapter 2) onward. Only the
+first opponent can bring the second, so the dealer stays in the Gare area.
+Once the first opponent approaches, the chance of a partner is 15% on Easy,
+35% on Normal and 60% on Hard (`backup_from` and `backup_chance` in `pairs.json`).
+
+| Pair | The helper's trick, while both stand |
+| --- | --- |
+| Petition Scammer + Campaigner | The student starts every round with 1 Weak |
+| Fake Charity Collector + Beggar | The Collector starts every round with 3 shield |
+| Gare Drug Dealer + Pickpocket | If the student's last card was an attack, the dealer's next hit is +2 |
+
+Either opponent can start a fight for the original pairs below. They use
+the chapter odds in `chance`.
 
 | Pair | The helper's trick, while both stand |
 | --- | --- |
@@ -256,14 +284,15 @@ Aiming is free and can change before every card. Each has about half their healt
 hard) and announces one or two cards. Beating one cancels their announced cards; the
 survivor gains 1 power and goes back to a full d4 of replies.
 
+The original playtest covered only these last three pairs.
+
 | Difficulty | Chance: first chapter | Later | Pairs per game | Won |
 | --- | ---: | ---: | ---: | ---: |
 | Easy | 0% | 0% | 0 | |
 | Normal | 0% | 35% | 1.4 | 41% |
 | Hard | 30% | 60% | 3.4 | 55% |
 
-They are there for variety, not to make the game harder. Seeds 0–1499, Smart bot, which
-picks the best target for every card:
+The Smart bot picked a target for every card on seeds 0–1499.
 
 | Difficulty | Graduated | Without pairs | Battles |
 | --- | ---: | ---: | ---: |

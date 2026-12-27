@@ -464,7 +464,7 @@
     "text": "Of course I’m a socialist. Could you move the cleaner out of shot?",
     "battle": {
       "kind": "expose",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -473,7 +473,7 @@
     "text": "Oh, you work nights? How convenient. You’ve got all day to march.",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 4
     }
   },
   {
@@ -482,7 +482,7 @@
     "text": "We’d cap rents tomorrow. My sister’s got two flats, though. Be fair.",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -491,7 +491,7 @@
     "text": "The strikers have my full support. Which entrance are they leaving open?",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -500,7 +500,7 @@
     "text": "Twenty, forty, sixty… hang on. That one’s a button.",
     "battle": {
       "kind": "web_search",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -509,7 +509,7 @@
     "text": "Two euros and I can sit by the window till they close. What d’you reckon?",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -518,7 +518,7 @@
     "text": "Careful with the handle. I glued it back on this morning.",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -527,7 +527,7 @@
     "text": "Heard a little clink there. Keys, was it?",
     "battle": {
       "kind": "expose",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -536,7 +536,7 @@
     "text": "What’re you studying? Economics? Good. You’ll appreciate this.",
     "battle": {
       "kind": "web_search",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -545,7 +545,7 @@
     "text": "Relax, mate. I’m self-employed. Just like your landlord.",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -554,7 +554,7 @@
     "text": "Me? Nah, I was on the phone. See? Mum’s still on the line.",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -563,7 +563,7 @@
     "text": "You said “no thanks” yesterday. Today it’s “no thanks, mate”. Progress.",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 4
     }
   },
   {
@@ -572,7 +572,7 @@
     "text": "Other side. By your shoe. There you go.",
     "battle": {
       "kind": "expose",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -581,7 +581,7 @@
     "text": "You sure you brought it with you? Think back.",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -590,7 +590,7 @@
     "text": "Oi, give us some room back there. You’re crushing the poor kid.",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -599,7 +599,7 @@
     "text": "Pardon. Sorry. That’s my stop.",
     "battle": {
       "kind": "double_strike",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -608,7 +608,7 @@
     "text": "Whatever you give, our sponsor doubles. He’s just gone to get change.",
     "battle": {
       "kind": "defense",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -617,7 +617,7 @@
     "text": "Hear that? That’s a tenner. Folded up, obviously.",
     "battle": {
       "kind": "cash_in",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -626,7 +626,7 @@
     "text": "Two euros? Well, every little helps. Some little more than others.",
     "battle": {
       "kind": "attack",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -635,7 +635,7 @@
     "text": "Mind looking at the camera while you say no?",
     "battle": {
       "kind": "expose",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -644,7 +644,7 @@
     "text": "Right here, under mine. See? I’ve signed it myself.",
     "battle": {
       "kind": "expose",
-      "power": 1
+      "power": 2
     }
   },
   {
@@ -653,7 +653,7 @@
     "text": "Lovely signature. Now, minimum donation is twenty.",
     "battle": {
       "kind": "attack",
-      "power": 3
+      "power": 4
     }
   },
   {
@@ -662,7 +662,7 @@
     "text": "Cross it out if you like. I’ve already torn off the pink copy.",
     "battle": {
       "kind": "defense",
-      "power": 2
+      "power": 3
     }
   },
   {
@@ -671,7 +671,7 @@
     "text": "There, just above the staple. Tilt it towards the light.",
     "battle": {
       "kind": "web_search",
-      "power": 1
+      "power": 2
     }
   }
 ]

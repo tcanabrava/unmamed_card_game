@@ -6,6 +6,14 @@
     "spring": [0, 0, 0, 60, 100]
   },
   "win": [{ "type": "social", "amount": 1 }],
+  "appearance": {
+    "campaigner": 45,
+    "beggar": 55,
+    "petition_scammer": 55,
+    "pickpocket": 65,
+    "gare_dealer": 65,
+    "fake_collector": 50
+  },
   "places": {
     "hub": ["beggar", "campaigner", "pickpocket"],
     "street": ["beggar", "campaigner", "aggressive_drunk", "pickpocket"],
